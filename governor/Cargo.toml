@@ -1,0 +1,13 @@
+[package]
+name = "a3i-governor"
+version = "0.1.0"
+edition = "2024"
+description = "HTTP front for llama-server that switches ggml-vulkan submit pacing by phase"
+license = "MIT"
+
+[dependencies]
+http-body-util = "0.1"
+hyper = { version = "1", features = ["client", "http1", "server"] }
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "net", "rt", "signal", "sync", "time"] }

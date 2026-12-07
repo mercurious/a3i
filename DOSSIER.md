@@ -1,6 +1,6 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 2026-12-07 (§4.9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+2026-12-06, updated 2026-12-07 (§4.9, §4.10). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel.
 
 ## 1. Verdict
@@ -28,7 +28,7 @@ what is known about that.
 |---|---|---|
 | Ground-up engine for Asahi | **No** | The choke is a GPU *scheduling* problem (§4.3, §4.5), not an engine-architecture problem. Throughput is capped by the driver: on a 17.6 GB model the CPU decodes faster than the GPU (12.0 vs 7.8 t/s, §4.3). A new engine inherits both limits and costs months against a budget of a few weekends. |
 | Fork Strata | **No** | No Vulkan backend exists upstream; Linux aarch64 is CUDA-only. Your install has no engine component at all (§3). A fork means writing the Vulkan backend from zero inside someone else's codebase. |
-| llama.cpp + submit patch + Rust governor ("thin a3i") | **Yes, on the preemption kernel** | §4.9. LOW queue, 3–4 ms budget, no gap: prefill 47–50 t/s (70–74% of stock) at 114–121 FPS on the 17.6 GB model, 168–191 t/s (63–72%) at 115–123 FPS on the 5 GB one. Pacing goes off for decode. Without preemption gate 1 failed (§4.8): 17.6 GB prefill 45–53% at 105–116 FPS. |
+| llama.cpp + submit patch + Rust governor ("thin a3i") | **Yes, on the preemption kernel** | §4.9. LOW queue, 3–4 ms budget, no gap: prefill 47–50 t/s (70–74% of stock) at 114–121 FPS on the 17.6 GB model, 168–191 t/s (63–72%) at 115–123 FPS on the 5 GB one. Pacing goes off for decode, and a first governor does that switch inside a request (§4.10). Without preemption gate 1 failed (§4.8): 17.6 GB prefill 45–53% at 105–116 FPS. |
 | Kernel/Mesa route (compute preemption) | **Done: one boot argument** | `workqueue.rs` pins every compute queue to the top priority fields unless debug bit 48 is set. With `asahi.debug_flags=281474976710656`, back-to-back 4 ms jobs hold 116–117 FPS where es2gears gave no reading, stock decode is smooth, and LOW priority starts to matter (§4.9). No kernel rebuild and no Mesa change was needed. |
 
 What is new here relative to public work: frame pacing measured on a logged-in compositor.
@@ -54,7 +54,7 @@ all of that, with frame rates for inference on a LOW queue, which the public rep
 | Stack depth allowed | Anything, including Mesa and kernel patches |
 | If tuned llama.cpp plus a yield layer is enough | Ship that as v0; new engine only where it measurably wins |
 | Interfaces | OpenAI HTTP, Ollama API, GGUF as-is |
-| Language | Rust (no `rustc`/`cargo` installed yet) |
+| Language | Rust (installed 12-07 with rustup under `~/.cargo`, not on `PATH`) |
 | Effort | A few weekends: prove or kill |
 
 ## 3. Premise check: what the tools do on this machine
@@ -483,6 +483,65 @@ What the runs show:
 Not covered: a GPU-heavy foreground, LOW beside long synthetic jobs, a client killed in the
 middle of a dispatch, a soak of more than an afternoon.
 
+### 4.10 Gate 2, first part: pacing by phase
+
+2026-12-07, 18:23–18:51, same boot as §4.9. `governor/` is a Rust daemon between the clients and
+`llama-server`. It forwards HTTP and writes the pacing control block: a 3 ms budget with no gap
+while a slot is in its prompt, pacing off once the slot has decoded a token. The phase is read
+from the server's `/slots`. Pacing is also switched on before a request is forwarded and whenever
+one ends, so the prompt of a queued request does not start unpaced.
+
+`gate2.py`: one patched server on a LOW queue. Each request carries the prompt of §4.8 and a
+generation, as a client sends them (6,792 + 512 tokens on the 5 GB model, 3,393 + 192 on the
+17.6 GB one), and its phases are split at the server's own prompt time. Two rows go straight to
+the server, two through the governor. Cells are clean desktop / Chrome scrolling; FPS is
+es2gears. One run per cell.
+
+Inkling-2-Mini Q4_K_XL (17.6 GB):
+
+| Route | Prompt t/s | Prompt FPS | Generation t/s | Generation FPS |
+|---|---|---|---|---|
+| straight, pacing off | 67.1 / 66.0 | 101–106 / 102–108 | 4.9 / 4.7 | 120–123 / 120–122 |
+| straight, paced in both phases | 45.7 / 47.5 | 115–119 / 115–118 | 3.9 / 4.1 | 122–124 / 119–122 |
+| governor | 45.5 / 47.4 | 114–119 / 115–119 | 4.8 / 5.0 | 121–122 / 121–123 |
+| governor, streamed | 45.0 / 47.0 | 115–118 / 118–120 | 4.6 / 5.1 | 118–124 / 121–122 |
+
+gemma-4-E4B q4_0 (5.2 GB):
+
+| Route | Prompt t/s | Prompt FPS | Generation t/s | Generation FPS |
+|---|---|---|---|---|
+| straight, pacing off | 249.6 / 246.4 | 92–101 / 91–97 | 13.9 / 14.3 | 120–122 / 120–121 |
+| straight, paced in both phases | 174.0 / 175.2 | 115–119 / 118–121 | 11.6 / 12.2 | 121–125 / 119–120 |
+| governor | 168.9 / 173.5 | 114–119 / 118–121 | 13.9 / 14.4 | 119–122 / 120–121 |
+| governor, streamed | 169.9 / 173.9 | 116–118 / 116–120 | 13.5 / 14.6 | 120–122 / 120–122 |
+
+**Pass, 16 of 16 cells** (through the governor, both models, both blocks, streamed or not: the
+prompt holds ≥105 FPS at ≥90% of the paced row's speed, and generation holds ≥110 FPS at ≥90% of
+the unpaced row's speed).
+
+- **Each phase gets its own setting.** Through the governor the prompt runs at 97–100% of the
+  paced row's speed, at its frame rate, and generation at 93–109% of the unpaced row's speed.
+  Paced in both phases, generation runs at 80–88%.
+- **The switch is prompt.** Pacing went off 14–36 ms after the prompt ended, in all eight
+  governor cells.
+- **Chrome while scrolling**, through the governor: 115–119 fps in the prompt with 5–6% of
+  frames late, against 97–104 fps and 16–23% late with pacing off; 114–115 fps in generation.
+- **Generation is slower here than in §4.9** (4.6–5.1 and 13.5–14.6 t/s) because it follows a
+  long prompt. The unpaced row of the same run is the comparison.
+- **Other cases**, checked once each on the 5 GB model, not in `results/`. A request queued
+  behind another on one slot: pacing came back on within 2 ms of the first ending and stayed on
+  through the second's prompt. A prompt already in the cache: pacing off after 0.1 s. A client
+  that closes a stream halfway: the slot is released and pacing re-armed. A server without
+  `/slots`: pacing stays on for the whole request. A server that is down: 502. On SIGTERM the
+  governor puts the control block back as it found it.
+- No GPU timeout was logged during these runs.
+
+Not built: idle detection, the closed loop on frame pacing, Ollama endpoints, CPU-decode routing.
+Not tested: more than one slot (pacing is one setting for the whole server, so a prompt in one
+slot paces generation in the others), a GPU-heavy foreground, a real editor or agent in front.
+The same split could also be made inside the backend, by leaving a graph without heavy nodes on
+the stock path; that would need no `/slots` and was not built.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -541,6 +600,7 @@ flowchart LR
    feedback (`lab/wlvsync.c` already does this) or a KWin-side hook. With compute preemption on
    (§4.9) the start is simpler: no pacing in decode, a 2–4 ms budget with no gap in prefill. The
    closed loop is then for a GPU-heavy foreground, which §4.9 did not test.
+   The phase switch is built: `governor/` (§4.10).
 3. **Routing.** For models where the CPU decodes faster (the 17.6 GB model here), prefill on GPU
    and decode on CPU is worth testing; it needs the weights in both places.
 4. **API front.** `llama-server` already speaks OpenAI; add the Ollama endpoints Alpaca needs.
@@ -556,7 +616,7 @@ decode runs unpaced (§4.9).
 |---|---|---|---|
 | 0. Regimes | **Done 2026-12-06, pass** (§4.7). `lab/gate0.py`: Chrome video, scrolling and WebGL against clean blocks. | 2 ms + 0.5–2 ms gap holds ≥105 FPS at ≥50% duty in *both* | |
 | 1. Submit patch | **Done 2026-12-06, fail, 2 of 8 cells** (§4.8). `patch/`, `lab/gate1.py`. | Clean desktop and Chrome scrolling, both models: prefill ≥60% of stock t/s at ≥105 FPS; decode ≥85% at ≥110 FPS | Thin a3i does not pay on 13–20 GB models. |
-| 2. Governor (weekend, **next**) | Rust daemon: idle detection, closed-loop duty on frame pacing, OpenAI + Ollama front, CPU-decode routing. On gate 3's kernel it also switches pacing by phase: off in decode, 2–4 ms with no gap in prefill. | Holds ≥105 FPS beside `gate0.py`'s WebGL page by backing off unaided; you work through an agent loop on the 17 GB model without noticing it | |
+| 2. Governor | **Phase switching done 2026-12-07, pass 16 of 16 cells** (§4.10): `governor/`, `lab/gate2.py`. Still to build (**next**): idle detection, closed-loop duty on frame pacing, Ollama endpoints, CPU-decode routing. | Holds ≥105 FPS beside `gate0.py`'s WebGL page by backing off unaided; you work through an agent loop on the 17 GB model without noticing it | |
 | 3. Kernel | **Done 2026-12-07, pass up to 4 ms jobs** (§4.9). Boot argument `asahi.debug_flags=281474976710656`; `run.py synthetic`, `gate1.py`, `gate1.py gap0`. Jobs of 8 and 16 ms still cost frames (87–91 and 48–51 FPS), so stock decode is smooth and stock prefill is not. | Compute probe p99 and es2gears FPS become independent of job length | Record and move on. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
@@ -583,6 +643,10 @@ Measured with compute preemption on (boot argument `asahi.debug_flags=2814749767
   request.
 - **Prefill with no pacing:** `GGML_VK_QUEUE_PRIORITY_LOW=1` alone keeps 90–97% of stock speed at
   84–105 FPS, with 16–25% of Chrome's frames late.
+- **Both in one request:** the patched server with `GGML_VK_QUEUE_PRIORITY_LOW=1` and
+  `GGML_VK_PACE_CTL=$XDG_RUNTIME_DIR/a3i-pace`, `a3i-governor --ctl $XDG_RUNTIME_DIR/a3i-pace` in
+  front of it (`governor/README.md`), clients on port 8088. 17.6 GB model: prompt at 45–47 t/s and
+  114–120 FPS, generation at the unpaced speed (§4.10).
 
 Measured without it (12-06):
 

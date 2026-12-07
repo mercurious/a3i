@@ -15,6 +15,7 @@ gcc -O2 -Iproto -o vkprobe vkprobe.c wlvsync.c proto/xdg-shell-protocol.c \
 `wayland-scanner` output. Needs `vulkan-loader-devel`, `wayland-devel`, `glslc`, `es2gears_wayland`;
 `gate0.py` also needs `google-chrome` and `ffmpeg` (it generates `gate0/clip.webm` on first use).
 `gate1.py` needs the patched llama.cpp build in `llama-paced/`; `../patch/README.md` builds it.
+`gate2.py` also needs the governor; `../governor/README.md` builds it.
 
 ## Instruments
 
@@ -45,12 +46,13 @@ python3 gate1.py                # stock vs paced llama-server, clean and Chrome 
 python3 gate1.py sweep small    # budget x gap with every node paced, clean desktop
 python3 gate1.py nodes small    # stock server, decode, 1..6 nodes per submission
 python3 gate1.py gap0 mid       # preemption kernel: gap 0 at 2/3/4 ms, MEDIUM and LOW queue, clean and scrolling
+python3 gate2.py                # preemption kernel: one request, prompt and generation, straight and through the governor
 ```
 
 `infer` uses Unsloth's bundled `~/.unsloth/llama.cpp/build/bin/llama-server` (b13019, Vulkan);
 `gate1.py` uses it as "stock" and `llama-paced/bin/llama-server` as the patched build.
 Keep the es2gears window visible: an occluded window gets no frame callbacks and reads as 0 FPS.
-`gate0.py` and `gate1.py` start their own Chrome with a throwaway profile and remove it afterwards.
+`gate0.py`, `gate1.py` and `gate2.py` start their own Chrome with a throwaway profile and remove it afterwards.
 Leave the machine alone while they run: file-system work in another terminal is enough to cost
 es2gears frames.
 
@@ -82,5 +84,6 @@ says where.
 | `results/gate1-gap0-mid.json` | 12-07 16:09–16:47 | |
 | `results/gap0-run1/gate1-gap0-small.json` | 12-07 16:47–17:09 | stopped by a time limit one cell short (LOW, 4 ms, Chrome scrolling) |
 | `results/gate1-gap0-small.json` | 12-07 17:14–17:38 | complete repeat |
+| `results/gate2.json` | 12-07 18:23–18:51 | includes the pass/fail verdict; `gate2-governor.log` is the governor's log of its switches (17.6 GB model only, the 5 GB run's was overwritten) |
 
 `results/**/infer-*.log` and `results/**/gate1-*.log` are the last llama-server log for each config.
