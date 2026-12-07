@@ -44,6 +44,7 @@ python3 gate0.py dose           # same, against a light and a heavy WebGL page
 python3 gate1.py                # stock vs paced llama-server, clean and Chrome scrolling, both models
 python3 gate1.py sweep small    # budget x gap with every node paced, clean desktop
 python3 gate1.py nodes small    # stock server, decode, 1..6 nodes per submission
+python3 gate1.py gap0 mid       # preemption kernel: gap 0 at 2/3/4 ms, MEDIUM and LOW queue, clean and scrolling
 ```
 
 `infer` uses Unsloth's bundled `~/.unsloth/llama.cpp/build/bin/llama-server` (b13019, Vulkan);
@@ -55,7 +56,8 @@ es2gears frames.
 
 ## Results
 
-All taken 2026-12-06 on a desktop that was in use, so runs differ; the dossier says where.
+Taken 2026-12-06, unless a date is given, on a desktop that was in use, so runs differ; the dossier
+says where.
 
 | File | Taken | Notes |
 |---|---|---|
@@ -75,5 +77,10 @@ All taken 2026-12-06 on a desktop that was in use, so runs differ; the dossier s
 | `results/gate1-sweep-small.json` | 20:55–21:12 | every node paced (`VK_PACE_ALL`), taken with the build before the unwaited path was added |
 | `results/gate1.json` | 21:40–22:12 | final patch; includes the pass/fail verdict. An earlier small-model run was discarded: commands run during its clean block cost it frames (94–116 FPS where this one reads 109–118) |
 | `results/gate1-nodes-small.json` | 22:13–22:16 | |
+| `results/preempt/synthetic.json` | 12-07, to 15:29 | kernel booted with `asahi.debug_flags=281474976710656` (compute preemption on), as is every row below |
+| `results/preempt/gate1.json` | 12-07 15:30–16:02 | full `gate1.py`; its server logs are beside it |
+| `results/gate1-gap0-mid.json` | 12-07 16:09–16:47 | |
+| `results/gap0-run1/gate1-gap0-small.json` | 12-07 16:47–17:09 | stopped by a time limit one cell short (LOW, 4 ms, Chrome scrolling) |
+| `results/gate1-gap0-small.json` | 12-07 17:14–17:38 | complete repeat |
 
-`results/**/infer-*.log` and `results/gate1-*.log` are the last llama-server log for each config.
+`results/**/infer-*.log` and `results/**/gate1-*.log` are the last llama-server log for each config.

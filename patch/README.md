@@ -4,6 +4,10 @@
 (`~/.unsloth/llama.cpp`, source commit 2b6867f). It is the gate 1 spike of `../DOSSIER.md`; results
 are in §4.8 there.
 
+`ggml-vulkan-low-priority.patch` goes on top of it and adds `GGML_VK_QUEUE_PRIORITY_LOW`: the
+backend's queues are created with `VK_KHR_global_priority` LOW. It only has an effect on a kernel
+with compute preemption on (`asahi.debug_flags=281474976710656`).
+
 ## What it does
 
 The AGX GPU runs a queue submission to the end before another client gets a turn. With pacing on,
@@ -25,6 +29,7 @@ Pacing off (the default) is the stock code path.
 ```sh
 cp -r ~/.unsloth/llama.cpp ~/a3i/build-src && cd ~/a3i/build-src   # a copy; the install is not touched
 patch -p1 < ~/a3i/patch/ggml-vulkan-pace.patch
+patch -p1 < ~/a3i/patch/ggml-vulkan-low-priority.patch
 cmake -S . -B build-a3i -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DLLAMA_OPENSSL=OFF \
     -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF \
     -DLLAMA_BUILD_TESTS=ON -DCMAKE_PREFIX_PATH=$HOME/a3i/deps/prefix
@@ -46,6 +51,7 @@ The binaries carry the build directory as RUNPATH; run the copy with
 | `GGML_VK_PACE_GAP_US` | Idle time after each paced submission. |
 | `GGML_VK_PACE_ALL` | Pace every node, not only the heavy ones. |
 | `GGML_VK_PACE_CTL` | File mapped shared as the control block below; created if missing. |
+| `GGML_VK_QUEUE_PRIORITY_LOW` | Set (any value) before the server starts: LOW priority queues. |
 
 Control block (`vk_pace_control` in `ggml-vulkan-types.h`), native byte order:
 

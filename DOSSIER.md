@@ -1,33 +1,44 @@
 # a3i feasibility dossier
 
-2026-12-06. MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K, Mesa 26.2.8 Honeykrisp
-(Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel.
+2026-12-06, updated 2026-12-07 (§4.9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel.
 
 ## 1. Verdict
 
-**The submit patch can be built, and on the model size you care about it costs too much.** Gate 1
-of the spike (§4.8) passed 2 of 8 cells. Paced submission in llama.cpp's Vulkan backend took the
-desktop from unusable during inference (Chrome scrolling at 2–3 fps in prefill, 23–40 in decode)
-to 104–120 FPS with a 0.5 ms gap, Chrome scrolling at 112–120 fps. On the 5 GB model that costs
-a third of prefill speed and a sixth of decode speed. On the 17.6 GB model it costs half of
-prefill, and what is left (33–38 t/s) is 1.2–1.4x what the CPU does without disturbing the
-desktop (27 t/s on a shorter prompt, §4.3); that model already decodes faster on the CPU. For
-13–20 GB models the patch is therefore not a project. What is left there is routing (§9) and the
-kernel route.
+**With compute preemption switched on in the kernel, thin a3i is a project again.** The Asahi GPU
+driver switches compute preemption off on purpose, and one boot argument on the running kernel
+switches it back on (§4.9). With it the stock server's decode stops stuttering: 116–121 FPS on the
+17.6 GB model (40–86 before) and 83–116 on the 5 GB one (14–19 before). Prefill still needs help,
+and two things give it. A LOW priority queue alone keeps 90–97% of stock prefill speed at
+84–105 FPS. The submit patch with no gap, on a LOW queue, holds 114–123 FPS at 59–74% of stock,
+with Chrome scrolling at 118–121 fps. On the 17.6 GB model that is 47–50 t/s of smooth prefill, or
+65 t/s with a sixth of Chrome's frames late, against 27 on the CPU. That model still decodes faster
+on the CPU (12.0 t/s against 6.7–7.3).
+
+Without the boot argument the picture is gate 1 (§4.8), which passed 2 of 8 cells. Paced
+submission took the desktop from unusable during inference (Chrome scrolling at 2–3 fps in
+prefill, 23–40 in decode) to 104–120 FPS with a 0.5 ms gap. On the 5 GB model that costs a third
+of prefill speed and a sixth of decode speed. On the 17.6 GB model it costs half of prefill, and
+what is left (33–38 t/s) is 1.2–1.4x what the CPU does (27 t/s on a shorter prompt, §4.3).
+
+The boot argument is a debug flag on a path the driver marks as not fixed yet. §4.9 and §10 say
+what is known about that.
 
 | Idea | Call | Deciding evidence |
 |---|---|---|
 | Ground-up engine for Asahi | **No** | The choke is a GPU *scheduling* problem (§4.3, §4.5), not an engine-architecture problem. Throughput is capped by the driver: on a 17.6 GB model the CPU decodes faster than the GPU (12.0 vs 7.8 t/s, §4.3). A new engine inherits both limits and costs months against a budget of a few weekends. |
 | Fork Strata | **No** | No Vulkan backend exists upstream; Linux aarch64 is CUDA-only. Your install has no engine component at all (§3). A fork means writing the Vulkan backend from zero inside someone else's codebase. |
-| llama.cpp + submit patch + Rust governor ("thin a3i") | **Not for 13–20 GB models** | Gate 1 (§4.8). 5 GB model: prefill 67% of stock at 109–120 FPS (pass), decode 82–84% at 117–120 FPS (bar 85%). 17.6 GB model: prefill 45–53% at 105–116 FPS (bar 60%), decode 78–80% (bar 85%), and the CPU decodes that model at 12.0 t/s against the paced GPU's 6.1. |
-| Kernel/Mesa route (compute preemption) | **Next** | The only route found that would not trade speed for smoothness. You allow driver-depth work. The kernel driver already allocates compute preemption buffers; nothing found says it is active. One weekend to learn whether G13 does it. |
+| llama.cpp + submit patch + Rust governor ("thin a3i") | **Yes, on the preemption kernel** | §4.9. LOW queue, 3–4 ms budget, no gap: prefill 47–50 t/s (70–74% of stock) at 114–121 FPS on the 17.6 GB model, 168–191 t/s (63–72%) at 115–123 FPS on the 5 GB one. Pacing goes off for decode. Without preemption gate 1 failed (§4.8): 17.6 GB prefill 45–53% at 105–116 FPS. |
+| Kernel/Mesa route (compute preemption) | **Done: one boot argument** | `workqueue.rs` pins every compute queue to the top priority fields unless debug bit 48 is set. With `asahi.debug_flags=281474976710656`, back-to-back 4 ms jobs hold 116–117 FPS where es2gears gave no reading, stock decode is smooth, and LOW priority starts to matter (§4.9). No kernel rebuild and no Mesa change was needed. |
 
 What is new here relative to public work: frame pacing measured on a logged-in compositor.
 omarchy-mlx, the closest prior art, caps submissions at 2–6 ms and states it never measured that.
 This lab did. Short submissions alone were not enough in any run (§4.5), and the duty a desktop
 can spare depends on what is in front (§4.7). Gate 1 adds what bounded, gapped submission costs in
 tokens per second, that a dispatch cannot be cut finer than one workgroup runs, and that cutting
-with `vkCmdDispatchBase` works on Honeykrisp (§4.8).
+with `vkCmdDispatchBase` works on Honeykrisp (§4.8). §4.9 adds what compute preemption changes in
+all of that, with frame rates for inference on a LOW queue, which the public reports for this GPU
+(§5) do not give.
 
 ## 2. Brief (from the interview)
 
@@ -353,16 +364,138 @@ What the runs show:
 
 Not covered: a GPU-heavy foreground (§4.7's WebGL page), video, long context, several slots.
 
+### 4.9 Gate 3: compute preemption in the kernel
+
+2026-12-07, same machine and kernel, booted with `asahi.debug_flags=281474976710656`.
+
+`WorkQueue::new` in `drivers/gpu/drm/asahi/workqueue.rs` overwrites two of the six firmware
+priority fields of every compute queue with the values of the top priority row ("Hack to disable
+compute preemption until we fix it"), unless debug bit 48 (`Debug0`) is set. The flag is read at
+probe and has no sysfs node, so it takes a boot argument. That source is the tree the running
+kernel was built from (`~/asahi-max-kbuild/linux`, AsahiLinux `fairydust` @ `59b64a2cbf15` plus a
+private series that does not touch the GPU driver), so nothing was rebuilt. The driver prints no
+line for it; the proof is in the numbers.
+
+**Synthetic load.** `run.py synthetic`, back-to-back jobs, against the 12-06 17:41 run (§4.5):
+
+| Job | es2gears FPS, off | on | Compute probe p99 (ms), off | on |
+|---|---|---|---|---|
+| none | 120 | 111–117 | 0.7 | 0.7 |
+| 0.5 ms | 79–80 | 120 | 1.0 | 0.4 |
+| 1 ms | 30 | 123–124 | 1.4 | 0.8 |
+| 2 ms | 17–34 | 112 | 2.2 | 1.4 |
+| 4 ms | n/r | 116–117 | 4.3 | 3.3 |
+| 8 ms | n/r | 87–91 | 8.3 | 5.1 |
+| 16 ms | n/r | 48–51 | 16.3 | 11.4 |
+| 16 × 2 ms in one submit | 20 | 34 | 26.6 | 0.7 |
+| 1 ms, LOW | 30–31 | 120 | 1.3 | 1.2 |
+| 2 ms, LOW | 17–18 | 113–114 | 2.2 | 0.5 |
+| 1 ms, four in flight | 12–33 | 119–120 | 1.2 | 0.8 |
+
+- **Jobs of up to 4 ms no longer need a gap.** They hold the frame rate at 89–97% duty. The
+  patterns with idle gaps all read 112–114 FPS, against 64–105 before.
+- **Longer jobs still cost frames**, far fewer than before: 87–91 FPS beside 8 ms jobs, 48–51
+  beside 16 ms.
+- **The switch point is no longer the submit.** Sixteen 2 ms dispatches in one submit stalled the
+  compute probe 0.7 ms, against 26.6. A single long dispatch still holds it up (5.1 ms beside 8 ms
+  jobs, 11.4 beside 16 ms). es2gears is hurt more than the probe in both cases.
+- **LOW shows nothing here**: at 1–2 ms both priorities are already at the full frame rate. It
+  was not run with longer jobs. It does show in inference, below.
+
+**Stock server.** `gate1.py` as on 12-06, 15:30–16:02. "Off" is §4.8:
+
+| Model, phase | t/s, off | on | es2gears FPS, off | on | Chrome scroll fps, off | on |
+|---|---|---|---|---|---|---|
+| 5 GB, decode | 25.5 | 23.2–23.6 | 14–19 | 115–116 | 22.6 | 116.1 |
+| 17.6 GB, decode | 7.8 | 7.2–7.3 | 40–86 | 116–118 | 39.8 | 117.0 |
+| 5 GB, prefill | 256–259 | 266–268 | n/r | 17–24 | 1.6 | 6.8 |
+| 17.6 GB, prefill | 72 | 71.5–71.8 | n/r, 16 | 21–59 | 3.0 | 14.3 |
+
+Decode is smooth with no patch, at 6–9% less speed. Prefill is not. The patterns with gaps read
+as in §4.8 (17.6 GB prefill 37–40 t/s at 112–120 FPS for 2 ms + 0.3–0.5 ms), and gate 1's own
+verdict is unchanged at 2 of 8.
+
+**No gap, and a LOW queue.** `gate1.py gap0`, 16:09–17:38. The patched build now takes
+`GGML_VK_QUEUE_PRIORITY_LOW` (`patch/ggml-vulkan-low-priority.patch`). Budgets of 2, 3 and 4 ms
+with no gap, on the default (MEDIUM) queue and on a LOW one. Cells are tokens/s (share of stock in
+the same run) and es2gears FPS; the scroll block adds Chrome's frame rate and its share of late
+frames. The 5 GB model was run twice, the first time one cell short; two values = two runs.
+
+Inkling-2-Mini Q4_K_XL (17.6 GB), prefill:
+
+| Server, pattern | Clean t/s | Clean FPS | Scroll t/s | Scroll FPS | Chrome fps (late) |
+|---|---|---|---|---|---|
+| stock | 67.2 | 78–98 | 67.0 | 81–93 | 91.4 (20.4%) |
+| LOW, pacing off | 65.4 (97%) | 100–105 | 65.0 (97%) | 101–105 | 103.2 (15.9%) |
+| MEDIUM, 2 ms | 41.4 (62%) | 114–116 | 42.2 (63%) | 116–119 | 117.2 (6.2%) |
+| MEDIUM, 3 ms | 49.9 (74%) | 111–115 | 50.8 (76%) | 113–116 | 113.9 (7.9%) |
+| MEDIUM, 4 ms | 52.6 (78%) | 108–111 | 53.5 (80%) | 110–113 | 111.2 (10.8%) |
+| LOW, 2 ms | 39.9 (59%) | 118–121 | 41.0 (61%) | 120–123 | 120.3 (3.3%) |
+| LOW, 3 ms | 47.3 (70%) | 114–119 | 48.9 (73%) | 118–121 | 119.1 (4.1%) |
+| LOW, 4 ms | 48.1 (72%) | 114–117 | 49.8 (74%) | 117–119 | 117.9 (6.1%) |
+
+gemma-4-E4B q4_0 (5.2 GB), prefill:
+
+| Server, pattern | Clean t/s | Clean FPS | Scroll t/s | Scroll FPS | Chrome fps (late) |
+|---|---|---|---|---|---|
+| stock | 266.2 / 266.0 | 14 / 16 | 265.4 / 260.6 | 21 / 21 | 5.0 (73.3%) / 5.4 (74.8%) |
+| LOW, pacing off | 248.0 / 245.6 (93% / 92%) | 91–99 / 92–100 | 239.6 / 244.3 (90% / 94%) | 84–92 / 91–100 | 91.2 (24.7%) / 98.1 (22.1%) |
+| MEDIUM, 2 ms | 181.0 / 180.0 (68%) | 110–115 / 109–114 | 175.4 / 173.8 (66% / 67%) | 114–117 / 112–116 | 114.9 (7.9%) / 114.4 (8.7%) |
+| MEDIUM, 3 ms | 193.9 / 192.8 (73% / 72%) | 108–112 / 107–111 | 194.2 / 192.6 (73% / 74%) | 109–112 / 109–112 | 110.5 (10.7%) / 110.7 (11.4%) |
+| MEDIUM, 4 ms | 199.5 / 198.9 (75%) | 108–109 / 107–110 | 200.2 / 199.2 (75% / 76%) | 110–111 / 108–110 | 110.1 (11.2%) / 109.3 (10.9%) |
+| LOW, 2 ms | 157.2 / 158.2 (59%) | 117–122 / 118–123 | 176.4 / 154.6 (66% / 59%) | 119–123 / 122–123 | 118.7 (1.5%) / 121.1 (2.8%) |
+| LOW, 3 ms | 168.0 / 167.6 (63%) | 116–119 / 115–119 | 191.3 / 172.8 (72% / 66%) | 120–122 / 119–123 | 118.1 (2.9%) / 120.2 (4.5%) |
+| LOW, 4 ms | 188.7 / 176.1 (71% / 66%) | 116–119 / 116–120 | – / 180.4 (69%) | – / 119–121 | – / 119.3 (3.9%) |
+
+Decode, both blocks together:
+
+| Server, pattern | 17.6 GB | 5 GB |
+|---|---|---|
+| stock | 6.7–6.8 t/s at 118–121 FPS; Chrome 115.8 fps (2.3% late) | 20.6–21.9 t/s at 83–108 FPS; Chrome 85.2 and 107.9 fps (28.5% and 12.9% late) |
+| LOW, pacing off | 5.4–5.7 (80–83%) at 120–122 FPS; Chrome 115.7 (1.5%) | 17.7–21.2 (86–97%) at 119–121 FPS; Chrome 119.7 and 115.4 (0.2% and 1.6%) |
+| MEDIUM, any pattern | 5.3–5.4 (80%) at 118–122 FPS | 17.3–18.0 (82–85%) at 114–118 FPS |
+| LOW, any pattern | 4.4–4.6 (65–68%) at 120–124 FPS | 14.8–15.6 (72–74%) at 119–122 FPS; 17.2–17.8 (81–83%) in three cells of the first run |
+
+With pacing off the patched build on the MEDIUM queue matches stock (99–102%).
+
+What the runs show:
+
+- **The gap can go.** At a 3–4 ms budget the 17.6 GB model prefills at 50–54 t/s on the MEDIUM
+  queue (108–116 FPS) and 47–50 on LOW (114–121), against 37–40 with a gap on the same boot and
+  33–38 without preemption.
+- **LOW alone is most of the way.** With no pacing it keeps 90–97% of stock prefill speed at
+  84–105 FPS. Chrome still has 16–25% of its frames late.
+- **LOW with pacing is the smooth setting.** At the same budget Chrome's late frames fall from
+  6–11% on MEDIUM to 1.5–6% on LOW, for up to 10 points of prefill speed.
+- **Pacing belongs to prefill only.** Any pattern costs decode 15–35%, through the path that
+  submits small nodes two at a time (§4.8), and decode no longer needs it.
+- **Gate 1's bars.** Prefill on the 17.6 GB model, the cell that failed, now passes in both
+  blocks on either queue. No single queue passes all eight cells. LOW misses decode speed on the
+  17.6 GB model (80–83%, bar 85%). MEDIUM misses decode FPS on the 5 GB one (83–110, bar 110).
+  Each passes six; the verdict was not rerun as a whole.
+- **Stock prefill on the 17.6 GB model moved between runs of one boot**: 21–59 FPS with Chrome
+  at 14.3 fps at 15:42, 78–98 FPS with Chrome at 91.4 fps at 16:10, at 71.5 and 67.2 t/s. Not
+  explained. The 5 GB model's stock prefill read 14–24 FPS in all three runs.
+- **One GPU timeout** was logged at 15:45:00, in the last seconds of the stock 17.6 GB run of
+  `gate1.py`. The driver recovered, there was no crash line, and it stayed the only one of the
+  boot through the two hours of runs that followed. Cause not isolated.
+
+Not covered: a GPU-heavy foreground, LOW beside long synthetic jobs, a client killed in the
+middle of a dispatch, a soak of more than an afternoon.
+
 ## 5. Prior art
 
-Marked ✔ where I read the source today; the rest is from a research agent and is not re-verified.
+Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
+agent and is not re-verified.
 
 | Work | Relevance |
 |---|---|
-| ✔ [omarchy-mlx](https://github.com/joshuaswarren/omarchy-mlx/blob/main/docs/install-omarchy.md): MLX on Honeykrisp | Already does per-submission GPU-time caps (2–6 ms), LOW queue priority, heap sizing. States: "frame pacing was not measured on a real logged-in compositor". §4.5 shows caps without gaps are not enough and LOW has no effect. |
+| ✔ [omarchy-mlx](https://github.com/joshuaswarren/omarchy-mlx/blob/main/docs/install-omarchy.md): MLX on Honeykrisp | Already does per-submission GPU-time caps (2–6 ms), LOW queue priority, heap sizing. States: "frame pacing was not measured on a real logged-in compositor". §4.5 shows caps without gaps are not enough and LOW has no effect; that holds without compute preemption only (§4.9). |
 | [llama.cpp #10982](https://github.com/ggml-org/llama.cpp/issues/10982) | Thread on Vulkan vs Metal on Apple GPUs. Reported: Asahi prefill dropped a compositor to 2–3 FPS; submit threshold 100→10 gave ~30 FPS. Consistent with §4.4. |
-| [omacom/mesa PR #6](https://github.com/omacom/mesa/pull/6) (unmerged) | Reported: cooperative-matrix support for AGX (~1.6–1.9x prefill on M1), heap fixes, and a kernel debug flag enabling compute preemption on M2 Max. |
-| ✔ Asahi kernel `drivers/gpu/drm/asahi` | `queue/compute.rs` allocates compute preemption buffers (`CPMT`). `debug.rs` has generic `Debug0`/`Debug1` bits 48/49. The loaded `asahi.ko` takes a `debug_flags` parameter, not exposed in sysfs, so it needs a boot parameter and root. |
+| ✔ [omacom/mesa PR #6](https://github.com/omacom/mesa/pull/6) (unmerged, read 12-07) | Cooperative-matrix support for AGX (reported ~1.6–1.9x prefill on M1) and heap fixes. Its own status: not ready to merge, CTS regressions open. Names the kernel switch used in §4.9: bit 48 of the GPU driver's debug flags. |
+| ✔ Asahi kernel `drivers/gpu/drm/asahi` (12-07) | `workqueue.rs` disables compute preemption by overwriting the priority fields of compute queues unless `Debug0` (bit 48 of `debug_flags`) is set. `queue/compute.rs` allocates the preemption buffers (`CPMT`) either way. `debug_flags` is not exposed in sysfs, so it needs a boot argument and root (§4.9). |
+| ✔ [aurora-linux #137](https://github.com/chriskearney/aurora-linux/pull/137), [linux-aurora #25](https://github.com/omacom/linux-aurora/issues/25), [aurora-silicon/linux #3795](https://github.com/aurora-silicon/linux/pull/3795) (12-07) | The same flag on other machines. 16-inch M1 Max (G13C): an animated page beside 134–1061 ms dispatches went from 9.5–11.7 to 32–42 fps, results correct, 0 GPU timeouts. With a LOW queue there: prefill 2.2% slower, and a 1 s display-fence wait in 0 of 5 prefills instead of 3 of 5. MoE decode (gemma-4-26B-A4B) 20% slower, dense decode unchanged. M2 Max: on by default in that kernel; a client killed in the middle of a dispatch gave one recovered GPU timeout per kill. 13-inch M1 (G13G): 5 scheduler timeouts with the flag on, cause not isolated. |
+| ✔ Mesa `src/asahi/libagx/helper.cl` (26.2.3 copy, 12-07) | The helper program rejects `OP_THREADGROUP_ALLOC` with "TODO: Implement threadgroup allocs (for compute preemption)". No failure from it was seen in §4.9. |
 | Asahi GPU driver status | Reported: uAPI header upstream, driver not; AGX notes list compute preemption as unresolved. |
 | Honeykrisp limits (✔ `vulkaninfo`) | No `VK_KHR_cooperative_matrix`, no `VK_EXT_memory_budget`, no `VK_EXT_external_memory_host`; storage buffer range 2 GiB; fp16/int8 present. GPU heap defaults to half of RAM (31 GiB here). |
 | RamaLama `quay.io/ramalama/asahi` | Reported: Vulkan llama.cpp in a container for Fedora Asahi. Same engine, same scheduling. |
@@ -376,11 +509,12 @@ No project was found that targets "background inference that leaves the composit
 |---|---|---|---|---|
 | A. Ground-up engine | Months. llama.cpp's Vulkan backend alone is ~22k lines of C++ plus ~200 shader files. | Only by reimplementing what option C patches | No: same driver, same limits | Never reaches parity |
 | B. Strata fork | Months | No | No | No Vulkan to start from |
-| C. Thin a3i: llama.cpp patch + governor | Patch done (§4.8); governor 1 weekend | Yes: 105–120 FPS | No. While you are active: 5 GB model 60–67% prefill, 82–84% decode; 17.6 GB model 45–58% prefill, 78–80% decode | On 13–20 GB models it barely beats the CPU, which costs nothing in smoothness |
-| D. Kernel compute preemption | 1 weekend to learn if it works | Yes, at the root, for every GPU compute app | No | Reverse-engineered firmware behaviour; may not work on G13 |
+| C. Thin a3i: llama.cpp patch + governor | Patches done (§4.8, §4.9); governor 1 weekend | Yes: 105–120 FPS; with D and a LOW queue 114–123 | No. While you are active, without D: 5 GB model 60–67% prefill, 82–84% decode; 17.6 GB model 45–58% prefill, 78–80% decode. With D and a LOW queue: 59–74% prefill, decode unpaced | Without D it barely beats the CPU on 13–20 GB models. With D it rests on a debug flag |
+| D. Kernel compute preemption | Done 12-07: one boot argument (§4.9) | Decode: yes, for every GPU compute app. Prefill: partly (stock 14–98 FPS, LOW queue 84–105) | No. Stock decode read 6–19% slower than on 12-06 | A debug flag on a path marked unfinished; one recovered GPU timeout in the first boot; a reported 20% MoE decode cost on this GPU (§5) |
 | E. Config only | Hours | Yes for decode: CPU on the 17.6 GB model, two nodes per submission on the 5 GB one (§9). Prefill stutters or runs on the CPU. | No | Leaves the GPU idle during prefill while you work |
 
-C and D are complementary. After gate 1, E is what to run on 13–20 GB models until D is known.
+C and D are complementary, and §4.9 measured them together: D makes decode smooth and lets C drop
+its gaps. E is what to run on a kernel without the boot argument.
 
 ## 7. Shape of a thin a3i
 
@@ -399,17 +533,22 @@ flowchart LR
    submissions by measured time, cuts long dispatches along the workgroup grid, splits k, leaves a
    gap, and reads budget and gap from a shared control block at run time. Open ends: MUL_MAT_ID
    has no k split, and nodes are sorted into heavy and small by flops instead of measured time.
+   A second patch asks for a LOW priority queue (`GGML_VK_QUEUE_PRIORITY_LOW`, §4.9).
 2. **Governor (Rust), closed-loop.** Full speed when `ext-idle-notify-v1` reports no input. On
    input, start near 50% duty and adjust on measured frame pacing (§4.7: the spare duty runs from
    78% to almost nothing depending on the foreground, and the engine cannot sense it from its own
    job times). Pacing source to choose: a small always-visible surface with `wp_presentation`
-   feedback (`lab/wlvsync.c` already does this) or a KWin-side hook.
+   feedback (`lab/wlvsync.c` already does this) or a KWin-side hook. With compute preemption on
+   (§4.9) the start is simpler: no pacing in decode, a 2–4 ms budget with no gap in prefill. The
+   closed loop is then for a GPU-heavy foreground, which §4.9 did not test.
 3. **Routing.** For models where the CPU decodes faster (the 17.6 GB model here), prefill on GPU
    and decode on CPU is worth testing; it needs the weights in both places.
 4. **API front.** `llama-server` already speaks OpenAI; add the Ollama endpoints Alpaca needs.
 
 Item 1 was the technical risk and gate 1 settled it (§4.8): it can be done, at 512 lines, and it
-costs 33–55% of prefill speed and 16–22% of decode speed at 105 FPS or better.
+costs 33–55% of prefill speed and 16–22% of decode speed at 105 FPS or better. With compute
+preemption on, the same patch on a LOW queue costs 26–41% of prefill speed with no gap, and
+decode runs unpaced (§4.9).
 
 ## 8. Spike plan
 
@@ -417,21 +556,35 @@ costs 33–55% of prefill speed and 16–22% of decode speed at 105 FPS or bette
 |---|---|---|---|
 | 0. Regimes | **Done 2026-12-06, pass** (§4.7). `lab/gate0.py`: Chrome video, scrolling and WebGL against clean blocks. | 2 ms + 0.5–2 ms gap holds ≥105 FPS at ≥50% duty in *both* | |
 | 1. Submit patch | **Done 2026-12-06, fail, 2 of 8 cells** (§4.8). `patch/`, `lab/gate1.py`. | Clean desktop and Chrome scrolling, both models: prefill ≥60% of stock t/s at ≥105 FPS; decode ≥85% at ≥110 FPS | Thin a3i does not pay on 13–20 GB models. |
-| 2. Governor (weekend) | Rust daemon: idle detection, closed-loop duty on frame pacing, OpenAI + Ollama front, CPU-decode routing. **On hold**: worth it only if gate 3 fails and you want polite GPU prefill at 1.2–1.4x CPU speed, or for models of 8 GB and less. | Holds ≥105 FPS beside `gate0.py`'s WebGL page by backing off unaided; you work through an agent loop on the 17 GB model without noticing it | |
-| 3. Kernel (weekend, **next**) | Find what enabling compute preemption takes (the omacom thread reports a debug-flag route on M2 Max), boot with it, rerun `run.py synthetic` and `gate1.py` with pacing off. Retest LOW priority. | Compute probe p99 and es2gears FPS become independent of job length | Record and move on. |
+| 2. Governor (weekend, **next**) | Rust daemon: idle detection, closed-loop duty on frame pacing, OpenAI + Ollama front, CPU-decode routing. On gate 3's kernel it also switches pacing by phase: off in decode, 2–4 ms with no gap in prefill. | Holds ≥105 FPS beside `gate0.py`'s WebGL page by backing off unaided; you work through an agent loop on the 17 GB model without noticing it | |
+| 3. Kernel | **Done 2026-12-07, pass up to 4 ms jobs** (§4.9). Boot argument `asahi.debug_flags=281474976710656`; `run.py synthetic`, `gate1.py`, `gate1.py gap0`. Jobs of 8 and 16 ms still cost frames (87–91 and 48–51 FPS), so stock decode is smooth and stock prefill is not. | Compute probe p99 and es2gears FPS become independent of job length | Record and move on. |
 
-Gate 1 was the kill condition and it failed on the model size that matters. Time-bounded
-submission can be built into `ggml-vulkan`, but not at the stated cost: on the 17.6 GB model polite
-GPU prefill runs at 33–38 t/s against 27 on the CPU, and decode belongs on the CPU either way. What
-is left for that size is CPU decode, a systemd unit and a `llama-server` command line (§9). Gate 3
-would reopen it: with preemption, stock speed and a smooth desktop are not a trade.
+Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
+polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
+it. With the boot argument, a LOW queue and no gap the same model prefills at 47–50 t/s at
+114–121 FPS, and gate 1's prefill bar is met in both blocks (§4.9). Decode on that model still
+belongs on the CPU (12.0 t/s against 6.7–7.3), which leaves routing (§7 item 3) as the open piece
+for 13–20 GB models.
 
 Whatever happens, `lab/` is worth publishing: the per-submission, priority and gap results are not
 in the public threads above.
 
 ## 9. What works tonight
 
-Measured:
+Measured with compute preemption on (boot argument `asahi.debug_flags=281474976710656`, §4.9):
+
+- **Decode:** the stock Vulkan `llama-server` as it is. 17.6 GB model: 6.7–7.3 t/s at
+  116–121 FPS. 5 GB model: 20.6–23.6 t/s at 83–116 FPS; on a LOW queue (patched build,
+  `GGML_VK_QUEUE_PRIORITY_LOW=1`, pacing off) 17.7–21.2 t/s at 119–121 FPS.
+- **Prefill:** the patched build with `GGML_VK_QUEUE_PRIORITY_LOW=1 GGML_VK_PACE_BUDGET_US=3000
+  GGML_VK_PACE_GAP_US=0`. 17.6 GB model: 47–49 t/s at 114–121 FPS. 5 GB model: 168–191 t/s at
+  115–123 FPS. Chrome scrolls at 118–120 fps. Left set, the budget also slows decode to 65–74% of
+  stock (81–83% in one run); only the control file (`GGML_VK_PACE_CTL`) can switch it off per
+  request.
+- **Prefill with no pacing:** `GGML_VK_QUEUE_PRIORITY_LOW=1` alone keeps 90–97% of stock speed at
+  84–105 FPS, with 16–25% of Chrome's frames late.
+
+Measured without it (12-06):
 
 - **Decode on the GPU, 5 GB model:** export `GGML_VK_MAX_NODES_PER_SUBMIT=2` before starting the
   stock Vulkan `llama-server`. Clean desktop: 21.6 t/s (85% of default) at 118 FPS, against 25.5 at
@@ -454,7 +607,13 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
 
 - Which frame-pacing signal the governor should use, and how fast it must react.
 - What was using the GPU at 17:41 (inferred, not observed: your Chrome).
-- Whether G13 firmware preempts compute when asked. This is now the question that decides most.
+- How long the preemption flag holds up. It is a debug switch on a path marked unfinished; the
+  first boot logged one recovered GPU timeout (§4.9), and a client killed in the middle of a
+  dispatch is reported to cause one each time (§5).
+- Why stock prefill on the 17.6 GB model read 21–59 FPS and then 78–98 FPS in one boot (§4.9).
+- What preemption costs in decode. Stock decode read 6–19% slower than on 12-06, across boots
+  and single runs; a 20% loss is reported for MoE decode on this GPU (§5).
+- LOW priority beside long synthetic jobs, and everything in §4.9 beside a GPU-heavy foreground.
 - The patch beside a GPU-heavy foreground, and on the mid model once nodes are classified by
   measured time and MUL_MAT_ID splits k.
 - Frame-time distribution rather than 5 s FPS averages; KWin's own render timing was not instrumented.

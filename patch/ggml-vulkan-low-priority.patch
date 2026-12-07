@@ -1,0 +1,40 @@
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -4966,6 +4966,7 @@
+         bool coopmat2_support = false;
+         bool coopmat2_decode_vector_support = false;
+         bool pipeline_executable_properties_support = false;
++        bool global_priority_low = false;
+         bool internally_sync_support = false;
+         device->coopmat_support = false;
+         device->integer_dot_product = false;
+@@ -5037,6 +5038,9 @@
+             } else if (strcmp("VK_VALVE_shader_mixed_float_dot_product", properties.extensionName) == 0 &&
+                        !getenv("GGML_VK_DISABLE_DOT2")) {
+                 dot2_f16_support = true;
++            } else if (strcmp(VK_KHR_GLOBAL_PRIORITY_EXTENSION_NAME, properties.extensionName) == 0 &&
++                       getenv("GGML_VK_QUEUE_PRIORITY_LOW")) {
++                global_priority_low = true;
+             } else if (strcmp("VK_KHR_pipeline_executable_properties", properties.extensionName) == 0) {
+                 pipeline_executable_properties_support = true;
+ #if defined(VK_KHR_workgroup_memory_explicit_layout)
+@@ -5813,6 +5817,19 @@
+ #endif
+         device->name = GGML_VK_NAME + std::to_string(idx);
+ 
++        // With compute preemption on in the kernel, a LOW queue lets the GPU firmware run other
++        // clients (the compositor) ahead of this one.
++        VkDeviceQueueGlobalPriorityCreateInfoKHR queue_global_priority {};
++        queue_global_priority.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_GLOBAL_PRIORITY_CREATE_INFO_KHR;
++        queue_global_priority.globalPriority = VK_QUEUE_GLOBAL_PRIORITY_LOW_KHR;
++        if (global_priority_low) {
++            for (auto& info : device_queue_create_infos) {
++                info.pNext = &queue_global_priority;
++            }
++            device_extensions.push_back(VK_KHR_GLOBAL_PRIORITY_EXTENSION_NAME);
++            GGML_LOG_INFO("ggml_vulkan: queue global priority LOW\n");
++        }
++
+         device_create_info
+             .setFlags(vk::DeviceCreateFlags())
+             .setQueueCreateInfos(device_queue_create_infos)

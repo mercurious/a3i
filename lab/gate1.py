@@ -5,6 +5,7 @@
     gate1.py <small|mid> ...            those models only; the others keep their earlier results
     gate1.py sweep <small|mid>          clean desktop only, a grid of budget and gap, every node paced
     gate1.py nodes <small|mid>          stock server, decode only, GGML_VK_MAX_NODES_PER_SUBMIT 1..6
+    gate1.py gap0 <small|mid>           gap 0 at 2, 3 and 4 ms, patched build on a MEDIUM and on a LOW queue
 
 Each model is loaded twice: by the stock llama-server (Unsloth's b13019 bundle) and by the patched
 build in llama-paced/ (../patch/README.md). Each runs a prefill and a decode phase on a clean desktop
@@ -15,7 +16,11 @@ Pass (DOSSIER.md section 8): on the clean desktop and with Chrome scrolling, for
 keeps >= 60% of stock tokens/s at >= 105 FPS and decode keeps >= 85% at >= 110 FPS. FPS is the worst
 es2gears window of the phase.
 
-Results land in results/gate1.json (gate1-sweep-<model>.json, gate1-nodes-<model>.json).
+The gap0 run is for a kernel with compute preemption on (asahi.debug_flags bit 48): there, back-to-back
+jobs of up to 4 ms no longer cost frames, so the gap can go. It has no pass bar.
+
+Results land in results/gate1.json (gate1-sweep-<model>.json, gate1-nodes-<model>.json,
+gate1-gap0-<model>.json).
 """
 import contextlib
 import json
@@ -43,6 +48,7 @@ URL = f"http://127.0.0.1:{run.PORT}"
 PATTERNS = [(2000, 300, 0), (2000, 500, 0), (2000, 1000, 0)]
 SWEEP = [(b, g, PACE_ALL) for b, g in ((1000, 150), (1000, 500), (1000, 1000), (2000, 150), (2000, 500),
                                          (2000, 1000), (2000, 2000), (3000, 1000), (4000, 1000))]
+GAP0 = [(2000, 0, 0), (3000, 0, 0), (4000, 0, 0)]
 PROMPT_CHARS = {"small": 24000, "mid": 12000}  # ~4 chars/token; long enough for several es2gears windows
 DECODE_TOKENS = {"small": 512, "mid": 192}
 BARS = {"prefill": (0.60, 105.0), "decode": (0.85, 110.0)}  # share of stock tokens/s, FPS
@@ -83,9 +89,9 @@ def pace_delta(before, wall_s):
 
 
 @contextlib.contextmanager
-def server(model_key, kind, extra_env=None):
-    """`kind` names the log: "paced" is the patched build, anything else the stock one."""
-    paced = kind == "paced"
+def server(model_key, kind, extra_env=None, paced=None):
+    """`kind` names the log. `paced` picks the patched build; by default that is the kind "paced"."""
+    paced = kind == "paced" if paced is None else paced
     argv = [str(PACED_SERVER if paced else run.LLAMA_SERVER), "-m", str(run.MODELS[model_key]), "-c", "8192",
             "--parallel", "1", "--host", "127.0.0.1", "--port", str(run.PORT), "--flash-attn", "on",
             "--fit", "off", "-ngl", "-1"]
@@ -199,6 +205,28 @@ def run_model(model_key, blocks, patterns, out, save_as):
                         run.save(save_as, out)
 
 
+def run_gap0(model_key, out):
+    """Stock, then the patched build on a MEDIUM (default) and on a LOW priority queue. Each patched
+    server runs pacing off, one request that learns the costs, and the gap-0 patterns."""
+    m = out["models"].setdefault(model_key, {})
+    servers = [("stock", False, None), ("medium", True, None), ("low", True, {"GGML_VK_QUEUE_PRIORITY_LOW": "1"})]
+    for prio, paced, env in servers:
+        with server(model_key, f"gap0-{prio}", env, paced) as srv:
+            for block, mode in (("clean", None), ("scroll", "scroll")):
+                b = m.setdefault(block, {})
+                with desktop(mode):
+                    print(f"\n== {model_key} / {block} / {prio}", flush=True)
+                    runs = [("stock", None)]
+                    if paced:
+                        learn = [("first request", GAP0[0])] if mode is None else []
+                        runs = [(f"{prio} {name}", p) for name, p in
+                                [("off", (0, 0, 0)), *learn, *((label(p), p) for p in GAP0)]]
+                    for name, pattern in runs:
+                        b[name] = phases(model_key, srv, pattern)
+                        show(name, b[name], b.get("stock") if paced else None)
+                        run.save(f"gate1-gap0-{model_key}", out)
+
+
 def nodes_sweep(model_key, out):
     """The knob the stock server already has. Decode is all small dispatches; this is what pacing
     has to match there."""
@@ -245,6 +273,9 @@ def main():
         return
     if args[:1] == ["nodes"]:
         nodes_sweep(args[1], out)
+        return
+    if args[:1] == ["gap0"]:
+        run_gap0(args[1], out)
         return
     earlier = run.RES / "gate1.json"
     if args and earlier.exists():
