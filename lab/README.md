@@ -1,0 +1,79 @@
+# a3i lab
+
+Instruments and raw data behind `../DOSSIER.md`. Unprivileged; nothing here installs anything.
+
+## Build
+
+```sh
+glslc burn.comp -o burn.spv
+gcc -O2 -o cpuprobe cpuprobe.c
+gcc -O2 -Iproto -o vkprobe vkprobe.c wlvsync.c proto/xdg-shell-protocol.c \
+    proto/presentation-time-protocol.c -lvulkan -lwayland-client -lpthread -lm
+```
+
+`proto/` holds `xdg-shell.xml` and `presentation-time.xml` from wayland-protocols plus the
+`wayland-scanner` output. Needs `vulkan-loader-devel`, `wayland-devel`, `glslc`, `es2gears_wayland`;
+`gate0.py` also needs `google-chrome` and `ffmpeg` (it generates `gate0/clip.webm` on first use).
+`gate1.py` needs the patched llama.cpp build in `llama-paced/`; `../patch/README.md` builds it.
+
+## Instruments
+
+| Tool | Stands in for | Measures |
+|---|---|---|
+| `es2gears_wayland` (via `run.py`) | any app drawing every frame | FPS through KWin; 120 on this panel when idle |
+| `vkprobe probe 120` | a second *compute* client | submit-to-fence latency of a trivial dispatch |
+| `vkprobe load …` | an inference engine | calibrated back-to-back submits, optional idle gap |
+| `vkprobe vsync …` | a vblank-aware engine | same load confined to a window inside each refresh |
+| `cpuprobe run 120 <loops>` | a UI thread | wake latency, a 2 ms CPU slice, a 16 MiB memcpy |
+| `gate0/page.html` (via `gate0.py`) | Chrome in use: video, scrolling, WebGL | Chrome's own frames, late frames, longest frame gap |
+
+`cpuprobe calib 2` prints `<loops>` for the machine; `run.py` has the M1 Max value hard-coded.
+
+## Runs
+
+```sh
+python3 run.py synthetic        # job length, priority, queue depth, crude duty cycles
+python3 run.py gaps             # job length x idle gap
+python3 run.py vsync            # phase-locked windows
+python3 run.py clients          # extra render clients
+python3 run.py infer small      # llama-server matrix, ~/models/gemma-4-E4B_q4_0-it.gguf
+python3 run.py infer mid vk-default vk-n1 vk-n4-ub256 cpu8
+python3 run.py ollama gemma4:12b
+python3 gate0.py                # gap patterns, clean blocks alternating with Chrome video/scroll/WebGL
+python3 gate0.py dose           # same, against a light and a heavy WebGL page
+python3 gate1.py                # stock vs paced llama-server, clean and Chrome scrolling, both models
+python3 gate1.py sweep small    # budget x gap with every node paced, clean desktop
+python3 gate1.py nodes small    # stock server, decode, 1..6 nodes per submission
+```
+
+`infer` uses Unsloth's bundled `~/.unsloth/llama.cpp/build/bin/llama-server` (b13019, Vulkan);
+`gate1.py` uses it as "stock" and `llama-paced/bin/llama-server` as the patched build.
+Keep the es2gears window visible: an occluded window gets no frame callbacks and reads as 0 FPS.
+`gate0.py` and `gate1.py` start their own Chrome with a throwaway profile and remove it afterwards.
+Leave the machine alone while they run: file-system work in another terminal is enough to cost
+es2gears frames.
+
+## Results
+
+All taken 2026-12-06 on a desktop that was in use, so runs differ; the dossier says where.
+
+| File | Taken | Notes |
+|---|---|---|
+| `results/run1/synthetic-compute-probe-only.json` | 17:21–17:25 | before es2gears was wired in |
+| `results/run1/infer-small.json` | 17:26–17:32 | es2gears restarted per phase, so FPS is biased low; CPU prompts 3000 chars |
+| `results/run1/synthetic-gears-started-under-load.json` | 17:35–17:39 | same bias |
+| `results/synthetic.json` | 17:41–17:46 | final harness |
+| `results/run2/infer-small.json` | 17:47–17:59 | full small-model matrix |
+| `results/run3/infer-small-subset.json` | 18:00–18:03 | repeat of five configs |
+| `results/vsync.json` | 18:04–18:13 | |
+| `results/gaps.json` | 18:14–18:19 | |
+| `results/clients.json` | 18:20–18:23 | |
+| `results/ollama-*.json` | 18:23–18:28 | |
+| `results/infer-mid.json` | 18:28–18:34 | |
+| `results/gate0.json` | 19:29–19:43 | quiet desktop, no other Chrome; includes the pass/fail verdict |
+| `results/gate0-dose.json` | 19:44–19:49 | |
+| `results/gate1-sweep-small.json` | 20:55–21:12 | every node paced (`VK_PACE_ALL`), taken with the build before the unwaited path was added |
+| `results/gate1.json` | 21:40–22:12 | final patch; includes the pass/fail verdict. An earlier small-model run was discarded: commands run during its clean block cost it frames (94–116 FPS where this one reads 109–118) |
+| `results/gate1-nodes-small.json` | 22:13–22:16 | |
+
+`results/**/infer-*.log` and `results/gate1-*.log` are the last llama-server log for each config.

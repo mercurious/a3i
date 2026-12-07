@@ -1,0 +1,75 @@
+# Paced submission for ggml-vulkan
+
+`ggml-vulkan-pace.patch` applies to llama.cpp b13019 as bundled by Unsloth Studio
+(`~/.unsloth/llama.cpp`, source commit 2b6867f). It is the gate 1 spike of `../DOSSIER.md`; results
+are in §4.8 there.
+
+## What it does
+
+The AGX GPU runs a queue submission to the end before another client gets a turn. With pacing on,
+the backend keeps submissions short and leaves the GPU idle between them:
+
+- **Heavy nodes** (the budget or more, estimated from flops) are recorded through
+  `ggml_vk_pace_dispatch`. A dispatch estimated to outlast the budget is cut along its workgroup
+  grid with `vkCmdDispatchBase`; each part is a submission of its own, waited for and followed by
+  the gap. The matrix product and flash attention also split their inner dimension (the existing
+  `split_k` paths), because a part cannot get shorter than one workgroup takes.
+- **Other nodes** are submitted two at a time and not waited for. `VK_PACE_ALL` paces them too.
+- Costs are learned while running: per node shape and dispatch, from the time each submission took.
+- Budget, gap and flags are read on every dispatch, so they can change in the middle of a graph.
+
+Pacing off (the default) is the stock code path.
+
+## Build
+
+```sh
+cp -r ~/.unsloth/llama.cpp ~/a3i/build-src && cd ~/a3i/build-src   # a copy; the install is not touched
+patch -p1 < ~/a3i/patch/ggml-vulkan-pace.patch
+cmake -S . -B build-a3i -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DLLAMA_OPENSSL=OFF \
+    -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF \
+    -DLLAMA_BUILD_TESTS=ON -DCMAKE_PREFIX_PATH=$HOME/a3i/deps/prefix
+cmake --build build-a3i --target llama-server test-backend-ops
+rsync -a --exclude test-backend-ops build-a3i/bin/ ~/a3i/lab/llama-paced/bin/
+```
+
+`deps/prefix` holds SPIRV-Headers, which the backend needs and this machine has no package for
+installed. It was made with `git clone https://github.com/KhronosGroup/SPIRV-Headers`,
+`cmake -S SPIRV-Headers -B b -DCMAKE_INSTALL_PREFIX=$HOME/a3i/deps/prefix` and `cmake --install b`.
+The binaries carry the build directory as RUNPATH; run the copy with
+`LD_LIBRARY_PATH=~/a3i/lab/llama-paced/bin`.
+
+## Control
+
+| Variable | Meaning |
+|---|---|
+| `GGML_VK_PACE_BUDGET_US` | Wall time one paced submission may take, round trip included. 0 or unset: off. |
+| `GGML_VK_PACE_GAP_US` | Idle time after each paced submission. |
+| `GGML_VK_PACE_ALL` | Pace every node, not only the heavy ones. |
+| `GGML_VK_PACE_CTL` | File mapped shared as the control block below; created if missing. |
+
+Control block (`vk_pace_control` in `ggml-vulkan-types.h`), native byte order:
+
+| Offset | Type | Field | Written by |
+|---|---|---|---|
+| 0 | u32 | `budget_us` | governor |
+| 4 | u32 | `gap_us` | governor |
+| 8 | u32 | `flags` (1 = `VK_PACE_ALL`) | governor |
+| 16 | u64 | `submits` (paced ones) | backend |
+| 24 | u64 | `busy_us`, submit to completion | backend |
+| 32 | u64 | `idle_us`, slept in gaps | backend |
+| 40 | u64 | `max_us`, longest submission; write 0 to restart | backend |
+| 48 | u64 × 16 | submissions by wall time; edges 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 64 ms | backend |
+
+`lab/gate1.py` drives it this way (`pace_set`, `pace_read`).
+
+## Limits
+
+- Only shaders whose SPIR-V does not read `gl_NumWorkGroups` are cut freely. `matmul_id*` and
+  `mul_mat_vec*` read it in one term and are cut along the dimensions that term does not involve.
+  Any other shader that reads it runs whole.
+- `MUL_MAT_ID` has no `split_k`, so its parts stay as long as one workgroup takes.
+- Nodes are sorted into heavy and small by flops, not by measured time. A node with few flops and
+  a long run time (the 17.6 GB model has some of 3.6–5.5 ms) goes unpaced.
+- The first few runs of a new node shape are not cut finely yet: the part count doubles per run.
+- The control block is POSIX only (`mmap`).
+- The unwaited nodes have no gap, so `gap_us` does not slow decode down. `VK_PACE_ALL` does.

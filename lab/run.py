@@ -1,0 +1,442 @@
+#!/usr/bin/env python3
+"""a3i lab driver: measures what a background inference load does to the desktop.
+
+    run.py synthetic              GPU scheduler physics (vkprobe load vs desktop stand-ins)
+    run.py vsync                  phase-locked load: sweep window position inside the refresh
+    run.py gaps                   free-running load: sweep job length x idle gap between jobs
+    run.py clients                same load, 0/2/6 extra vsynced render clients on screen
+    run.py infer <small|mid> [config ...]
+    run.py ollama <model>         status quo (CPU-only Ollama)
+
+Every phase runs three stand-ins for the desktop alongside the load:
+  es2gears_wayland - a real vsynced Wayland client; FPS through KWin (the headline metric)
+  vkprobe  - 120 Hz tiny *compute* job on a default-priority queue
+  cpuprobe - 120 Hz UI-thread stand-in (wake latency, 2 ms CPU quantum, 16 MiB memcpy)
+
+Results land in results/<name>.json.
+"""
+import json
+import os
+import pathlib
+import re
+import signal
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+
+LAB = pathlib.Path(__file__).resolve().parent
+RES = LAB / "results"
+HZ = 120
+QUANTUM_LOOPS = 1010000  # `cpuprobe calib 2` on an idle Firestorm core
+LLAMA_DIR = pathlib.Path.home() / ".unsloth/llama.cpp"
+LLAMA_SERVER = LLAMA_DIR / "build/bin/llama-server"
+PORT = 18733
+MODELS = {
+    "small": pathlib.Path.home() / "models/gemma-4-E4B_q4_0-it.gguf",
+    "mid": pathlib.Path.home() / "models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf",
+}
+PROBE_ENV = dict(os.environ, VKPROBE_SPV=str(LAB / "burn.spv"))
+
+# name -> (gpu, nodes_per_submit, ubatch, wrapper argv, extra env)
+SERIAL = {"GGML_VK_SERIALIZE_SUBMISSIONS": "1"}  # wait for each submit before sending the next
+CONFIGS = {
+    "cpu8": (False, None, None, [], {}),
+    "cpu8-schedidle": (False, None, None, ["chrt", "-i", "0"], {}),
+    "vk-default": (True, None, None, [], {}),
+    "vk-n10": (True, 10, None, [], {}),
+    "vk-n1": (True, 1, None, [], {}),
+    "vk-ub256": (True, None, 256, [], {}),
+    "vk-n4-ub256": (True, 4, 256, [], {}),
+    "vk-n1-ub128": (True, 1, 128, [], {}),
+    "vk-n1-ub32": (True, 1, 32, [], {}),
+    "vk-serial": (True, None, None, [], SERIAL),
+    "vk-n10-serial": (True, 10, None, [], SERIAL),
+    "vk-n1-serial": (True, 1, None, [], SERIAL),
+    "vk-n1-ub128-serial": (True, 1, 128, [], SERIAL),
+    "vk-n1-ub32-serial": (True, 1, 32, [], SERIAL),
+}
+# Prefill prompt size in characters (~4 chars/token). CPU prefill of the mid model is slow.
+PROMPT_CHARS = {("small", True): 12000, ("small", False): 12000, ("mid", True): 12000, ("mid", False): 4000}
+DECODE_TOKENS = {"small": 320, "mid": 128}
+
+
+def psi():
+    out = {}
+    for res in ("cpu", "memory", "io"):
+        for line in pathlib.Path(f"/proc/pressure/{res}").read_text().splitlines():
+            kind = line.split()[0]
+            out[f"{res}_{kind}"] = int(line.rsplit("total=", 1)[1])
+    return out
+
+
+class Gears:
+    """One es2gears_wayland for the whole run. It reports FPS roughly every 5 s; windows
+    are attributed to a phase when at least 80% of the window lies inside it."""
+
+    def __init__(self):
+        self.proc = subprocess.Popen(["stdbuf", "-oL", "es2gears_wayland"], stdout=subprocess.PIPE,
+                                     stderr=subprocess.DEVNULL, text=True)
+        self.windows = []  # (end time, seconds, fps)
+        threading.Thread(target=self._read, daemon=True).start()
+        time.sleep(2)
+
+    def _read(self):
+        for line in self.proc.stdout:
+            m = re.search(r"frames in ([\d.]+) seconds = ([\d.]+) FPS", line)
+            if m:
+                self.windows.append((time.monotonic(), float(m[1]), float(m[2])))
+
+    def within(self, t0, t1):
+        out = []
+        for end, secs, fps in list(self.windows):
+            overlap = min(end, t1) - max(end - secs, t0)
+            if secs > 0 and overlap / secs >= 0.8:
+                out.append(fps)
+        return out
+
+
+GEARS = None
+
+
+class Probes:
+    """Desktop stand-ins; start before a load phase, stop() returns their stats."""
+
+    def __init__(self):
+        self.t0 = time.monotonic()
+        self.psi0 = psi()
+        self.vk = subprocess.Popen(
+            [LAB / "vkprobe", "probe", str(HZ)], stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, env=PROBE_ENV, text=True)
+        self.cpu = subprocess.Popen(
+            [LAB / "cpuprobe", "run", str(HZ), str(QUANTUM_LOOPS)],
+            stdout=subprocess.PIPE, text=True)
+
+    def stop(self):
+        t1 = time.monotonic()
+        elapsed = t1 - self.t0
+        psi1 = psi()
+        for p in (self.vk, self.cpu):
+            p.send_signal(signal.SIGINT)
+        return {
+            "elapsed_s": round(elapsed, 2),
+            "span": [self.t0, t1],
+            "gpu_probe": json.loads(self.vk.communicate()[0]),
+            "cpu_probe": json.loads(self.cpu.communicate()[0]),
+            # share of wall time in which at least one task was stalled on the resource
+            "psi": {k: round((psi1[k] - self.psi0[k]) / (elapsed * 1e6), 4) for k in psi1},
+        }
+
+
+def settle(result):
+    """Call >=1.5 s after the phase ended so the last es2gears window has been reported."""
+    time.sleep(1.5)
+    result["gears_fps_windows"] = GEARS.within(*result.pop("span"))
+    return result
+
+
+def save(name, data):
+    RES.mkdir(exist_ok=True)
+    (RES / f"{name}.json").write_text(json.dumps(data, indent=1))
+
+
+# ---------------------------------------------------------------- synthetic
+
+def vk_load(args, seconds):
+    p = subprocess.Popen([LAB / "vkprobe", "load", *map(str, args)], stdout=subprocess.PIPE,
+                         stderr=subprocess.DEVNULL, env=PROBE_ENV, text=True)
+    time.sleep(seconds)
+    p.send_signal(signal.SIGINT)
+    return json.loads(p.communicate()[0])
+
+
+GROUPS = 4096
+
+
+def calibrate():
+    """Per-dispatch cost is linear in iters; fit through two uncontended points."""
+    lo, hi = 1000, 8000
+    m_lo = vk_load([lo, GROUPS, 1, 1, "medium"], 3)["p50_ms"]
+    m_hi = vk_load([hi, GROUPS, 1, 1, "medium"], 3)["p50_ms"]
+    per_iter = (m_hi - m_lo) / (hi - lo)
+    fixed = m_lo - per_iter * lo
+    print(f"calibration: {per_iter * 1e3:.3f} us/iter, fixed {fixed:.3f} ms", flush=True)
+    return {"us_per_iter": per_iter * 1e3, "fixed_ms": fixed, "groups": GROUPS}, \
+        lambda ms: max(1, round((ms - fixed) / per_iter))
+
+
+def measure(load_argv, seconds=16.0, extra=None):
+    """Runs the desktop stand-ins for `seconds` against one vkprobe load (or none).
+    `extra(t0, t1)` may return more keys for the result, given the measured span."""
+    load = None
+    if load_argv:
+        load = subprocess.Popen([LAB / "vkprobe", *map(str, load_argv)], stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, env=PROBE_ENV, text=True)
+        time.sleep(2.0)
+    probes = Probes()
+    time.sleep(seconds)
+    r = probes.stop()
+    span = tuple(r["span"])
+    if load:
+        load.send_signal(signal.SIGINT)
+        stdout, stderr = load.communicate()
+        r["load"] = json.loads(stdout)
+        m = re.search(r"own window presented at ([\d.]+) fps", stderr)
+        if m:
+            r["load"]["own_window_fps"] = float(m[1])
+    settle(r)
+    if extra:
+        r.update(extra(*span))
+    g, l = r["gpu_probe"], r.get("load", {})
+    r["compute_duty"] = round(l.get("rate_hz", 0) * l.get("p50_ms", 0) / 1e3, 3)
+    return r, (f"gears {r['gears_fps_windows']!s:28s} compute-probe p50 {g['p50_ms']:6.2f} p99 {g['p99_ms']:6.2f} "
+               f"rate {g['rate_hz']:6.1f}Hz | load {l.get('p50_ms', '-')}ms @ {l.get('rate_hz', '-')}/s "
+               f"duty {r['compute_duty']}")
+
+
+def vsync_sweep():
+    cal, iters_for = calibrate()
+    job = iters_for(0.5)
+    period_us = 8333
+    cases = [("idle", None), ("free-running", ["load", job, GROUPS, 1, 1, "medium", 0])]
+    for window_us in (2000, 4000, 6000):
+        cases += [(f"w{window_us // 1000}ms@{off // 1000}ms", ["vsync", job, GROUPS, off, window_us])
+                  for off in range(0, period_us, 1000)]
+        # Same duty without phase lock, as the control for this window size.
+        cases += [(f"w{window_us // 1000}ms-unlocked",
+                   ["load", job, GROUPS, 1, 1, "medium", round(390 * (period_us - window_us) / window_us)])]
+    cases += [("idle-end", None)]
+    out = {"calibration": cal, "job_ms_nominal": 0.5, "cases": {}}
+    for label, argv in cases:
+        out["cases"][label], line = measure(argv, 13.0)
+        print(f"{label:18s} {line}", flush=True)
+        save("vsync", out)
+
+
+def gap_sweep():
+    cal, iters_for = calibrate()
+    cases = [("idle", None)]
+    for ms in (0.5, 1, 2):
+        cases += [(f"d{ms}ms+gap{gap}us", ["load", iters_for(ms), GROUPS, 1, 1, "medium", gap])
+                  for gap in (150, 500, 1000, 2000, 4000)]
+        cases += [(f"idle-after-d{ms}ms", None)]
+    out = {"calibration": cal, "cases": {}}
+    for label, argv in cases:
+        out["cases"][label], line = measure(argv, 13.0)
+        print(f"{label:20s} {line}", flush=True)
+        save("gaps", out)
+
+
+def client_sweep():
+    """Does the damage depend on how many other clients are rendering each frame?"""
+    cal, iters_for = calibrate()
+    loads = {"idle": None,
+             "d1ms+gap1000us": ["load", iters_for(1), GROUPS, 1, 1, "medium", 1000],
+             "d2ms+gap500us": ["load", iters_for(2), GROUPS, 1, 1, "medium", 500]}
+    out = {"calibration": cal, "cases": {}}
+    for extra in (0, 2, 6, 0):
+        others = [subprocess.Popen(["es2gears_wayland"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                  for _ in range(extra)]
+        time.sleep(2)
+        for name, argv in loads.items():
+            label = f"{name} +{extra} clients" + (" (repeat)" if f"{name} +{extra} clients" in out["cases"] else "")
+            out["cases"][label], line = measure(argv, 13.0)
+            print(f"{label:34s} {line}", flush=True)
+            save("clients", out)
+        for p in others:
+            p.terminate()
+        time.sleep(1)
+
+
+def synthetic():
+    cal, iters_for = calibrate()
+    groups = GROUPS
+
+    # (label, target ms per dispatch, dispatches/submit, inflight, priority, sleep_us)
+    cases = [("idle", None, 0, 0, None, 0)]
+    cases += [(f"d{ms}ms", ms, 1, 1, "medium", 0) for ms in (0.5, 1, 2, 4, 8, 16)]
+    cases += [(f"d{ms}ms-low", ms, 1, 1, "low", 0) for ms in (1, 2)]
+    cases += [("d1ms-inflight4", 1, 1, 4, "medium", 0), ("d1ms-inflight4-low", 1, 1, 4, "low", 0)]
+    cases += [("16x2ms-one-submit", 2, 16, 1, "medium", 0)]
+    cases += [("d1ms-duty50", 1, 1, 1, "medium", 1000), ("d2ms-duty50", 2, 1, 1, "medium", 2000),
+              ("d4ms-duty50", 4, 1, 1, "medium", 4000), ("d1ms-duty25", 1, 1, 1, "medium", 3000),
+              ("d2ms-duty25", 2, 1, 1, "medium", 6000), ("d1ms-duty12", 1, 1, 1, "medium", 7000)]
+
+    out = {"calibration": cal, "cases": {}}
+    for label, ms, dispatches, inflight, prio, sleep_us in cases:
+        argv = None if ms is None else ["load", iters_for(ms), groups, dispatches, inflight, prio, sleep_us]
+        out["cases"][label], line = measure(argv)
+        print(f"{label:22s} {line}", flush=True)
+        save("synthetic", out)
+
+
+# ---------------------------------------------------------------- inference
+
+def http_json(url, payload=None, timeout=1800):
+    data = json.dumps(payload).encode() if payload is not None else None
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read())
+
+
+def prompt_text(chars):
+    text = "".join(p.read_text(errors="ignore") for p in sorted(LLAMA_DIR.glob("*.md")))
+    text += "".join(p.read_text(errors="ignore") for p in sorted((LLAMA_DIR / "docs").rglob("*.md")))
+    assert len(text) >= chars, f"prompt corpus too small: {len(text)}"
+    return text[:chars]
+
+
+def cpu_seconds(pid):
+    f = pathlib.Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+    return (int(f[11]) + int(f[12])) / os.sysconf("SC_CLK_TCK")
+
+
+def rss_gb(pid):
+    for line in pathlib.Path(f"/proc/{pid}/status").read_text().splitlines():
+        if line.startswith("VmRSS"):
+            return round(int(line.split()[1]) / 1048576, 2)
+
+
+def infer(model_key, names):
+    model = MODELS[model_key]
+    out_name = f"infer-{model_key}"
+    path = RES / f"{out_name}.json"
+    out = json.loads(path.read_text()) if path.exists() else {}
+    for name in names:
+        gpu, nodes, ubatch, wrap, extra_env = CONFIGS[name]
+        chars = PROMPT_CHARS[(model_key, gpu)]
+        argv = [*wrap, str(LLAMA_SERVER), "-m", str(model), "-c", "8192", "--parallel", "1",
+                "--host", "127.0.0.1", "--port", str(PORT), "--flash-attn", "on", "--fit", "off"]
+        argv += ["-ngl", "-1"] if gpu else ["--device", "none", "-ngl", "0", "-t", "8"]
+        if ubatch:
+            argv += ["-ub", str(ubatch)]
+        env = dict(os.environ, **extra_env)
+        if nodes:
+            env["GGML_VK_MAX_NODES_PER_SUBMIT"] = str(nodes)
+        log = open(RES / f"{out_name}-{name}.log", "w")
+        r = {"argv": argv[len(wrap):], "wrap": wrap, "nodes_per_submit": nodes, "ubatch": ubatch,
+             "env": extra_env, "prompt_chars": chars}
+
+        probes = Probes()
+        # A wrapper (chrt) exec()s llama-server, so srv.pid is the server either way.
+        srv = subprocess.Popen(argv, stdout=log, stderr=subprocess.STDOUT, env=env)
+        try:
+            deadline = time.monotonic() + 600
+            while True:
+                try:
+                    if http_json(f"http://127.0.0.1:{PORT}/health", timeout=2).get("status") == "ok":
+                        break
+                except (urllib.error.URLError, OSError, ValueError):
+                    pass
+                if srv.poll() is not None:
+                    raise RuntimeError(f"llama-server exited {srv.returncode}; see {log.name}")
+                if time.monotonic() > deadline:
+                    raise RuntimeError("llama-server load timeout")
+                time.sleep(0.25)
+            r["load"] = settle(probes.stop())
+
+            phases = {
+                "prefill": {"prompt": prompt_text(chars), "n_predict": 1},
+                "decode": {"prompt": "Write a long story about a lighthouse keeper.\n\n",
+                           "n_predict": DECODE_TOKENS[model_key], "ignore_eos": True},
+            }
+            for phase, body in phases.items():
+                probes = Probes()
+                c0, t0 = cpu_seconds(srv.pid), time.monotonic()
+                resp = http_json(f"http://127.0.0.1:{PORT}/completion", {**body, "cache_prompt": False})
+                wall = time.monotonic() - t0
+                r[phase] = probes.stop()
+                r[phase]["timings"] = resp["timings"]
+                r[phase]["server_cpu_cores"] = round((cpu_seconds(srv.pid) - c0) / wall, 2)
+                r[phase]["server_rss_gb"] = rss_gb(srv.pid)
+                settle(r[phase])
+        except Exception as e:  # keep the matrix going; the failure is the result
+            r["error"] = repr(e)
+            if probes.vk.poll() is None:
+                probes.stop()
+        finally:
+            srv.terminate()
+            try:
+                srv.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                srv.kill()
+            log.close()
+        out[name] = r
+        save(out_name, out)
+        summarize(name, r)
+        time.sleep(3)
+
+
+def summarize(name, r):
+    if "error" in r:
+        print(f"{name:18s} ERROR {r['error']}", flush=True)
+        return
+    for phase in ("load", "prefill", "decode"):
+        p = r[phase]
+        g, c = p["gpu_probe"], p["cpu_probe"]
+        t = p.get("timings", {})
+        speed = {"prefill": t.get("prompt_per_second"), "decode": t.get("predicted_per_second")}.get(phase)
+        print(f"{name:18s} {phase:8s} {p['elapsed_s']:6.1f}s tok/s {speed if speed is None else round(speed, 1)!s:>6} "
+              f"| gears {p['gears_fps_windows']!s:26s} "
+              f"| compute-probe p50 {g['p50_ms']:6.2f} p99 {g['p99_ms']:7.2f} rate {g['rate_hz']:6.1f} "
+              f"| wake p99 {c['wake']['p99_ms']:5.2f} q p50 {c['quantum']['p50_ms']:5.2f} p99 {c['quantum']['p99_ms']:5.2f} "
+              f"mem p50 {c['memcpy']['p50_ms']:5.2f} p99 {c['memcpy']['p99_ms']:5.2f} "
+              f"| cores {p.get('server_cpu_cores', '-')} rss {p.get('server_rss_gb', '-')}", flush=True)
+
+
+# ---------------------------------------------------------------- ollama
+
+def ollama(model):
+    url = "http://127.0.0.1:11434/api/generate"
+    opts = {"num_ctx": 8192}
+    out = {}
+    phases = {
+        "load": {"prompt": "", "options": opts},
+        "prefill": {"prompt": prompt_text(12000 if "12b" in model else 4000), "raw": True,
+                    "options": {**opts, "num_predict": 1}},
+        "decode": {"prompt": "Write a long story about a lighthouse keeper.\n\n", "raw": True,
+                   "options": {**opts, "num_predict": 192}},
+    }
+    for phase, body in phases.items():
+        probes = Probes()
+        resp = http_json(url, {"model": model, "stream": False, **body})
+        out[phase] = probes.stop()
+        out[phase]["ollama"] = {k: v for k, v in resp.items() if k.endswith(("_count", "_duration"))}
+        settle(out[phase])
+        o = out[phase]["ollama"]
+        rate = lambda n, d: round(o[n] / (o[d] / 1e9), 1) if o.get(n) and o.get(d) else None
+        out[phase]["tok_s"] = {"prefill": rate("prompt_eval_count", "prompt_eval_duration"),
+                               "decode": rate("eval_count", "eval_duration")}
+        g, c = out[phase]["gpu_probe"], out[phase]["cpu_probe"]
+        print(f"ollama {phase:8s} {out[phase]['elapsed_s']:6.1f}s tok/s {out[phase]['tok_s']} "
+              f"n_prompt {o.get('prompt_eval_count')} | gears {out[phase]['gears_fps_windows']} "
+              f"| compute-probe p99 {g['p99_ms']:.2f} rate {g['rate_hz']:.1f} "
+              f"| wake p99 {c['wake']['p99_ms']:.2f} q p50 {c['quantum']['p50_ms']:.2f} p99 {c['quantum']['p99_ms']:.2f} "
+              f"mem p50 {c['memcpy']['p50_ms']:.2f} p99 {c['memcpy']['p99_ms']:.2f} "
+              f"| psi {out[phase]['psi']}", flush=True)
+        save(f"ollama-{model.replace(':', '_')}", out)
+    http_json(url, {"model": model, "prompt": "", "keep_alive": 0})
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd not in ("synthetic", "vsync", "gaps", "clients", "infer", "ollama"):
+        sys.exit(__doc__)
+    GEARS = Gears()
+    try:
+        if cmd == "clients":
+            client_sweep()
+        elif cmd == "gaps":
+            gap_sweep()
+        elif cmd == "vsync":
+            vsync_sweep()
+        elif cmd == "synthetic":
+            synthetic()
+        elif cmd == "infer":
+            infer(sys.argv[2], sys.argv[3:] or list(CONFIGS))
+        else:
+            ollama(sys.argv[2])
+    finally:
+        GEARS.proc.terminate()
