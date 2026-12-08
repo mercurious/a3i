@@ -31,6 +31,7 @@ heavy node, so only the paced row paces them. No pass bar.
 
 DOSSIER.md sections 4.10 and 4.11 were measured with an earlier governor, which switched pacing off
 when the server's /slots showed a decoded token; "backend" was then the only row with the flag.
+Section 4.12 is this governor's run.
 
 `speed [small|mid ...]` measures speed alone, with no instrument running and nothing to pass: a quarter
 of the prompt and half the generation, five times each way but streamed, the ways taking turns so that
@@ -69,8 +70,10 @@ BARS = {"prefill": ("paced", 0.90, 105.0), "decode": ("off", 0.90, 110.0)}  # ro
 @contextlib.contextmanager
 def governor(save_as):
     log = open(run.RES / f"{save_as}-governor.log", "a")
+    # --idle-s 0: nobody touches the desktop during a run, and the governor would take that for idle
     proc = subprocess.Popen([str(GOVERNOR), "--ctl", str(gate1.CTL), "--listen", f"127.0.0.1:{GOVERNOR_PORT}",
-                             "--upstream", gate1.URL, "--budget-us", str(PATTERN[0]), "--gap-us", str(PATTERN[1])],
+                             "--upstream", gate1.URL, "--budget-us", str(PATTERN[0]), "--gap-us", str(PATTERN[1]),
+                             "--idle-s", "0"],
                             stderr=log)
     try:
         time.sleep(0.5)

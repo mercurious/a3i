@@ -1,6 +1,6 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 2026-12-07 (§4.9–§4.11). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+2026-12-06, updated 2026-12-07 (§4.9–§4.12). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel.
 
 ## 1. Verdict
@@ -28,7 +28,7 @@ what is known about that.
 |---|---|---|
 | Ground-up engine for Asahi | **No** | The choke is a GPU *scheduling* problem (§4.3, §4.5), not an engine-architecture problem. Throughput is capped by the driver: on a 17.6 GB model the CPU decodes faster than the GPU (12.0 vs 7.8 t/s, §4.3). A new engine inherits both limits and costs months against a budget of a few weekends. |
 | Fork Strata | **No** | No Vulkan backend exists upstream; Linux aarch64 is CUDA-only. Your install has no engine component at all (§3). A fork means writing the Vulkan backend from zero inside someone else's codebase. |
-| llama.cpp + submit patch + Rust governor ("thin a3i") | **Yes, on the preemption kernel** | §4.9. LOW queue, 3–4 ms budget, no gap: prefill 47–50 t/s (70–74% of stock) at 114–121 FPS on the 17.6 GB model, 168–191 t/s (63–72%) at 115–123 FPS on the 5 GB one. Pacing goes off for decode: the backend makes that switch inside a request, and the governor or one variable sets it (§4.11). A first governor made the switch from outside (§4.10). Without preemption gate 1 failed (§4.8): 17.6 GB prefill 45–53% at 105–116 FPS. |
+| llama.cpp + submit patch + Rust governor ("thin a3i") | **Yes, on the preemption kernel** | §4.9. LOW queue, 3–4 ms budget, no gap: prefill 47–50 t/s (70–74% of stock) at 114–121 FPS on the 17.6 GB model, 168–191 t/s (63–72%) at 115–123 FPS on the 5 GB one. With another WebGPU client open the same setting held the frame rate at 27–32 and 108–128 t/s; with it closed again, at 48 and 176–181 (§4.12). Pacing goes off for decode: the backend makes that switch inside a request, and the governor or one variable sets it (§4.11). A first governor made the switch from outside (§4.10). With nobody at the desktop the governor takes pacing off altogether (§4.12). Without preemption gate 1 failed (§4.8): 17.6 GB prefill 45–53% at 105–116 FPS. |
 | Kernel/Mesa route (compute preemption) | **Done: one boot argument** | `workqueue.rs` pins every compute queue to the top priority fields unless debug bit 48 is set. With `asahi.debug_flags=281474976710656`, back-to-back 4 ms jobs hold 116–117 FPS where es2gears gave no reading, stock decode is smooth, and LOW priority starts to matter (§4.9). No kernel rebuild and no Mesa change was needed. |
 
 What is new here relative to public work: frame pacing measured on a logged-in compositor.
@@ -536,7 +536,8 @@ the unpaced row's speed).
   governor puts the control block back as it found it.
 - No GPU timeout was logged during these runs.
 
-Not built: idle detection, the closed loop on frame pacing, Ollama endpoints, CPU-decode routing.
+Not built: the closed loop on frame pacing, Ollama endpoints, CPU-decode routing. Idle detection
+came later (§4.12).
 Not tested: more than one slot (pacing is one setting for the whole server, so a prompt in one
 slot paces generation in the others), a GPU-heavy foreground, a real editor or agent in front.
 The same split can be made inside the backend, by leaving a graph without heavy nodes on the
@@ -637,13 +638,130 @@ The requests are smaller than the gate's, so these speeds do not compare with th
 
 **After these runs the governor was changed to the backend's split**: it writes the budget with
 the flag and no longer reads `/slots`, so the governor rows above are the earlier governor's. The
-new one was not put through the gate. Checked once on the 5 GB model, not in `results/`: 512 of
+new one went through the gate in §4.12. Checked once on the 5 GB model, not in `results/`: 512 of
 512 generation graphs left unpaced through it, streamed or not; a server started after it gets
 the setting with the first request; a server that is down: 502; on SIGTERM the control block is
 put back as it was found.
 
 Not tested: more than one slot, a budget written while a graph runs (the choice holds for the
 graph), a GPU-heavy foreground.
+
+### 4.12 The new governor through the gate, and idle detection
+
+2026-12-07, same boot as §4.9. `gate2.py` as in §4.10, with the governor that writes the budget
+with `VK_PACE_HEAVY_GRAPHS` and leaves the split to the backend. Cells are clean desktop /
+Chrome scrolling. One run per cell. It ran twice:
+
+- 22:47–23:24, with a Chrome that is not the lab's open throughout, showing two WebGPU pages.
+  es2gears read 120–122 FPS beside it before the run. The governor had no idle detection yet.
+  `results/gate2-run1/`.
+- 23:42–00:09, with that Chrome closed and the governor as it is now, started with
+  `--idle-s 0`. es2gears read 118 FPS before the run. `results/gate2.json`.
+
+The second run, Inkling-2-Mini Q4_K_XL (17.6 GB):
+
+| Route | Prompt t/s | Prompt FPS | Generation t/s | Generation FPS |
+|---|---|---|---|---|
+| straight, pacing off | 64.9 / 63.1 | 100–103 / 100–106 | 5.2 / 5.1 | 120–122 / 120–121 |
+| straight, paced in both phases | 48.0 / 47.8 | 114–118 / 117–120 | 4.2 / 4.2 | 122–123 / 121–123 |
+| governor | 48.3 / 47.9 | 114–117 / 115–119 | 5.2 / 5.1 | 121–122 / 120–121 |
+| governor, streamed | 48.1 / 47.9 | 113–118 / 115–119 | 5.1 / 4.8 | 120–123 / 120–122 |
+
+gemma-4-E4B q4_0 (5.2 GB):
+
+| Route | Prompt t/s | Prompt FPS | Generation t/s | Generation FPS |
+|---|---|---|---|---|
+| straight, pacing off | 249.5 / 239.4 | 92–100 / 90–100 | 14.3 / 14.3 | 120–121 / 120–121 |
+| straight, paced in both phases | 180.5 / 177.7 | 115–116 / 116–118 | 12.4 / 12.4 | 121–123 / 120–121 |
+| governor | 180.3 / 175.9 | 115–118 / 118–121 | 14.3 / 14.3 | 120–122 / 119–121 |
+| governor, streamed | 179.1 / 175.6 | 115–118 / 118–119 | 14.3 / 14.4 | 120–122 / 119–122 |
+
+**Pass, 16 of 16 cells, in both runs**, by the bars of §4.10.
+
+- **The new governor makes the split.** Second run: the prompt at 99–101% of the paced row's
+  speed, generation at 99–100% of the unpaced row's in seven cells and 93% in one (17.6 GB,
+  scrolling, streamed). First run: 99–102% and 100–101%. The backend left 512 and 192 graphs
+  unpaced per request, one for each generated token, in all sixteen governor cells.
+- **Chrome while scrolling**, through the governor, second run: 116–119 fps in the prompt with
+  4–6% of frames late (99–104 fps and 15–21% with pacing off); 115–116 fps in generation.
+- **Another GPU client cost the paced prompt a third of its speed or more, and the frame rate
+  did not show it.** The two runs, the three paced routes together:
+
+  | | 17.6 GB, other Chrome open | Closed | 5 GB, other Chrome open | Closed |
+  |---|---|---|---|---|
+  | Unpaced prompt, t/s | 61.7–63.7 | 63.1–64.9 | 236.8–245.9 | 239.4–249.5 |
+  | Paced prompt, t/s | 27.4–31.8 | 47.8–48.3 | 108.2–128.0 | 175.6–180.5 |
+  | Paced prompt, share of unpaced | 44–50% | 74–76% | 46–52% | 72–74% |
+  | Paced submissions per prompt | 28,800–32,300 | 18,200–18,300 | 17,400–19,900 | 11,400–12,200 |
+  | Unpaced generation, t/s | 3.9–4.1 | 4.8–5.2 | 12.0–12.5 | 14.3–14.4 |
+  | Paced generation, t/s | 2.5–3.0 | 4.2 | 7.8–9.0 | 12.4 |
+  | Prompt FPS through the governor | 112–118 | 113–119 | 109–118 | 115–121 |
+
+  The unpaced prompt did not change. With the other Chrome open the backend made 1.5 to 1.8
+  times the submissions for the same prompt: the pacer cuts by the time it measures, and it
+  measured its dispatches as slower. That Chrome's GPU process was using a tenth of a core
+  after the first run; what its pages were drawing was not recorded. One run each way, so
+  this is a comparison and not a controlled test. §4.10's 68–72% fits the closed column.
+- **Two GPU timeouts** were logged at 00:09:19, a second or two after the last request of the
+  second run had ended, while the script was stopping es2gears and its Chrome. The server was
+  idle. No fault came with them and the driver recovered. §4.11's two came at the same point
+  of a run. None was logged in the first run.
+
+**Idle detection**, built between the two runs. The governor asks the compositor
+(`ext-idle-notify-v1`) to report when the seat has had no input for `--idle-s` seconds, 10 by
+default. It then writes pacing off, and writes the budget back with the first input. It asks for
+the notification that idle inhibitors hold back, so a desktop playing a video counts as in use.
+`gate2.py` starts it with `--idle-s 0`: nobody touches the desktop during a gate.
+
+Checked once each, not in `results/`, with a virtual mouse on `/dev/uinput` for input. This was
+between the two gate runs; the other Chrome was open at 23:25 and closed by 23:42.
+
+- **The governor follows the compositor.** With `--idle-s 2`, pacing went off 1.9 s after the
+  last input, both times. The budget was back in the control block 0.2–0.5 ms after an input
+  event was written to the device. A request forwarded in either state left the block as it
+  was. With `--idle-s 0` the block stayed paced through 4 s without input. Without a compositor
+  the governor logs that and stays paced. On SIGTERM the block is put back as it was found.
+- **A prompt that is running changes over, but only at its next batch.** One long prompt per
+  model through `a3i-governor --idle-s 2`, started with nobody at the desktop, es2gears beside
+  it. The first input came 8.0 s into the prompt on the 5 GB model and 7.4 s on the 17.6 GB
+  one, where it was not the script's: somebody used the machine for about 30 s.
+
+  | | 5 GB | 17.6 GB |
+  |---|---|---|
+  | FPS, nothing running | 123 | 121 |
+  | FPS, prompt unpaced, nobody there | 100 | 101 |
+  | First paced submission finished, after the input | 1.10 s | 0.72 s |
+  | FPS, the 5 s window with the input in it | 107 | 109 |
+  | FPS, paced, somebody there | 116–117 | 112–117 |
+  | FPS, idle again | 91–96 | 100–105 |
+  | Whole prompt, t/s | 201.8 | 49.5 |
+
+  The stock path submits the nodes of a graph without waiting and waits once at its end, so
+  when the input arrives the rest of the graph is already queued on the GPU, and the budget
+  holds from the next graph. A graph is one batch of the prompt, 512 tokens by the server's
+  default: about 2 s on the 5 GB model and 8 s on the 17.6 GB one at the unpaced speed. That
+  is the longest an input should wait; it was not measured across a batch, and the two samples
+  lie inside it. Until then the desktop has the unpaced prompt's frame rate, 89–106 FPS in the
+  two gate runs.
+- **A long budget in place of pacing off changes over faster and costs speed.** A quarter of
+  the prompt, no instruments, one run per setting; the stretch is the longest time without a
+  finished paced submission, which is how long a new budget could wait:
+
+  | Setting | 5 GB t/s | Longest stretch | 17.6 GB t/s | Longest stretch |
+  |---|---|---|---|---|
+  | pacing off | 284–285 | | 61.3–61.5 | |
+  | 3 ms, as for a desktop in use | 159.2 | 15 ms | 33.8 | 89 ms |
+  | 16 ms | 202.5 | 69 ms | 43.7 | 175 ms |
+  | 32 ms | 284.1, nothing paced: no node is heavy at this budget | | 49.8 | 204 ms |
+
+  So 0.2 s in place of up to 8 s on the 17.6 GB model costs 19–29% of the speed an idle
+  desktop would give. The 3 ms row sits at 55–56% of the unpaced speed, as in the first gate
+  run, so the other Chrome was probably still open and the long budgets may cost less without
+  it. Not built: the governor writes pacing off.
+
+Not tested: several seats, a compositor other than KWin, a compositor that restarts (the
+governor does not reconnect and stays paced), input that the compositor does not see, such as a
+game pad.
 
 ## 5. Prior art
 
@@ -706,7 +824,8 @@ flowchart LR
    closed loop is then for a GPU-heavy foreground, which §4.9 did not test.
    The phase switch is built: the backend makes it (§4.11) and `governor/` sets the flag for
    it. A first governor switched from outside, by the server's `/slots` (§4.10), and measured
-   the same.
+   the same. Idle detection is built (§4.12): pacing goes off after 10 s without input and
+   comes back with the first input, for a running prompt at its next batch.
 3. **Routing.** For models where the CPU decodes faster (the 17.6 GB model here), prefill on GPU
    and decode on CPU is worth testing; it needs the weights in both places.
 4. **API front.** `llama-server` already speaks OpenAI; add the Ollama endpoints Alpaca needs.
@@ -722,7 +841,7 @@ decode runs unpaced (§4.9).
 |---|---|---|---|
 | 0. Regimes | **Done 2026-12-06, pass** (§4.7). `lab/gate0.py`: Chrome video, scrolling and WebGL against clean blocks. | 2 ms + 0.5–2 ms gap holds ≥105 FPS at ≥50% duty in *both* | |
 | 1. Submit patch | **Done 2026-12-06, fail, 2 of 8 cells** (§4.8). `patch/`, `lab/gate1.py`. | Clean desktop and Chrome scrolling, both models: prefill ≥60% of stock t/s at ≥105 FPS; decode ≥85% at ≥110 FPS | Thin a3i does not pay on 13–20 GB models. |
-| 2. Governor | **Phase switching done 2026-12-07, pass 16 of 16 cells** (§4.10): `governor/`, `lab/gate2.py`. The backend makes the same switch by itself and matched it (§4.11); the governor now sets that and no longer polls `/slots`. Still to build (**next**): idle detection, closed-loop duty on frame pacing, Ollama endpoints, CPU-decode routing. | Holds ≥105 FPS beside `gate0.py`'s WebGL page by backing off unaided; you work through an agent loop on the 17 GB model without noticing it | |
+| 2. Governor | **Phase switching done 2026-12-07, pass 16 of 16 cells** (§4.10): `governor/`, `lab/gate2.py`. The backend makes the same switch by itself and matched it (§4.11); the governor now sets that and no longer polls `/slots`, and passed that way too, 16 of 16 (§4.12). **Idle detection done 2026-12-07** (§4.12). Still to build (**next**): closed-loop duty on frame pacing, Ollama endpoints, CPU-decode routing. | Holds ≥105 FPS beside `gate0.py`'s WebGL page by backing off unaided; you work through an agent loop on the 17 GB model without noticing it | |
 | 3. Kernel | **Done 2026-12-07, pass up to 4 ms jobs** (§4.9). Boot argument `asahi.debug_flags=281474976710656`; `run.py synthetic`, `gate1.py`, `gate1.py gap0`. Jobs of 8 and 16 ms still cost frames (87–91 and 48–51 FPS), so stock decode is smooth and stock prefill is not. | Compute probe p99 and es2gears FPS become independent of job length | Record and move on. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
@@ -754,7 +873,8 @@ Measured with compute preemption on (boot argument `asahi.debug_flags=2814749767
   46–51 t/s and 113–120 FPS, generation at the unpaced speed. `a3i-governor` in front of the
   server writes the same setting into the control block (`governor/README.md`): server with
   `GGML_VK_PACE_CTL=$XDG_RUNTIME_DIR/a3i-pace`, `a3i-governor --ctl $XDG_RUNTIME_DIR/a3i-pace`,
-  clients on port 8088.
+  clients on port 8088. After 10 s without input the governor takes pacing off, so the prompt
+  runs at the unpaced speed while nobody is at the desktop (`--idle-s`, §4.12).
 
 Measured without it (12-06):
 
@@ -780,8 +900,8 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
 - Which frame-pacing signal the governor should use, and how fast it must react.
 - What was using the GPU at 17:41 (inferred, not observed: your Chrome).
 - How long the preemption flag holds up. It is a debug switch on a path marked unfinished; this
-  boot logged three recovered GPU timeouts (§4.9, §4.11), and a client killed in the middle of a
-  dispatch is reported to cause one each time (§5).
+  boot logged five recovered GPU timeouts (§4.9, §4.11, §4.12), and a client killed in the
+  middle of a dispatch is reported to cause one each time (§5).
 - Why stock prefill on the 17.6 GB model read 21–59 FPS and then 78–98 FPS in one boot (§4.9).
 - What preemption costs in decode. Stock decode read 6–19% slower than on 12-06, across boots
   and single runs; a 20% loss is reported for MoE decode on this GPU (§5).
@@ -793,5 +913,10 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
 - Why short prompts are slow, and cost frames on the 17.6 GB model whether paced or not (§4.11).
 - Why the compute probe's latency has two modes that change from one probe process to the next
   (§4.11).
+- What a second GPU client costs in general. One Chrome with two WebGPU pages cost the paced
+  prompt 30–43% and generation 13–21%, at an unchanged frame rate (§4.12, one run each way).
+  What the pages were drawing was not recorded.
+- How long an input waits for pacing when it arrives in the middle of an unpaced batch. By the
+  code up to a batch; two samples, 0.7 and 1.1 s (§4.12).
 - Thermals and battery under sustained load: not measured.
 - Qwen4-35B-A3B and other IQ-quant files: not run; IQ quants are reported slow on stock Mesa.

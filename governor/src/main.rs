@@ -6,16 +6,23 @@
 //! The backend tells the two apart itself. The governor writes a budget with
 //! `VK_PACE_HEAVY_GRAPHS` into the control block, and the backend then paces the graphs that
 //! have a heavy node, which are the prompt batches, and leaves the others alone.
+//!
+//! While nobody is at the desktop the prompt runs unpaced too. The compositor says when
+//! (`ext-idle-notify-v1`): after `--idle-s` without input the governor writes pacing off, and
+//! with the first input it writes the budget back. The backend reads the block for every node,
+//! so a prompt that is running changes over.
 
 use std::convert::Infallible;
 use std::error::Error;
 use std::fs::OpenOptions;
 use std::io;
 use std::net::SocketAddr;
+use std::os::fd::AsFd;
 use std::os::unix::fs::{FileExt, OpenOptionsExt};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use http_body_util::combinators::BoxBody;
@@ -28,8 +35,17 @@ use hyper::{Request, Response, StatusCode, Uri, Version};
 use hyper_util::client::legacy::Client;
 use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::{TokioExecutor, TokioIo};
+use tokio::io::Interest;
+use tokio::io::unix::AsyncFd;
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
+use wayland_client::backend::WaylandError;
+use wayland_client::globals::{GlobalListContents, registry_queue_init};
+use wayland_client::protocol::wl_registry::{self, WlRegistry};
+use wayland_client::protocol::wl_seat::WlSeat;
+use wayland_client::{Connection, Dispatch, EventQueue, QueueHandle, delegate_noop};
+use wayland_protocols::ext::idle_notify::v1::client::ext_idle_notification_v1::{self, ExtIdleNotificationV1};
+use wayland_protocols::ext::idle_notify::v1::client::ext_idle_notifier_v1::ExtIdleNotifierV1;
 
 const USAGE: &str = "\
 a3i-governor --ctl FILE [options]
@@ -39,6 +55,7 @@ a3i-governor --ctl FILE [options]
   --upstream URL    llama-server                          [http://127.0.0.1:8080]
   --budget-us N     budget of a paced submission          [3000]
   --gap-us N        idle time after each paced submission [0]
+  --idle-s N        seconds without input until pacing goes off; 0: it stays on [10]
 ";
 
 /// `sizeof(vk_pace_control)` in ggml-vulkan-types.h. The governor writes the first three fields:
@@ -46,6 +63,7 @@ a3i-governor --ctl FILE [options]
 const CTL_SIZE: u64 = 176;
 const PATTERN_LEN: usize = 12;
 type Pattern = [u8; PATTERN_LEN];
+const PACING_OFF: Pattern = [0; PATTERN_LEN];
 
 /// `VK_PACE_HEAVY_GRAPHS` in ggml-vulkan-types.h: a graph without a heavy node is not paced.
 const HEAVY_GRAPHS: u32 = 2;
@@ -58,6 +76,7 @@ struct Config {
     listen: SocketAddr,
     upstream: String,
     pattern: Pattern,
+    idle_ms: u32,
 }
 
 impl Config {
@@ -65,7 +84,7 @@ impl Config {
         let mut ctl = None;
         let mut listen = "127.0.0.1:8088".to_string();
         let mut upstream = "http://127.0.0.1:8080".to_string();
-        let (mut budget_us, mut gap_us) = (3000u32, 0u32);
+        let (mut budget_us, mut gap_us, mut idle_s) = (3000u32, 0u32, 10u32);
 
         let mut args = std::env::args().skip(1);
         while let Some(arg) = args.next() {
@@ -77,6 +96,7 @@ impl Config {
                 "--upstream" => upstream = value()?,
                 "--budget-us" => budget_us = number(value()?)?,
                 "--gap-us" => gap_us = number(value()?)?,
+                "--idle-s" => idle_s = number(value()?)?,
                 _ => return Err(format!("unknown argument {arg}")),
             }
         }
@@ -96,6 +116,7 @@ impl Config {
             listen: listen.parse().map_err(|_| format!("--listen: not an address: {listen}"))?,
             upstream,
             pattern,
+            idle_ms: idle_s.checked_mul(1000).ok_or("--idle-s is too long")?,
         })
     }
 }
@@ -124,11 +145,83 @@ struct Governor {
     cfg: Config,
     client: Client<HttpConnector, BoxedBody>,
     started: Instant,
+    /// The compositor has reported no input for `--idle-s`, and none since.
+    user_idle: AtomicBool,
 }
 
 impl Governor {
     fn log(&self, message: impl std::fmt::Display) {
         eprintln!("[{:9.3}] {message}", self.started.elapsed().as_secs_f64());
+    }
+
+    /// Writes the setting for the desktop as it is now: the budget, or pacing off while nobody
+    /// is at it.
+    fn ctl_set(&self) {
+        let pattern = if self.user_idle.load(Ordering::Relaxed) { &PACING_OFF } else { &self.cfg.pattern };
+        if let Err(e) = ctl_write(&self.cfg.ctl, pattern) {
+            self.log(format_args!("cannot write {}: {e}", self.cfg.ctl.display()));
+        }
+    }
+}
+
+/// What the compositor's events are dispatched to.
+struct IdleWatch(Arc<Governor>);
+
+impl Dispatch<ExtIdleNotificationV1, ()> for IdleWatch {
+    fn event(
+        watch: &mut Self,
+        _: &ExtIdleNotificationV1,
+        event: ext_idle_notification_v1::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        let idle = match event {
+            ext_idle_notification_v1::Event::Idled => true,
+            ext_idle_notification_v1::Event::Resumed => false,
+            _ => return,
+        };
+        let gov = &watch.0;
+        gov.user_idle.store(idle, Ordering::Relaxed);
+        gov.ctl_set();
+        gov.log(if idle { "no input: pacing off" } else { "input: pacing on" });
+    }
+}
+
+impl Dispatch<WlRegistry, GlobalListContents> for IdleWatch {
+    fn event(_: &mut Self, _: &WlRegistry, _: wl_registry::Event, _: &GlobalListContents, _: &Connection, _: &QueueHandle<Self>) {}
+}
+
+delegate_noop!(IdleWatch: ignore WlSeat);
+delegate_noop!(IdleWatch: ExtIdleNotifierV1);
+
+/// Asks the compositor to say when the first seat has had no input for `--idle-s`. This is the
+/// notification that idle inhibitors hold back, so a desktop playing a video counts as in use.
+fn idle_connect(idle_ms: u32) -> Result<(Connection, EventQueue<IdleWatch>), BoxError> {
+    let conn = Connection::connect_to_env()?;
+    let (globals, queue) = registry_queue_init::<IdleWatch>(&conn)?;
+    let handle = queue.handle();
+    let notifier: ExtIdleNotifierV1 = globals.bind(&handle, 1..=1, ())?;
+    let seat: WlSeat = globals.bind(&handle, 1..=1, ())?;
+    notifier.get_idle_notification(idle_ms, &seat, &handle, ());
+    Ok((conn, queue))
+}
+
+/// Dispatches the compositor's events for as long as the connection lasts.
+async fn idle_watch(gov: Arc<Governor>, conn: Connection, mut queue: EventQueue<IdleWatch>) -> Result<Infallible, BoxError> {
+    let socket = conn.as_fd().try_clone_to_owned()?;
+    // SAFETY: the AsyncFd owns the descriptor, which so stays open and the same until it is dropped.
+    let socket = unsafe { AsyncFd::register_with_interest(socket, Interest::READABLE) }?;
+    let mut watch = IdleWatch(gov);
+    loop {
+        queue.dispatch_pending(&mut watch)?;
+        queue.flush()?;
+        let Some(read) = queue.prepare_read() else { continue };
+        let mut ready = socket.readable().await?;
+        match read.read() {
+            Err(WaylandError::Io(e)) if e.kind() == io::ErrorKind::WouldBlock => ready.clear_ready(),
+            result => drop(result?),
+        }
     }
 }
 
@@ -158,9 +251,7 @@ async fn forward(gov: Arc<Governor>, mut request: Request<Incoming>) -> Result<R
 
     // Written again for every request: a llama-server started since the last one has a new
     // block, or has put its environment's values into this one.
-    if let Err(e) = ctl_write(&gov.cfg.ctl, &gov.cfg.pattern) {
-        gov.log(format_args!("cannot write {}: {e}", gov.cfg.ctl.display()));
-    }
+    gov.ctl_set();
     match gov.client.request(request.map(BodyExt::boxed)).await {
         Ok(mut response) => {
             strip_hop_headers(response.headers_mut());
@@ -179,10 +270,26 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
     let gov = Arc::new(Governor {
         client: Client::builder(TokioExecutor::new()).build(connector),
         started: Instant::now(),
+        user_idle: AtomicBool::new(false),
         cfg,
     });
     ctl_write(&gov.cfg.ctl, &gov.cfg.pattern).map_err(|e| format!("{}: {e}", gov.cfg.ctl.display()))?;
     gov.log(format_args!("listening on {}, upstream {}, control {}", gov.cfg.listen, gov.cfg.upstream, gov.cfg.ctl.display()));
+    if gov.cfg.idle_ms > 0 {
+        match idle_connect(gov.cfg.idle_ms) {
+            Ok((conn, queue)) => {
+                gov.log(format_args!("pacing goes off after {} s without input", gov.cfg.idle_ms / 1000));
+                let gov = gov.clone();
+                tokio::spawn(async move {
+                    let Err(e) = idle_watch(gov.clone(), conn, queue).await;
+                    gov.user_idle.store(false, Ordering::Relaxed);
+                    gov.ctl_set();
+                    gov.log(format_args!("compositor lost, pacing stays on: {e}"));
+                });
+            }
+            Err(e) => gov.log(format_args!("no idle detection, pacing stays on: {e}")),
+        }
+    }
 
     let mut terminate = signal(SignalKind::terminate())?;
     loop {

@@ -86,11 +86,14 @@ says where.
 | `results/gate1-gap0-mid.json` | 12-07 16:09–16:47 | |
 | `results/gap0-run1/gate1-gap0-small.json` | 12-07 16:47–17:09 | stopped by a time limit one cell short (LOW, 4 ms, Chrome scrolling) |
 | `results/gate1-gap0-small.json` | 12-07 17:14–17:38 | complete repeat |
-| `results/gate2.json` | 12-07 18:23–18:51 | includes the pass/fail verdict; `gate2-governor.log` is the governor's log of its switches (17.6 GB model only, the 5 GB run's was overwritten) |
+| `results/gate2-slots/gate2.json` | 12-07 18:23–18:51 | includes the pass/fail verdict; `gate2-governor.log` beside it is the governor's log of its switches (17.6 GB model only, the 5 GB run's was overwritten) |
 | `results/gate2-split.json` | 12-07 21:00–21:45 | includes the verdict: fail on speed in 6 of 32 cells, 3 governor and 3 backend (`../DOSSIER.md` §4.11); `gate2-split-governor.log` |
 | `results/gate2-speed.json` | 12-07 21:48–22:11 | no instruments, no verdict; `gate2-speed-governor.log` |
+| `results/gate2-run1/gate2.json` | 12-07 22:47–23:24 | the governor that sets `VK_PACE_HEAVY_GRAPHS`, before it had idle detection; includes the verdict. A Chrome with two WebGPU pages was open beside it, and the paced prompt ran a third or more slower for it (`../DOSSIER.md` §4.12); `gate2-governor.log` beside it |
+| `results/gate2.json` | 12-07 23:42–00:09 | the same with that Chrome closed and the governor as it is now, at `--idle-s 0`; includes the verdict. Two GPU timeouts as the run ended |
 
-The three `gate2` files were taken with the governor that switched pacing by the server's
-`/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and leaves the switch to the backend.
+`gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
+that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and
+leaves the switch to the backend.
 
 `results/**/infer-*.log` and `results/**/gate1-*.log` are the last llama-server log for each config.
