@@ -1,0 +1,277 @@
+#!/usr/bin/env bash
+# a3i uninstaller.
+#
+#   ~/a3i/uninstall.sh [--yes] [--check] [--keep-packages]
+#
+# Stops and disables the two user services, unlinks their units from
+# ~/.config/systemd/user, removes what install.sh built (build-src, build-a3i,
+# lab/llama-paced, governor/target, deps), the pace control block, the kernel argument if
+# install.sh added it, and the packages install.sh installed. The checkout itself, ~/models
+# and the lab results are left: delete the checkout when you are done with it.
+#
+# install.sh records what it did in .a3i-install.env next to this script. Without that
+# record this works from what is on disk, and asks before anything outside the checkout.
+set -euo pipefail
+
+KERNEL_ARG='asahi.debug_flags=281474976710656'
+UNITS=(a3i-llama.service a3i-governor.service)
+BUILT_PATHS=(build-src build-a3i deps lab/llama-paced governor/target)
+
+KEEP_PACKAGES=0 YES=0 CHECK=0
+kernel_state=unknown
+packages=''
+SUDO_ASKED=0
+
+say()  { printf 'a3i: %s\n' "$*"; }
+warn() { printf 'a3i: warning: %s\n' "$*" >&2; }
+die()  { printf 'a3i: error: %s\n' "$*" >&2; exit 1; }
+step() { printf '\na3i: == %s\n' "$*"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+usage() {
+    cat <<'EOF'
+usage: uninstall.sh [--dir DIR] [--keep-packages] [--yes] [--check]
+
+  --dir DIR          the a3i checkout    (default: where this script is, else ~/a3i)
+  --keep-packages    leave the packages installed by install.sh in place
+  --yes              do not ask
+  --check            say what would be removed, change nothing
+EOF
+}
+
+ask() {
+    if [ "$YES" = 1 ]; then
+        return 0
+    fi
+    if [ "$CHECK" = 1 ]; then
+        return 1
+    fi
+    if [ ! -e /dev/tty ]; then
+        warn "no terminal to ask on: not doing it"
+        return 1
+    fi
+    printf 'a3i: %s [y/N] ' "$1"
+    local a
+    read -r a </dev/tty 2>/dev/null || return 1
+    case "$a" in [yY]*) return 0 ;; *) return 1 ;; esac
+}
+
+sudo_run() {
+    if [ "$SUDO_ASKED" = 0 ]; then
+        SUDO_ASKED=1
+        if sudo -n true 2>/dev/null; then
+            :
+        elif [ -e /dev/tty ]; then
+            sudo -v </dev/tty || die "sudo was refused"
+        else
+            die "sudo needs a password and there is no terminal to ask for it: run this from a terminal"
+        fi
+    fi
+    sudo "$@"
+}
+
+state_get() {   # state_get <key>
+    sed -n "s/^$1=//p" "$STATE" 2>/dev/null | head -1
+}
+
+self=${BASH_SOURCE[0]}
+DIR=${A3I_DIR:-}
+if [ -z "$DIR" ]; then
+    DIR=$(cd -- "$(dirname -- "$self")" && pwd)
+fi
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dir)           DIR=$2; shift 2 ;;
+        --keep-packages) KEEP_PACKAGES=1; shift ;;
+        -y|--yes)        YES=1; shift ;;
+        --check)         CHECK=1; shift ;;
+        -h|--help)       usage; exit 0 ;;
+        *) usage >&2; exit 2 ;;
+    esac
+done
+
+DIR=$(realpath -m "$DIR")
+STATE=$DIR/.a3i-install.env
+UNIT_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
+
+# ---- what install.sh did --------------------------------------------------
+
+if [ -f "$STATE" ]; then
+    say "record: $STATE"
+    recorded=$(state_get dir)
+    if [ -n "$recorded" ] && [ -z "${A3I_DIR:-}" ]; then
+        DIR=$(realpath -m "$recorded")
+    fi
+    recorded=$(state_get unit_dir)
+    if [ -n "$recorded" ]; then
+        UNIT_DIR=$recorded
+    fi
+    kernel_state=$(state_get kernel_arg)
+    packages=$(state_get packages)
+    [ -n "$kernel_state" ] || kernel_state=unknown
+else
+    say "no record at $STATE: working from what is on disk"
+fi
+
+step "Looking at $DIR"
+if [ ! -d "$DIR" ] || [ ! -d "$DIR/systemd" ]; then
+    # Piped to bash, or run from elsewhere: fall back to where install.sh puts the checkout.
+    if [ "$DIR" != "$HOME/a3i" ] && [ -d "$HOME/a3i/systemd" ]; then
+        DIR=$HOME/a3i
+    fi
+fi
+if [ ! -d "$DIR" ]; then
+    die "$DIR is not there (use --dir)"
+fi
+if [ ! -d "$DIR/systemd" ] || [ ! -d "$DIR/governor" ]; then
+    die "$DIR has no systemd/ and governor/: not an a3i checkout (use --dir)"
+fi
+
+on_cmdline=0
+if grep -q "$KERNEL_ARG" /proc/cmdline; then
+    on_cmdline=1
+fi
+
+# ---- services -------------------------------------------------------------
+
+step "Services"
+linked=()
+for u in "${UNITS[@]}"; do
+    # -L as well as -e: a link left dangling by a moved checkout is a3i's too.
+    if [ -e "$UNIT_DIR/$u" ] || [ -L "$UNIT_DIR/$u" ] \
+       || [ -e "$UNIT_DIR/graphical-session.target.wants/$u" ] || [ -L "$UNIT_DIR/graphical-session.target.wants/$u" ]; then
+        linked+=("$u")
+    fi
+done
+services=kept
+if [ ${#linked[@]} -gt 0 ]; then
+    if ask "stop and disable ${linked[*]}, and take their units out of $UNIT_DIR?"; then
+        services=removed
+        if systemctl --user disable --now "${UNITS[@]}" 2>/dev/null; then
+            say "stopped and disabled"
+        else
+            warn "systemctl --user could not do it: no user session, or already stopped"
+        fi
+        systemctl --user daemon-reload 2>/dev/null || true
+        for u in "${linked[@]}"; do
+            for link in "$UNIT_DIR/$u" "$UNIT_DIR/graphical-session.target.wants/$u"; do
+                [ -L "$link" ] || continue
+                case "$(readlink -f "$link" 2>/dev/null)" in
+                    "$DIR/systemd/$u")
+                        rm -f "$link"
+                        say "removed $link"
+                        ;;
+                    *)
+                        warn "$link points at $(readlink "$link"), not into $DIR: left alone"
+                        ;;
+                esac
+            done
+        done
+        if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -e "$XDG_RUNTIME_DIR/a3i-pace" ]; then
+            rm -f "$XDG_RUNTIME_DIR/a3i-pace"
+            say "removed $XDG_RUNTIME_DIR/a3i-pace (the pace control block)"
+        fi
+    elif [ "$CHECK" = 1 ]; then
+        say "would stop, disable and unlink ${linked[*]}"
+    else
+        say "services left as they are"
+    fi
+else
+    say "nothing of a3i linked in $UNIT_DIR"
+fi
+
+# ---- the kernel argument --------------------------------------------------
+
+if [ "$kernel_state" = added ] && [ "$on_cmdline" = 1 ]; then
+    step "Kernel command line"
+    if ask "take $KERNEL_ARG out of every boot entry?"; then
+        if have grubby; then
+            sudo_run grubby --update-kernel=ALL --remove-args="$KERNEL_ARG"
+            say "taken out of the boot entries; it takes effect at the next boot"
+            kernel_state=removed
+        else
+            warn "no grubby here: take it out yourself"
+            say "  sudo grubby --update-kernel=ALL --remove-args='$KERNEL_ARG'"
+        fi
+    else
+        say "left on the boot entries"
+    fi
+    # /etc/kernel/cmdline is what later kernels boot with on this machine.
+    if [ -e /etc/kernel/cmdline ] && grep -q "$KERNEL_ARG" /etc/kernel/cmdline; then
+        if ask "take it out of /etc/kernel/cmdline too?"; then
+            sudo_run sed -i "s/ $KERNEL_ARG//" /etc/kernel/cmdline
+            say "taken out of /etc/kernel/cmdline"
+        else
+            say "left in /etc/kernel/cmdline: the next kernel will boot paced anyway"
+        fi
+    fi
+elif [ "$kernel_state" = added ]; then
+    say "install.sh added $KERNEL_ARG, but it is not on the running kernel's command line"
+elif [ "$kernel_state" = unknown ]; then
+    say "no record of whether $KERNEL_ARG came from install.sh: the kernel is left alone."
+    say "to take it out: sudo grubby --update-kernel=ALL --remove-args='$KERNEL_ARG'"
+fi
+
+# ---- what was built -------------------------------------------------------
+
+step "Build outputs under $DIR"
+targets=()
+for t in "${BUILT_PATHS[@]}"; do
+    if [ -e "$DIR/$t" ]; then
+        targets+=("$DIR/$t")
+    fi
+done
+if [ ${#targets[@]} -gt 0 ]; then
+    for t in "${targets[@]}"; do
+        say "$t"
+    done
+    if ask "remove these?"; then
+        rm -rf -- "${targets[@]}"
+        say "removed"
+    elif [ "$CHECK" = 1 ]; then
+        say "would remove ${#targets[@]} path(s)"
+    else
+        say "left in place"
+    fi
+else
+    say "nothing built here"
+fi
+
+# ---- packages -------------------------------------------------------------
+
+if [ -n "${packages// /}" ] && [ "$KEEP_PACKAGES" = 0 ]; then
+    step "Packages install.sh installed"
+    say "$packages"
+    if ask "remove them?"; then
+        # shellcheck disable=SC2086
+        sudo_run dnf remove -y -- $packages
+    elif [ "$CHECK" = 1 ]; then
+        say "would run: sudo dnf remove -y -- $packages"
+    else
+        say "left installed"
+    fi
+fi
+
+# ---- what is left ---------------------------------------------------------
+
+if [ -d "$HOME/models" ]; then
+    say "~/models left alone: the GGUF files are yours"
+fi
+
+if [ "$CHECK" = 0 ]; then
+    umask 077
+    {
+        printf 'a3i_state_version=1\n'
+        printf 'uninstalled_at=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+        printf 'dir=%s\n'           "$DIR"
+        printf 'kernel_arg=%s\n'    "$kernel_state"
+        printf 'services=%s\n'      "$services"
+        printf 'unit_dir=%s\n'      "$UNIT_DIR"
+        printf 'packages=%s\n'      "$packages"
+    } >"$STATE.uninstalled"
+    say "record of this run: $STATE.uninstalled"
+fi
+
+step "Done"
+say "the checkout stays: $DIR (README, DOSSIER.md, lab results). rm -rf it when you are done with them"
