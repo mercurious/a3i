@@ -1,0 +1,128 @@
+# a3i
+
+Local LLMs on the GPU of an Apple Silicon Mac under Asahi Linux, without freezing the desktop.
+The GPU runs each job to its end before it draws a frame, so a3i makes inference take the GPU in
+slices of a few milliseconds while somebody is at the machine, and in longer ones when nobody is.
+
+It is three parts and a record of how they were arrived at:
+
+| Path | What | Details |
+|---|---|---|
+| `patch/` | Two patches to llama.cpp's Vulkan backend: paced submission, and a low-priority queue | `patch/README.md` |
+| `governor/` | `a3i-governor`, a small Rust proxy in front of `llama-server` that sets the pace | `governor/README.md` |
+| `systemd/` | User units that run the server and the governor with the desktop session | `governor/README.md`, "As services" |
+| `lab/` | The instruments and raw results | `lab/README.md` |
+| `DOSSIER.md` | Why it is built this way, and every measurement | |
+
+Measured on one machine: M1 Max, 64 GB, Fedora Asahi Remix 45, KDE Plasma on Wayland, kernel
+`7.3.4-dpalt6`. The paths below assume the repository is at `~/a3i`; the units do too.
+
+## Install
+
+1. **Kernel argument.** Compute preemption in the Asahi GPU driver is behind a debug flag
+   (`DOSSIER.md` §4.9). Set it on every boot entry, reboot, and check:
+
+   ```sh
+   sudo grubby --update-kernel=ALL --args='asahi.debug_flags=281474976710656'
+   grep -o 'asahi.debug_flags=[0-9]*' /proc/cmdline        # after the reboot
+   ```
+
+2. **Build** the patched `llama-server` and the governor ([Build](#build)).
+
+3. **Models.** Put GGUF files under `~/models`: a file, or a directory holding the model and its
+   `mmproj-*.gguf`. Models in the Hugging Face cache are offered too.
+
+4. **Services.** Both start with the desktop login from then on:
+
+   ```sh
+   systemctl --user enable --now ~/a3i/systemd/a3i-llama.service ~/a3i/systemd/a3i-governor.service
+   ```
+
+## Use
+
+The governor listens on `http://127.0.0.1:8088` and speaks `llama-server`'s API, OpenAI's
+`/v1/chat/completions` included. A request names a model, and the server loads it if it is not
+the one loaded. One model is loaded at a time.
+
+```sh
+curl -s http://127.0.0.1:8088/v1/models | jq -r '.data[] | "\(.id)  \(.status.value)"'
+curl -s http://127.0.0.1:8088/v1/chat/completions -H 'content-type: application/json' \
+    -d '{"model": "gemma-4-E4B_q4_0-it", "messages": [{"role": "user", "content": "hi"}]}'
+```
+
+In omp the models are `llama.cpp/<name>`: pick one with `/model`, or start with
+`omp --model llama.cpp/Inkling-2-Mini-GGUF`.
+
+What to expect:
+
+- While you are at the desktop the prompt is processed at about 70% of the unpaced speed and the
+  desktop keeps its frame rate. After 10 s without input it runs at about 85%, and is back at
+  the desktop's pace within about 0.1 s of the next input. Token generation is not paced.
+- On the 17.6 GB model that is 47–50 tokens a second for the prompt and 5–7 for the answer. A
+  long first prompt, such as an agent's system prompt, takes minutes; later turns reuse it.
+- Asking for another model unloads the loaded one, and its prompt cache with it.
+
+```sh
+systemctl --user status a3i-llama a3i-governor
+journalctl --user -u a3i-governor -f        # the governor's switches between the two budgets
+systemctl --user stop a3i-llama             # gives the model's memory back
+```
+
+Use port 8088, not the server's own 8080: the governor is what loosens the pace for an idle
+desktop.
+
+## Configure
+
+| To change | Where |
+|---|---|
+| The models on offer | Files under `~/models`, then `systemctl --user restart a3i-llama` |
+| Context size (65,536), slots (1), models loaded at once (1) | `ExecStart` of `systemd/a3i-llama.service` |
+| Budget while the desktop is in use (3 ms) | `--budget-us` on the `ExecStart` of `systemd/a3i-governor.service`; `GGML_VK_PACE_BUDGET_US` in `a3i-llama.service` is what holds with the governor stopped |
+| When the desktop counts as idle (10 s), and the budget then (16 ms; 0 is full speed) | `--idle-s` and `--idle-budget-us`, same place |
+| Ports (8080 the server, 8088 the governor) | `--port` in `a3i-llama.service`; `--listen` and `--upstream` on the governor |
+| How omp names a model and asks it to think | `modelOverrides` of the `llama.cpp` provider in `~/.omp/agent/models.yml` |
+
+The units are linked, not copied: edit them here, then
+`systemctl --user daemon-reload && systemctl --user restart a3i-llama a3i-governor`. The
+governor's options are in `governor/README.md`, the backend's variables in `patch/README.md`.
+
+To take the kernel argument out again:
+`sudo grubby --update-kernel=ALL --remove-args='asahi.debug_flags=281474976710656'`.
+
+## Build
+
+Needs CMake, Ninja, a C++ compiler, the Vulkan loader's headers, `glslc`, and Rust from rustup.
+The patches apply to llama.cpp b13019 (source commit 2b6867f), here the copy that Unsloth Studio
+bundles.
+
+```sh
+# SPIRV-Headers, which the Vulkan backend needs
+mkdir -p ~/a3i/deps && cd ~/a3i/deps
+git clone https://github.com/KhronosGroup/SPIRV-Headers
+cmake -S SPIRV-Headers -B b -DCMAKE_INSTALL_PREFIX=$HOME/a3i/deps/prefix && cmake --install b
+
+# the patched llama-server, into lab/llama-paced/bin
+cp -r ~/.unsloth/llama.cpp ~/a3i/build-src && cd ~/a3i/build-src
+patch -p1 < ~/a3i/patch/ggml-vulkan-pace.patch
+patch -p1 < ~/a3i/patch/ggml-vulkan-low-priority.patch
+cmake -S . -B build-a3i -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DLLAMA_OPENSSL=OFF \
+    -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF \
+    -DLLAMA_BUILD_TESTS=ON -DCMAKE_PREFIX_PATH=$HOME/a3i/deps/prefix
+cmake --build build-a3i --target llama-server test-backend-ops
+rsync -a --exclude test-backend-ops build-a3i/bin/ ~/a3i/lab/llama-paced/bin/
+
+# the governor, into governor/target/release
+cd ~/a3i/governor && ~/.cargo/bin/cargo build --release
+```
+
+After a rebuild, `systemctl --user restart a3i-llama a3i-governor`. The lab's own tools are
+built as `lab/README.md` says; the services do not need them.
+
+## Limits
+
+- The kernel argument is a debug flag on a path the driver marks as not fixed yet. Without it
+  `a3i-llama` does not start.
+- The governor needs a Wayland compositor with `ext-idle-notify-v1` to tell an idle desktop;
+  without one it stays at the budget for a desktop in use.
+- No Ollama endpoints, no TLS and no authentication: it listens on localhost.
+- More in `governor/README.md` and `patch/README.md` under "Limits", and in `DOSSIER.md` §10.
