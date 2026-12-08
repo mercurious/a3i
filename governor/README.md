@@ -59,17 +59,25 @@ journalctl --user -u a3i-governor -f        # the governor's switches
 systemctl --user stop a3i-llama             # gives the model's memory back; start brings it back
 ```
 
-- `a3i-llama` is the paced server with `Inkling-2-Mini-UD-Q4_K_XL.gguf` (name `inkling-2-mini`),
-  one slot, 65,536 tokens of context, on port 8080. Model and context are in its `ExecStart`;
-  after a change, `systemctl --user daemon-reload` and `restart a3i-llama`.
+- `a3i-llama` is the paced server in router mode, on port 8080: it lists the models under
+  `~/models` (a GGUF file, or a directory holding one and its `mmproj-*.gguf`) and those in the
+  Hugging Face cache. A request names one (`"model"`), and the router loads it for that request;
+  `--models-max 1` keeps one loaded, so asking for another unloads the first. `GET /v1/models`
+  says which. A file added under `~/models` takes `systemctl --user restart a3i-llama` to show.
+- Every model gets the arguments of `ExecStart`: one slot, 65,536 tokens of context, all layers
+  on the GPU. After a change there, `systemctl --user daemon-reload` and `restart a3i-llama`.
 - It carries the 3 ms budget and `GGML_VK_PACE_HEAVY_GRAPHS` in its environment, so the prompt
-  is paced with the governor stopped too. Only the looser idle budget needs the governor.
-- It counts as started when the model is loaded, and `a3i-governor` starts after that.
+  is paced with the governor stopped too. Only the looser idle budget needs the governor. A
+  model that has just been loaded starts at 3 ms; the governor's setting is back with the next
+  request.
+- It counts as started when the router answers, and `a3i-governor` starts after that.
 - It does not start on a kernel without `asahi.debug_flags=281474976710656` on its command line
   (`ConditionKernelCommandLine`). Since 12-08 every boot entry and `/etc/kernel/cmdline` have
   the argument (`grubby --update-kernel=ALL --args=…`; `--remove-args=…` takes it out again).
-- omp reaches it as `llama.cpp/inkling-2-mini`: `~/.omp/agent/models.yml` points the
-  `llama.cpp` provider at port 8088.
+- omp reaches them as `llama.cpp/<name>`: `~/.omp/agent/models.yml` points the `llama.cpp`
+  provider at port 8088 and has the thinking settings of `Inkling-2-Mini-GGUF` and
+  `gemma-4-E4B_q4_0-it` under `modelOverrides`. Another model runs with omp's defaults for
+  llama.cpp until it has an entry there.
 
 ## What it does
 
