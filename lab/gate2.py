@@ -68,12 +68,13 @@ BARS = {"prefill": ("paced", 0.90, 105.0), "decode": ("off", 0.90, 110.0)}  # ro
 
 
 @contextlib.contextmanager
-def governor(save_as):
+def governor(save_as, idle_s=0, idle_budget_us=0):
+    """`idle_s` 0 switches idle detection off: nobody touches the desktop during a gate, and the governor
+    would take that for idle."""
     log = open(run.RES / f"{save_as}-governor.log", "a")
-    # --idle-s 0: nobody touches the desktop during a run, and the governor would take that for idle
     proc = subprocess.Popen([str(GOVERNOR), "--ctl", str(gate1.CTL), "--listen", f"127.0.0.1:{GOVERNOR_PORT}",
                              "--upstream", gate1.URL, "--budget-us", str(PATTERN[0]), "--gap-us", str(PATTERN[1]),
-                             "--idle-s", "0"],
+                             "--idle-s", str(idle_s), "--idle-budget-us", str(idle_budget_us)],
                             stderr=log)
     try:
         time.sleep(0.5)

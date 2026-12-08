@@ -15,7 +15,8 @@ gcc -O2 -Iproto -o vkprobe vkprobe.c wlvsync.c proto/xdg-shell-protocol.c \
 `wayland-scanner` output. Needs `vulkan-loader-devel`, `wayland-devel`, `glslc`, `es2gears_wayland`;
 `gate0.py` also needs `google-chrome` and `ffmpeg` (it generates `gate0/clip.webm` on first use).
 `gate1.py` needs the patched llama.cpp build in `llama-paced/`; `../patch/README.md` builds it.
-`gate2.py` also needs the governor; `../governor/README.md` builds it.
+`gate2.py` also needs the governor; `../governor/README.md` builds it. `idle.py` needs all of that
+and write access to `/dev/uinput`.
 
 ## Instruments
 
@@ -49,6 +50,8 @@ python3 gate1.py gap0 mid       # preemption kernel: gap 0 at 2/3/4 ms, MEDIUM a
 python3 gate2.py                # preemption kernel: one request, prompt and generation, straight and through the governor
 python3 gate2.py split          # the same, plus the split made inside the backend, then short prompts each way
 python3 gate2.py speed          # speed only: off, paced, governor and backend split in turns, five rounds
+python3 idle.py budget          # preemption kernel: the prompt's speed with pacing off and budgets of 3 to 32 ms
+python3 idle.py yield           # an input after an idle spell, through the governor: pacing off against a 16 ms idle budget
 ```
 
 `infer` uses Unsloth's bundled `~/.unsloth/llama.cpp/build/bin/llama-server` (b13019, Vulkan);
@@ -91,6 +94,8 @@ says where.
 | `results/gate2-speed.json` | 12-07 21:48–22:11 | no instruments, no verdict; `gate2-speed-governor.log` |
 | `results/gate2-run1/gate2.json` | 12-07 22:47–23:24 | the governor that sets `VK_PACE_HEAVY_GRAPHS`, before it had idle detection; includes the verdict. A Chrome with two WebGPU pages was open beside it, and the paced prompt ran a third or more slower for it (`../DOSSIER.md` §4.12); `gate2-governor.log` beside it |
 | `results/gate2.json` | 12-07 23:42–00:09 | the same with that Chrome closed and the governor as it is now, at `--idle-s 0`; includes the verdict. Two GPU timeouts as the run ended |
+| `results/idle-budget.json` | 12-08 00:29–00:58 | no instruments |
+| `results/idle-yield.json` | 12-08 00:58–01:27 | `idle-yield-governor.log` is the governor's log of its switches |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and

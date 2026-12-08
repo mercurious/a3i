@@ -7,10 +7,12 @@
 //! `VK_PACE_HEAVY_GRAPHS` into the control block, and the backend then paces the graphs that
 //! have a heavy node, which are the prompt batches, and leaves the others alone.
 //!
-//! While nobody is at the desktop the prompt runs unpaced too. The compositor says when
-//! (`ext-idle-notify-v1`): after `--idle-s` without input the governor writes pacing off, and
-//! with the first input it writes the budget back. The backend reads the block for every node,
-//! so a prompt that is running changes over.
+//! While nobody is at the desktop the prompt runs with the longer budget of `--idle-budget-us`,
+//! 16 ms unless told otherwise; 0 takes pacing off. The compositor says when
+//! (`ext-idle-notify-v1`): after `--idle-s` without input the governor writes that setting, and
+//! with the first input it writes the budget back. A paced prompt takes the new budget up with
+//! its next dispatch. An unpaced one has its batch queued on the GPU already and takes it up
+//! with the next batch, seconds later; the idle budget is for that.
 
 use std::convert::Infallible;
 use std::error::Error;
@@ -50,12 +52,13 @@ use wayland_protocols::ext::idle_notify::v1::client::ext_idle_notifier_v1::ExtId
 const USAGE: &str = "\
 a3i-governor --ctl FILE [options]
 
-  --ctl FILE        control block shared with llama-server (its GGML_VK_PACE_CTL)
-  --listen ADDR     address clients connect to            [127.0.0.1:8088]
-  --upstream URL    llama-server                          [http://127.0.0.1:8080]
-  --budget-us N     budget of a paced submission          [3000]
-  --gap-us N        idle time after each paced submission [0]
-  --idle-s N        seconds without input until pacing goes off; 0: it stays on [10]
+  --ctl FILE            control block shared with llama-server (its GGML_VK_PACE_CTL)
+  --listen ADDR         address clients connect to                  [127.0.0.1:8088]
+  --upstream URL        llama-server                                [http://127.0.0.1:8080]
+  --budget-us N         budget of a paced submission                [3000]
+  --gap-us N            idle time after each paced submission       [0]
+  --idle-s N            seconds without input until the desktop counts as idle; 0: never [10]
+  --idle-budget-us N    budget while it is idle; 0: pacing off      [16000]
 ";
 
 /// `sizeof(vk_pace_control)` in ggml-vulkan-types.h. The governor writes the first three fields:
@@ -63,10 +66,20 @@ a3i-governor --ctl FILE [options]
 const CTL_SIZE: u64 = 176;
 const PATTERN_LEN: usize = 12;
 type Pattern = [u8; PATTERN_LEN];
-const PACING_OFF: Pattern = [0; PATTERN_LEN];
 
 /// `VK_PACE_HEAVY_GRAPHS` in ggml-vulkan-types.h: a graph without a heavy node is not paced.
 const HEAVY_GRAPHS: u32 = 2;
+
+/// What the control block holds for a budget: no gap and no flag with 0, which is pacing off.
+fn pattern(budget_us: u32, gap_us: u32) -> Pattern {
+    let mut pattern = [0; PATTERN_LEN];
+    if budget_us > 0 {
+        pattern[..4].copy_from_slice(&budget_us.to_ne_bytes());
+        pattern[4..8].copy_from_slice(&gap_us.to_ne_bytes());
+        pattern[8..].copy_from_slice(&HEAVY_GRAPHS.to_ne_bytes());
+    }
+    pattern
+}
 
 type BoxedBody = BoxBody<Bytes, hyper::Error>;
 type BoxError = Box<dyn Error + Send + Sync>;
@@ -75,8 +88,10 @@ struct Config {
     ctl: PathBuf,
     listen: SocketAddr,
     upstream: String,
-    pattern: Pattern,
+    budget_us: u32,
+    gap_us: u32,
     idle_ms: u32,
+    idle_budget_us: u32,
 }
 
 impl Config {
@@ -84,7 +99,7 @@ impl Config {
         let mut ctl = None;
         let mut listen = "127.0.0.1:8088".to_string();
         let mut upstream = "http://127.0.0.1:8080".to_string();
-        let (mut budget_us, mut gap_us, mut idle_s) = (3000u32, 0u32, 10u32);
+        let (mut budget_us, mut gap_us, mut idle_s, mut idle_budget_us) = (3000u32, 0u32, 10u32, 16000u32);
 
         let mut args = std::env::args().skip(1);
         while let Some(arg) = args.next() {
@@ -97,26 +112,30 @@ impl Config {
                 "--budget-us" => budget_us = number(value()?)?,
                 "--gap-us" => gap_us = number(value()?)?,
                 "--idle-s" => idle_s = number(value()?)?,
+                "--idle-budget-us" => idle_budget_us = number(value()?)?,
                 _ => return Err(format!("unknown argument {arg}")),
             }
         }
         if budget_us == 0 {
             return Err("--budget-us must be above 0".into());
         }
+        if idle_budget_us != 0 && idle_budget_us < budget_us {
+            return Err(format!(
+                "--idle-budget-us ({idle_budget_us}) must be 0 or at least --budget-us ({budget_us})"
+            ));
+        }
         let upstream = upstream.trim_end_matches('/').to_string();
         if !upstream.starts_with("http://") || upstream.parse::<Uri>().is_err() {
             return Err(format!("--upstream must be an http:// URL, got {upstream}"));
         }
-        let mut pattern = [0; PATTERN_LEN];
-        pattern[..4].copy_from_slice(&budget_us.to_ne_bytes());
-        pattern[4..8].copy_from_slice(&gap_us.to_ne_bytes());
-        pattern[8..].copy_from_slice(&HEAVY_GRAPHS.to_ne_bytes());
         Ok(Self {
             ctl: ctl.ok_or("--ctl is required")?,
             listen: listen.parse().map_err(|_| format!("--listen: not an address: {listen}"))?,
             upstream,
-            pattern,
+            budget_us,
+            gap_us,
             idle_ms: idle_s.checked_mul(1000).ok_or("--idle-s is too long")?,
+            idle_budget_us,
         })
     }
 }
@@ -154,12 +173,22 @@ impl Governor {
         eprintln!("[{:9.3}] {message}", self.started.elapsed().as_secs_f64());
     }
 
-    /// Writes the setting for the desktop as it is now: the budget, or pacing off while nobody
-    /// is at it.
+    /// Writes the setting for the desktop as it is now: the budget, or while nobody is at it the
+    /// idle budget, which is pacing off unless one was given.
     fn ctl_set(&self) {
-        let pattern = if self.user_idle.load(Ordering::Relaxed) { &PACING_OFF } else { &self.cfg.pattern };
-        if let Err(e) = ctl_write(&self.cfg.ctl, pattern) {
-            self.log(format_args!("cannot write {}: {e}", self.cfg.ctl.display()));
+        let cfg = &self.cfg;
+        let idle = self.user_idle.load(Ordering::Relaxed);
+        let pattern = if idle { pattern(cfg.idle_budget_us, 0) } else { pattern(cfg.budget_us, cfg.gap_us) };
+        if let Err(e) = ctl_write(&cfg.ctl, &pattern) {
+            self.log(format_args!("cannot write {}: {e}", cfg.ctl.display()));
+        }
+    }
+
+    /// The idle setting, for the log.
+    fn idle_setting(&self) -> String {
+        match self.cfg.idle_budget_us {
+            0 => "pacing off".into(),
+            budget_us => format!("budget {budget_us} us"),
         }
     }
 }
@@ -184,7 +213,11 @@ impl Dispatch<ExtIdleNotificationV1, ()> for IdleWatch {
         let gov = &watch.0;
         gov.user_idle.store(idle, Ordering::Relaxed);
         gov.ctl_set();
-        gov.log(if idle { "no input: pacing off" } else { "input: pacing on" });
+        if idle {
+            gov.log(format_args!("no input: {}", gov.idle_setting()));
+        } else {
+            gov.log(format_args!("input: budget {} us", gov.cfg.budget_us));
+        }
     }
 }
 
@@ -273,21 +306,22 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
         user_idle: AtomicBool::new(false),
         cfg,
     });
-    ctl_write(&gov.cfg.ctl, &gov.cfg.pattern).map_err(|e| format!("{}: {e}", gov.cfg.ctl.display()))?;
+    let paced = pattern(gov.cfg.budget_us, gov.cfg.gap_us);
+    ctl_write(&gov.cfg.ctl, &paced).map_err(|e| format!("{}: {e}", gov.cfg.ctl.display()))?;
     gov.log(format_args!("listening on {}, upstream {}, control {}", gov.cfg.listen, gov.cfg.upstream, gov.cfg.ctl.display()));
     if gov.cfg.idle_ms > 0 {
         match idle_connect(gov.cfg.idle_ms) {
             Ok((conn, queue)) => {
-                gov.log(format_args!("pacing goes off after {} s without input", gov.cfg.idle_ms / 1000));
+                gov.log(format_args!("after {} s without input: {}", gov.cfg.idle_ms / 1000, gov.idle_setting()));
                 let gov = gov.clone();
                 tokio::spawn(async move {
                     let Err(e) = idle_watch(gov.clone(), conn, queue).await;
                     gov.user_idle.store(false, Ordering::Relaxed);
                     gov.ctl_set();
-                    gov.log(format_args!("compositor lost, pacing stays on: {e}"));
+                    gov.log(format_args!("compositor lost, the budget stays {} us: {e}", gov.cfg.budget_us));
                 });
             }
-            Err(e) => gov.log(format_args!("no idle detection, pacing stays on: {e}")),
+            Err(e) => gov.log(format_args!("no idle detection, the budget stays {} us: {e}", gov.cfg.budget_us)),
         }
     }
 
