@@ -1,0 +1,15 @@
+[Unit]
+Description=a3i: governor in front of llama-server, port 8088
+Documentation=file://%h/a3i/governor/README.md
+# In the graphical session: it asks the compositor whether somebody is at the desktop.
+PartOf=graphical-session.target
+After=graphical-session.target a3i-llama.service
+Wants=a3i-llama.service
+
+[Service]
+ExecStart=%h/a3i/governor/target/release/a3i-governor --ctl %t/a3i-pace
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

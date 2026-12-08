@@ -47,6 +47,30 @@ Wayland session (it needs `WAYLAND_DISPLAY`), or it cannot tell an idle desktop 
 | `--idle-s N` | 10 | Seconds without input until the desktop counts as idle; 0: never |
 | `--idle-budget-us N` | 16000 | Budget while it is idle; 0: pacing off |
 
+## As services
+
+`../systemd/` has two systemd user units, wanted by `graphical-session.target`, so both start
+with the desktop login and stop with it:
+
+```sh
+systemctl --user enable --now ~/a3i/systemd/a3i-llama.service ~/a3i/systemd/a3i-governor.service
+systemctl --user status a3i-llama a3i-governor
+journalctl --user -u a3i-governor -f        # the governor's switches
+systemctl --user stop a3i-llama             # gives the model's memory back; start brings it back
+```
+
+- `a3i-llama` is the paced server with `Inkling-2-Mini-UD-Q4_K_XL.gguf` (name `inkling-2-mini`),
+  one slot, 65,536 tokens of context, on port 8080. Model and context are in its `ExecStart`;
+  after a change, `systemctl --user daemon-reload` and `restart a3i-llama`.
+- It carries the 3 ms budget and `GGML_VK_PACE_HEAVY_GRAPHS` in its environment, so the prompt
+  is paced with the governor stopped too. Only the looser idle budget needs the governor.
+- It counts as started when the model is loaded, and `a3i-governor` starts after that.
+- It does not start on a kernel without `asahi.debug_flags=281474976710656` on its command line
+  (`ConditionKernelCommandLine`). Since 12-08 every boot entry and `/etc/kernel/cmdline` have
+  the argument (`grubby --update-kernel=ALL --args=…`; `--remove-args=…` takes it out again).
+- omp reaches it as `llama.cpp/inkling-2-mini`: `~/.omp/agent/models.yml` points the
+  `llama.cpp` provider at port 8088.
+
 ## What it does
 
 - It writes budget, gap and the flag into the control block when it starts, and again before it

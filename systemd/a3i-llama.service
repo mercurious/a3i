@@ -1,0 +1,28 @@
+[Unit]
+Description=a3i: paced llama-server on the GPU (Inkling-2-Mini)
+Documentation=file://%h/a3i/governor/README.md
+# Without compute preemption the desktop stutters while tokens are generated (DOSSIER.md 4.9).
+ConditionKernelCommandLine=asahi.debug_flags=281474976710656
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Environment=LD_LIBRARY_PATH=%h/a3i/lab/llama-paced/bin
+Environment=GGML_VK_QUEUE_PRIORITY_LOW=1
+Environment=GGML_VK_PACE_CTL=%t/a3i-pace
+# What the control block starts with, and so what holds while the governor is not running.
+Environment=GGML_VK_PACE_BUDGET_US=3000
+Environment=GGML_VK_PACE_HEAVY_GRAPHS=1
+ExecStart=%h/a3i/lab/llama-paced/bin/llama-server \
+    -m %h/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf --alias inkling-2-mini \
+    -c 65536 --parallel 1 --flash-attn on --fit off -ngl -1 \
+    --host 127.0.0.1 --port 8080
+# Started means the model is loaded. The governor starts after that and finds the values above
+# in the control block, which it puts back when it stops.
+ExecStartPost=/usr/bin/curl -sf -o /dev/null --retry 600 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/health
+TimeoutStartSec=660
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target
