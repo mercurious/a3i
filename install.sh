@@ -1,0 +1,454 @@
+#!/usr/bin/env bash
+# a3i installer.
+#
+#   curl -fsSL https://raw.githubusercontent.com/mercurious/a3i/main/install.sh | bash
+#
+# In order: check the machine and the tools; put the asahi.debug_flags kernel argument on
+# every boot entry; clone the repository to ~/a3i, where the systemd units look; apply
+# patch/ to a pinned llama.cpp; build llama-server and the governor; enable both user
+# services and start them. Run it again to rebuild. uninstall.sh takes it out again.
+set -euo pipefail
+
+KERNEL_ARG='asahi.debug_flags=281474976710656'
+REPO=${A3I_REPO:-https://github.com/mercurious/a3i}
+REF=${A3I_REF:-main}
+DIR=${A3I_DIR:-$HOME/a3i}
+LLAMA_REPO=${A3I_LLAMA_REPO:-https://github.com/ggml-org/llama.cpp}
+LLAMA_REF=${A3I_LLAMA_REF:-b13019}   # the tag patch/ applies to
+LLAMA_SRC=${A3I_LLAMA_SRC:-}         # build from this llama.cpp tree instead of fetching one
+TOKEN=${A3I_TOKEN:-}
+RAW_URL=${A3I_RAW_URL:-https://raw.githubusercontent.com/${REPO#*://}/$REF/install.sh}
+
+DO_DEPS=1 DO_KERNEL=1 DO_BUILD=1 DO_SERVICES=1 CHECK=0 YES=0
+NEEDPKG=()          # packages missing now; those installed here are recorded for uninstall
+git_auth=()
+SUDO_ASKED=0
+CARGO=''
+
+say()  { printf 'a3i: %s\n' "$*"; }
+warn() { printf 'a3i: warning: %s\n' "$*" >&2; }
+die()  { printf 'a3i: error: %s\n' "$*" >&2; exit 1; }
+step() { printf '\na3i: == %s\n' "$*"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+usage() {
+    cat <<'EOF'
+usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
+                  [--llama-src DIR] [--no-deps] [--no-kernel] [--no-build]
+                  [--no-services] [--check] [-y]
+
+  --ref REF        repository branch or tag to install     (default main)
+  --dir DIR        where the repository goes          (default ~/a3i)
+  --token TOKEN    GitHub token, for a private repository, or $A3I_TOKEN
+  --llama-ref TAG  llama.cpp to patch                    (default b13019)
+  --llama-src DIR  build from this llama.cpp tree instead of fetching one
+  --no-deps        do not install packages with dnf
+  --no-kernel      do not touch the kernel command line
+  --no-build       install packages and the kernel argument only
+  --no-services    do not enable or start the systemd user services
+  --check          say what is missing and what would be done, change nothing
+  -y, --yes        do not ask
+EOF
+}
+
+ask() {
+    if [ "$YES" = 1 ]; then
+        return 0
+    fi
+    if [ ! -e /dev/tty ]; then
+        warn "no terminal to ask on: not doing it"
+        return 1
+    fi
+    printf 'a3i: %s [y/N] ' "$1"
+    local a
+    read -r a </dev/tty 2>/dev/null || return 1
+    case "$a" in [yY]*) return 0 ;; *) return 1 ;; esac
+}
+
+# sudo -v reads the password from the terminal: through `curl | bash` stdin is the script.
+sudo_run() {
+    if [ "$SUDO_ASKED" = 0 ]; then
+        SUDO_ASKED=1
+        if sudo -n true 2>/dev/null; then
+            :
+        elif [ -e /dev/tty ]; then
+            sudo -v </dev/tty || die "sudo was refused"
+        else
+            die "sudo needs a password and there is no terminal to ask for it:
+    curl -fsSL $RAW_URL -o install.sh && bash install.sh"
+        fi
+    fi
+    sudo "$@"
+}
+
+find_cargo() {
+    if have cargo; then
+        CARGO=$(command -v cargo)
+    elif [ -x "$HOME/.cargo/bin/cargo" ]; then
+        CARGO=$HOME/.cargo/bin/cargo
+    else
+        CARGO=''
+    fi
+}
+
+add_pkg() {   # add_pkg <what it is for> <package> ...
+    local what=$1 pkg seen added=0
+    shift
+    for pkg in "$@"; do
+        seen=0
+        for old in ${NEEDPKG[@]+"${NEEDPKG[@]}"}; do
+            if [ "$old" = "$pkg" ]; then
+                seen=1
+                break
+            fi
+        done
+        if [ "$seen" = 0 ]; then
+            NEEDPKG+=("$pkg")
+            added=1
+        fi
+    done
+    if [ "$added" = 1 ]; then
+        say "missing: $what (${NEEDPKG[*]})"
+    fi
+}
+have_cmd()  { have "$1" || add_pkg "$1" "$2"; }
+have_file() { ls $1 >/dev/null 2>&1 || add_pkg "$1" "$2"; }   # $1 unquoted: globs allowed
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --ref)         REF=$2; shift 2 ;;
+        --dir)         DIR=$2; shift 2 ;;
+        --token)       TOKEN=$2; shift 2 ;;
+        --llama-ref)   LLAMA_REF=$2; shift 2 ;;
+        --llama-src)   LLAMA_SRC=$2; shift 2 ;;
+        --no-deps)     DO_DEPS=0; shift ;;
+        --no-kernel)   DO_KERNEL=0; shift ;;
+        --no-build)    DO_BUILD=0; shift ;;
+        --no-services) DO_SERVICES=0; shift ;;
+        --check)       CHECK=1; shift ;;
+        -y|--yes)      YES=1; shift ;;
+        -h|--help)     usage; exit 0 ;;
+        *) usage >&2; exit 2 ;;
+    esac
+done
+
+DIR=$(realpath -m "$DIR")
+STATE=$DIR/.a3i-install.env
+UNITS=(a3i-llama.service a3i-governor.service)
+UNIT_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
+find_cargo
+if [ -n "$TOKEN" ]; then
+    git_auth=(-c "http.extraHeader=authorization: bearer $TOKEN")
+fi
+
+# ---- the machine ----------------------------------------------------------
+
+step "Checking the machine"
+
+if [ "$(uname -m)" != aarch64 ]; then
+    die "a3i is for an Apple Silicon Mac under Asahi Linux; this machine is $(uname -m)"
+fi
+asahi=0
+if grep -qa apple /sys/firmware/devicetree/base/compatible 2>/dev/null \
+   || grep -q '^asahi ' /proc/modules 2>/dev/null || uname -r | grep -q asahi; then
+    asahi=1
+fi
+if [ "$asahi" = 0 ]; then
+    die "no Asahi GPU driver here (apple device tree, asahi module); a3i paces ggml-vulkan on it"
+fi
+
+os_id=''
+if [ -r /etc/os-release ]; then
+    os_id=$(. /etc/os-release; printf '%s' "${ID:-}")
+fi
+if [ "$os_id" != fedora ] && [ "$DO_DEPS" = 1 ]; then
+    warn "not Fedora: the package step assumes dnf (--no-deps to skip it)"
+fi
+
+# a3i-llama has a ConditionKernelCommandLine for the argument, so without it the service
+# stays stopped rather than stuttering the desktop (DOSSIER.md 4.9).
+on_cmdline=0
+if grep -q "$KERNEL_ARG" /proc/cmdline; then
+    on_cmdline=1
+    say "kernel: compute preemption on"
+else
+    warn "kernel: $KERNEL_ARG is not on the command line"
+fi
+
+# What an earlier run of this script recorded, if anything: the argument stays marked as
+# ours across a reboot, so uninstall still takes it out.
+prev_kernel_state=''
+if [ -f "$STATE" ]; then
+    say "earlier install recorded in $STATE"
+    prev_kernel_state=$(sed -n 's/^kernel_arg=//p' "$STATE")
+fi
+
+# ---- dependencies ---------------------------------------------------------
+
+step "Dependencies"
+
+have_cmd git   git
+have_cmd curl  curl
+have_cmd tar   tar
+have_cmd patch patch
+have_cmd rsync rsync
+have_cmd cmake cmake
+have_cmd ninja ninja-build
+if ! have g++ && ! have c++; then
+    add_pkg 'the C++ compiler' gcc-c++
+fi
+have_cmd glslc glslc
+have_file /usr/include/vulkan/vulkan.h vulkan-headers
+have_file /usr/lib64/libvulkan.so      vulkan-loader-devel
+
+# ggml-vulkan wants find_package(SPIRV-Headers CONFIG): either the Fedora package or the
+# deps/prefix that README "Build" makes.
+if ! ls /usr/share/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake >/dev/null 2>&1 \
+ && ! ls "$DIR/deps/prefix/share/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake" >/dev/null 2>&1; then
+    add_pkg 'SPIRV-Headers cmake config' spirv-headers-devel
+fi
+
+if [ -z "$CARGO" ]; then
+    add_pkg 'the Rust toolchain' rust cargo
+fi
+
+if [ ${#NEEDPKG[@]} -gt 0 ]; then
+    if [ "$CHECK" = 1 ]; then
+        say "would run: sudo dnf install -y ${NEEDPKG[*]}"
+    elif [ "$DO_DEPS" = 0 ]; then
+        die "missing packages and --no-deps: sudo dnf install -y ${NEEDPKG[*]}"
+    elif ! have dnf; then
+        die "no dnf here; install these by hand: ${NEEDPKG[*]}"
+    else
+        sudo_run dnf install -y -- "${NEEDPKG[@]}"
+    fi
+fi
+
+find_cargo
+if [ -z "$CARGO" ]; then
+    die "cargo is still missing after the package step"
+fi
+
+free_gib=$(df -Pk "$HOME" | awk 'NR==2 {printf "%.1f", $4/1048576}')
+if awk -v f="$free_gib" 'BEGIN { exit !(f < 6) }'; then
+    warn "$free_gib GiB free on $HOME: the llama.cpp build wants about 6"
+fi
+
+# ---- what would happen ----------------------------------------------------
+
+if [ "$CHECK" = 1 ]; then
+    step "Would do"
+    if [ "$on_cmdline" = 0 ]; then
+        say "sudo grubby --update-kernel=ALL --args='$KERNEL_ARG'"
+    fi
+    say "clone or update $REPO at $REF in $DIR"
+    say "patch llama.cpp $LLAMA_REF, build llama-server and a3i-governor"
+    if [ "$DIR" = "$HOME/a3i" ]; then
+        say "link and enable ${UNITS[*]} in $UNIT_DIR"
+    else
+        say "services skipped: the units name %h/a3i, and --dir is $DIR"
+    fi
+    exit 0
+fi
+
+# ---- the kernel argument --------------------------------------------------
+
+kernel_state=present
+reboot_needed=0
+if [ "$on_cmdline" != 1 ]; then
+    step "Kernel command line"
+    kernel_state=absent
+    if [ "$DO_KERNEL" = 0 ]; then
+        say "left alone (--no-kernel); a3i-llama stays stopped without it"
+    elif ! have grubby; then
+        warn "no grubby: put $KERNEL_ARG on the boot entries yourself"
+    elif ask "add $KERNEL_ARG to every boot entry?"; then
+        sudo_run grubby --update-kernel=ALL --args="$KERNEL_ARG"
+        kernel_state=added
+        reboot_needed=1
+        say "on every boot entry, and in /etc/kernel/cmdline for later kernels; it takes effect at the next boot"
+    else
+        say "not added; a3i-llama stays stopped without it"
+    fi
+fi
+# An earlier run added it and it is on the command line now: still ours.
+if [ "$kernel_state" = present ] && [ "$prev_kernel_state" = added ]; then
+    kernel_state=added
+fi
+
+# ---- the repository -------------------------------------------------------
+
+# The units name %h/a3i, so another --dir means services that cannot find the binaries.
+if [ "$DIR" != "$HOME/a3i" ] && [ "$DO_SERVICES" = 1 ]; then
+    warn "the units in systemd/ name %h/a3i, so the services are skipped for --dir $DIR"
+    DO_SERVICES=0
+fi
+
+step "Repository at $DIR"
+if git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
+    origin=$(git -C "$DIR" remote get-url origin 2>/dev/null || echo)
+    if [ "${origin%.git}" != "${REPO%.git}" ]; then
+        warn "$DIR comes from $origin, not $REPO: building what is there"
+    elif [ -n "$(git -C "$DIR" status --porcelain --untracked-files=no)" ]; then
+        warn "$DIR has local changes: building what is there instead of $REF"
+    else
+        say "updating to $REF"
+        git ${git_auth[@]+"${git_auth[@]}"} -C "$DIR" fetch --depth 1 origin "$REF"
+        git -C "$DIR" checkout -q -B "$REF" FETCH_HEAD
+    fi
+elif [ -e "$DIR" ] && [ -n "$(ls -A "$DIR" 2>/dev/null)" ]; then
+    say "using the $DIR already there (not a git clone)"
+else
+    mkdir -p "$(dirname "$DIR")"
+    say "cloning $REPO at $REF"
+    git ${git_auth[@]+"${git_auth[@]}"} clone --depth 1 --branch "$REF" "$REPO" "$DIR"
+fi
+
+for d in patch governor systemd; do
+    if [ ! -d "$DIR/$d" ]; then
+        die "$DIR has no $d/: is $REF an a3i ref?"
+    fi
+done
+
+# ---- llama.cpp ------------------------------------------------------------
+
+SRC=$DIR/build-src
+BUILT=$DIR/build-a3i
+
+step "llama.cpp $LLAMA_REF"
+if [ -n "$LLAMA_SRC" ]; then
+    if [ ! -d "$LLAMA_SRC" ]; then
+        die "--llama-src $LLAMA_SRC is not a directory"
+    fi
+    SRC=$(realpath "$LLAMA_SRC")
+    if [ "$SRC" = "$DIR/build-src" ]; then
+        die "cannot use $DIR/build-src both as --llama-src and as the fetched tree"
+    fi
+    say "building from $SRC"
+elif [ -d "$SRC/.git" ] && [ "$(git -C "$SRC" describe --tags --exact-match HEAD 2>/dev/null || echo)" = "$LLAMA_REF" ]; then
+    say "already at $SRC ($LLAMA_REF)"
+elif [ -f "$SRC/CMakeLists.txt" ]; then
+    # Left from the README build, a copy of some tree: kept, and the patch step below says
+    # whether it fits, instead of this step deleting a tree whose version it cannot read.
+    say "keeping the existing $SRC; the patch step checks it"
+else
+    if [ -e "$SRC" ]; then
+        rm -rf "$SRC"
+    fi
+    say "fetching $LLAMA_REPO at $LLAMA_REF"
+    git ${git_auth[@]+"${git_auth[@]}"} clone --depth 1 --branch "$LLAMA_REF" "$LLAMA_REPO" "$SRC"
+fi
+
+# ---- build ----------------------------------------------------------------
+
+step "Patches"
+for p in "$DIR/patch/ggml-vulkan-pace.patch" "$DIR/patch/ggml-vulkan-low-priority.patch"; do
+    if [ ! -f "$p" ]; then
+        die "missing $p"
+    fi
+    name=$(basename "$p")
+    if patch -p1 -N --dry-run -d "$SRC" -i "$p" >/dev/null 2>&1; then
+        patch -p1 -N -d "$SRC" -i "$p" >/dev/null
+        say "$name: applied to $SRC"
+    elif patch -p1 -R --dry-run -d "$SRC" -i "$p" >/dev/null 2>&1; then
+        say "$name: already applied to $SRC"
+    else
+        die "$name does not apply to $SRC. a3i's patches are for llama.cpp $LLAMA_REF:
+    --llama-ref for a version they do fit, or --llama-src for a tree already patched"
+    fi
+done
+
+if [ "$DO_BUILD" = 1 ]; then
+    step "llama-server (this takes a while)"
+    extra=()
+    if [ -e "$DIR/deps/prefix/share/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake" ]; then
+        extra+=(-DCMAKE_PREFIX_PATH="$DIR/deps/prefix")
+    fi
+    cmake -S "$SRC" -B "$BUILT" -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON \
+        -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF \
+        -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF ${extra[@]+"${extra[@]}"}
+    cmake --build "$BUILT" --target llama-server
+    mkdir -p "$DIR/lab/llama-paced/bin"
+    rsync -a --delete "$BUILT/bin/" "$DIR/lab/llama-paced/bin/"
+    if [ ! -x "$DIR/lab/llama-paced/bin/llama-server" ]; then
+        die "the build left no llama-server in $DIR/lab/llama-paced/bin"
+    fi
+
+    step "a3i-governor"
+    ( cd "$DIR/governor" && "$CARGO" build --release )
+    if [ ! -x "$DIR/governor/target/release/a3i-governor" ]; then
+        die "the build left no a3i-governor"
+    fi
+else
+    say "build skipped (--no-build)"
+fi
+
+# ---- models, services -----------------------------------------------------
+
+mkdir -p "$HOME/models"
+if [ -z "$(ls -A "$HOME/models" 2>/dev/null)" ]; then
+    warn "nothing under ~/models yet: a GGUF file, or a directory holding a model and its mmproj-*.gguf"
+fi
+
+services=none
+if [ "$DO_SERVICES" = 1 ]; then
+    step "Services"
+    mkdir -p "$UNIT_DIR"
+    for u in "${UNITS[@]}"; do
+        ln -sfn "$DIR/systemd/$u" "$UNIT_DIR/$u"
+    done
+    if ! systemctl --user daemon-reload 2>/dev/null; then
+        warn "no systemd user session to reach: run this inside the desktop session"
+        warn "  systemctl --user enable --now ${UNITS[*]}"
+    else
+        # With the argument newly added it is not in effect yet, so starting now would only
+        # let the units fail their Condition: enable, and they come up at the next login.
+        act=(enable)
+        if [ "$reboot_needed" = 0 ] && [ "$on_cmdline" = 1 ]; then
+            act=(enable --now)
+        fi
+        if systemctl --user "${act[@]}" "${UNITS[@]}"; then
+            services=enabled
+            if [ "$reboot_needed" = 1 ]; then
+                say "enabled: both start at the next login, after the reboot"
+            fi
+        else
+            warn "systemctl --user failed: systemctl --user enable --now ${UNITS[*]}"
+        fi
+    fi
+    if [ "$services" = enabled ] && [ "$reboot_needed" = 0 ] && [ "$on_cmdline" = 1 ]; then
+        say "waiting for the router on 127.0.0.1:8080"
+        if curl -sf -o /dev/null --retry 60 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/health; then
+            say "llama-server answers; the governor is on http://127.0.0.1:8088"
+        else
+            warn "no answer within 60 s: systemctl --user status a3i-llama"
+        fi
+    fi
+fi
+
+# ---- record ---------------------------------------------------------------
+
+# What uninstall.sh reads: what this put where, and whether the kernel argument came with it.
+umask 077
+{
+    printf 'a3i_state_version=1\n'
+    printf 'installed_at=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    printf 'dir=%s\n'          "$DIR"
+    printf 'ref=%s\n'          "$REF"
+    printf 'llama_src=%s\n'    "$SRC"
+    printf 'built=%s\n'        "$BUILT"
+    printf 'kernel_arg=%s\n'   "$kernel_state"
+    printf 'services=%s\n'     "$services"
+    printf 'unit_dir=%s\n'     "$UNIT_DIR"
+    printf 'packages=%s\n'     "${NEEDPKG[*]-}"
+} >"$STATE"
+
+step "Done"
+say "record: $STATE (uninstall.sh reads it)"
+say "models: GGUF files under ~/models, then systemctl --user restart a3i-llama"
+say "use port 8088, not 8080: the governor is what loosens the pace for an idle desktop"
+say "  curl -s http://127.0.0.1:8088/v1/models"
+say "uninstall: $DIR/uninstall.sh"
+if [ "$reboot_needed" = 1 ]; then
+    say "reboot to put the kernel argument to work"
+fi

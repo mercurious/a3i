@@ -19,6 +19,20 @@ Measured on one machine: M1 Max, 64 GB, Fedora Asahi Remix 45, KDE Plasma on Way
 
 ## Install
 
+One line, in a terminal on the Mac:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/mercurious/a3i/main/install.sh | bash
+```
+
+`install.sh` does the four steps below: it installs the build packages with `dnf`, asks
+before it touches the kernel command line, clones this repository to `~/a3i`, patches and
+builds `llama-server` and the governor, and enables the two services. It takes about 20
+minutes on the first run, most of it compiling llama.cpp; running it again rebuilds.
+`install.sh --help` lists the options (`--check` shows what it would do without doing it),
+and `~/a3i/uninstall.sh` takes it out again.
+
+
 1. **Kernel argument.** Compute preemption in the Asahi GPU driver is behind a debug flag
    (`DOSSIER.md` §4.9). Set it on every boot entry, reboot, and check:
 
@@ -90,6 +104,9 @@ To take the kernel argument out again:
 `sudo grubby --update-kernel=ALL --remove-args='asahi.debug_flags=281474976710656'`.
 
 ## Build
+
+`install.sh` does all of this: it installs the packages, fetches llama.cpp b13019 into
+`build-src`, and builds. By hand:
 
 Needs CMake, Ninja, a C++ compiler, the Vulkan loader's headers, `glslc`, and Rust from rustup.
 The patches apply to llama.cpp b13019 (source commit 2b6867f), here the copy that Unsloth Studio
