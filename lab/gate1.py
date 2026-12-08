@@ -41,6 +41,7 @@ CTL = pathlib.Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "a3i-gate1-pace"
 CTL_FORMAT = "<IIII4Q16Q"  # vk_pace_control in ggml-vulkan-types.h
 CTL_MAX_US = 40           # offset of max_us
 PACE_ALL = 1              # VK_PACE_ALL: pace every node, not only the heavy ones
+PACE_HEAVY_GRAPHS = 2     # VK_PACE_HEAVY_GRAPHS: a graph without a heavy node runs on the stock path
 HIST_EDGES_MS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 64]
 URL = f"http://127.0.0.1:{run.PORT}"
 
@@ -68,7 +69,7 @@ def pace_set(budget_us, gap_us, flags):
 
 def pace_read():
     v = struct.unpack(CTL_FORMAT, CTL.read_bytes())
-    return {"submits": v[4], "busy_us": v[5], "idle_us": v[6], "hist": list(v[8:])}
+    return {"light_graphs": v[3], "submits": v[4], "busy_us": v[5], "idle_us": v[6], "hist": list(v[8:])}
 
 
 def pace_delta(before, wall_s):

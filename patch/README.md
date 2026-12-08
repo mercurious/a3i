@@ -21,6 +21,9 @@ the backend keeps submissions short and leaves the GPU idle between them:
 - **Other nodes** are submitted two at a time and not waited for. `VK_PACE_ALL` paces them too.
 - Costs are learned while running: per node shape and dispatch, from the time each submission took.
 - Budget, gap and flags are read on every dispatch, so they can change in the middle of a graph.
+- With `VK_PACE_HEAVY_GRAPHS`, only a graph that has a heavy node is paced. Any other graph runs as
+  with pacing off. On a kernel with compute preemption that paces the prompt and leaves token
+  generation alone, with no governor (`../DOSSIER.md` §4.11). The choice is made when a graph starts.
 
 Pacing off (the default) is the stock code path.
 
@@ -50,6 +53,7 @@ The binaries carry the build directory as RUNPATH; run the copy with
 | `GGML_VK_PACE_BUDGET_US` | Wall time one paced submission may take, round trip included. 0 or unset: off. |
 | `GGML_VK_PACE_GAP_US` | Idle time after each paced submission. |
 | `GGML_VK_PACE_ALL` | Pace every node, not only the heavy ones. |
+| `GGML_VK_PACE_HEAVY_GRAPHS` | Pace only the graphs that have a heavy node; the others run as with pacing off. |
 | `GGML_VK_PACE_CTL` | File mapped shared as the control block below; created if missing. |
 | `GGML_VK_QUEUE_PRIORITY_LOW` | Set (any value) before the server starts: LOW priority queues. |
 
@@ -59,7 +63,8 @@ Control block (`vk_pace_control` in `ggml-vulkan-types.h`), native byte order:
 |---|---|---|---|
 | 0 | u32 | `budget_us` | governor |
 | 4 | u32 | `gap_us` | governor |
-| 8 | u32 | `flags` (1 = `VK_PACE_ALL`) | governor |
+| 8 | u32 | `flags` (1 = `VK_PACE_ALL`, 2 = `VK_PACE_HEAVY_GRAPHS`) | governor |
+| 12 | u32 | `light_graphs`, graphs that `VK_PACE_HEAVY_GRAPHS` left unpaced | backend |
 | 16 | u64 | `submits` (paced ones) | backend |
 | 24 | u64 | `busy_us`, submit to completion | backend |
 | 32 | u64 | `idle_us`, slept in gaps | backend |
@@ -79,3 +84,6 @@ Control block (`vk_pace_control` in `ggml-vulkan-types.h`), native byte order:
 - The first few runs of a new node shape are not cut finely yet: the part count doubles per run.
 - The control block is POSIX only (`mmap`).
 - The unwaited nodes have no gap, so `gap_us` does not slow decode down. `VK_PACE_ALL` does.
+- `VK_PACE_HEAVY_GRAPHS` also leaves a prompt unpaced if it is too short to have a heavy node. At a
+  3 ms budget, prompts of 48 tokens (5 GB model) and 32 tokens (17.6 GB model) had none; 64 tokens
+  had one on both.

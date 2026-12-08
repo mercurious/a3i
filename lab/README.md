@@ -47,6 +47,8 @@ python3 gate1.py sweep small    # budget x gap with every node paced, clean desk
 python3 gate1.py nodes small    # stock server, decode, 1..6 nodes per submission
 python3 gate1.py gap0 mid       # preemption kernel: gap 0 at 2/3/4 ms, MEDIUM and LOW queue, clean and scrolling
 python3 gate2.py                # preemption kernel: one request, prompt and generation, straight and through the governor
+python3 gate2.py split          # the same, plus the split made inside the backend, then short prompts each way
+python3 gate2.py speed          # speed only: off, paced, governor and backend split in turns, five rounds
 ```
 
 `infer` uses Unsloth's bundled `~/.unsloth/llama.cpp/build/bin/llama-server` (b13019, Vulkan);
@@ -85,5 +87,10 @@ says where.
 | `results/gap0-run1/gate1-gap0-small.json` | 12-07 16:47–17:09 | stopped by a time limit one cell short (LOW, 4 ms, Chrome scrolling) |
 | `results/gate1-gap0-small.json` | 12-07 17:14–17:38 | complete repeat |
 | `results/gate2.json` | 12-07 18:23–18:51 | includes the pass/fail verdict; `gate2-governor.log` is the governor's log of its switches (17.6 GB model only, the 5 GB run's was overwritten) |
+| `results/gate2-split.json` | 12-07 21:00–21:45 | includes the verdict: fail on speed in 6 of 32 cells, 3 governor and 3 backend (`../DOSSIER.md` §4.11); `gate2-split-governor.log` |
+| `results/gate2-speed.json` | 12-07 21:48–22:11 | no instruments, no verdict; `gate2-speed-governor.log` |
+
+The three `gate2` files were taken with the governor that switched pacing by the server's
+`/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and leaves the switch to the backend.
 
 `results/**/infer-*.log` and `results/**/gate1-*.log` are the last llama-server log for each config.

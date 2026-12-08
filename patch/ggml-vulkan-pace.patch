@@ -12,13 +12,14 @@ diff --git a/ggml/src/ggml-vulkan/CMakeLists.txt b/ggml/src/ggml-vulkan/CMakeLis
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-common.h b/ggml/src/ggml-vulkan/ggml-vulkan-common.h
 --- a/ggml/src/ggml-vulkan/ggml-vulkan-common.h
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan-common.h
-@@ -95,6 +95,14 @@
+@@ -95,6 +95,15 @@
  vk::Semaphore ggml_vk_create_binary_semaphore(ggml_backend_vk_context * ctx);
  vk_context ggml_vk_get_transfer_ctx(ggml_backend_vk_context * ctx);
  bool ggml_vk_submit_transfer_ctx(ggml_backend_vk_context * ctx);
 +
 +// ggml-vulkan-pace.cpp
 +void ggml_vk_pace_init();
++void ggml_vk_pace_begin_graph(ggml_backend_vk_context * ctx, const ggml_cgraph * cgraph);
 +vk_pace_node ggml_vk_pace_begin_node(ggml_backend_vk_context * ctx, const ggml_tensor * node, uint64_t flops);
 +bool ggml_vk_pace_dispatch(ggml_backend_vk_context * ctx, vk_context & subctx, const vk_pipeline & pipeline,
 +                           std::array<uint32_t, 3> wg, void (*bind)(void *), void * bind_arg);
@@ -27,7 +28,7 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-common.h b/ggml/src/ggml-vulkan/gg
  size_t ggml_vk_align_size(size_t width, size_t align);
  void deferred_memcpy(void * dst, const void * src, size_t size, std::vector<vk_staging_memcpy>* memcpys = nullptr);
  void deferred_memset(void * dst, uint32_t val, size_t size, std::vector<vk_staging_memset>* memsets = nullptr);
-@@ -334,16 +342,23 @@
+@@ -334,16 +343,23 @@
          bindings.assign(descriptor_buffer_infos.begin(), descriptor_buffer_infos.end());
      }
  
@@ -63,7 +64,7 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp b/ggml/src/ggml-vulkan/gg
 new file mode 100644
 --- /dev/null
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp
-@@ -0,0 +1,330 @@
+@@ -0,0 +1,359 @@
 +#include "ggml-vulkan-common.h"
 +
 +#if !defined(_WIN32)
@@ -77,6 +78,7 @@ new file mode 100644
 +//   GGML_VK_PACE_BUDGET_US  wall time one submission may take (0 or unset: pacing off)
 +//   GGML_VK_PACE_GAP_US     idle time left after each submission
 +//   GGML_VK_PACE_ALL        pace every node, not only the heavy ones (VK_PACE_ALL)
++//   GGML_VK_PACE_HEAVY_GRAPHS  leave a graph without a heavy node on the stock path (VK_PACE_HEAVY_GRAPHS)
 +//   GGML_VK_PACE_CTL        file holding a vk_pace_control; created if missing, mapped shared, so another
 +//                           process can change budget, gap and flags at any time and read the counters
 +
@@ -124,6 +126,9 @@ new file mode 100644
 +    if (getenv("GGML_VK_PACE_ALL") != nullptr) {
 +        vk_pace->flags.fetch_or(VK_PACE_ALL);
 +    }
++    if (getenv("GGML_VK_PACE_HEAVY_GRAPHS") != nullptr) {
++        vk_pace->flags.fetch_or(VK_PACE_HEAVY_GRAPHS);
++    }
 +}
 +
 +static inline uint64_t vk_pace_mix(uint64_t h, uint64_t v) {
@@ -138,16 +143,41 @@ new file mode 100644
 +
 +static void ggml_vk_pace_flush(ggml_backend_vk_context * ctx, vk_context & subctx);
 +
++// A heavy node is one estimated to take the budget or more.
++static inline bool vk_pace_heavy(uint64_t flops, uint32_t budget_us) {
++    return 1e-6f * flops > budget_us;
++}
++
++// Called for every graph before its nodes. The choice VK_PACE_HEAVY_GRAPHS makes holds for the whole
++// graph, whatever is written to the control block while it runs.
++void ggml_vk_pace_begin_graph(ggml_backend_vk_context * ctx, const ggml_cgraph * cgraph) {
++    vk_pace_state & pace = ctx->pace;
++    pace.graph_stock = false;
++    const uint32_t budget = vk_pace->budget_us.load(std::memory_order_relaxed);
++    if (budget == 0 || !(vk_pace->flags.load(std::memory_order_relaxed) & VK_PACE_HEAVY_GRAPHS)) {
++        return;
++    }
++    for (int i = 0; i < cgraph->n_nodes; i++) {
++        if (vk_pace_heavy(ggml_vk_get_node_flops(cgraph->nodes[i]), budget)) {
++            return;
++        }
++    }
++    pace.graph_stock = true;
++    // its submissions are not waited for, so the next cut dispatch has to wait for them before it is measured
++    pace.unwaited = true;
++    vk_pace->light_graphs.fetch_add(1, std::memory_order_relaxed);
++}
++
 +// Called for every graph node before it is recorded.
 +vk_pace_node ggml_vk_pace_begin_node(ggml_backend_vk_context * ctx, const ggml_tensor * node, uint64_t flops) {
 +    vk_pace_state & pace = ctx->pace;
 +    const uint32_t budget = vk_pace->budget_us.load(std::memory_order_relaxed);
-+    if (budget == 0 || ctx->device->serialize_submissions) {
++    if (budget == 0 || pace.graph_stock || ctx->device->serialize_submissions) {
 +        pace.node_active = false;
 +        ggml_vk_pace_discard(ctx);
 +        return VK_PACE_NODE_STOCK;
 +    }
-+    const bool heavy = 1e-6f * flops > budget;
++    const bool heavy = vk_pace_heavy(flops, budget);
 +    if (!heavy && !(vk_pace->flags.load(std::memory_order_relaxed) & VK_PACE_ALL)) {
 +        // Measure what the paced nodes before this one left open, then let this one go unwaited.
 +        vk_context open = ctx->compute_ctx.lock();
@@ -408,7 +438,7 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggm
  
  #if defined(VK_EXT_shader_64bit_indexing)
      bool is_64b_indexing {};
-@@ -1342,6 +1346,85 @@
+@@ -1342,6 +1346,91 @@
      uint32_t print_count {};
  };
  
@@ -423,12 +453,17 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggm
 +#define VK_PACE_ALL 1u
 +#define VK_PACE_FINE_NODES 2
 +
++// Pacing applies only to a graph that has a heavy node; any other graph runs on the stock path, as
++// with pacing off. With compute preemption in the kernel that is the split between a prompt batch,
++// which needs pacing, and token generation, which does not and loses speed to it.
++#define VK_PACE_HEAVY_GRAPHS 2u
++
 +// Shared with a governor process when GGML_VK_PACE_CTL names a file: it writes the first three fields.
 +struct vk_pace_control {
 +    std::atomic<uint32_t> budget_us;  // wall time one submission may take, 0 = pacing off
 +    std::atomic<uint32_t> gap_us;     // idle time after each submission
-+    std::atomic<uint32_t> flags;      // VK_PACE_ALL
-+    uint32_t reserved;
++    std::atomic<uint32_t> flags;      // VK_PACE_ALL, VK_PACE_HEAVY_GRAPHS
++    std::atomic<uint32_t> light_graphs;  // graphs VK_PACE_HEAVY_GRAPHS left on the stock path
 +    std::atomic<uint64_t> submits;
 +    std::atomic<uint64_t> busy_us;    // submit to completion, summed
 +    std::atomic<uint64_t> idle_us;    // slept in gaps
@@ -437,7 +472,7 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggm
 +};
 +
 +enum vk_pace_node {
-+    VK_PACE_NODE_STOCK,  // pacing is off
++    VK_PACE_NODE_STOCK,  // pacing is off, or VK_PACE_HEAVY_GRAPHS left the graph alone
 +    VK_PACE_NODE_PACED,  // recorded through ggml_vk_pace_dispatch: bounded, waited for, followed by the gap
 +    VK_PACE_NODE_FINE,   // submitted VK_PACE_FINE_NODES at a time, not waited for
 +};
@@ -474,6 +509,7 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggm
 +struct vk_pace_state {
 +    bool node_active {};  // dispatches belong to a graph node that is being paced
 +    bool unwaited {};     // something was submitted since the last paced submission finished
++    bool graph_stock {};  // VK_PACE_HEAVY_GRAPHS found no heavy node in the graph being computed
 +    uint64_t node_key {};
 +    uint64_t node_flops {};
 +    // A workgroup that runs the whole inner (k) dimension of a heavy node is one long job, however the
@@ -494,7 +530,7 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggm
  struct ggml_backend_vk_context {
      std::string name;
  
-@@ -1421,6 +1504,8 @@
+@@ -1421,6 +1510,8 @@
      std::vector<int> query_node_idx;
      int32_t num_queries {};
      int32_t query_idx {};
@@ -635,7 +671,14 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vu
  
  #ifdef GGML_VULKAN_CHECK_RESULTS
          ggml_vk_synchronize(ctx);
-@@ -16594,12 +16649,16 @@
+@@ -16589,17 +16644,23 @@
+         submit_count++;
+     };
+ 
++    ggml_vk_pace_begin_graph(ctx, cgraph);
++
+     for (int i = 0; i < cgraph->n_nodes; i++) {
+         if (first_node_in_batch) {
              submit_node_idx = i;
          }
  
@@ -654,7 +697,7 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vu
                  vk_context flush_ctx = ggml_vk_get_compute_ctx(ctx);
                  ggml_vk_ctx_end(flush_ctx);
                  flush_ctx->exit_tensor_idx = -1;
-@@ -16871,10 +16930,12 @@
+@@ -16871,10 +16932,12 @@
  
          // Signal the almost_ready fence when the graph is mostly complete (< 20% remaining)
          bool almost_ready = (cgraph->n_nodes - i) < cgraph->n_nodes / 5;
@@ -671,7 +714,7 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vu
  
          bool enqueued = ggml_vk_build_graph(ctx, cgraph, i, cgraph->nodes[submit_node_idx], submit_node_idx, i + ctx->num_additional_fused_ops >= last_node, almost_ready, submit);
  
-@@ -16920,6 +16981,7 @@
+@@ -16920,6 +16983,7 @@
          ctx->num_additional_fused_ops = 0;
          ctx->fused_ops_write_mask = 0;
      }
