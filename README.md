@@ -91,6 +91,8 @@ The panel widget (right-click the panel, Add Widgets…, a3i) shows the same fro
 whether a model is loading, reading a prompt or writing, the pace, and buttons to load or eject
 a model and to stop, start or restart the services (`plasmoid/README.md`).
 
+![The a3i panel widget's popup while a model writes](plasmoid/screenshots/popup-dark.png)
+
 ## Configure
 
 | To change | Where |
