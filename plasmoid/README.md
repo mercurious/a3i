@@ -11,6 +11,10 @@ kpackagetool6 --type Plasma/Applet --remove io.github.mercurious.a3i
 
 Then right-click the panel, Add Widgets…, and search for a3i.
 
+| Dark | Light |
+|---|---|
+| ![The popup while a model writes, Breeze Dark](screenshots/popup-dark.png) | ![The same in Breeze Light](screenshots/popup-light.png) |
+
 ## The icon
 
 A 4×4 grid in a frame, drawn in the theme's text colour. It moves in steps, four frames a
