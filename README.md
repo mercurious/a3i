@@ -11,6 +11,7 @@ It is three parts and a record of how they were arrived at:
 | `patch/` | Two patches to llama.cpp's Vulkan backend: paced submission, and a low-priority queue | `patch/README.md` |
 | `governor/` | `a3i-governor`, a small Rust proxy in front of `llama-server` that sets the pace | `governor/README.md` |
 | `systemd/` | User units that run the server and the governor with the desktop session | `governor/README.md`, "As services" |
+| `plasmoid/` | A Plasma 6 panel widget: a3i's state, the models, load and eject, the services | `plasmoid/README.md` |
 | `lab/` | The instruments and raw results | `lab/README.md` |
 | `DOSSIER.md` | Why it is built this way, and every measurement | |
 
@@ -27,8 +28,9 @@ curl -fsSL https://raw.githubusercontent.com/mercurious/a3i/main/install.sh | ba
 
 `install.sh` does the four steps below: it installs the build packages with `dnf`, asks
 before it touches the kernel command line, clones this repository to `~/a3i`, patches and
-builds `llama-server` and the governor, and enables the two services. It takes about 20
-minutes on the first run, most of it compiling llama.cpp; running it again rebuilds.
+builds `llama-server` and the governor, enables the two services, and installs the panel
+widget. It takes about 20 minutes on the first run, most of it compiling llama.cpp; running it
+again rebuilds.
 `install.sh --help` lists the options (`--check` shows what it would do without doing it),
 and `~/a3i/uninstall.sh` takes it out again.
 
@@ -84,6 +86,10 @@ systemctl --user stop a3i-llama             # gives the model's memory back
 
 Use port 8088, not the server's own 8080: the governor is what loosens the pace for an idle
 desktop.
+
+The panel widget (right-click the panel, Add Widgets…, a3i) shows the same from the desktop:
+whether a model is loading, reading a prompt or writing, the pace, and buttons to load or eject
+a model and to stop, start or restart the services (`plasmoid/README.md`).
 
 ## Configure
 

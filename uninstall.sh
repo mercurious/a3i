@@ -4,10 +4,10 @@
 #   ~/a3i/uninstall.sh [--yes] [--check] [--keep-packages]
 #
 # Stops and disables the two user services, unlinks their units from
-# ~/.config/systemd/user, removes what install.sh built (build-src, build-a3i,
-# lab/llama-paced, governor/target, deps), the pace control block, the kernel argument if
-# install.sh added it, and the packages install.sh installed. The checkout itself, ~/models
-# and the lab results are left: delete the checkout when you are done with it.
+# ~/.config/systemd/user, removes the Plasma panel widget, what install.sh built (build-src,
+# build-a3i, lab/llama-paced, governor/target, deps), the pace control block, the kernel
+# argument if install.sh added it, and the packages install.sh installed. The checkout itself,
+# ~/models and the lab results are left: delete the checkout when you are done with it.
 #
 # install.sh records what it did in .a3i-install.env next to this script. Without that
 # record this works from what is on disk, and asks before anything outside the checkout.
@@ -15,6 +15,7 @@ set -euo pipefail
 
 KERNEL_ARG='asahi.debug_flags=281474976710656'
 UNITS=(a3i-llama.service a3i-governor.service)
+WIDGET_ID=io.github.mercurious.a3i
 BUILT_PATHS=(build-src build-a3i deps lab/llama-paced governor/target)
 
 KEEP_PACKAGES=0 YES=0 CHECK=0
@@ -181,6 +182,23 @@ else
     say "nothing of a3i linked in $UNIT_DIR"
 fi
 
+# ---- the panel widget -----------------------------------------------------
+
+widget=kept
+if have kpackagetool6 && kpackagetool6 --type Plasma/Applet --show "$WIDGET_ID" >/dev/null 2>&1; then
+    if ask "remove the panel widget $WIDGET_ID?"; then
+        kpackagetool6 --type Plasma/Applet --remove "$WIDGET_ID"
+        widget=removed
+        say "removed the panel widget (an instance still on a panel shows an error until it is taken off)"
+    elif [ "$CHECK" = 1 ]; then
+        say "would remove the panel widget $WIDGET_ID"
+    else
+        say "panel widget left installed"
+    fi
+else
+    say "no a3i panel widget installed"
+fi
+
 # ---- the kernel argument --------------------------------------------------
 
 if [ "$kernel_state" = added ] && [ "$on_cmdline" = 1 ]; then
@@ -267,6 +285,7 @@ if [ "$CHECK" = 0 ]; then
         printf 'dir=%s\n'           "$DIR"
         printf 'kernel_arg=%s\n'    "$kernel_state"
         printf 'services=%s\n'      "$services"
+        printf 'widget=%s\n'        "$widget"
         printf 'unit_dir=%s\n'      "$UNIT_DIR"
         printf 'packages=%s\n'      "$packages"
     } >"$STATE.uninstalled"

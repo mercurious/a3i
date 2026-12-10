@@ -89,6 +89,10 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   again. A client that inhibits idle, as a video player does, keeps the desktop in use. Each
   change is a line in its log (stderr).
 - On SIGINT or SIGTERM the control block is put back as it was found.
+- `GET /a3i/status` is answered by the governor itself, for the panel widget (`../plasmoid`):
+  the desktop (`in use`, `idle`, or `unknown` without idle detection), the budgets it was given,
+  and what the control block holds now, with the backend's counters of paced submissions. It
+  reads the block and writes nothing. Other methods on that path go upstream.
 
 The same setting without the governor: `GGML_VK_PACE_BUDGET_US=3000 GGML_VK_PACE_HEAVY_GRAPHS=1`
 on the server (`../patch/README.md`).

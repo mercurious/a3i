@@ -1,0 +1,768 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.plasma5support as Plasma5Support
+import org.kde.plasma.plasmoid
+
+PlasmoidItem {
+    id: root
+
+    readonly property string baseUrl: {
+        var url = String(Plasmoid.configuration.governorUrl || "").trim().replace(/\/+$/, "");
+        return url.length > 0 ? url : "http://127.0.0.1:8088";
+    }
+    readonly property int pollMs: Math.max(1, Number(Plasmoid.configuration.pollSeconds) || 2) * 1000
+    readonly property bool horizontalPanel: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
+
+    readonly property string unitsCommand: "systemctl --user show -p Id,LoadState,ActiveState,SubState,Result,ConditionResult a3i-llama.service a3i-governor.service"
+
+    // What the polls found.
+    property bool governorUp: false
+    property bool routerUp: false
+    // The last /a3i/status answer, or null without one.
+    property var pace: null
+    property var prevPace: null
+    property real prevPaceAt: 0
+    property var models: []
+    // The loaded model's slot, and which model it belongs to.
+    property var slot: null
+    property string slotModelId: ""
+    // systemctl show, keyed by unit Id. Empty before the first answer.
+    property var units: ({})
+    // The share of wall time the GPU spent in paced submissions since the last poll; -1 unknown.
+    property int pacedPct: -1
+    // Paced submissions happened since the last poll: a prompt is being read.
+    property bool submitsMoved: false
+    property int tokCount: 0
+    property real tokRate: -1
+    property var prevTok: null
+    property string actionMessage: ""
+    property bool actionIsError: false
+    // In-flight requests by key: {xhr, started, finished}.
+    property var pending: ({})
+
+    readonly property var loadedModel: root.firstModel(["loaded", "sleeping"])
+    readonly property var loadingModel: root.firstModel(["loading", "downloading"])
+    readonly property var failedModel: {
+        for (var i = 0; i < root.models.length; i++) {
+            var status = root.models[i].status || {};
+            if (status.failed === true) {
+                return root.models[i];
+            }
+        }
+        return null;
+    }
+    readonly property var currentSlot: root.loadedModel && root.slotModelId === root.loadedModel.id ? root.slot : null
+    readonly property int nDecoded: root.decodedOf(root.currentSlot)
+    readonly property bool processing: !!(root.currentSlot && root.currentSlot.is_processing)
+
+    readonly property var llamaUnit: root.units["a3i-llama.service"] || null
+    readonly property var governorUnit: root.units["a3i-governor.service"] || null
+    // Running, or not known yet.
+    readonly property bool llamaRunning: !root.llamaUnit || !root.llamaUnit.ActiveState
+        || ["active", "activating", "reloading"].indexOf(root.llamaUnit.ActiveState) !== -1
+
+    // The first rule that matches decides the phase and the headline.
+    readonly property var stateInfo: {
+        var llama = root.llamaUnit || {};
+        var governor = root.governorUnit || {};
+        if (llama.LoadState === "not-found") {
+            return { phase: "offline", headline: i18n("a3i services are not installed") };
+        }
+        if (llama.ConditionResult === "no") {
+            return { phase: "error", headline: i18n("Kernel argument missing: a3i-llama will not start") };
+        }
+        if (llama.ActiveState === "failed") {
+            return { phase: "error", headline: i18n("a3i-llama failed") };
+        }
+        if (governor.ActiveState === "failed") {
+            return { phase: "error", headline: i18n("a3i-governor failed") };
+        }
+        if (!root.llamaRunning) {
+            return { phase: "offline", headline: i18n("a3i is stopped") };
+        }
+        if (!root.governorUp) {
+            return { phase: "offline", headline: i18n("Governor not reachable") };
+        }
+        if (!root.routerUp) {
+            return { phase: "offline", headline: i18n("llama-server not reachable") };
+        }
+        if (root.loadingModel) {
+            return { phase: "loading", headline: i18n("Loading %1…", root.loadingModel.id) };
+        }
+        if (root.loadedModel) {
+            var id = root.loadedModel.id;
+            if ((root.processing && root.nDecoded === 0) || root.submitsMoved) {
+                return { phase: "reading", headline: i18n("%1 · reading the prompt", id) };
+            }
+            if (root.processing && root.nDecoded > 0) {
+                return { phase: "writing", headline: i18n("%1 · writing", id) };
+            }
+            if (root.loadedModel.status.value === "sleeping") {
+                return { phase: "ready", headline: i18n("%1 · sleeping", id) };
+            }
+            return { phase: "ready", headline: i18n("%1 · ready", id) };
+        }
+        if (root.failedModel) {
+            return { phase: "error", headline: i18n("%1 failed to load", root.failedModel.id) };
+        }
+        return { phase: "empty", headline: i18n("No model loaded") };
+    }
+    readonly property string phase: root.stateInfo.phase
+    readonly property string headline: root.stateInfo.headline
+    readonly property bool busy: root.phase === "reading" || root.phase === "writing"
+
+    // Resident and loading models first, the rest in the router's order.
+    readonly property var sortedModels: {
+        var first = [];
+        var rest = [];
+        root.models.forEach(function (model) {
+            var value = (model.status || {}).value;
+            if (["loaded", "sleeping", "loading", "downloading"].indexOf(value) !== -1) {
+                first.push(model);
+            } else {
+                rest.push(model);
+            }
+        });
+        return first.concat(rest);
+    }
+
+    readonly property string servicesLine: {
+        if (!root.llamaUnit && !root.governorUnit) {
+            return i18n("Services: unknown");
+        }
+        return "a3i-llama " + ((root.llamaUnit || {}).ActiveState || "?")
+            + " · a3i-governor " + ((root.governorUnit || {}).ActiveState || "?");
+    }
+
+    Plasmoid.icon: "cpu"
+    Plasmoid.status: root.phase === "error" ? PlasmaCore.Types.NeedsAttentionStatus
+        : ["loading", "reading", "writing"].indexOf(root.phase) !== -1 ? PlasmaCore.Types.ActiveStatus
+        : PlasmaCore.Types.PassiveStatus
+    toolTipMainText: "a3i"
+    toolTipSubText: [root.headline, root.activityLine(), root.paceLine()].filter(function (line) {
+        return line.length > 0;
+    }).join("\n")
+
+    function firstModel(values) {
+        for (var i = 0; i < root.models.length; i++) {
+            var status = root.models[i].status || {};
+            if (values.indexOf(status.value) !== -1) {
+                return root.models[i];
+            }
+        }
+        return null;
+    }
+
+    // next_token is an array of one object; tolerate a bare object.
+    function decodedOf(slot) {
+        if (!slot || !slot.next_token) {
+            return 0;
+        }
+        var next = Array.isArray(slot.next_token) ? slot.next_token[0] : slot.next_token;
+        return next && typeof next.n_decoded === "number" ? next.n_decoded : 0;
+    }
+
+    function formatCount(n) {
+        return Number(n).toLocaleString(Qt.locale(), 'f', 0);
+    }
+
+    function formatMs(us) {
+        return Number((us / 1000).toFixed(1)).toString();
+    }
+
+    function activityLine() {
+        var rate = root.tokRate >= 0 ? " · " + i18n("%1 tok/s", Number(root.tokRate).toLocaleString(Qt.locale(), 'f', 1)) : "";
+        if (root.phase === "reading") {
+            return i18n("%1 prompt tokens", root.formatCount(root.tokCount)) + rate;
+        }
+        if (root.phase === "writing") {
+            return i18n("%1 tokens", root.formatCount(root.tokCount)) + rate;
+        }
+        return "";
+    }
+
+    function paceLine() {
+        if (!root.pace) {
+            return "";
+        }
+        var line;
+        if (root.pace.desktop === "in use") {
+            line = i18n("Desktop in use · %1 ms slices", root.formatMs(root.pace.budget_us));
+        } else if (root.pace.desktop === "idle") {
+            line = root.pace.idle_budget_us > 0
+                ? i18n("Desktop idle · %1 ms slices", root.formatMs(root.pace.idle_budget_us))
+                : i18n("Desktop idle · pacing off");
+        } else {
+            line = i18n("Idle detection off · %1 ms slices", root.formatMs(root.pace.budget_us));
+        }
+        if (root.pacedPct > 0) {
+            line += " · " + i18n("GPU %1%", root.pacedPct);
+        }
+        return line;
+    }
+
+    // One request to the governor. done(status, text) runs once; status 0 means
+    // unreachable, aborted, or given up on after 30 s by poll().
+    function http(method, path, body, done, key) {
+        var xhr = new XMLHttpRequest();
+        var entry = { xhr: xhr, started: Date.now(), finished: false, done: done };
+        root.pending[key] = entry;
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== XMLHttpRequest.DONE || entry.finished) {
+                return;
+            }
+            entry.finished = true;
+            if (root.pending[key] === entry) {
+                delete root.pending[key];
+            }
+            done(xhr.status, xhr.responseText);
+        };
+        xhr.open(method, root.baseUrl + path);
+        if (body !== null) {
+            xhr.setRequestHeader("Content-Type", "application/json");
+            xhr.send(JSON.stringify(body));
+        } else {
+            xhr.send();
+        }
+    }
+
+    function poll() {
+        var now = Date.now();
+        Object.keys(root.pending).forEach(function (key) {
+            var entry = root.pending[key];
+            if (now - entry.started > 30000 && !entry.finished) {
+                entry.finished = true;
+                delete root.pending[key];
+                entry.xhr.abort();
+                entry.done(0, "");
+            }
+        });
+        if (!root.pending["status"]) {
+            root.http("GET", "/a3i/status", null, root.acceptStatus, "status");
+        }
+        if (!root.pending["models"]) {
+            root.http("GET", "/models", null, root.acceptModels, "models");
+        }
+        var loaded = root.loadedModel;
+        if (loaded && loaded.status.value === "loaded") {
+            if (!root.pending["slots"]) {
+                var id = String(loaded.id);
+                // autoload=false: a GET that names a model loads it otherwise.
+                root.http("GET", "/slots?model=" + encodeURIComponent(id) + "&autoload=false", null, function (code, text) {
+                    root.acceptSlots(id, code, text);
+                }, "slots");
+            }
+        } else if (!loaded) {
+            root.slot = null;
+            root.tokRate = -1;
+            root.prevTok = null;
+        }
+    }
+
+    function acceptStatus(code, text) {
+        if (code === 200) {
+            var parsed;
+            try {
+                parsed = JSON.parse(text);
+            } catch (error) {
+                root.pace = null;
+                return;
+            }
+            var now = Date.now();
+            var prev = root.prevPace;
+            if (prev && prev.pace && parsed.pace) {
+                var dBusy = parsed.pace.busy_us - prev.pace.busy_us;
+                var dMs = now - root.prevPaceAt;
+                root.submitsMoved = parsed.pace.submits > prev.pace.submits;
+                root.pacedPct = dBusy < 0 || parsed.pace.submits < prev.pace.submits || dMs <= 0
+                    ? -1 : Math.max(0, Math.min(100, Math.round(100 * dBusy / (dMs * 1000))));
+            } else {
+                root.submitsMoved = false;
+                root.pacedPct = -1;
+            }
+            root.prevPace = parsed;
+            root.prevPaceAt = now;
+            root.pace = parsed;
+            root.governorUp = true;
+        } else if (code === 0 || code === 502) {
+            root.governorUp = false;
+            root.pace = null;
+            root.prevPace = null;
+            root.pacedPct = -1;
+            root.submitsMoved = false;
+            root.pollServices();
+        } else {
+            // A governor without /a3i/status, or one that cannot read the block.
+            root.governorUp = true;
+            root.pace = null;
+            root.prevPace = null;
+            root.pacedPct = -1;
+            root.submitsMoved = false;
+        }
+    }
+
+    function acceptModels(code, text) {
+        if (code === 200) {
+            try {
+                root.models = JSON.parse(text).data || [];
+                root.routerUp = true;
+                return;
+            } catch (error) {
+                console.warn("a3i: unreadable /models: " + error);
+            }
+        }
+        root.routerUp = false;
+        root.models = [];
+        root.slot = null;
+    }
+
+    function acceptSlots(id, code, text) {
+        if (code !== 200) {
+            return;
+        }
+        var parsed;
+        try {
+            parsed = JSON.parse(text);
+        } catch (error) {
+            return;
+        }
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+            return;
+        }
+        var slot = parsed[0];
+        var decoded = root.decodedOf(slot);
+        var kind = decoded > 0 ? "decoded" : "prompt";
+        var count = decoded > 0 ? decoded : (slot.n_prompt_tokens_processed || 0);
+        var now = Date.now();
+        var prev = root.prevTok;
+        if (id !== root.slotModelId) {
+            prev = null;
+        }
+        if (prev && prev.kind === kind && count > prev.count && now > prev.at) {
+            root.tokRate = (count - prev.count) / ((now - prev.at) / 1000);
+        } else {
+            root.tokRate = -1;
+        }
+        // An unchanged count keeps the older sample, so the next rate spans the whole stretch.
+        if (!prev || prev.kind !== kind || count !== prev.count) {
+            root.prevTok = { kind: kind, count: count, at: now };
+        }
+        root.tokCount = count;
+        root.slotModelId = id;
+        root.slot = slot;
+    }
+
+    function pollServices() {
+        unitsSource.connectSource(root.unitsCommand);
+    }
+
+    function acceptUnits(stdout) {
+        var found = {};
+        String(stdout || "").split(/\n\s*\n/).forEach(function (block) {
+            var unit = {};
+            block.split("\n").forEach(function (line) {
+                var split = line.indexOf("=");
+                if (split > 0) {
+                    unit[line.slice(0, split)] = line.slice(split + 1);
+                }
+            });
+            if (unit.Id) {
+                found[unit.Id] = unit;
+            }
+        });
+        root.units = found;
+    }
+
+    function showMessage(text, isError) {
+        root.actionMessage = text;
+        root.actionIsError = isError;
+        messageTimer.restart();
+    }
+
+    function modelAction(path, id) {
+        root.http("POST", path, { model: id }, function (code, text) {
+            var parsed = null;
+            try {
+                parsed = JSON.parse(text);
+            } catch (error) {
+            }
+            if (code === 200 && parsed && parsed.success) {
+                root.poll();
+                return;
+            }
+            if (code === 0) {
+                root.showMessage(i18n("Governor not reachable"), true);
+            } else if (parsed && parsed.error && parsed.error.message) {
+                root.showMessage(String(parsed.error.message), true);
+            } else {
+                root.showMessage(i18n("HTTP %1", code), true);
+            }
+            root.poll();
+        }, path + " " + id);
+    }
+
+    function ejectModel(id) {
+        root.modelAction("/models/unload", id);
+    }
+
+    function loadModel(id) {
+        root.modelAction("/models/load", id);
+    }
+
+    function runAction(command) {
+        actionSource.connectSource(command);
+    }
+
+    function restartServices() {
+        root.runAction("systemctl --user restart a3i-llama.service a3i-governor.service");
+    }
+
+    function stopServices() {
+        root.runAction("systemctl --user stop a3i-governor.service a3i-llama.service");
+    }
+
+    function startServices() {
+        root.runAction("systemctl --user start a3i-llama.service a3i-governor.service");
+    }
+
+    function openLogs() {
+        // setsid -f returns at once, so the data source does not wait on Konsole.
+        root.runAction("setsid -f konsole -e journalctl --user -f -u a3i-llama.service -u a3i-governor.service");
+    }
+
+    function copyUrl() {
+        var url = root.baseUrl + "/v1";
+        clip.text = url;
+        clip.selectAll();
+        clip.copy();
+        root.showMessage(i18n("Copied %1", url), false);
+    }
+
+    function ejectCurrent() {
+        var model = root.loadedModel || root.loadingModel;
+        if (model) {
+            root.ejectModel(model.id);
+        }
+    }
+
+    onExpandedChanged: if (root.expanded) root.pollServices()
+
+    Plasmoid.contextualActions: [
+        PlasmaCore.Action {
+            readonly property var target: root.loadedModel || root.loadingModel
+            text: !target ? "" : root.busy
+                ? i18n("Eject %1 (stops the running request)", target.id)
+                : i18n("Eject %1", target.id)
+            icon.name: "media-eject"
+            visible: !!target
+            onTriggered: root.ejectCurrent()
+        },
+        PlasmaCore.Action {
+            text: i18n("Copy API URL")
+            icon.name: "edit-copy"
+            onTriggered: root.copyUrl()
+        },
+        PlasmaCore.Action {
+            isSeparator: true
+        },
+        PlasmaCore.Action {
+            text: i18n("Restart a3i")
+            icon.name: "view-refresh"
+            onTriggered: root.restartServices()
+        },
+        PlasmaCore.Action {
+            text: root.llamaRunning ? i18n("Stop a3i") : i18n("Start a3i")
+            icon.name: root.llamaRunning ? "media-playback-stop" : "media-playback-start"
+            onTriggered: root.llamaRunning ? root.stopServices() : root.startServices()
+        },
+        PlasmaCore.Action {
+            text: i18n("Show log")
+            icon.name: "utilities-terminal"
+            onTriggered: root.openLogs()
+        }
+    ]
+
+    // The clipboard is reached through a text control's copy().
+    TextEdit {
+        id: clip
+        visible: false
+    }
+
+    Plasma5Support.DataSource {
+        id: unitsSource
+        engine: "executable"
+        connectedSources: []
+        onNewData: function (sourceName, data) {
+            root.acceptUnits(data.stdout);
+            disconnectSource(sourceName);
+        }
+    }
+
+    Plasma5Support.DataSource {
+        id: actionSource
+        engine: "executable"
+        connectedSources: []
+        onNewData: function (sourceName, data) {
+            disconnectSource(sourceName);
+            if (data["exit code"] !== 0) {
+                root.showMessage(String(data.stderr || "").trim() || i18n("Command failed"), true);
+            }
+            root.pollServices();
+            root.poll();
+        }
+    }
+
+    Timer {
+        interval: root.pollMs
+        repeat: true
+        running: true
+        triggeredOnStart: true
+        onTriggered: root.poll()
+    }
+
+    Timer {
+        interval: 10000
+        repeat: true
+        running: true
+        triggeredOnStart: true
+        onTriggered: root.pollServices()
+    }
+
+    Timer {
+        id: messageTimer
+        interval: 6000
+        onTriggered: root.actionMessage = ""
+    }
+
+    compactRepresentation: Item {
+        id: compact
+
+        Layout.minimumWidth: root.horizontalPanel ? height : 0
+        Layout.preferredWidth: root.horizontalPanel ? height : -1
+        Layout.maximumWidth: root.horizontalPanel ? height : Infinity
+        Layout.minimumHeight: root.horizontalPanel ? 0 : width
+        Layout.preferredHeight: root.horizontalPanel ? -1 : width
+        Layout.maximumHeight: root.horizontalPanel ? Infinity : width
+        Accessible.name: "a3i: " + root.headline
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 5
+            color: Kirigami.Theme.textColor
+            opacity: compactMouse.containsMouse ? 0.12 : 0.06
+        }
+
+        Glyph {
+            anchors.centerIn: parent
+            phase: root.phase
+            size: Math.max(8, 2 * Math.floor((Math.min(compact.width, compact.height) - 2 * Kirigami.Units.smallSpacing) / 2))
+        }
+
+        MouseArea {
+            id: compactMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: root.expanded = !root.expanded
+        }
+    }
+
+    fullRepresentation: Item {
+        id: popup
+
+        implicitWidth: 420
+        // Tall enough for up to six model rows; more scroll.
+        implicitHeight: content.implicitHeight + 32
+        Layout.minimumWidth: implicitWidth
+        Layout.minimumHeight: implicitHeight
+
+        ColumnLayout {
+            id: content
+            anchors.fill: parent
+            anchors.margins: 16
+            spacing: 12
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                Glyph {
+                    size: 28
+                    phase: root.phase
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 1
+                    QQC2.Label {
+                        text: "a3i"
+                        font.bold: true
+                        font.pixelSize: 17
+                    }
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        text: root.headline
+                        color: Kirigami.Theme.disabledTextColor
+                        font.pixelSize: 11
+                        elide: Text.ElideRight
+                    }
+                }
+
+                QQC2.Button {
+                    // A RowLayout sizes its children from the attached Layout
+                    // properties; width and height are ignored in here.
+                    Layout.preferredWidth: 28
+                    Layout.preferredHeight: 28
+                    icon.name: "edit-copy"
+                    text: i18n("Copy API URL")
+                    display: QQC2.AbstractButton.IconOnly
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    onClicked: root.copyUrl()
+                }
+
+                QQC2.Button {
+                    Layout.preferredWidth: 28
+                    Layout.preferredHeight: 28
+                    icon.name: "utilities-terminal"
+                    text: i18n("Show log")
+                    display: QQC2.AbstractButton.IconOnly
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    onClicked: root.openLogs()
+                }
+            }
+
+            ColumnLayout {
+                id: activity
+                readonly property string activityText: root.activityLine()
+                readonly property string paceText: root.paceLine()
+                Layout.fillWidth: true
+                spacing: 2
+                visible: activityText.length > 0 || paceText.length > 0
+
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    visible: text.length > 0
+                    text: activity.activityText
+                    font.pixelSize: 12
+                    elide: Text.ElideRight
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    visible: text.length > 0
+                    text: activity.paceText
+                    color: Kirigami.Theme.disabledTextColor
+                    font.pixelSize: 11
+                    elide: Text.ElideRight
+                }
+            }
+
+            QQC2.Label {
+                text: i18n("Models")
+                color: Kirigami.Theme.disabledTextColor
+                font.pixelSize: 11
+                font.bold: true
+            }
+
+            QQC2.ScrollView {
+                Layout.fillWidth: true
+                // The rows are all the same height, so six of them are this share of the list.
+                Layout.preferredHeight: root.models.length > 6
+                    ? rows.implicitHeight * 6 / root.models.length : rows.implicitHeight
+                clip: true
+                QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
+
+                ColumnLayout {
+                    id: rows
+                    width: popup.width - 32
+                    spacing: 6
+
+                    Repeater {
+                        model: root.routerUp ? root.sortedModels : []
+                        delegate: ModelRow {
+                            required property var modelData
+                            entry: modelData
+                            busy: root.busy
+                            loadedId: root.loadedModel ? String(root.loadedModel.id) : ""
+                            onEject: function (id) {
+                                root.ejectModel(id);
+                            }
+                            onLoad: function (id) {
+                                root.loadModel(id);
+                            }
+                        }
+                    }
+
+                    QQC2.Label {
+                        visible: root.routerUp && root.models.length === 0
+                        Layout.fillWidth: true
+                        text: i18n("No models under ~/models")
+                        color: Kirigami.Theme.disabledTextColor
+                        wrapMode: Text.WordWrap
+                    }
+                }
+            }
+
+            QQC2.Label {
+                id: message
+                Layout.fillWidth: true
+                visible: root.actionMessage.length > 0
+                text: root.actionMessage
+                color: root.actionIsError ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                wrapMode: Text.WordWrap
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 1
+                color: Kirigami.Theme.textColor
+                opacity: 0.12
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    text: root.servicesLine
+                    color: Kirigami.Theme.disabledTextColor
+                    font.pixelSize: 10
+                    elide: Text.ElideRight
+                }
+
+                QQC2.Button {
+                    Layout.preferredWidth: 28
+                    Layout.preferredHeight: 28
+                    icon.name: "view-refresh"
+                    text: i18n("Restart a3i")
+                    display: QQC2.AbstractButton.IconOnly
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    onClicked: root.restartServices()
+                }
+
+                QQC2.Button {
+                    Layout.preferredWidth: 28
+                    Layout.preferredHeight: 28
+                    icon.name: root.llamaRunning ? "media-playback-stop" : "media-playback-start"
+                    text: root.llamaRunning ? i18n("Stop a3i (frees the model's memory)") : i18n("Start a3i")
+                    display: QQC2.AbstractButton.IconOnly
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    onClicked: root.llamaRunning ? root.stopServices() : root.startServices()
+                }
+            }
+        }
+    }
+}

@@ -6,7 +6,8 @@
 # In order: check the machine and the tools; put the asahi.debug_flags kernel argument on
 # every boot entry; clone the repository to ~/a3i, where the systemd units look; apply
 # patch/ to a pinned llama.cpp; build llama-server and the governor; enable both user
-# services and start them. Run it again to rebuild. uninstall.sh takes it out again.
+# services and start them; install the Plasma panel widget. Run it again to rebuild.
+# uninstall.sh takes it out again.
 set -euo pipefail
 
 KERNEL_ARG='asahi.debug_flags=281474976710656'
@@ -19,7 +20,7 @@ LLAMA_SRC=${A3I_LLAMA_SRC:-}         # build from this llama.cpp tree instead of
 TOKEN=${A3I_TOKEN:-}
 RAW_URL=${A3I_RAW_URL:-https://raw.githubusercontent.com/${REPO#*://}/$REF/install.sh}
 
-DO_DEPS=1 DO_KERNEL=1 DO_BUILD=1 DO_SERVICES=1 CHECK=0 YES=0
+DO_DEPS=1 DO_KERNEL=1 DO_BUILD=1 DO_SERVICES=1 DO_WIDGET=1 CHECK=0 YES=0
 NEEDPKG=()          # packages missing now; those installed here are recorded for uninstall
 git_auth=()
 SUDO_ASKED=0
@@ -35,7 +36,7 @@ usage() {
     cat <<'EOF'
 usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
                   [--llama-src DIR] [--no-deps] [--no-kernel] [--no-build]
-                  [--no-services] [--check] [-y]
+                  [--no-services] [--no-widget] [--check] [-y]
 
   --ref REF        repository branch or tag to install     (default main)
   --dir DIR        where the repository goes          (default ~/a3i)
@@ -46,6 +47,7 @@ usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
   --no-kernel      do not touch the kernel command line
   --no-build       install packages and the kernel argument only
   --no-services    do not enable or start the systemd user services
+  --no-widget      do not install the Plasma panel widget
   --check          say what is missing and what would be done, change nothing
   -y, --yes        do not ask
 EOF
@@ -125,6 +127,7 @@ while [ $# -gt 0 ]; do
         --no-kernel)   DO_KERNEL=0; shift ;;
         --no-build)    DO_BUILD=0; shift ;;
         --no-services) DO_SERVICES=0; shift ;;
+        --no-widget)   DO_WIDGET=0; shift ;;
         --check)       CHECK=1; shift ;;
         -y|--yes)      YES=1; shift ;;
         -h|--help)     usage; exit 0 ;;
@@ -135,6 +138,7 @@ done
 DIR=$(realpath -m "$DIR")
 STATE=$DIR/.a3i-install.env
 UNITS=(a3i-llama.service a3i-governor.service)
+WIDGET_ID=io.github.mercurious.a3i
 UNIT_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 find_cargo
 if [ -n "$TOKEN" ]; then
@@ -264,6 +268,11 @@ if [ "$CHECK" = 1 ]; then
         say "link and enable ${UNITS[*]} in $UNIT_DIR"
     else
         say "services skipped: the units name %h/a3i, and --dir is $DIR"
+    fi
+    if [ "$DO_WIDGET" = 1 ]; then
+        say "install the panel widget $WIDGET_ID"
+    else
+        say "widget skipped (--no-widget)"
     fi
     exit 0
 fi
@@ -443,6 +452,30 @@ if [ "$DO_SERVICES" = 1 ]; then
     fi
 fi
 
+# ---- the panel widget -----------------------------------------------------
+
+# It uses no paths, so it goes in whatever --dir is.
+widget=none
+if [ "$DO_WIDGET" = 1 ]; then
+    step "Panel widget"
+    if ! have kpackagetool6; then
+        warn "no kpackagetool6: not Plasma 6, widget skipped"
+    elif [ ! -d "$DIR/plasmoid/package" ]; then
+        warn "$DIR has no plasmoid/package: widget skipped"
+    else
+        act=--install
+        if kpackagetool6 --type Plasma/Applet --show "$WIDGET_ID" >/dev/null 2>&1; then
+            act=--upgrade
+        fi
+        if kpackagetool6 --type Plasma/Applet "$act" "$DIR/plasmoid/package" >/dev/null; then
+            widget=installed
+            say "widget installed: right-click the panel, Add Widgets…, search for a3i"
+        else
+            warn "kpackagetool6 $act failed: widget not installed"
+        fi
+    fi
+fi
+
 # ---- record ---------------------------------------------------------------
 
 # What uninstall.sh reads: what this put where, and whether the kernel argument came with it.
@@ -456,6 +489,7 @@ umask 077
     printf 'built=%s\n'        "$BUILT"
     printf 'kernel_arg=%s\n'   "$kernel_state"
     printf 'services=%s\n'     "$services"
+    printf 'widget=%s\n'       "$widget"
     printf 'unit_dir=%s\n'     "$UNIT_DIR"
     printf 'packages=%s\n'     "${NEEDPKG[*]-}"
 } >"$STATE"

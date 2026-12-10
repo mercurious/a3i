@@ -13,6 +13,9 @@
 //! with the first input it writes the budget back. A paced prompt takes the new budget up with
 //! its next dispatch. An unpaced one has its batch queued on the GPU already and takes it up
 //! with the next batch, seconds later; the idle budget is for that.
+//!
+//! `GET /a3i/status` reports the desktop state, the budgets, and the head of the control block,
+//! for the panel widget (`../plasmoid`).
 
 use std::convert::Infallible;
 use std::error::Error;
@@ -30,10 +33,10 @@ use std::time::{Duration, Instant};
 use http_body_util::combinators::BoxBody;
 use http_body_util::{BodyExt, Full};
 use hyper::body::{Bytes, Incoming};
-use hyper::header::{CONNECTION, CONTENT_TYPE, HOST, HeaderMap, UPGRADE};
+use hyper::header::{CONNECTION, CONTENT_TYPE, HOST, HeaderMap, HeaderValue, UPGRADE};
 use hyper::server::conn::http1;
 use hyper::service::service_fn;
-use hyper::{Request, Response, StatusCode, Uri, Version};
+use hyper::{Method, Request, Response, StatusCode, Uri, Version};
 use hyper_util::client::legacy::Client;
 use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::{TokioExecutor, TokioIo};
@@ -66,6 +69,13 @@ a3i-governor --ctl FILE [options]
 const CTL_SIZE: u64 = 176;
 const PATTERN_LEN: usize = 12;
 type Pattern = [u8; PATTERN_LEN];
+
+/// The fields ahead of `hist`: the pattern, `light_graphs`, and the backend's four counters
+/// (submits, busy_us, idle_us, max_us).
+const CTL_HEAD: usize = 48;
+
+/// Answered by the governor itself; every other path goes upstream.
+const STATUS_PATH: &str = "/a3i/status";
 
 /// `VK_PACE_HEAVY_GRAPHS` in ggml-vulkan-types.h: a graph without a heavy node is not paced.
 const HEAVY_GRAPHS: u32 = 2;
@@ -166,6 +176,8 @@ struct Governor {
     started: Instant,
     /// The compositor has reported no input for `--idle-s`, and none since.
     user_idle: AtomicBool,
+    /// The compositor connection for idle notifications is up.
+    idle_watching: AtomicBool,
 }
 
 impl Governor {
@@ -272,7 +284,47 @@ fn plain(status: StatusCode, message: String) -> Response<BoxedBody> {
     response
 }
 
+/// The desktop state, the budgets the governor was given, and what the control block holds now.
+/// Reads the block only: a status poll does not write the pattern.
+fn status(gov: &Governor) -> Response<BoxedBody> {
+    let cfg = &gov.cfg;
+    let mut head = [0u8; CTL_HEAD];
+    if let Err(e) = ctl_file(&cfg.ctl).and_then(|file| file.read_exact_at(&mut head, 0)) {
+        return plain(StatusCode::INTERNAL_SERVER_ERROR, format!("a3i-governor: {}: {e}\n", cfg.ctl.display()));
+    }
+    let u32_at = |o: usize| u32::from_ne_bytes(<[u8; 4]>::try_from(&head[o..o + 4]).unwrap());
+    let u64_at = |o: usize| u64::from_ne_bytes(<[u8; 8]>::try_from(&head[o..o + 8]).unwrap());
+    let desktop = if !gov.idle_watching.load(Ordering::Relaxed) {
+        "unknown"
+    } else if gov.user_idle.load(Ordering::Relaxed) {
+        "idle"
+    } else {
+        "in use"
+    };
+    let body = format!(
+        "{{\"desktop\":\"{desktop}\",\"budget_us\":{},\"gap_us\":{},\"idle_s\":{},\"idle_budget_us\":{},\
+         \"pace\":{{\"budget_us\":{},\"gap_us\":{},\"flags\":{},\"submits\":{},\"busy_us\":{},\"idle_us\":{},\"max_us\":{}}}}}\n",
+        cfg.budget_us,
+        cfg.gap_us,
+        cfg.idle_ms / 1000,
+        cfg.idle_budget_us,
+        u32_at(0),
+        u32_at(4),
+        u32_at(8),
+        u64_at(16),
+        u64_at(24),
+        u64_at(32),
+        u64_at(40),
+    );
+    let mut response = plain(StatusCode::OK, body);
+    response.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    response
+}
+
 async fn forward(gov: Arc<Governor>, mut request: Request<Incoming>) -> Result<Response<BoxedBody>, Infallible> {
+    if request.method() == Method::GET && request.uri().path() == STATUS_PATH {
+        return Ok(status(&gov));
+    }
     let target = request.uri().path_and_query().map_or("/", |t| t.as_str());
     let Ok(uri) = format!("{}{target}", gov.cfg.upstream).parse::<Uri>() else {
         return Ok(plain(StatusCode::BAD_REQUEST, "a3i-governor: bad request target\n".into()));
@@ -304,6 +356,7 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
         client: Client::builder(TokioExecutor::new()).build(connector),
         started: Instant::now(),
         user_idle: AtomicBool::new(false),
+        idle_watching: AtomicBool::new(false),
         cfg,
     });
     let paced = pattern(gov.cfg.budget_us, gov.cfg.gap_us);
@@ -313,9 +366,11 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
         match idle_connect(gov.cfg.idle_ms) {
             Ok((conn, queue)) => {
                 gov.log(format_args!("after {} s without input: {}", gov.cfg.idle_ms / 1000, gov.idle_setting()));
+                gov.idle_watching.store(true, Ordering::Relaxed);
                 let gov = gov.clone();
                 tokio::spawn(async move {
                     let Err(e) = idle_watch(gov.clone(), conn, queue).await;
+                    gov.idle_watching.store(false, Ordering::Relaxed);
                     gov.user_idle.store(false, Ordering::Relaxed);
                     gov.ctl_set();
                     gov.log(format_args!("compositor lost, the budget stays {} us: {e}", gov.cfg.budget_us));

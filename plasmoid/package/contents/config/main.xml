@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+    <kcfgfile name="" />
+    <group name="General">
+        <!-- The a3i governor. The widget reads /a3i/status from it and reaches
+             llama-server's router (/models, /slots) through it. -->
+        <entry name="governorUrl" type="String">
+            <default>http://127.0.0.1:8088</default>
+        </entry>
+        <!-- Seconds between polls of the governor and the router. The systemd
+             units are polled every 10 s regardless. -->
+        <entry name="pollSeconds" type="Int">
+            <default>2</default>
+        </entry>
+    </group>
+</kcfg>
