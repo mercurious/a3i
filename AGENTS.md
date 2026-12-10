@@ -1,0 +1,126 @@
+# Repository Guidelines
+
+## Project Overview
+
+a3i runs local LLMs on the GPU of an Apple Silicon Mac under Asahi Linux without freezing the desktop. The Asahi GPU runs each submission to completion before drawing a frame, so a3i makes llama.cpp's Vulkan backend submit work in time-bounded slices: a few ms while someone is at the machine, ~16 ms when idle. Target machine: M1 Max 64 GB, Fedora Asahi Remix 45, KDE Plasma Wayland, kernel `7.3.4-dpalt6` (16K pages), aarch64 only.
+
+Three parts plus a record:
+- `patch/` — two patches to llama.cpp's ggml-vulkan backend (paced submission; low-priority queue).
+- `governor/` — `a3i-governor`, a single-file Rust HTTP proxy in front of `llama-server` that sets the pace.
+- `systemd/` — user units running both with the desktop session.
+- `lab/` + `DOSSIER.md` — measurement instruments, raw results, and the rationale for every decision.
+
+## Architecture & Data Flow
+
+```
+client ──HTTP──▶ a3i-governor :8088 ──HTTP/1.1──▶ llama-server :8080 (patched ggml-vulkan)
+                      │                                    ▲
+                      └── writes 12 bytes ──▶ control file ┘  ($XDG_RUNTIME_DIR/a3i-pace, mmap'd)
+Wayland ext-idle-notify-v1 ──▶ governor (idle / in use)
+```
+
+- **The only governor↔backend channel is the control file** at `GGML_VK_PACE_CTL` (`vk_pace_control`, 176 bytes, native endian): `u32 budget_us@0, gap_us@4, flags@8 (1=VK_PACE_ALL, 2=HEAVY_GRAPHS), light_graphs@12`, then backend-written `u64 submits, busy_us, idle_us, max_us, hist[16]`. Layout is pinned by `static_assert` in the patch and mirrored in `governor/src/main.rs` (`CTL_SIZE`, `PATTERN_LEN`, `HEAVY_GRAPHS`) and `lab/` (`CTL_FORMAT "<IIII4Q16Q"`). Change all three together, plus `patch/README.md` "Control".
+- **Governor** (`governor/src/main.rs`): `current_thread` tokio runtime; `Arc<Governor>` holds config, hyper client, `user_idle: AtomicBool`. On start it saves the existing pattern, writes the active one, starts the idle watcher; on SIGINT/SIGTERM it restores the saved pattern. Each request: strip hop-by-hop headers + Host, `ctl_set()`, forward, stream the body back; upstream error → 502 `a3i-governor: <upstream>: <err>`. Idle → writes `pattern(idle_budget_us, 0)` (all zeros when `--idle-budget-us 0`); resume → active pattern. Lost compositor → idle cleared, no reconnect.
+- **Pace patch** (`patch/ggml-vulkan-pace.patch`, adds `ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp`): a node is heavy if `1e-6 * flops > budget_us`; heavy dispatches are cut along the workgroup grid with `vkCmdDispatchBase`, each part submitted, waited, then followed by the gap. Dispatch cost is learned by EMA. Small ("FINE") nodes go two per submission, unwaited. `HEAVY_GRAPHS` paces only graphs containing a heavy node, so prefill is paced and decode is not.
+- **Low-priority patch**: `GGML_VK_QUEUE_PRIORITY_LOW=1` requests `VK_KHR_global_priority` LOW. Only matters with kernel compute preemption enabled.
+- **Kernel requirement**: compute preemption needs boot arg `asahi.debug_flags=281474976710656` (bit 48, DOSSIER §4.9). `a3i-llama.service` has `ConditionKernelCommandLine` on it.
+
+## Key Directories
+
+| Path | Purpose |
+|---|---|
+| `governor/` | Rust crate `a3i-governor` (edition 2024, `Cargo.lock` committed). One file: `src/main.rs`. |
+| `patch/` | `ggml-vulkan-pace.patch` (apply first), `ggml-vulkan-low-priority.patch`. Target llama.cpp `b13019`. |
+| `systemd/` | `a3i-llama.service`, `a3i-governor.service`; hardcode `%h/a3i`. |
+| `lab/` | Python gate scripts, C/Vulkan probes, `results/` (JSON + logs; subdirs are superseded runs). |
+| Gitignored build dirs | `build-src/` (llama.cpp source), `build-a3i/` (cmake), `deps/prefix` (SPIRV-Headers), `lab/llama-paced/bin/` (patched `llama-server`), `governor/target/`, `src/` (personal Ollama experiments — not part of the project). |
+
+## Development Commands
+
+```sh
+# Full install / rebuild (dnf deps, kernel arg prompt, clone, patch, build, enable units)
+./install.sh --check          # dry run; --help lists --no-deps --no-kernel --no-build --no-services --llama-ref --llama-src -y
+./uninstall.sh --check
+
+# Governor
+cd governor && cargo build --release        # → governor/target/release/a3i-governor
+./target/release/a3i-governor --ctl "$XDG_RUNTIME_DIR/a3i-pace" [--budget-us 3000 --gap-us 0 --idle-s 10 --idle-budget-us 16000]
+
+# Patched llama-server (what install.sh does)
+git clone --depth 1 --branch b13019 https://github.com/ggml-org/llama.cpp build-src
+(cd build-src && patch -p1 -N < ../patch/ggml-vulkan-pace.patch && patch -p1 -N < ../patch/ggml-vulkan-low-priority.patch)
+cmake -S build-src -B build-a3i -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON \
+  -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF
+cmake --build build-a3i --target llama-server   # then rsync bin/ → lab/llama-paced/bin/
+
+# Services
+systemctl --user restart a3i-llama a3i-governor
+journalctl --user -u a3i-governor -f
+
+# Lab probes (from lab/)
+glslc burn.comp -o burn.spv
+gcc -O2 -o cpuprobe cpuprobe.c
+gcc -O2 -Iproto -o vkprobe vkprobe.c wlvsync.c proto/xdg-shell-protocol.c proto/presentation-time-protocol.c \
+    -lvulkan -lwayland-client -lpthread -lm
+
+# Static checks (no project-defined lint; use these)
+bash -n install.sh uninstall.sh; shellcheck install.sh uninstall.sh
+cd governor && cargo check && cargo clippy
+systemd-analyze --user verify systemd/*.service
+```
+
+Note: README "Build" mirrors `install.sh`; change both together. `patch/README.md` "Build" records the original lab build (copy of `~/.unsloth/llama.cpp`, commit `2b6867f`, `deps/prefix`, `test-backend-ops`).
+
+## Code Conventions & Common Patterns
+
+**Rust (governor)**
+- No clap: hand-rolled argv parser in `Config::from_args()`; invalid args print `USAGE` and exit 2. New option → `USAGE`, parser, validation, `governor/README.md` Options table, root README "Configure".
+- Errors: `BoxError` or `String` via `format!("{path}: {e}")`, lowercase, no trailing period. Top level prints `a3i-governor: {e}`.
+- Logging: `eprintln!` through `Governor::log` only (elapsed-seconds prefix `[{:9.3}]`); no log crate.
+- Control file is reopened per access (`create`, mode 0600, `set_len(176)`, `read_exact_at`/`write_all_at`); no long-lived mmap in the governor.
+- Single-threaded async; shared state via `Arc` + atomics, no mutexes. Wayland socket driven through `AsyncFd` on the same thread.
+- `//!` module doc and `///` item docs in rationale prose; inline format args; any `unsafe` needs a `SAFETY:` comment.
+
+**C++ (patch)**: statics prefixed `vk_pace_`, exported `ggml_vk_pace_*`, flags `#define VK_PACE_*`, env knobs `GGML_VK_PACE_*`. Patches are generated against llama.cpp `b13019`; regenerate the `.patch` file rather than hand-editing hunks, and keep it applying with `patch -p1` in the stated order.
+
+**Shell (`install.sh`, `uninstall.sh`)**: `#!/usr/bin/env bash`, `set -euo pipefail`, 4-space indent, `case` option parsing, helpers `say`/`warn`/`die`/`step`/`have`/`ask`/`sudo_run` (all prefix `a3i:`), `${arr[@]+"${arr[@]}"}` for `set -u`. Must stay idempotent (`mkdir -p`, `ln -sfn`, `rsync --delete`, `patch -N` with reverse dry-run check). Every option also has an `A3I_*` env override; state goes to `.a3i-install.env`.
+
+**Python (lab)**: Python 3 stdlib only, no type hints, snake_case, module docstring stating usage and pass bars. `run.py` is the shared library (`import run`); gates import each other (`gate2` → `gate1` → `gate0`). Servers/Chrome/governor are `contextlib.contextmanager`s. Failures in a matrix cell are recorded in `r["error"]`, not raised.
+
+**C (lab)**: `CHECK(x)` macro exits on `VkResult` failure; `_GNU_SOURCE`; header comment with usage.
+
+**Docs**: terse declarative prose, tables for options and measurements, cross-references as `DOSSIER.md §x.y` (`../DOSSIER.md §x.y` from subdirs), `[INFERENCE]` for unobserved claims. Measurement notation: `a / b` two runs, `a–b` range, `(x%)` share of stock.
+
+## Important Files
+
+- `governor/src/main.rs` — the whole governor (`Config`, `pattern()`, `ctl_*`, `Governor`, `idle_watch`, `forward`, `run`).
+- `patch/README.md` — env knobs (`GGML_VK_PACE_CTL`, `_BUDGET_US`, `_GAP_US`, `_ALL`, `_HEAVY_GRAPHS`, `GGML_VK_QUEUE_PRIORITY_LOW`) and control-block table.
+- `systemd/a3i-llama.service` — router mode: `--models-dir %h/models --models-max 1 -c 65536 --parallel 1 --flash-attn on -ngl -1 --port 8080`, pace env vars.
+- `systemd/a3i-governor.service` — passes only `--ctl %t/a3i-pace`; defaults apply.
+- `install.sh` / `uninstall.sh` — canonical build and install path.
+- `DOSSIER.md` — design rationale; §4 measurements, §8 gate plan, §9 recommended setup, §10 unknowns.
+- `lab/README.md` — instruments, run log, Results table.
+
+## Runtime/Tooling Preferences
+
+- Fedora Asahi on aarch64 with the Honeykrisp Vulkan driver; `install.sh` refuses other machines. Packages via `dnf`.
+- Rust stable new enough for edition 2024; deps: hyper 1, hyper-util, http-body-util, tokio (`current_thread`), wayland-client 0.31, wayland-protocols 0.32 (`staging`). Don't add heavy crates (clap, log, serde) to a single-file proxy without reason.
+- Governor needs `WAYLAND_DISPLAY` for idle detection; without it, idle detection is off.
+- Ports: 8080 llama-server, 8088 governor; lab uses 18733 (server), 18734 (gate0 page), 18735 (governor).
+- Repo assumed at `~/a3i`; models in `~/models`.
+
+## Testing & QA
+
+- **No unit tests, CI, or lint config.** QA is hardware gates on the real desktop: es2gears FPS (worst window) under load, with token throughput relative to stock. Nothing is mocked; gates need a Wayland session, `es2gears_wayland`, `google-chrome`, `ffmpeg`, models in `~/models`, the stock `~/.unsloth/llama.cpp/build/bin/llama-server`, and the patched build. Leave the machine idle while they run.
+- Gates (`cd lab`):
+  - `python3 gate0.py [smoke|dose]` — synthetic 2 ms jobs vs Chrome; pass: min FPS ≥105, duty ≥0.5.
+  - `python3 gate1.py [small|mid]` (`sweep|nodes|gap0 <m>`) — stock vs paced; pass: prefill ≥60% stock at ≥105 FPS, decode ≥85% at ≥110 FPS.
+  - `python3 gate2.py [small|mid]` (`split|speed`) — governor; pass: prefill ≥90% of paced at ≥105 FPS, decode ≥90% of unpaced at ≥110 FPS.
+  - `python3 idle.py budget|yield` — no verdict; `yield` needs write access to `/dev/uinput`.
+  - `python3 run.py synthetic|vsync|gaps|clients|infer <m>|ollama <model>`.
+- Results: `lab/results/<name>.json` (`indent=1`, top level `{"models": …, "verdict": {"pass","bars","cases"}}`) plus `*.log`. Every new measurement goes into `lab/README.md` (Runs/Results) and the matching `DOSSIER.md` §4.x / §8; update §9 if the recommended setup changes.
+- For code changes without hardware: `cargo check`/`clippy`, `bash -n`/`shellcheck`, `install.sh --check`. State clearly that hardware gates were not run.
+
+## Rejected Approaches (don't re-propose without new evidence)
+
+Knob-only tuning (`GGML_VK_MAX_NODES_PER_SUBMIT`, `GGML_VK_SERIALIZE_SUBMISSIONS`, `-ub`; §4.4); `SCHED_IDLE` on CPU (§4.3); LOW queue without preemption (§4.5); pacing decode / every node (§4.8–4.9); gaps without preemption for large prefill; `DRM_IOCTL_WAIT_VBLANK` (EOPNOTSUPP on `apple-drm`); governor polling `/slots` (replaced by `HEAVY_GRAPHS`); idle budget 0 (input waits up to 7 s, §4.13); Ollama Vulkan on arm64; a ground-up engine.
