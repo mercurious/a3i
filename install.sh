@@ -239,11 +239,28 @@ fi
 if [ "$CHECK" = 1 ]; then
     step "Would do"
     if [ "$on_cmdline" = 0 ]; then
-        say "sudo grubby --update-kernel=ALL --args='$KERNEL_ARG'"
+        if [ "$DO_KERNEL" = 0 ]; then
+            say "kernel argument left alone (--no-kernel); a3i-llama stays stopped without it"
+        elif ! have grubby; then
+            say "no grubby: put $KERNEL_ARG on the boot entries yourself"
+        else
+            say "ask, then: sudo grubby --update-kernel=ALL --args='$KERNEL_ARG'"
+        fi
     fi
     say "clone or update $REPO at $REF in $DIR"
-    say "patch llama.cpp $LLAMA_REF, build llama-server and a3i-governor"
-    if [ "$DIR" = "$HOME/a3i" ]; then
+    if [ -n "$LLAMA_SRC" ]; then
+        say "patch the llama.cpp tree at $LLAMA_SRC"
+    else
+        say "patch llama.cpp $LLAMA_REF"
+    fi
+    if [ "$DO_BUILD" = 1 ]; then
+        say "build llama-server and a3i-governor"
+    else
+        say "build skipped (--no-build)"
+    fi
+    if [ "$DO_SERVICES" = 0 ]; then
+        say "services skipped (--no-services)"
+    elif [ "$DIR" = "$HOME/a3i" ]; then
         say "link and enable ${UNITS[*]} in $UNIT_DIR"
     else
         say "services skipped: the units name %h/a3i, and --dir is $DIR"
