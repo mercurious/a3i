@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>a3i chat</title>
+<style>
+:root {
+    --bg: #fcfcfc;
+    --fg: #232629;
+    --muted: #5c6166;
+    --surface: #eff0f1;
+    --line: #d5d7d9;
+    --error: #c0262d;
+    --focus: #3d7bd6;
+    font-family: system-ui, "Noto Sans", sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--fg);
+    background: var(--bg);
+    accent-color: var(--fg);
+    caret-color: var(--fg);
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #1b1e20;
+        --fg: #fcfcfc;
+        --muted: #a1a6ab;
+        --surface: #26292c;
+        --line: #3b4045;
+        --error: #f0676d;
+        --focus: #5ca0f0;
+    }
+}
+* { box-sizing: border-box; }
+::selection { background: var(--fg); color: var(--bg); }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template-rows: auto 1fr auto; }
+* { scrollbar-color: var(--line) transparent; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+header, footer { width: 100%; max-width: 52rem; margin: 0 auto; padding: 0.9rem 1.25rem; }
+header { display: flex; align-items: center; gap: 0.75rem; border-bottom: 1px solid var(--line); max-width: none; }
+header .inner { display: flex; align-items: center; gap: 0.75rem; width: 100%; max-width: 49.5rem; margin: 0 auto; }
+.mark { width: 24px; height: 24px; flex: none; color: var(--fg); }
+h1 { font-size: 1.05rem; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+.model { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; min-width: 0; }
+.model label { color: var(--muted); font-size: 0.85rem; }
+
+select, button, textarea { font: inherit; color: inherit; }
+select {
+    min-width: 0; max-width: 22rem; padding: 0.3rem 0.5rem; border-radius: 6px;
+    border: 1px solid var(--line); background: var(--surface);
+}
+button {
+    display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.75rem;
+    border-radius: 6px; border: 1px solid var(--line); background: var(--surface); cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--muted); }
+button:disabled { opacity: 0.45; cursor: default; }
+button svg { width: 16px; height: 16px; }
+
+main { overflow-y: auto; }
+#log { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1.25rem 2rem; display: flex; flex-direction: column; gap: 1.5rem; }
+.empty { color: var(--muted); margin: 18vh auto 0; text-align: center; max-width: 30rem; }
+.empty strong { color: var(--fg); font-weight: 600; }
+
+.turn { max-width: 72ch; }
+.turn.user {
+    align-self: flex-end; background: var(--surface); padding: 0.6rem 0.9rem;
+    border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.turn.assistant { align-self: stretch; overflow-wrap: anywhere; }
+.turn.assistant p { margin: 0 0 0.75em; }
+.turn.assistant p:last-child { margin-bottom: 0; }
+.turn pre {
+    background: var(--surface); padding: 0.75rem 0.9rem; border-radius: 8px; overflow-x: auto;
+    font-size: 0.88rem; line-height: 1.45; margin: 0 0 0.75em;
+}
+.turn code { font-family: ui-monospace, "Hack", "Noto Sans Mono", monospace; font-size: 0.92em; }
+.turn :not(pre) > code { background: var(--surface); padding: 0.05em 0.3em; border-radius: 4px; }
+details.thinking { color: var(--muted); margin-bottom: 0.75rem; font-size: 0.92rem; }
+details.thinking summary { cursor: pointer; width: fit-content; }
+details.thinking div { white-space: pre-wrap; padding: 0.4rem 0 0 0.9rem; border-left: 1px solid var(--line); margin-top: 0.4rem; }
+.meta { color: var(--muted); font-size: 0.82rem; margin-top: 0.5rem; font-variant-numeric: tabular-nums; }
+.meta.error { color: var(--error); }
+.wait { color: var(--muted); }
+
+footer { padding-top: 0.5rem; padding-bottom: 1.1rem; }
+form {
+    display: flex; gap: 0.5rem; align-items: flex-end; border: 1px solid var(--line);
+    border-radius: 10px; padding: 0.4rem 0.4rem 0.4rem 0.8rem; background: var(--bg);
+}
+form:focus-within { border-color: var(--muted); }
+textarea {
+    flex: 1; border: 0; outline: 0; resize: none; background: transparent;
+    max-height: 12rem; padding: 0.35rem 0; line-height: 1.5;
+}
+textarea::placeholder { color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.78rem; margin: 0.4rem 0 0 0.2rem; }
+</style>
+</head>
+<body>
+<header>
+    <div class="inner">
+        <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="1" y="1" width="22" height="22" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/>
+            <g fill="currentColor">
+                <rect x="4" y="4" width="3.25" height="3.25" opacity=".15"/> <rect x="8.25" y="4" width="3.25" height="3.25"/> <rect x="12.5" y="4" width="3.25" height="3.25" opacity=".15"/> <rect x="16.75" y="4" width="3.25" height="3.25" opacity=".15"/>
+                <rect x="4" y="8.25" width="3.25" height="3.25" opacity=".15"/> <rect x="8.25" y="8.25" width="3.25" height="3.25"/> <rect x="12.5" y="8.25" width="3.25" height="3.25" opacity=".15"/> <rect x="16.75" y="8.25" width="3.25" height="3.25"/>
+                <rect x="4" y="12.5" width="3.25" height="3.25"/> <rect x="8.25" y="12.5" width="3.25" height="3.25"/> <rect x="12.5" y="12.5" width="3.25" height="3.25" opacity=".15"/> <rect x="16.75" y="12.5" width="3.25" height="3.25"/>
+                <rect x="4" y="16.75" width="3.25" height="3.25"/> <rect x="8.25" y="16.75" width="3.25" height="3.25"/> <rect x="12.5" y="16.75" width="3.25" height="3.25"/> <rect x="16.75" y="16.75" width="3.25" height="3.25"/>
+            </g>
+        </svg>
+        <h1>a3i</h1>
+        <div class="model">
+            <label for="model">Model</label>
+            <select id="model"></select>
+            <button id="reset" type="button" title="Start a new conversation">New chat</button>
+        </div>
+    </div>
+</header>
+<main id="scroller">
+    <div id="log"><p class="empty" id="empty">Loading the models…</p></div>
+</main>
+<footer>
+    <form id="form">
+        <textarea id="input" rows="1" placeholder="Message" aria-label="Message" autofocus></textarea>
+        <button id="send" type="submit" aria-label="Send">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Send</span>
+        </button>
+    </form>
+    <p class="hint">Enter sends, Shift+Enter starts a new line. The prompt is read in time slices on this machine's GPU, so the desktop stays smooth.</p>
+</footer>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const log = $("log"), scroller = $("scroller"), input = $("input"), send = $("send"), select = $("model");
+const params = new URLSearchParams(location.search);
+let messages = [];
+let running = null;   // AbortController of the request in flight
+let loadedId = "";
+
+function escapeHtml(text) {
+    return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+// Enough Markdown for answers: fenced code, inline code, bold, paragraphs.
+function render(text) {
+    const parts = text.split(/```[^\n]*\n?/);
+    let html = "";
+    parts.forEach((part, i) => {
+        if (i % 2 === 1) {
+            html += "<pre><code>" + escapeHtml(part.replace(/\n$/, "")) + "</code></pre>";
+            return;
+        }
+        part.split(/\n{2,}/).forEach((para) => {
+            if (!para.trim()) return;
+            let p = escapeHtml(para)
+                .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+                .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+                .replace(/\n/g, "<br>");
+            html += "<p>" + p + "</p>";
+        });
+    });
+    return html;
+}
+
+function atBottom() {
+    return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 40;
+}
+
+function follow(stick) {
+    if (stick) scroller.scrollTop = scroller.scrollHeight;
+}
+
+function showEmpty() {
+    log.replaceChildren();
+    const p = document.createElement("p");
+    p.className = "empty";
+    const id = select.value;
+    if (!id) {
+        p.textContent = "No models under ~/models.";
+    } else {
+        p.innerHTML = "Messages go to <strong>" + escapeHtml(id) + "</strong> on this machine's GPU."
+            + (id !== loadedId && loadedId ? "<br>Sending loads it and unloads " + escapeHtml(loadedId) + "." : "")
+            + (!loadedId ? "<br>Sending loads it first." : "");
+    }
+    log.append(p);
+}
+
+async function loadModels() {
+    try {
+        const res = await fetch("/models");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = (await res.json()).data || [];
+        const wanted = params.get("model");
+        const loaded = data.find((m) => ["loaded", "sleeping"].includes((m.status || {}).value));
+        loadedId = loaded ? loaded.id : "";
+        select.replaceChildren(...data.map((m) => {
+            const o = document.createElement("option");
+            o.value = m.id;
+            o.textContent = m.id + (m.id === loadedId ? " (loaded)" : "");
+            return o;
+        }));
+        select.value = data.some((m) => m.id === wanted) ? wanted : loadedId || (data[0] || {}).id || "";
+        document.title = select.value ? select.value + " · a3i chat" : "a3i chat";
+        if (!log.querySelector(".turn")) showEmpty();
+    } catch (e) {
+        // A conversation stays; its failed turn already says what went wrong.
+        if (log.querySelector(".turn")) return;
+        log.replaceChildren();
+        const p = document.createElement("p");
+        p.className = "empty";
+        p.textContent = "llama-server is not answering (" + e.message + "). Start a3i from the panel widget, then reload this page.";
+        log.append(p);
+    }
+}
+
+function setRunning(controller) {
+    running = controller;
+    send.querySelector("span").textContent = controller ? "Stop" : "Send";
+    send.setAttribute("aria-label", controller ? "Stop" : "Send");
+    send.querySelector("svg").innerHTML = controller
+        ? '<rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor"/>'
+        : '<path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
+    select.disabled = !!controller;
+}
+
+function addTurn(role, text) {
+    const div = document.createElement("div");
+    div.className = "turn " + role;
+    if (role === "user") div.textContent = text;
+    log.append(div);
+    return div;
+}
+
+async function ask(text) {
+    if ($("empty") || log.querySelector(".empty")) log.replaceChildren();
+    messages.push({ role: "user", content: text });
+    addTurn("user", text);
+    const turn = addTurn("assistant");
+    const body = document.createElement("div");
+    body.innerHTML = '<p class="wait">Reading the prompt…</p>';
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    turn.append(body, meta);
+    follow(true);
+
+    const controller = new AbortController();
+    setRunning(controller);
+    let answer = "", thinking = "", details = null, timings = null;
+    try {
+        const res = await fetch("/v1/chat/completions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ model: select.value, messages, stream: true }),
+            signal: controller.signal,
+        });
+        if (!res.ok) {
+            let msg = "HTTP " + res.status;
+            try { msg = (await res.json()).error.message || msg; } catch (_) {}
+            throw new Error(msg);
+        }
+        const reader = res.body.getReader();
+        // Not every engine errors a body being read when its fetch is aborted; cancel it too.
+        controller.signal.addEventListener("abort", () => reader.cancel().catch(() => {}));
+        const decoder = new TextDecoder();
+        let buffer = "";
+        for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split("\n");
+            buffer = lines.pop();
+            for (const line of lines) {
+                if (!line.startsWith("data: ") || line === "data: [DONE]") continue;
+                const chunk = JSON.parse(line.slice(6));
+                if (chunk.error) throw new Error(chunk.error.message || "error");
+                if (chunk.timings) timings = chunk.timings;
+                const delta = ((chunk.choices || [])[0] || {}).delta || {};
+                const stick = atBottom();
+                if (delta.reasoning_content) {
+                    thinking += delta.reasoning_content;
+                    if (!details) {
+                        details = document.createElement("details");
+                        details.className = "thinking";
+                        details.innerHTML = "<summary>Thinking</summary><div></div>";
+                        turn.insertBefore(details, body);
+                        body.replaceChildren();
+                    }
+                    details.querySelector("div").textContent = thinking;
+                }
+                if (delta.content) {
+                    answer += delta.content;
+                    body.innerHTML = render(answer);
+                }
+                follow(stick);
+            }
+        }
+        if (controller.signal.aborted) throw new DOMException("Stopped", "AbortError");
+        messages.push({ role: "assistant", content: answer });
+        if (!answer) body.replaceChildren();
+        if (timings) {
+            meta.textContent = timings.predicted_n.toLocaleString() + " tokens · "
+                + timings.predicted_per_second.toFixed(1) + " tok/s · prompt "
+                + timings.prompt_per_second.toFixed(0) + " tok/s";
+        }
+    } catch (e) {
+        if (e.name === "AbortError") {
+            if (answer) messages.push({ role: "assistant", content: answer });
+            else messages.pop();
+            meta.textContent = "Stopped.";
+        } else {
+            messages.pop();
+            if (!answer) body.replaceChildren();
+            meta.classList.add("error");
+            meta.textContent = e.message + ". Check that a3i is running, then send again.";
+        }
+    } finally {
+        setRunning(null);
+        loadModels();
+    }
+}
+
+function grow() {
+    input.style.height = "auto";
+    input.style.height = input.scrollHeight + "px";
+}
+
+$("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (running) {
+        running.abort();
+        return;
+    }
+    const text = input.value.trim();
+    if (!text || !select.value) return;
+    input.value = "";
+    grow();
+    ask(text);
+});
+input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        $("form").requestSubmit();
+    }
+});
+input.addEventListener("input", grow);
+select.addEventListener("change", () => {
+    document.title = select.value + " · a3i chat";
+    if (!log.querySelector(".turn")) showEmpty();
+});
+$("reset").addEventListener("click", () => {
+    if (running) running.abort();
+    messages = [];
+    showEmpty();
+    input.focus();
+});
+loadModels();
+</script>
+</body>
+</html>

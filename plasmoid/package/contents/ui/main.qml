@@ -43,8 +43,21 @@ PlasmoidItem {
     property var prevTok: null
     property string actionMessage: ""
     property bool actionIsError: false
-    // In-flight requests by key: {xhr, started, finished}.
+    // A benchmark of the loaded model is running.
+    property bool benchmarking: false
+    // In-flight requests by key: {xhr, started, limitMs, finished}.
     property var pending: ({})
+    // The last benchmark of each model, by id: {read, write, at}, tokens a second.
+    readonly property var benchmarks: {
+        try {
+            return JSON.parse(String(Plasmoid.configuration.benchmarks || "{}"));
+        } catch (error) {
+            return {};
+        }
+    }
+    // A model is resident, so chat and the benchmark have something to talk to.
+    readonly property bool canTalk: root.governorUp && !!root.loadedModel
+    readonly property bool canBenchmark: root.canTalk && !root.busy && !root.benchmarking
 
     readonly property var loadedModel: root.firstModel(["loaded", "sleeping"])
     readonly property var loadingModel: root.firstModel(["loading", "downloading"])
@@ -208,10 +221,11 @@ PlasmoidItem {
     }
 
     // One request to the governor. done(status, text) runs once; status 0 means
-    // unreachable, aborted, or given up on after 30 s by poll().
-    function http(method, path, body, done, key) {
+    // unreachable, aborted, or given up on by poll() after limitMs (30 s unless
+    // given; 0 waits for as long as it takes).
+    function http(method, path, body, done, key, limitMs) {
         var xhr = new XMLHttpRequest();
-        var entry = { xhr: xhr, started: Date.now(), finished: false, done: done };
+        var entry = { xhr: xhr, started: Date.now(), limitMs: limitMs === undefined ? 30000 : limitMs, finished: false, done: done };
         root.pending[key] = entry;
         xhr.onreadystatechange = function () {
             if (xhr.readyState !== XMLHttpRequest.DONE || entry.finished) {
@@ -236,7 +250,7 @@ PlasmoidItem {
         var now = Date.now();
         Object.keys(root.pending).forEach(function (key) {
             var entry = root.pending[key];
-            if (now - entry.started > 30000 && !entry.finished) {
+            if (entry.limitMs > 0 && now - entry.started > entry.limitMs && !entry.finished) {
                 entry.finished = true;
                 delete root.pending[key];
                 entry.xhr.abort();
@@ -451,6 +465,64 @@ PlasmoidItem {
         }
     }
 
+    function openChat() {
+        if (root.loadedModel) {
+            Qt.openUrlExternally(root.baseUrl + "/a3i/chat?model=" + encodeURIComponent(root.loadedModel.id));
+        }
+    }
+
+    function openAbout() {
+        Qt.openUrlExternally("https://github.com/mercurious/a3i");
+    }
+
+    function formatRate(rate) {
+        return Number(rate).toLocaleString(Qt.locale(), 'f', rate >= 100 ? 0 : 1);
+    }
+
+    // Reads a fixed prompt of about 500 tokens without the prompt cache, then
+    // writes 128 tokens, and keeps both rates for the model. It runs under the
+    // pace in force, which with someone clicking the button is the desktop's.
+    function runBenchmark() {
+        if (!root.canBenchmark) {
+            return;
+        }
+        var id = String(root.loadedModel.id);
+        var sentence = "A time slice is a short stretch of GPU work submitted on its own, so the desktop can draw between slices. ";
+        var prompt = "Benchmark " + Date.now() + ". " + sentence.repeat(22) + "\nContinue:";
+        root.benchmarking = true;
+        root.actionMessage = i18n("Benchmarking %1…", id);
+        root.actionIsError = false;
+        messageTimer.stop();
+        root.http("POST", "/completion", {
+            model: id,
+            prompt: prompt,
+            n_predict: 128,
+            ignore_eos: true,
+            cache_prompt: false
+        }, function (code, text) {
+            root.benchmarking = false;
+            var timings = null;
+            try {
+                var parsed = JSON.parse(text);
+                timings = parsed.timings || null;
+                if (!timings && parsed.error) {
+                    root.showMessage(String(parsed.error.message), true);
+                    return;
+                }
+            } catch (error) {
+            }
+            if (code !== 200 || !timings) {
+                root.showMessage(code === 0 ? i18n("Governor not reachable") : i18n("Benchmark failed: HTTP %1", code), true);
+                return;
+            }
+            var all = Object.assign({}, root.benchmarks);
+            all[id] = { read: timings.prompt_per_second, write: timings.predicted_per_second, at: Date.now() };
+            Plasmoid.configuration.benchmarks = JSON.stringify(all);
+            root.showMessage(i18n("%1 reads %2 and writes %3 tokens a second", id,
+                root.formatRate(timings.prompt_per_second), root.formatRate(timings.predicted_per_second)), false);
+        }, "benchmark", 0);
+    }
+
     onExpandedChanged: if (root.expanded) root.pollServices()
 
     Plasmoid.contextualActions: [
@@ -462,6 +534,19 @@ PlasmoidItem {
             icon.name: "media-eject"
             visible: !!target
             onTriggered: root.ejectCurrent()
+        },
+        PlasmaCore.Action {
+            text: root.loadedModel ? i18n("Chat with %1", root.loadedModel.id) : ""
+            icon.name: "view-conversation-balloon"
+            visible: root.canTalk
+            onTriggered: root.openChat()
+        },
+        PlasmaCore.Action {
+            text: root.loadedModel ? i18n("Benchmark %1", root.loadedModel.id) : ""
+            icon.name: "speedometer"
+            visible: root.canTalk
+            enabled: root.canBenchmark
+            onTriggered: root.runBenchmark()
         },
         PlasmaCore.Action {
             text: i18n("Copy API URL")
@@ -566,16 +651,20 @@ PlasmoidItem {
 
         MouseArea {
             id: compactMouse
+            // A press on the icon takes focus from an open popup, which closes it
+            // before the click arrives; toggle from the state at the press.
+            property bool wasExpanded: false
             anchors.fill: parent
             hoverEnabled: true
-            onClicked: root.expanded = !root.expanded
+            onPressed: wasExpanded = root.expanded
+            onClicked: root.expanded = !wasExpanded
         }
     }
 
     fullRepresentation: Item {
         id: popup
 
-        implicitWidth: 420
+        implicitWidth: 460
         // Tall enough for up to six model rows; more scroll.
         implicitHeight: content.implicitHeight + 32
         Layout.minimumWidth: implicitWidth
@@ -613,30 +702,38 @@ PlasmoidItem {
                     }
                 }
 
-                QQC2.Button {
-                    // A RowLayout sizes its children from the attached Layout
-                    // properties; width and height are ignored in here.
-                    Layout.preferredWidth: 28
-                    Layout.preferredHeight: 28
-                    icon.name: "edit-copy"
-                    text: i18n("Copy API URL")
-                    display: QQC2.AbstractButton.IconOnly
-                    QQC2.ToolTip.text: text
-                    QQC2.ToolTip.visible: hovered
-                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                    onClicked: root.copyUrl()
-                }
+                RowLayout {
+                    spacing: 4
 
-                QQC2.Button {
-                    Layout.preferredWidth: 28
-                    Layout.preferredHeight: 28
-                    icon.name: "utilities-terminal"
-                    text: i18n("Show log")
-                    display: QQC2.AbstractButton.IconOnly
-                    QQC2.ToolTip.text: text
-                    QQC2.ToolTip.visible: hovered
-                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                    onClicked: root.openLogs()
+                    IconButton {
+                        icon.name: "view-conversation-balloon"
+                        text: root.loadedModel ? i18n("Chat with %1", root.loadedModel.id) : i18n("Chat (load a model first)")
+                        enabled: root.canTalk
+                        onClicked: root.openChat()
+                    }
+                    IconButton {
+                        icon.name: "speedometer"
+                        text: root.benchmarking ? i18n("Benchmarking…")
+                            : root.loadedModel ? i18n("Benchmark %1", root.loadedModel.id)
+                            : i18n("Benchmark (load a model first)")
+                        enabled: root.canBenchmark
+                        onClicked: root.runBenchmark()
+                    }
+                    IconButton {
+                        icon.name: "edit-copy"
+                        text: i18n("Copy API URL")
+                        onClicked: root.copyUrl()
+                    }
+                    IconButton {
+                        icon.name: "utilities-terminal"
+                        text: i18n("Show log")
+                        onClicked: root.openLogs()
+                    }
+                    IconButton {
+                        icon.name: "help-about"
+                        text: i18n("About a3i")
+                        onClicked: root.openAbout()
+                    }
                 }
             }
 
@@ -692,6 +789,7 @@ PlasmoidItem {
                             entry: modelData
                             busy: root.busy
                             loadedId: root.loadedModel ? String(root.loadedModel.id) : ""
+                            bench: root.benchmarks[String(modelData.id)] || null
                             onEject: function (id) {
                                 root.ejectModel(id);
                             }
@@ -739,30 +837,30 @@ PlasmoidItem {
                     elide: Text.ElideRight
                 }
 
-                QQC2.Button {
-                    Layout.preferredWidth: 28
-                    Layout.preferredHeight: 28
+                IconButton {
                     icon.name: "view-refresh"
                     text: i18n("Restart a3i")
-                    display: QQC2.AbstractButton.IconOnly
-                    QQC2.ToolTip.text: text
-                    QQC2.ToolTip.visible: hovered
-                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                     onClicked: root.restartServices()
                 }
 
-                QQC2.Button {
-                    Layout.preferredWidth: 28
-                    Layout.preferredHeight: 28
+                IconButton {
                     icon.name: root.llamaRunning ? "media-playback-stop" : "media-playback-start"
                     text: root.llamaRunning ? i18n("Stop a3i (frees the model's memory)") : i18n("Start a3i")
-                    display: QQC2.AbstractButton.IconOnly
-                    QQC2.ToolTip.text: text
-                    QQC2.ToolTip.visible: hovered
-                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                     onClicked: root.llamaRunning ? root.stopServices() : root.startServices()
                 }
             }
         }
+    }
+
+    // 28×28 and icon-only, with the text as its tooltip. A RowLayout sizes its
+    // children from the attached Layout properties; width and height are
+    // ignored in there.
+    component IconButton: QQC2.Button {
+        Layout.preferredWidth: 28
+        Layout.preferredHeight: 28
+        display: QQC2.AbstractButton.IconOnly
+        QQC2.ToolTip.text: text
+        QQC2.ToolTip.visible: hovered
+        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
     }
 }

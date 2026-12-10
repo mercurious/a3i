@@ -15,7 +15,8 @@
 //! with the next batch, seconds later; the idle budget is for that.
 //!
 //! `GET /a3i/status` reports the desktop state, the budgets, and the head of the control block,
-//! for the panel widget (`../plasmoid`).
+//! for the panel widget (`../plasmoid`). `GET /a3i/chat` is a one-page chat client for the
+//! models behind it (`chat.html`, built into the binary).
 
 use std::convert::Infallible;
 use std::error::Error;
@@ -76,6 +77,10 @@ const CTL_HEAD: usize = 48;
 
 /// Answered by the governor itself; every other path goes upstream.
 const STATUS_PATH: &str = "/a3i/status";
+const CHAT_PATH: &str = "/a3i/chat";
+
+/// The chat page. It talks to the API on its own origin, so it needs no CORS and no address.
+const CHAT_PAGE: &str = include_str!("chat.html");
 
 /// `VK_PACE_HEAVY_GRAPHS` in ggml-vulkan-types.h: a graph without a heavy node is not paced.
 const HEAVY_GRAPHS: u32 = 2;
@@ -321,9 +326,20 @@ fn status(gov: &Governor) -> Response<BoxedBody> {
     response
 }
 
+fn chat() -> Response<BoxedBody> {
+    let body = Full::new(Bytes::from_static(CHAT_PAGE.as_bytes())).map_err(|never| match never {}).boxed();
+    let mut response = Response::new(body);
+    response.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"));
+    response
+}
+
 async fn forward(gov: Arc<Governor>, mut request: Request<Incoming>) -> Result<Response<BoxedBody>, Infallible> {
-    if request.method() == Method::GET && request.uri().path() == STATUS_PATH {
-        return Ok(status(&gov));
+    if request.method() == Method::GET {
+        match request.uri().path() {
+            STATUS_PATH => return Ok(status(&gov)),
+            CHAT_PATH => return Ok(chat()),
+            _ => {}
+        }
     }
     let target = request.uri().path_and_query().map_or("/", |t| t.as_str());
     let Ok(uri) = format!("{}{target}", gov.cfg.upstream).parse::<Uri>() else {

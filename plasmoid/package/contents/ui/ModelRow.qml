@@ -13,6 +13,8 @@ RowLayout {
     property bool busy: false
     // The model that is loaded now, if any: loading another one unloads it.
     property string loadedId: ""
+    // The model's last benchmark, {read, write} in tokens a second, or null.
+    property var bench: null
     // The first click on an action that would stop the running request only arms it.
     property bool armed: false
 
@@ -82,10 +84,15 @@ RowLayout {
                     ? i18n("failed to load (exit %1)", row.status.exit_code)
                     : row.statusWord)
                 + (row.vision ? " · " + i18n("vision") : "")
+                + (row.bench ? " · " + i18n("reads %1 · writes %2 tok/s", row.rate(row.bench.read), row.rate(row.bench.write)) : "")
             color: row.failed && row.statusValue === "unloaded" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
             font.pixelSize: 10
             elide: Text.ElideRight
         }
+    }
+
+    function rate(value) {
+        return Number(value).toLocaleString(Qt.locale(), 'f', value >= 100 ? 0 : 1);
     }
 
     QQC2.Button {

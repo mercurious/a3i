@@ -29,7 +29,7 @@ Wayland ext-idle-notify-v1 ──▶ governor (idle / in use)
 
 | Path | Purpose |
 |---|---|
-| `governor/` | Rust crate `a3i-governor` (edition 2024, `Cargo.lock` committed). One file: `src/main.rs`. |
+| `governor/` | Rust crate `a3i-governor` (edition 2024, `Cargo.lock` committed). One file: `src/main.rs`, plus `src/chat.html` built in with `include_str!` and served at `/a3i/chat`. |
 | `patch/` | `ggml-vulkan-pace.patch` (apply first), `ggml-vulkan-low-priority.patch`. Target llama.cpp `b13019`. |
 | `systemd/` | `a3i-llama.service`, `a3i-governor.service`; hardcode `%h/a3i`. |
 | `lab/` | Python gate scripts, C/Vulkan probes, `results/` (JSON + logs; subdirs are superseded runs). |

@@ -93,6 +93,10 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   the desktop (`in use`, `idle`, or `unknown` without idle detection), the budgets it was given,
   and what the control block holds now, with the backend's counters of paced submissions. It
   reads the block and writes nothing. Other methods on that path go upstream.
+- `GET /a3i/chat` is a one-page chat client (`src/chat.html`, built into the binary): pick a
+  model, talk to it, stop an answer. It uses `/models` and `/v1/chat/completions` on the same
+  origin, so it works in any browser pointed at the governor. Sending to a model that is not
+  loaded loads it.
 
 The same setting without the governor: `GGML_VK_PACE_BUDGET_US=3000 GGML_VK_PACE_HEAVY_GRAPHS=1`
 on the server (`../patch/README.md`).

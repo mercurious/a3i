@@ -32,15 +32,26 @@ second, and only while something happens; with animations off each state is one 
 
 ## The popup and the menu
 
-- Header: the state, a button that copies the API URL (`<governor>/v1`), and one that opens the
-  log of both units in Konsole.
+- Header: the state, and five buttons. Chat opens the governor's chat page (`/a3i/chat`) for the
+  loaded model in the default browser. Benchmark measures the loaded model (below). Then Copy API
+  URL (`<governor>/v1`), Show log (both units, in Konsole), and About (the repository). Chat and
+  Benchmark need a loaded model; Benchmark also waits for a running request to end.
 - Activity: tokens read or written and their rate; the desktop's pace (`in use` or `idle`, the
   slice length) and the share of time the GPU spent in paced submissions since the last poll.
-- Models: every model the router lists, with Load or Eject. Loading one unloads the loaded one
-  (`--models-max 1`). While a request runs, an action that would stop it needs a second click.
+- Models: every model the router lists, with Load or Eject and its last benchmark. Loading one
+  unloads the loaded one (`--models-max 1`). While a request runs, an action that would stop it
+  needs a second click.
 - Footer: the state of `a3i-llama` and `a3i-governor`, Restart, and Stop or Start. Stop gives the
   model's memory back.
-- Right-click: Eject, Copy API URL, Restart, Stop or Start, Show log.
+- Right-click: Eject, Chat, Benchmark, Copy API URL, Restart, Stop or Start, Show log.
+
+## Benchmark
+
+One request, `POST /completion`: a fixed prompt of about 500 tokens with the prompt cache off,
+then 128 tokens with end-of-sequence ignored. The row shows what llama-server timed: tokens a
+second read (the prompt) and written (the answer). It runs under the pace in force, which with
+you at the desktop is the 3 ms one, so the read figure is the paced one; the written figure is
+not paced. The last result for each model is kept in the widget's settings.
 
 ## Where it looks
 
