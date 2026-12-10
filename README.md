@@ -105,32 +105,36 @@ To take the kernel argument out again:
 
 ## Build
 
-`install.sh` does all of this: it installs the packages, fetches llama.cpp b13019 into
-`build-src`, and builds. By hand:
-
-Needs CMake, Ninja, a C++ compiler, the Vulkan loader's headers, `glslc`, and Rust from rustup.
-The patches apply to llama.cpp b13019 (source commit 2b6867f), here the copy that Unsloth Studio
-bundles.
+`install.sh` does all of this; `install.sh --no-kernel --no-services` leaves the kernel argument
+and the units alone. By hand, the same steps, from the repository at `~/a3i`. The patches apply
+to llama.cpp tag b13019.
 
 ```sh
-# SPIRV-Headers, which the Vulkan backend needs
-mkdir -p ~/a3i/deps && cd ~/a3i/deps
-git clone https://github.com/KhronosGroup/SPIRV-Headers
-cmake -S SPIRV-Headers -B b -DCMAKE_INSTALL_PREFIX=$HOME/a3i/deps/prefix && cmake --install b
+# build packages: the Vulkan headers and loader, glslc, SPIRV-Headers, Rust
+sudo dnf install -y git curl tar patch rsync cmake ninja-build gcc-c++ glslc \
+    vulkan-headers vulkan-loader-devel spirv-headers-devel rust cargo
+
+# llama.cpp b13019, patched, into build-src
+cd ~/a3i
+git clone --depth 1 --branch b13019 https://github.com/ggml-org/llama.cpp build-src
+patch -p1 -N -d build-src -i patch/ggml-vulkan-pace.patch
+patch -p1 -N -d build-src -i patch/ggml-vulkan-low-priority.patch
 
 # the patched llama-server, into lab/llama-paced/bin
-cp -r ~/.unsloth/llama.cpp ~/a3i/build-src && cd ~/a3i/build-src
-patch -p1 < ~/a3i/patch/ggml-vulkan-pace.patch
-patch -p1 < ~/a3i/patch/ggml-vulkan-low-priority.patch
-cmake -S . -B build-a3i -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DLLAMA_OPENSSL=OFF \
-    -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF \
-    -DLLAMA_BUILD_TESTS=ON -DCMAKE_PREFIX_PATH=$HOME/a3i/deps/prefix
-cmake --build build-a3i --target llama-server test-backend-ops
-rsync -a --exclude test-backend-ops build-a3i/bin/ ~/a3i/lab/llama-paced/bin/
+cmake -S build-src -B build-a3i -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON \
+    -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF \
+    -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF
+cmake --build build-a3i --target llama-server
+mkdir -p lab/llama-paced/bin
+rsync -a --delete build-a3i/bin/ lab/llama-paced/bin/
 
 # the governor, into governor/target/release
-cd ~/a3i/governor && ~/.cargo/bin/cargo build --release
+(cd governor && cargo build --release)
 ```
+
+SPIRV-Headers installed under `~/a3i/deps/prefix` instead of from the package also works: add
+`-DCMAKE_PREFIX_PATH=$HOME/a3i/deps/prefix` to the first `cmake`. A `cargo` from rustup
+(`~/.cargo/bin`) does as well as the package.
 
 After a rebuild, `systemctl --user restart a3i-llama a3i-governor`. The lab's own tools are
 built as `lab/README.md` says; the services do not need them.

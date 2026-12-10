@@ -201,8 +201,8 @@ have_cmd glslc glslc
 have_file /usr/include/vulkan/vulkan.h vulkan-headers
 have_file /usr/lib64/libvulkan.so      vulkan-loader-devel
 
-# ggml-vulkan wants find_package(SPIRV-Headers CONFIG): either the Fedora package or the
-# deps/prefix that README "Build" makes.
+# ggml-vulkan wants find_package(SPIRV-Headers CONFIG): either the Fedora package or a
+# deps/prefix made by hand (README "Build").
 if ! ls /usr/share/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake >/dev/null 2>&1 \
  && ! ls "$DIR/deps/prefix/share/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake" >/dev/null 2>&1; then
     add_pkg 'SPIRV-Headers cmake config' spirv-headers-devel
@@ -328,7 +328,7 @@ if [ -n "$LLAMA_SRC" ]; then
 elif [ -d "$SRC/.git" ] && [ "$(git -C "$SRC" describe --tags --exact-match HEAD 2>/dev/null || echo)" = "$LLAMA_REF" ]; then
     say "already at $SRC ($LLAMA_REF)"
 elif [ -f "$SRC/CMakeLists.txt" ]; then
-    # Left from the README build, a copy of some tree: kept, and the patch step below says
+    # Left from an earlier hand build, a copy of some tree: kept, and the patch step below says
     # whether it fits, instead of this step deleting a tree whose version it cannot read.
     say "keeping the existing $SRC; the patch step checks it"
 else
