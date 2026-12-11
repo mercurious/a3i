@@ -99,7 +99,8 @@ a model, open a chat with it, benchmark it, and stop, start or restart the servi
 | To change | Where |
 |---|---|
 | The models on offer | Files under `~/models`, then `systemctl --user restart a3i-llama` |
-| Context size (65,536), slots (1), models loaded at once (1) | `ExecStart` of `systemd/a3i-llama.service` |
+| Context size per model (65,536; on a Mac with less than 28 GB of RAM, 32,768, and under 12 GB 16,384) | `A3I_CTX` in `systemd/a3i-llama.service`; `install.sh` writes the smaller sizes to `~/.config/systemd/user/a3i-llama.service.d/a3i-context.conf`, which overrides it |
+| Slots (1), models loaded at once (1) | `ExecStart` of `systemd/a3i-llama.service` |
 | Budget while the desktop is in use (3 ms) | `--budget-us` on the `ExecStart` of `systemd/a3i-governor.service`; `GGML_VK_PACE_BUDGET_US` in `a3i-llama.service` is what holds with the governor stopped |
 | When the desktop counts as idle (10 s), and the budget then (16 ms; 0 is full speed) | `--idle-s` and `--idle-budget-us`, same place |
 | Ports (8080 the server, 8088 the governor) | `--port` in `a3i-llama.service`; `--listen` and `--upstream` on the governor |

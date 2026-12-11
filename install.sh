@@ -6,8 +6,8 @@
 # In order: check the machine and the tools; put the asahi.debug_flags kernel argument on
 # every boot entry; clone the repository to ~/a3i, where the systemd units look; apply
 # patch/ to a pinned llama.cpp; build llama-server and the governor; enable both user
-# services and start them; install the Plasma panel widget. Run it again to rebuild.
-# uninstall.sh takes it out again.
+# services, with less context on a Mac with less than 28 GB of RAM, and start them; install
+# the Plasma panel widget. Run it again to rebuild. uninstall.sh takes it out again.
 set -euo pipefail
 
 KERNEL_ARG='asahi.debug_flags=281474976710656'
@@ -187,6 +187,20 @@ if [ -f "$STATE" ]; then
     prev_kernel_state=$(sed -n 's/^kernel_arg=//p' "$STATE")
 fi
 
+# The unit's 65,536 tokens of context assume RAM to spare. The GPU's heap is half of RAM: 3.7
+# GiB on 8 GB, where Qwen3.5-4B Q4_K_M at 65,536 wants about 4.9 GiB. Under 28 GB a drop-in
+# lowers it (16,384 under 12 GB, else 32,768); 32 GB and more keep the unit as it is.
+mem_kib=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+if [ "$mem_kib" -lt $((12 * 1048576)) ]; then
+    CTX=16384
+elif [ "$mem_kib" -lt $((28 * 1048576)) ]; then
+    CTX=32768
+else
+    CTX=''
+fi
+CONTEXT_CONF=$UNIT_DIR/a3i-llama.service.d/a3i-context.conf
+say "memory: $(( (mem_kib + 524288) / 1048576 )) GiB, so ${CTX:-65536} tokens of context per model"
+
 # ---- dependencies ---------------------------------------------------------
 
 step "Dependencies"
@@ -229,7 +243,7 @@ if [ ${#NEEDPKG[@]} -gt 0 ]; then
 fi
 
 find_cargo
-if [ -z "$CARGO" ]; then
+if [ -z "$CARGO" ] && [ "$CHECK" = 0 ]; then
     die "cargo is still missing after the package step"
 fi
 
@@ -266,6 +280,9 @@ if [ "$CHECK" = 1 ]; then
         say "services skipped (--no-services)"
     elif [ "$DIR" = "$HOME/a3i" ]; then
         say "link and enable ${UNITS[*]} in $UNIT_DIR"
+        if [ -n "$CTX" ]; then
+            say "write $CONTEXT_CONF: A3I_CTX=$CTX"
+        fi
     else
         say "services skipped: the units name %h/a3i, and --dir is $DIR"
     fi
@@ -423,6 +440,12 @@ if [ "$DO_SERVICES" = 1 ]; then
     for u in "${UNITS[@]}"; do
         ln -sfn "$DIR/systemd/$u" "$UNIT_DIR/$u"
     done
+    if [ -n "$CTX" ]; then
+        mkdir -p "${CONTEXT_CONF%/*}"
+        printf '# Written by a3i install.sh for this machine'"'"'s RAM; uninstall.sh removes it.\n[Service]\nEnvironment=A3I_CTX=%s\n' \
+            "$CTX" >"$CONTEXT_CONF"
+        say "context: $CTX tokens per model ($CONTEXT_CONF)"
+    fi
     if ! systemctl --user daemon-reload 2>/dev/null; then
         warn "no systemd user session to reach: run this inside the desktop session"
         warn "  systemctl --user enable --now ${UNITS[*]}"

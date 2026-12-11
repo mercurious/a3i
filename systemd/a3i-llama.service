@@ -13,11 +13,14 @@ Environment=GGML_VK_PACE_CTL=%t/a3i-pace
 # What the control block starts with, and so what holds while the governor is not running.
 Environment=GGML_VK_PACE_BUDGET_US=3000
 Environment=GGML_VK_PACE_HEAVY_GRAPHS=1
+# Context per model. install.sh lowers it on a Mac with less than 28 GB of RAM, in
+# a3i-llama.service.d/a3i-context.conf; with no such file this holds.
+Environment=A3I_CTX=65536
 # Router mode: no model here. A request names one of the GGUF files under ~/models, the router
 # loads it for that request, and at most one stays loaded. The other arguments go to every model.
 ExecStart=%h/a3i/lab/llama-paced/bin/llama-server \
     --models-dir %h/models --models-max 1 \
-    -c 65536 --parallel 1 --flash-attn on --fit off -ngl -1 \
+    -c ${A3I_CTX} --parallel 1 --flash-attn on --fit off -ngl -1 \
     --host 127.0.0.1 --port 8080
 # Started means the router answers. It has put the values above into the control block by then,
 # so the governor, which starts after this, finds them there and puts them back when it stops.

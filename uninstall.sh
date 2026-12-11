@@ -4,8 +4,9 @@
 #   ~/a3i/uninstall.sh [--yes] [--check] [--keep-packages]
 #
 # Stops and disables the two user services, unlinks their units from
-# ~/.config/systemd/user, removes the Plasma panel widget, what install.sh built (build-src,
-# build-a3i, lab/llama-paced, governor/target, deps), the pace control block, the kernel
+# ~/.config/systemd/user and removes the context drop-in install.sh wrote there, removes the
+# Plasma panel widget, what install.sh built (build-src, build-a3i, lab/llama-paced,
+# governor/target, deps), the pace control block, the kernel
 # argument if install.sh added it, and the packages install.sh installed. The checkout itself,
 # ~/models and the lab results are left: delete the checkout when you are done with it.
 #
@@ -19,6 +20,7 @@ WIDGET_ID=io.github.mercurious.a3i
 BUILT_PATHS=(build-src build-a3i deps lab/llama-paced governor/target)
 
 KEEP_PACKAGES=0 YES=0 CHECK=0
+left=0   # 1 once something the install record accounts for stays: the record stays with it
 kernel_state=unknown
 packages=''
 SUDO_ASKED=0
@@ -141,7 +143,8 @@ linked=()
 for u in "${UNITS[@]}"; do
     # -L as well as -e: a link left dangling by a moved checkout is a3i's too.
     if [ -e "$UNIT_DIR/$u" ] || [ -L "$UNIT_DIR/$u" ] \
-       || [ -e "$UNIT_DIR/graphical-session.target.wants/$u" ] || [ -L "$UNIT_DIR/graphical-session.target.wants/$u" ]; then
+       || [ -e "$UNIT_DIR/graphical-session.target.wants/$u" ] || [ -L "$UNIT_DIR/graphical-session.target.wants/$u" ] \
+       || [ -e "$UNIT_DIR/$u.d/a3i-context.conf" ]; then
         linked+=("$u")
     fi
 done
@@ -168,6 +171,11 @@ if [ ${#linked[@]} -gt 0 ]; then
                         ;;
                 esac
             done
+            if [ -f "$UNIT_DIR/$u.d/a3i-context.conf" ]; then
+                rm -f "$UNIT_DIR/$u.d/a3i-context.conf"
+                rmdir "$UNIT_DIR/$u.d" 2>/dev/null || true
+                say "removed $UNIT_DIR/$u.d/a3i-context.conf"
+            fi
         done
         if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -e "$XDG_RUNTIME_DIR/a3i-pace" ]; then
             rm -f "$XDG_RUNTIME_DIR/a3i-pace"
@@ -177,6 +185,7 @@ if [ ${#linked[@]} -gt 0 ]; then
         say "would stop, disable and unlink ${linked[*]}"
     else
         say "services left as they are"
+        left=1
     fi
 else
     say "nothing of a3i linked in $UNIT_DIR"
@@ -194,6 +203,7 @@ if have kpackagetool6 && kpackagetool6 --type Plasma/Applet --show "$WIDGET_ID" 
         say "would remove the panel widget $WIDGET_ID"
     else
         say "panel widget left installed"
+        left=1
     fi
 else
     say "no a3i panel widget installed"
@@ -211,9 +221,11 @@ if [ "$kernel_state" = added ] && [ "$on_cmdline" = 1 ]; then
         else
             warn "no grubby here: take it out yourself"
             say "  sudo grubby --update-kernel=ALL --remove-args='$KERNEL_ARG'"
+            left=1
         fi
     else
         say "left on the boot entries"
+        left=1
     fi
     # /etc/kernel/cmdline is what later kernels boot with on this machine.
     if [ -e /etc/kernel/cmdline ] && grep -q "$KERNEL_ARG" /etc/kernel/cmdline; then
@@ -222,10 +234,12 @@ if [ "$kernel_state" = added ] && [ "$on_cmdline" = 1 ]; then
             say "taken out of /etc/kernel/cmdline"
         else
             say "left in /etc/kernel/cmdline: the next kernel will boot paced anyway"
+            left=1
         fi
     fi
 elif [ "$kernel_state" = added ]; then
     say "install.sh added $KERNEL_ARG, but it is not on the running kernel's command line"
+    left=1
 elif [ "$kernel_state" = unknown ]; then
     say "no record of whether $KERNEL_ARG came from install.sh: the kernel is left alone."
     say "to take it out: sudo grubby --update-kernel=ALL --remove-args='$KERNEL_ARG'"
@@ -268,7 +282,10 @@ if [ -n "${packages// /}" ] && [ "$KEEP_PACKAGES" = 0 ]; then
         say "would run: sudo dnf remove -y -- $packages"
     else
         say "left installed"
+        left=1
     fi
+elif [ -n "${packages// /}" ]; then
+    left=1
 fi
 
 # ---- what is left ---------------------------------------------------------
@@ -290,6 +307,12 @@ if [ "$CHECK" = 0 ]; then
         printf 'packages=%s\n'      "$packages"
     } >"$STATE.uninstalled"
     say "record of this run: $STATE.uninstalled"
+    # Left behind, the install record would still say installed, and the next install.sh
+    # would take its kernel_arg for its own.
+    if [ "$left" = 0 ] && [ -f "$STATE" ]; then
+        rm -f "$STATE"
+        say "removed the install record $STATE: nothing it accounts for is left"
+    fi
 fi
 
 step "Done"
