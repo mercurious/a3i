@@ -95,7 +95,7 @@ Note: README "Build" mirrors `install.sh`; change both together. `patch/README.m
 
 - `governor/src/main.rs` — the whole governor (`Config`, `pattern()`, `ctl_*`, `Governor`, `idle_watch`, `forward`, `run`).
 - `patch/README.md` — env knobs (`GGML_VK_PACE_CTL`, `_BUDGET_US`, `_GAP_US`, `_ALL`, `_HEAVY_GRAPHS`, `GGML_VK_QUEUE_PRIORITY_LOW`) and control-block table.
-- `systemd/a3i-llama.service` — router mode: `--models-dir %h/models --models-max 1 -c ${A3I_CTX} --parallel 1 --flash-attn on -ngl -1 --port 8080`, pace env vars. `A3I_CTX=65536` in the unit; `install.sh` writes `~/.config/systemd/user/a3i-llama.service.d/a3i-context.conf` (32768 under 28 GB RAM, 16384 under 12 GB), `uninstall.sh` removes it.
+- `systemd/a3i-llama.service` — router mode: `--models-dir %h/models --models-max 1 -c ${A3I_CTX} --parallel 1 --flash-attn on -ngl -1 --port 8080`, pace env vars. `A3I_CTX=65536` in the unit; `install.sh` writes `~/.config/systemd/user/a3i-llama.service.d/a3i-context.conf` (32768 under 28 GB RAM, 16384 under 12 GB, plus `HK_SYSMEM` = ¾ of RAM: Honeykrisp caps a process's GPU allocations at a half-of-RAM heap), `uninstall.sh` removes it.
 - `systemd/a3i-governor.service` — passes only `--ctl %t/a3i-pace`; defaults apply.
 - `install.sh` / `uninstall.sh` — canonical build and install path.
 - `DOSSIER.md` — design rationale; §4 measurements, §8 gate plan, §9 recommended setup, §10 unknowns.

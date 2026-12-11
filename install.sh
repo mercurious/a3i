@@ -203,6 +203,9 @@ fi
 # The unit's 65,536 tokens of context assume RAM to spare. The GPU's heap is half of RAM: 3.7
 # GiB on 8 GB, where Qwen3.5-4B Q4_K_M at 65,536 wants about 4.9 GiB. Under 28 GB a drop-in
 # lowers it (16,384 under 12 GB, else 32,768); 32 GB and more keep the unit as it is.
+# Honeykrisp refuses one process's GPU allocations beyond that heap (ErrorOutOfDeviceMemory):
+# on 8 GB neither Qwen3.5-4B nor Gemma-4-E4B fits under 3.7 GiB even at 16,384, and both do at
+# 3/4 of RAM. So the drop-in also sets the heap to 3/4 of RAM, NVK's default (HK_SYSMEM, bytes).
 mem_kib=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
 if [ "$mem_kib" -lt $((12 * 1048576)) ]; then
     CTX=16384
@@ -211,8 +214,13 @@ elif [ "$mem_kib" -lt $((28 * 1048576)) ]; then
 else
     CTX=''
 fi
+HEAP=$(( mem_kib * 1024 * 3 / 4 / 1048576 * 1048576 ))
 CONTEXT_CONF=$UNIT_DIR/a3i-llama.service.d/a3i-context.conf
-say "memory: $(( (mem_kib + 524288) / 1048576 )) GiB, so ${CTX:-65536} tokens of context per model"
+if [ -n "$CTX" ]; then
+    say "memory: $(( (mem_kib + 524288) / 1048576 )) GiB, so $CTX tokens of context per model and a $(( HEAP / 1048576 )) MiB GPU heap"
+else
+    say "memory: $(( (mem_kib + 524288) / 1048576 )) GiB, so 65536 tokens of context per model"
+fi
 
 # ---- dependencies ---------------------------------------------------------
 
@@ -294,7 +302,7 @@ if [ "$CHECK" = 1 ]; then
     elif [ "$DIR" = "$HOME/a3i" ]; then
         say "link and enable ${UNITS[*]} in $UNIT_DIR"
         if [ -n "$CTX" ]; then
-            say "write $CONTEXT_CONF: A3I_CTX=$CTX"
+            say "write $CONTEXT_CONF: A3I_CTX=$CTX, HK_SYSMEM=$HEAP"
         fi
     else
         say "services skipped: the units name %h/a3i, and --dir is $DIR"
@@ -465,9 +473,9 @@ if [ "$DO_SERVICES" = 1 ]; then
     done
     if [ -n "$CTX" ]; then
         mkdir -p "${CONTEXT_CONF%/*}"
-        printf '# Written by a3i install.sh for this machine'"'"'s RAM; uninstall.sh removes it.\n[Service]\nEnvironment=A3I_CTX=%s\n' \
-            "$CTX" >"$CONTEXT_CONF"
-        say "context: $CTX tokens per model ($CONTEXT_CONF)"
+        printf '# Written by a3i install.sh for this machine'"'"'s RAM; uninstall.sh removes it.\n[Service]\nEnvironment=A3I_CTX=%s\nEnvironment=HK_SYSMEM=%s\n' \
+            "$CTX" "$HEAP" >"$CONTEXT_CONF"
+        say "context: $CTX tokens per model, GPU heap $(( HEAP / 1048576 )) MiB ($CONTEXT_CONF)"
     fi
     if ! systemctl --user daemon-reload 2>/dev/null; then
         warn "no systemd user session to reach: run this inside the desktop session"

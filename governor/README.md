@@ -66,8 +66,9 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   says which. A file added under `~/models` takes `systemctl --user restart a3i-llama` to show.
 - Every model gets the arguments of `ExecStart`: one slot, `A3I_CTX` tokens of context (65,536;
   less on a Mac with less than 28 GB of RAM, from the drop-in `install.sh` writes: root README
-  "Configure"), all layers on the GPU. After a change there, `systemctl --user daemon-reload`
-  and `restart a3i-llama`.
+  "Configure"), all layers on the GPU. The same drop-in raises the GPU heap from half of RAM to
+  ¾ (`HK_SYSMEM`), without which no 4B model loads on 8 GB. After a change there,
+  `systemctl --user daemon-reload` and `restart a3i-llama`.
 - It carries the 3 ms budget and `GGML_VK_PACE_HEAVY_GRAPHS` in its environment, so the prompt
   is paced with the governor stopped too. Only the looser idle budget needs the governor. A
   model that has just been loaded starts at 3 ms; the governor's setting is back with the next

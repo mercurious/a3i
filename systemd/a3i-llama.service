@@ -14,7 +14,8 @@ Environment=GGML_VK_PACE_CTL=%t/a3i-pace
 Environment=GGML_VK_PACE_BUDGET_US=3000
 Environment=GGML_VK_PACE_HEAVY_GRAPHS=1
 # Context per model. install.sh lowers it on a Mac with less than 28 GB of RAM, in
-# a3i-llama.service.d/a3i-context.conf; with no such file this holds.
+# a3i-llama.service.d/a3i-context.conf, which there also raises the GPU heap from half of RAM to
+# 3/4 (HK_SYSMEM); with no such file this holds.
 Environment=A3I_CTX=65536
 # Router mode: no model here. A request names one of the GGUF files under ~/models, the router
 # loads it for that request, and at most one stays loaded. The other arguments go to every model.
