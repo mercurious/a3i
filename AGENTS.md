@@ -92,6 +92,8 @@ Note: README "Build" mirrors `install.sh`; change both together. `patch/README.m
 
 **C (lab)**: `CHECK(x)` macro exits on `VkResult` failure; `_GNU_SOURCE`; header comment with usage.
 
+**Changelog**: every change a user of an installation would notice (installer, units, build, governor options, patches, defaults) gets a line in `CHANGELOG.md` in the same commit. Newest entry first, headed by date (`## YYYY-MM-DD`; add to today's if it exists), under `### Added` / `Changed` / `Fixed` / `Removed`. User terms, one or two sentences, measured numbers with their `DOSSIER.md §x.y`; no implementation details or work logs. If an existing installation needs more than `install.sh` to get there, say what under "Updating from before this entry". Lab-only and docs-only changes stay out unless they change what is recommended.
+
 **Docs**: terse declarative prose, tables for options and measurements, cross-references as `DOSSIER.md §x.y` (`../DOSSIER.md §x.y` from subdirs), `[INFERENCE]` for unobserved claims. Measurement notation: `a / b` two runs, `a–b` range, `(x%)` share of stock.
 
 ## Important Files
