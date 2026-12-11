@@ -52,6 +52,7 @@ SWEEP = [(b, g, PACE_ALL) for b, g in ((1000, 150), (1000, 500), (1000, 1000), (
 GAP0 = [(2000, 0, 0), (3000, 0, 0), (4000, 0, 0)]
 PROMPT_CHARS = {"small": 24000, "mid": 12000}  # ~4 chars/token; long enough for several es2gears windows
 DECODE_TOKENS = {"small": 512, "mid": 192}
+SERVER_ARGS = {}  # model key -> extra llama-server arguments
 BARS = {"prefill": (0.60, 105.0), "decode": (0.85, 110.0)}  # share of stock tokens/s, FPS
 SPEED = {"prefill": "prompt_per_second", "decode": "predicted_per_second"}
 
@@ -95,7 +96,7 @@ def server(model_key, kind, extra_env=None, paced=None):
     paced = kind == "paced" if paced is None else paced
     argv = [str(PACED_SERVER if paced else run.LLAMA_SERVER), "-m", str(run.MODELS[model_key]), "-c", "8192",
             "--parallel", "1", "--host", "127.0.0.1", "--port", str(run.PORT), "--flash-attn", "on",
-            "--fit", "off", "-ngl", "-1"]
+            "--fit", "off", "-ngl", "-1", *SERVER_ARGS.get(model_key, [])]
     env = dict(os.environ, **(extra_env or {}))
     if paced:
         CTL.unlink(missing_ok=True)

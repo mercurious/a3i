@@ -30,6 +30,7 @@ import run
 
 G0 = run.LAB / "gate0"
 PORT = 18734
+CHROME = shutil.which("google-chrome") or "chromium-browser"
 SECONDS = 12.0
 FPS_BAR, DUTY_BAR = 105.0, 0.5
 POLICIES = sorted(pathlib.Path("/sys/devices/system/cpu/cpufreq").glob("policy*"))
@@ -113,7 +114,7 @@ def start_chrome(mode):
     profile_dir = tempfile.mkdtemp(prefix="a3i-gate0-chrome-")
     n = len(reports)
     proc = subprocess.Popen(
-        [shutil.which("google-chrome") or "chromium-browser", f"--user-data-dir={profile_dir}", "--no-first-run",
+        [CHROME, f"--user-data-dir={profile_dir}", "--no-first-run",
          "--no-default-browser-check",
          "--password-store=basic", "--autoplay-policy=no-user-gesture-required",
          # es2gears takes focus; keep Chrome rendering as it would with the user in it
