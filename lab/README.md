@@ -13,7 +13,7 @@ gcc -O2 -Iproto -o vkprobe vkprobe.c wlvsync.c proto/xdg-shell-protocol.c \
 
 `proto/` holds `xdg-shell.xml` and `presentation-time.xml` from wayland-protocols plus the
 `wayland-scanner` output. Needs `vulkan-loader-devel`, `wayland-devel`, `glslc`, `es2gears_wayland`;
-`gate0.py` also needs `google-chrome` and `ffmpeg` (it generates `gate0/clip.webm` on first use).
+`gate0.py` also needs `google-chrome` (or, without it, `chromium-browser`) and `ffmpeg` (it generates `gate0/clip.webm` on first use).
 `gate1.py` needs the patched llama.cpp build in `llama-paced/`; `../patch/README.md` builds it.
 `gate2.py` also needs the governor; `../governor/README.md` builds it. `idle.py` needs all of that
 and write access to `/dev/uinput`.
@@ -52,6 +52,8 @@ python3 gate2.py split          # the same, plus the split made inside the backe
 python3 gate2.py speed          # speed only: off, paced, governor and backend split in turns, five rounds
 python3 idle.py budget          # preemption kernel: the prompt's speed with pacing off and budgets of 3 to 32 ms
 python3 idle.py yield           # an input after an idle spell, through the governor: pacing off against a 16 ms idle budget
+python3 air.py                  # MacBook Air (8 GB, 60 Hz): gate2.py with FPS bars scaled to 60 Hz, gemma and Qwen3.5-4B
+python3 air.py turns            # the same request beside Chromium scrolling, pacing off and the governor taking turns
 ```
 
 `infer` uses Unsloth's bundled `~/.unsloth/llama.cpp/build/bin/llama-server` (b13019, Vulkan);
@@ -96,6 +98,8 @@ says where.
 | `results/gate2.json` | 12-07 23:42–00:09 | the same with that Chrome closed and the governor as it is now, at `--idle-s 0`; includes the verdict. Two GPU timeouts as the run ended |
 | `results/idle-budget.json` | 12-08 00:29–00:58 | no instruments |
 | `results/idle-yield.json` | 12-08 00:58–01:27 | `idle-yield-governor.log` is the governor's log of its switches |
+| `results/air/gate2.json` | 12-10 22:24–22:55 | MacBook Air (M1, 8 GB, 60 Hz), `air.py`; Chromium; includes the verdict: fail on generation speed beside Chromium in 4 of 16 cells (`../DOSSIER.md` §4.14); `gate2-governor.log`, server logs beside it |
+| `results/air/gate2-decode-turns.json` | 12-10 22:56–23:25 | same machine, `air.py turns`; no instruments, no verdict; `gate2-decode-turns-governor.log` |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and

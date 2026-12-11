@@ -113,7 +113,8 @@ def start_chrome(mode):
     profile_dir = tempfile.mkdtemp(prefix="a3i-gate0-chrome-")
     n = len(reports)
     proc = subprocess.Popen(
-        ["google-chrome", f"--user-data-dir={profile_dir}", "--no-first-run", "--no-default-browser-check",
+        [shutil.which("google-chrome") or "chromium-browser", f"--user-data-dir={profile_dir}", "--no-first-run",
+         "--no-default-browser-check",
          "--password-store=basic", "--autoplay-policy=no-user-gesture-required",
          # es2gears takes focus; keep Chrome rendering as it would with the user in it
          "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",

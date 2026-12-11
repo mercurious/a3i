@@ -1,7 +1,7 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 2026-12-07 and 12-08 (§4.9–§4.13). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
-Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel.
+2026-12-06, updated 2026-12-07, 12-08 (§4.9–§4.13) and 12-10 (§4.14). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 is a MacBook Air.
 
 ## 1. Verdict
 
@@ -798,6 +798,79 @@ finished after 2–22 ms and 3–56 ms.
 Not tested: an idle budget other than 16 ms in the change-over; a prompt shorter than a batch,
 which has no heavy node at 16 ms and so runs unpaced to its end whatever the idle budget.
 
+### 4.14 The MacBook Air: gate 2 at 60 Hz
+
+2026-12-10, 22:24–23:25. MacBook Air (M1, 2020; 4P+4E, 8 GB, 7.3 GiB visible), Fedora Asahi
+Remix 45, kernel 7.1.13-dpalt6 16K with `asahi.debug_flags=281474976710656`, Mesa 26.2.8
+Honeykrisp, KDE Plasma 6.8.4 Wayland, 60 Hz panel. es2gears read 60.0 / 60.0 FPS before the run.
+`lab/air.py`: `gate2.py` as in §4.12, set for this machine:
+
+- The panel stops es2gears at 60 FPS, so the bars are scaled to it: the prompt at ≥52.5 FPS and
+  generation at ≥55 (105 and 110 of 120). The speed bars are §4.10's. The probes ran at 60 Hz.
+- gemma-4-E4B q4_0 (5.2 GB), the same file and request as on the M1 Max: 6,425 prompt tokens,
+  512 generated. Qwen3.5-4B Q4_K_M (3.0 GB) in place of the 17.6 GB model, which does not fit,
+  with its request: 3,012 tokens, 192 generated. Both loaded with `HK_SYSMEM` at ¾ of RAM, as
+  the service does (README "Macs").
+- Chromium 158 in place of Chrome, which is not installed on the Air; `gate0.py` falls back to it.
+  It drew through ANGLE on OpenGL ES.
+- `a3i-llama` stopped for the run. Plasma, a terminal with this agent and an OwnTone AirPlay sender
+  were running.
+
+Cells are clean desktop / Chromium scrolling, one run each. FPS is the range of es2gears' 5 s
+windows.
+
+gemma-4-E4B q4_0 (5.2 GB):
+
+| Route | Prompt t/s | Prompt FPS | Generation t/s | Generation FPS |
+|---|---|---|---|---|
+| straight, pacing off | 111.0 / 78.1 | 58–60 / 54–60 | 12.1 / 9.7 | 60 / 60 |
+| straight, paced in both phases | 93.4 / 80.9 | 60 / 60 | 10.6 / 7.5 | 60 / 60 |
+| governor | 92.8 / 80.9 | 60 / 60 | 12.0 / 8.5 | 60 / 60 |
+| governor, streamed | 92.8 / 78.3 | 60 / 60 | 11.7 / 8.4 | 60 / 60 |
+
+Qwen3.5-4B Q4_K_M (3.0 GB):
+
+| Route | Prompt t/s | Prompt FPS | Generation t/s | Generation FPS |
+|---|---|---|---|---|
+| straight, pacing off | 71.2 / 57.3 | 58–60 / 56–60 | 10.1 / 7.6 | 60 / 60 |
+| straight, paced in both phases | 57.2 / 46.2 | 60 / 60 | 8.4 / 6.6 | 60 / 60 |
+| governor | 57.4 / 47.3 | 60 / 60 | 9.5 / 6.2 | 60 / 60 |
+| governor, streamed | 56.9 / 43.6 | 60 / 58–60 | 9.8 / 6.0 | 60 / 60 |
+
+**Fail, 12 of 16 cells** (`results/air/gate2.json`). Every prompt cell and every clean
+generation cell passed; the four generation cells beside Chromium failed on speed, at 79–88% of
+the unpaced row's.
+
+- **The frame rate held.** Through the governor es2gears read 58–60 FPS in every phase, the
+  prompt included. The unpaced prompt cost less here than on the M1 Max: 58 FPS at worst on the
+  clean desktop, 54–56 beside Chromium. `[INFERENCE]` A 60 Hz frame leaves the compositor 16.7 ms,
+  twice the M1 Max's 8.3. Chromium, frames more than 25 ms apart (a missed 60 Hz frame): 2.1–3.1%
+  with the prompt unpaced, longest gap 83–84 ms; 0–0.6% through the governor, longest 17–50 ms.
+  The page's other late count (12.5 ms, a missed 120 Hz frame) reads 100% at 60 Hz and says
+  nothing.
+- **The prompt's price is smaller than on the M1 Max.** Through the governor, clean desktop: 84%
+  of the unpaced speed on gemma, 81% on Qwen, against 72–74% in §4.12. Beside Chromium the
+  unpaced prompt slowed too, and the governor's ran at 104% and 83% of it.
+- **The generation failures are drift, not the governor.** The backend left all 512 and 192
+  graphs of a generation unpaced in every governor cell, the stock path that the off row takes.
+  A second run, `air.py turns` (22:56–23:25, `results/air/gate2-decode-turns.json`), sent the
+  same request beside Chromium three times each way, pacing off and the governor taking turns:
+
+  | | Off, t/s | Governor, t/s |
+  |---|---|---|
+  | gemma | 9.26, 7.84, 6.04 | 7.33, 6.06, 6.67 |
+  | Qwen | 5.15, 5.71, 5.97 | 6.85, 5.31, 6.57 |
+
+  Unpaced generation on gemma lost a third of its speed in half an hour, and on Qwen the governor
+  was the faster of the two. The gate runs the off row first in each block. `[INFERENCE]` Heat:
+  the Air has no fan, and its temperature was not recorded.
+- **Paced generation is what the governor saves**: straight and paced in both phases, 84–88% of
+  the unpaced speed on the clean desktop, as on the M1 Max (§4.12).
+- No GPU timeout and no OOM was logged during either run.
+
+Not tested on the Air: gates 0 and 1 (there is no stock server; gate 1 compares against one),
+`gate2.py split`, `idle.py`, a context longer than the gate's 8,192 (the service uses 16,384).
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -877,7 +950,7 @@ decode runs unpaced (§4.9).
 |---|---|---|---|
 | 0. Regimes | **Done 2026-12-06, pass** (§4.7). `lab/gate0.py`: Chrome video, scrolling and WebGL against clean blocks. | 2 ms + 0.5–2 ms gap holds ≥105 FPS at ≥50% duty in *both* | |
 | 1. Submit patch | **Done 2026-12-06, fail, 2 of 8 cells** (§4.8). `patch/`, `lab/gate1.py`. | Clean desktop and Chrome scrolling, both models: prefill ≥60% of stock t/s at ≥105 FPS; decode ≥85% at ≥110 FPS | Thin a3i does not pay on 13–20 GB models. |
-| 2. Governor | **Phase switching done 2026-12-07, pass 16 of 16 cells** (§4.10): `governor/`, `lab/gate2.py`. The backend makes the same switch by itself and matched it (§4.11); the governor now sets that and no longer polls `/slots`, and passed that way too, 16 of 16 (§4.12). **Idle detection done 2026-12-07** (§4.12); the idle desktop gets a 16 ms budget by default (§4.13, `lab/idle.py`). Still to build (**next**): closed-loop duty on frame pacing, Ollama endpoints, CPU-decode routing. | Holds ≥105 FPS beside `gate0.py`'s WebGL page by backing off unaided; you work through an agent loop on the 17 GB model without noticing it | |
+| 2. Governor | **Phase switching done 2026-12-07, pass 16 of 16 cells** (§4.10): `governor/`, `lab/gate2.py`. The backend makes the same switch by itself and matched it (§4.11); the governor now sets that and no longer polls `/slots`, and passed that way too, 16 of 16 (§4.12). On the 8 GB MacBook Air at 60 Hz, 12 of 16: the frame rate held in every cell, and generation beside Chromium failed on speed that drifted with or without the governor (§4.14). **Idle detection done 2026-12-07** (§4.12); the idle desktop gets a 16 ms budget by default (§4.13, `lab/idle.py`). Still to build (**next**): closed-loop duty on frame pacing, Ollama endpoints, CPU-decode routing. | Holds ≥105 FPS beside `gate0.py`'s WebGL page by backing off unaided; you work through an agent loop on the 17 GB model without noticing it | |
 | 3. Kernel | **Done 2026-12-07, pass up to 4 ms jobs** (§4.9). Boot argument `asahi.debug_flags=281474976710656`; `run.py synthetic`, `gate1.py`, `gate1.py gap0`. Jobs of 8 and 16 ms still cost frames (87–91 and 48–51 FPS), so stock decode is smooth and stock prefill is not. | Compute probe p99 and es2gears FPS become independent of job length | Record and move on. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
@@ -957,5 +1030,7 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
   What the pages were drawing was not recorded.
 - Whether another idle budget does better than the default of 16 ms. It is the only one put
   through the change-over; 8 and 32 ms have speeds only (§4.13).
-- Thermals and battery under sustained load: not measured.
+- Thermals and battery under sustained load: not measured. On the fanless Air, unpaced generation
+  beside Chromium fell from 9.3 to 6.0 t/s within half an hour (§4.14); its temperature was not
+  recorded.
 - Qwen4-35B-A3B and other IQ-quant files: not run; IQ quants are reported slow on stock Mesa.

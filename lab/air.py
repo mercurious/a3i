@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Gate 2 on the MacBook Air (M1, 8 GB, 60 Hz panel), set for that machine.
+
+    air.py [small|qwen ...]           gate2.py's run: results/air/gate2.json
+    air.py turns [small|qwen ...]     gate2.py's request beside a scrolling Chrome, pacing off and the
+                                      governor taking turns, three rounds: does generation through the
+                                      governor run slower, or did the gate's order make it look so?
+                                      results/air/gate2-decode-turns.json
+
+Set here, so that the gates stay as they ran on the M1 Max:
+
+- es2gears tops out at 60 FPS, so the probes run at 60 Hz and gate2.py's FPS bars are scaled to the
+  panel: 105 and 110 of 120 become 52.5 and 55.
+- cpuprobe's quantum is `cpuprobe calib 2` on the Air.
+- The prompt corpus is the llama.cpp b13019 source in ../build-src, which install.sh clones; there is
+  no Unsloth bundle on the Air.
+- "small" is the M1 Max's file, gemma-4-E4B q4_0 (5.2 GB). "qwen" is Qwen3.5-4B Q4_K_M (3.0 GB) with
+  the mid model's prompt and generation lengths; the mid model does not fit in 8 GB.
+- HK_SYSMEM is 3/4 of RAM, as install.sh sets it for the service: under Honeykrisp's half neither
+  model loads.
+
+Stop a3i-llama first (`systemctl --user stop a3i-llama`); its model would take RAM the gate needs.
+Pass: gate2.py's bars, FPS scaled. `turns` has none.
+"""
+import os
+import statistics
+import sys
+
+import gate0
+import gate1
+import gate2
+import run
+
+run.HZ = 60
+run.QUANTUM_LOOPS = 994994  # `cpuprobe calib 2` on the Air
+run.LLAMA_DIR = run.LAB.parent / "build-src"
+run.RES = run.LAB / "results/air"
+run.MODELS["qwen"] = run.MODELS["small"].parent / "Qwen_Qwen3.5-4B-Q4_K_M.gguf"
+gate1.PROMPT_CHARS = {"small": gate1.PROMPT_CHARS["small"], "qwen": gate1.PROMPT_CHARS["mid"]}
+gate1.DECODE_TOKENS = {"small": gate1.DECODE_TOKENS["small"], "qwen": gate1.DECODE_TOKENS["mid"]}
+gate2.SHORT_TOKENS["qwen"] = gate2.SHORT_TOKENS["mid"]
+gate2.BARS = {phase: (match, share, fps * run.HZ / 120) for phase, (match, share, fps) in gate2.BARS.items()}
+with open("/proc/meminfo") as f:
+    MEM_KIB = int(next(line for line in f if line.startswith("MemTotal:")).split()[1])
+os.environ.setdefault("HK_SYSMEM", str(MEM_KIB * 1024 * 3 // 4))
+
+TURNS_ROUNDS = 3
+TURNS_WAYS = [("off", (0, 0, 0)), ("governor", None)]
+
+
+def turns(models):
+    save_as = "gate2-decode-turns"
+    gate0.serve()
+    out = {"rounds": TURNS_ROUNDS, "block": "scroll", "models": {}}
+    for model_key in models:
+        body = {"prompt": run.prompt_text(gate1.PROMPT_CHARS[model_key]),
+                "n_predict": gate1.DECODE_TOKENS[model_key], "ignore_eos": True, "cache_prompt": False}
+        m = out["models"][model_key] = {name: {"prefill": [], "decode": []} for name, _ in TURNS_WAYS}
+        with gate1.server(model_key, save_as, {"GGML_VK_QUEUE_PRIORITY_LOW": "1"}, paced=True):
+            gate1.pace_set(*gate2.PATTERN)
+            gate2.complete(run.PORT, {**body, "n_predict": 1}, False)  # learns the costs of each node
+            with gate1.desktop("scroll"):
+                for _ in range(TURNS_ROUNDS):
+                    for name, pattern in TURNS_WAYS:
+                        with gate2.route(pattern, save_as) as port:
+                            timings, _ = gate2.complete(port, body, False)
+                        m[name]["prefill"].append(round(timings["prompt_per_second"], 2))
+                        m[name]["decode"].append(round(timings["predicted_per_second"], 2))
+                        print(model_key, name, m[name]["decode"][-1], flush=True)
+                        run.save(save_as, out)
+        for name, r in m.items():
+            print(f"{model_key} {name:9s} decode median {statistics.median(r['decode']):.2f} {r['decode']}", flush=True)
+    run.save(save_as, out)
+
+
+def main():
+    args = sys.argv[1:]
+    if args[:1] == ["turns"]:
+        turns(args[1:] or list(gate1.PROMPT_CHARS))
+        return
+    sys.argv = ["gate2.py", *(args or gate1.PROMPT_CHARS)]
+    gate2.main()
+
+
+if __name__ == "__main__":
+    main()

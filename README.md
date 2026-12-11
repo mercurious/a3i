@@ -20,7 +20,7 @@ It is three parts and a record of how they were arrived at:
 | Mac | RAM | Measured |
 |---|---|---|
 | M1 Max | 64 GB | Every gate: desktop frame rate and throughput, stock against paced (`DOSSIER.md` §4, §8) |
-| M1 MacBook Air (2020) | 8 GB | Install, model load and the widget's benchmark; no frame-rate gate |
+| M1 MacBook Air (2020) | 8 GB | Install, model load, the widget's benchmark, and gate 2 at 60 Hz: frame rate and throughput through the governor (`DOSSIER.md` §4.14) |
 
 Both run Fedora Asahi Remix 45 and KDE Plasma on Wayland. The paths below assume the repository
 is at `~/a3i`; the units do too.
@@ -37,8 +37,21 @@ by `curl`:
 | Qwen3.5-4B Q4_K_M | 3.0 GB | 61 / 63 | 12.5 / 11.8 |
 
 With a model loaded, about 260 MiB of RAM stays available and about 4 GiB of the rest of the
-desktop goes to swap. Whether the desktop keeps its frame rate while a prompt is read is not
-measured on the Air.
+desktop goes to swap.
+
+The desktop keeps its frame rate while a prompt is read (gate 2, `DOSSIER.md` §4.14). One request,
+a long prompt then the answer, on a clean desktop / beside a scrolling Chromium; FPS is the worst
+5 s of es2gears on the 60 Hz panel:
+
+| Model | Prompt t/s, unpaced | Through the governor | Prompt FPS, unpaced | Through the governor |
+|---|---|---|---|---|
+| Gemma-4-E4B q4_0 | 111.0 / 78.1 | 92.8 / 80.9 | 58 / 54 | 60 / 60 |
+| Qwen3.5-4B Q4_K_M | 71.2 / 57.3 | 57.4 / 47.3 | 58 / 56 | 60 / 60 |
+
+The answer is left unpaced and held 60 FPS either way. The gate failed 4 of 16 cells, all of them
+the answer's speed beside Chromium (79–88% of unpaced against a 90% bar). Sent again with the two
+taking turns, unpaced answers on Gemma slowed by a third within half an hour (9.3 to 6.0 t/s) and
+the governor's lay inside that spread; on Qwen the governor's were the faster.
 
 ## Install
 

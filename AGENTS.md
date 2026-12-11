@@ -32,7 +32,7 @@ Wayland ext-idle-notify-v1 ──▶ governor (idle / in use)
 | `governor/` | Rust crate `a3i-governor` (edition 2024, `Cargo.lock` committed). One file: `src/main.rs`, plus `src/chat.html` built in with `include_str!` and served at `/a3i/chat`. |
 | `patch/` | `ggml-vulkan-pace.patch` (apply first), `ggml-vulkan-low-priority.patch`. Target llama.cpp `b13019`. |
 | `systemd/` | `a3i-llama.service`, `a3i-governor.service`; hardcode `%h/a3i`. |
-| `lab/` | Python gate scripts, C/Vulkan probes, `results/` (JSON + logs; subdirs are superseded runs). |
+| `lab/` | Python gate scripts, C/Vulkan probes, `results/` (JSON + logs; subdirs are superseded runs, except `air/`: the MacBook Air's, from `air.py`). |
 | Gitignored build dirs | `build-src/` (llama.cpp source), `build-a3i/` (cmake), `deps/prefix` (SPIRV-Headers), `lab/llama-paced/bin/` (patched `llama-server`), `governor/target/`, `src/` (personal Ollama experiments — not part of the project). |
 
 ## Development Commands
