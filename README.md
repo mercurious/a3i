@@ -15,8 +15,30 @@ It is three parts and a record of how they were arrived at:
 | `lab/` | The instruments and raw results | `lab/README.md` |
 | `DOSSIER.md` | Why it is built this way, and every measurement | |
 
-Measured on one machine: M1 Max, 64 GB, Fedora Asahi Remix 45, KDE Plasma on Wayland, kernel
-`7.3.4-dpalt6`. The paths below assume the repository is at `~/a3i`; the units do too.
+## Macs
+
+| Mac | RAM | Kernel | Measured |
+|---|---|---|---|
+| M1 Max | 64 GB | `7.3.4-dpalt6` | Every gate: desktop frame rate and throughput, stock against paced (`DOSSIER.md` §4, §8) |
+| M1 MacBook Air (2020) | 8 GB | `7.1.13-dpalt6` | Install, model load and the widget's benchmark; no frame-rate gate |
+
+Both run Fedora Asahi Remix 45 and KDE Plasma on Wayland. The paths below assume the repository
+is at `~/a3i`; the units do too.
+
+On 8 GB, `install.sh` sizes the server to the RAM: 16,384 tokens of context, and a GPU heap of ¾
+of RAM (5,623 MiB) instead of Honeykrisp's half (3.66 GiB), under which neither model below loads
+([Configure](#configure)). 4B models at 4-bit fit. The widget's benchmark, about 530 tokens read
+without the prompt cache and 128 written at the desktop's 3 ms pace, widget / the same request
+by `curl`:
+
+| Model | File | Reads (tok/s) | Writes (tok/s) |
+|---|---|---|---|
+| Gemma-4-E4B q4_0 | 5.2 GB | 107 / 108 | 13.8 / 13.0 |
+| Qwen3.5-4B Q4_K_M | 3.0 GB | 61 / 63 | 12.5 / 11.8 |
+
+With a model loaded, about 260 MiB of RAM stays available and about 4 GiB of the rest of the
+desktop goes to swap. Whether the desktop keeps its frame rate while a prompt is read is not
+measured on the Air.
 
 ## Install
 
