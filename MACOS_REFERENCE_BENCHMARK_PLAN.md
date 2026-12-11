@@ -212,7 +212,8 @@ build-metal/bin/llama-server --version          # must name build 13019 / 7f6ead
 
 Preconditions:
 - AC power.
-- The machine has settled after boot: load average under 2, with Spotlight/media indexing done. On 12-11, 36 min after boot at load average 14–20 (`media-indexer`, `duetexpertd`, `contactsd`), idle `frames` read 106–108 FPS with a max gap of 16.7 ms. Rerun step 1's frames check first; it should read near 120.
+- Tern quit; run omp, if needed, in Terminal. On 12-11 with Tern open, idle `frames` read 106–108 FPS. With Tern quit, at the same load average (about 12), it read 116.9–119.8 FPS.
+- The machine has settled after boot: load average under 2, with Spotlight/media indexing done (`media-indexer`, `duetexpertd`, `contactsd` were still busy 39 min after boot). Even with Tern quit, each 5 s window still had a 16.7 ms gap, one missed refresh. Rerun step 1's frames check first; it should read near 120 with a max gap of about 8.3 ms.
 - Ollama quit: `pgrep -fl -i ollama` prints nothing. `ollama list` starts Ollama.app, so don't run it.
 - Other apps quit.
 - Displays → Refresh Rate: ProMotion.
