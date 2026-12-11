@@ -11,6 +11,17 @@ gcc -O2 -Iproto -o vkprobe vkprobe.c wlvsync.c proto/xdg-shell-protocol.c \
     proto/presentation-time-protocol.c -lvulkan -lwayland-client -lpthread -lm
 ```
 
+Under macOS, for `parity.py` only:
+
+```sh
+swiftc -O -swift-version 5 -parse-as-library -o macos/frames macos/frames.swift
+git clone --depth 1 --branch b13019 https://github.com/ggml-org/llama.cpp ../build-src
+cmake -S ../build-src -B ../build-metal -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_METAL=ON -DBUILD_SHARED_LIBS=OFF \
+    -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF \
+    -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF -DLLAMA_BUILD_TESTS=OFF
+cmake --build ../build-metal --target llama-server
+```
+
 `proto/` holds `xdg-shell.xml` and `presentation-time.xml` from wayland-protocols plus the
 `wayland-scanner` output. Needs `vulkan-loader-devel`, `wayland-devel`, `glslc`, `es2gears_wayland`;
 `gate0.py` also needs `google-chrome` (or, without it, `chromium-browser`) and `ffmpeg` (it generates `gate0/clip.webm` on first use).
@@ -28,6 +39,7 @@ and write access to `/dev/uinput`.
 | `vkprobe vsync …` | a vblank-aware engine | same load confined to a window inside each refresh |
 | `cpuprobe run 120 <loops>` | a UI thread | wake latency, a 2 ms CPU slice, a 16 MiB memcpy |
 | `gate0/page.html` (via `gate0.py`) | Chrome in use: video, scrolling, WebGL | Chrome's own frames, late frames, longest frame gap |
+| `macos/frames` (via `parity.py`, macOS) | es2gears under macOS | presented frames of a Metal window at 120 Hz, longest gap between frames, thermal state |
 
 `cpuprobe calib 2` prints `<loops>` for the machine; `run.py` has the M1 Max value hard-coded.
 
@@ -54,6 +66,7 @@ python3 idle.py budget          # preemption kernel: the prompt's speed with pac
 python3 idle.py yield           # an input after an idle spell, through the governor: pacing off against a 16 ms idle budget
 python3 air.py                  # MacBook Air (8 GB, 60 Hz): gate2.py with FPS bars scaled to 60 Hz, gemma and Qwen3.5-4B
 python3 air.py turns            # the same request beside Chromium scrolling, pacing off and the governor taking turns
+python3 parity.py [small|mid|qwen4]  # both boots of the M1 Max; table: python3 parity.py table
 ```
 
 `infer` uses Unsloth's bundled `~/.unsloth/llama.cpp/build/bin/llama-server` (b13019, Vulkan);
@@ -100,6 +113,8 @@ says where.
 | `results/idle-yield.json` | 12-08 00:58–01:27 | `idle-yield-governor.log` is the governor's log of its switches |
 | `results/air/gate2.json` | 12-10 22:24–22:55 | MacBook Air (M1, 8 GB, 60 Hz), `air.py`; Chromium; includes the verdict: fail on generation speed beside Chromium in 4 of 16 cells (`../DOSSIER.md` §4.14); `gate2-governor.log`, server logs beside it |
 | `results/air/gate2-decode-turns.json` | 12-10 22:56–23:25 | same machine, `air.py turns`; no instruments, no verdict; `gate2-decode-turns-governor.log` |
+| `results/parity/asahi.json` | 12-11 11:27–12:41 | M1 Max under Asahi, `parity.py`: stock, LOW queue unpaced, governor; no probes, no verdict (`../DOSSIER.md` §4.15); `run.log`, server logs beside it |
+| `results/parity/macos.json` | 12-11 14:28–15:08 | the same machine under macOS 27.2.1: stock Metal, Splash; `macos-run.log` (three attempts), `macos-preconditions.txt`, server logs; `table.md` puts both side by side |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and

@@ -328,6 +328,8 @@ A phase shorter than one 5 s window shows `n/r`. Do not lengthen the request: it
   - Testing & QA: add `python3 parity.py [small|mid|qwen4] | table` (no verdict).
   - Rejected Approaches is unchanged unless the user decides on a macOS port.
 
+**Status: done 2026-12-11.** DOSSIER.md §4.15, §5 (Splash), header, §8 row M and §10; the README `## macOS` section and Macs row; lab/README.md; AGENTS.md.
+
 ### 8. Draft reply to issue #2
 
 Write it into the final message without posting it. 4–8 sentences plus the clean-desktop table:

@@ -1,7 +1,7 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 2026-12-07, 12-08 (§4.9–§4.13) and 12-10 (§4.14). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
-Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 is a MacBook Air.
+2026-12-06, updated 2026-12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14) and 12-11 (§4.15). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 is a MacBook Air; §4.15 is the M1 Max under Asahi and macOS.
 
 ## 1. Verdict
 
@@ -871,6 +871,108 @@ the unpaced row's.
 Not tested on the Air: gates 0 and 1 (there is no stock server; gate 1 compares against one),
 `gate2.py split`, `idle.py`, a context longer than the gate's 8,192 (the service uses 16,384).
 
+### 4.15 Parity: Asahi and macOS on the same M1 Max
+
+2026-12-11. The M1 Max of §1–§4.13 (MacBookPro18,4, 64 GB, 120 Hz), first under Asahi and then
+under its own macOS, with the same three model files and the same request (issue #2,
+`lab/parity.py`). No pass bar: a side-by-side.
+
+- **Asahi**, between 11:27 and 12:41: kernel 7.3.4-dpalt6 16K with
+  `asahi.debug_flags=281474976710656`, Mesa 26.2.8 Honeykrisp, Plasma Wayland. Three rows:
+  - `stock`: the Unsloth bundle's `llama-server` (build 13019, commit 2b6867f).
+  - `off`: `llama-paced` (commit b550637) on a LOW queue, with pacing off.
+  - `governor`: the same server through `a3i-governor` (commit 535ffb2): 3 ms budget,
+    `HEAVY_GRAPHS`, idle detection off.
+- **macOS 27.2.1**, 14:28–15:08, on AC power. Two rows:
+  - `metal`: llama.cpp tag b13019 (7f6ead1) built static with Metal. It reports build 1
+    because it is a shallow clone.
+  - `splash`: Splash 1.8.0-m1 with its defaults, serving the local files with
+    `--language-only` (§5). It ran mid and qwen4 only.
+- The models: gemma-4-E4B q4_0 (`small`, 5.2 GB); Inkling-2-Mini UD-Q4_K_XL (`mid`, 17.6 GB);
+  Qwen4-35B-A3B UD-Q4_K_XL (`qwen4`, 36.2 GB in two files), checked against sha256 on both boots.
+  Qwen4 ran with `-ot per_layer_token_embd=CPU` in every llama.cpp row: its 11.5 GB n-gram table
+  stays in RAM, so the model fits Honeykrisp's heap of half of RAM.
+- The request is gate 2's (§4.12): `/completion`, `ignore_eos`, no prompt cache. Prompts of 6,792,
+  3,393 and 3,046 tokens on both boots, then 512, 192 and 192 generated tokens. The corpus is gate
+  2's, frozen under Asahi into `lab/macos/corpus.txt`.
+- Splash served only the chat API, so its request went through the chat template. A round line
+  came first, so no round hit its prefix cache. Speculative decoding was on, and answers could
+  end early: 172–192 tokens on qwen4.
+- Three rounds per cell, on a clean desktop and beside Chrome auto-scrolling. Chrome 159 drew
+  through ANGLE on GLES under Asahi, and Chrome 158 through ANGLE Metal under macOS.
+- **Instruments.** Under Asahi, es2gears_wayland. Under macOS, `lab/macos/frames`: a Metal window
+  counting presented frames at 120 Hz, with the largest gap between frames and the thermal state.
+  Both report 5 s windows. They are different programs: compare their readings as levels, not
+  frame for frame.
+- No vkprobe, cpuprobe or PSI on either boot. That is why Asahi's `off` row ran 7–14% faster on
+  prompt and 33–39% faster on generation than in gate 2 (§4.12).
+- **The macOS boot was not quiet.** Load average was 5.2, with Photos analysis
+  (`mediaanalysisd`) at 55% of a core and an animated Aerial wallpaper decoding video. The idle
+  `frames` window read 117.6–119.9 FPS, with one 16.7 ms gap in every window. The thermal state
+  reached 1 (fair) once.
+- **Not the MacBook Air (§4.14).** Its macOS boot is managed, and a Sentinel agent was seen
+  contending for CPU and GPU.
+
+Cells are clean / beside a scrolling Chrome. t/s is the median of three rounds, with the range in
+brackets. Worst FPS is the lowest 5 s window of any round; n/r means the phase was shorter than
+one window. Chrome late is the share of Chrome's frames more than 12.5 ms apart, scroll block only.
+† marks Splash: another engine and request, a reference rather than parity
+(`results/parity/table.md`).
+
+gemma-4-E4B q4_0 (5.2 GB):
+
+| Boot | Row | Prompt t/s | Generation t/s | Prompt worst FPS | Generation worst FPS | Chrome late %, prompt / generation |
+|---|---|---|---|---|---|---|
+| Asahi | stock | 268.3 / 265.5 | 19.4 / 19.3 | 110 / 105 | 118 / 118 | 8.6 / 1.6 |
+| Asahi | off | 266.8 / 265.6 | 19.1 / 19.0 | 111 / 106 | 118 / 117 | 3.0 / 1.1 |
+| Asahi | governor | 207.3 / 195.5 | 19.0 / 18.9 | 119 / 117 | 118 / 117 | 0.9 / 1.3 |
+| macOS | metal | 875.0 / 849.7 | 56.2 / 50.9 | 119 / 112 | 120 / 120 | 0.0 / 0.0 |
+
+Inkling-2-Mini UD-Q4_K_XL (17.6 GB):
+
+| Boot | Row | Prompt t/s | Generation t/s | Prompt worst FPS | Generation worst FPS | Chrome late %, prompt / generation |
+|---|---|---|---|---|---|---|
+| Asahi | stock | 72.6 / 71.9 | 7.3 / 7.3 | 72 / 66 | 118 / 117 | 22.1 / 1.0 |
+| Asahi | off | 72.5 / 71.7 | 7.2 / 7.1 | 116 / 116 | 119 / 115 | 2.8 / 0.9 |
+| Asahi | governor | 54.2 / 52.2 | 7.2 / 7.1 | 119 / 116 | 118 / 118 | 1.5 / 0.8 |
+| macOS | metal | 156.1 / 151.3 | 6.2 / 6.4 | 120 / 120 | 120 / 120 | 0.0 / 0.0 |
+| macOS | splash † | 428.1 / 418.2 | 50.7 / 47.0 | 120 / 120 | n/r / 120 | 0.0 / 0.0 |
+
+Qwen4-35B-A3B UD-Q4_K_XL (36.2 GB):
+
+| Boot | Row | Prompt t/s | Generation t/s | Prompt worst FPS | Generation worst FPS | Chrome late %, prompt / generation |
+|---|---|---|---|---|---|---|
+| Asahi | stock | 132.0 / 130.7 | 17.1 / 16.9 | 64 / 68 | 117 / 116 | 12.8 / 1.8 |
+| Asahi | off | 132.2 / 130.7 | 16.8 / 16.6 | 114 / 112 | 119 / 118 | 2.9 / 0.8 |
+| Asahi | governor | 104.1 / 99.6 | 16.7 / 16.5 | 118 / 118 | 118 / 117 | 1.7 / 0.9 |
+| macOS | metal | 495.2 / 486.1 | 39.0 / 38.4 | 120 / 120 | n/r / n/r | 0.0 / 0.0 |
+| macOS | splash † | 670.0 / 660.6 | 74.5 / 70.7 | 119 / 117 | n/r / n/r | 0.0 / 0.0 |
+
+The ranges are in `table.md`. In every llama.cpp cell the three rounds agreed within 2%, except
+Metal on gemma: generation at 55.2–57.4 on the clean desktop and 49.4–54.9 beside Chrome, and the
+prompt at 812.1–850.7 beside Chrome.
+
+- **Stock llama.cpp is faster on macOS for the prompt, and on two of three models for
+  generation.** On the clean desktop Metal processed the prompt at 3.3×, 2.2× and 3.8× Asahi
+  stock's speed (gemma, Inkling, Qwen4). It generated at 2.9× on gemma and 2.3× on Qwen4, but at
+  0.85× on Inkling: 6.2 against 7.3 t/s.
+- **The desktop on macOS stayed close to 120 FPS without any pacing.** The Metal prompt's worst
+  window was 119–120 FPS on the clean desktop and 112–120 beside Chrome. On gemma, the window
+  read 112 FPS with gaps of up to 20.8 ms. Chrome counted no late frames on any macOS row.
+  Under Asahi, the stock prompt dropped to 64–110 FPS, and Chrome was late on 8.6–22.1% of its
+  frames.
+- **What a3i does under Asahi, it does for frames, not speed.** The governor held 116–119 FPS
+  through the prompt at 75–79% of stock prompt speed. With preemption and the LOW queue alone
+  (`off`), the frame rate was 106–116 at stock speed. Neither is faster than stock. Against
+  macOS on the same machine, the governor's prompt speed is 21–35% of Metal's (207 against 875,
+  54 against 156, 104 against 495 t/s), and `off`'s is 27–46%.
+- **Splash was the fastest row on both models it serves.** Clean desktop: prompts at 2.7× and 1.4×
+  Metal's speed, generation at 8.2× (Inkling) and 1.9× (Qwen4), with the frame rate at 117–120.
+  The macOS display-stall abort (`ImpactingInteractivity`) was not logged in either run. Its
+  Qwen4 generation, 74.5 t/s after a 3,074-token prompt, is below the 125 t/s its README gives
+  for a short prompt (§5).
+- Generation did not cost frames on either boot (115–120 FPS wherever a window existed).
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -887,6 +989,7 @@ agent and is not re-verified.
 | Asahi GPU driver status | Reported: uAPI header upstream, driver not; AGX notes list compute preemption as unresolved. |
 | Honeykrisp limits (✔ `vulkaninfo`) | No `VK_KHR_cooperative_matrix`, no `VK_EXT_memory_budget`, no `VK_EXT_external_memory_host`; storage buffer range 2 GiB; fp16/int8 present. GPU heap defaults to half of RAM (31 GiB here). |
 | RamaLama `quay.io/ramalama/asahi` | Reported: Vulkan llama.cpp in a container for Fedora Asahi. Same engine, same scheduling. |
+| ✔ [Splash for M1/M2](https://github.com/paperniuk/splash) (macOS, 1.8.0-m1, read 12-11) | M1/M2 port of Inco's Splash engine, Apache-2.0: Metal kernels for Apple7/8 GPUs, Neural Engine prefill for dense models, DFlash2 speculative decoding, a prebuilt installer. Serves the Qwen, Inkling and Flint families, not Gemma. Its README gives 125 t/s decode on Qwen4-35B-A3B UD-Q4_K_M and 59 on Inkling-2-Mini on an M1 Max 64 GB, with the draft, on a short prompt. macOS aborts a GPU command that holds the GPU too long while the display needs it (`ImpactingInteractivity`); Splash's default bounded prefill keeps each prefill command buffer within 2 s and halves the bound after an abort, down to 500 ms. Measured here (§4.15): Inkling 428 t/s prompt and 50.7 generation, Qwen4 670 and 74.5, at 117–120 FPS, no abort logged. |
 | ANE, AMX, SME | Reported: ANE Linux work is single-developer and M1-only; no evidence of AMX or SME use from Linux. Not a basis for a hot path. |
 
 No project was found that targets "background inference that leaves the compositor alone" on Asahi.
@@ -952,6 +1055,7 @@ decode runs unpaced (§4.9).
 | 1. Submit patch | **Done 2026-12-06, fail, 2 of 8 cells** (§4.8). `patch/`, `lab/gate1.py`. | Clean desktop and Chrome scrolling, both models: prefill ≥60% of stock t/s at ≥105 FPS; decode ≥85% at ≥110 FPS | Thin a3i does not pay on 13–20 GB models. |
 | 2. Governor | **Phase switching done 2026-12-07, pass 16 of 16 cells** (§4.10): `governor/`, `lab/gate2.py`. The backend makes the same switch by itself and matched it (§4.11); the governor now sets that and no longer polls `/slots`, and passed that way too, 16 of 16 (§4.12). On the 8 GB MacBook Air at 60 Hz, 12 of 16: the frame rate held in every cell, and generation beside Chromium failed on speed that drifted with or without the governor (§4.14). **Idle detection done 2026-12-07** (§4.12); the idle desktop gets a 16 ms budget by default (§4.13, `lab/idle.py`). Still to build (**next**): closed-loop duty on frame pacing, Ollama endpoints, CPU-decode routing. | Holds ≥105 FPS beside `gate0.py`'s WebGL page by backing off unaided; you work through an agent loop on the 17 GB model without noticing it | |
 | 3. Kernel | **Done 2026-12-07, pass up to 4 ms jobs** (§4.9). Boot argument `asahi.debug_flags=281474976710656`; `run.py synthetic`, `gate1.py`, `gate1.py gap0`. Jobs of 8 and 16 ms still cost frames (87–91 and 48–51 FPS), so stock decode is smooth and stock prefill is not. | Compute probe p99 and es2gears FPS become independent of job length | Record and move on. |
+| M. macOS parity | **Done 2026-12-11** (§4.15). `lab/parity.py`: the same three models and request on the M1 Max under Asahi (stock, LOW queue unpaced, governor) and macOS (stock Metal, Splash). | None: a side-by-side | n/a |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
@@ -1033,4 +1137,4 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
 - Thermals and battery under sustained load: not measured. On the fanless Air, unpaced generation
   beside Chromium fell from 9.3 to 6.0 t/s within half an hour (§4.14); its temperature was not
   recorded.
-- Qwen4-35B-A3B and other IQ-quant files: not run; IQ quants are reported slow on stock Mesa.
+- IQ-quant files: not run; IQ quants are reported slow on stock Mesa. Qwen4-35B-A3B UD-Q4_K_XL: §4.15.

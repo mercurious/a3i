@@ -32,7 +32,7 @@ Wayland ext-idle-notify-v1 ──▶ governor (idle / in use)
 | `governor/` | Rust crate `a3i-governor` (edition 2024, `Cargo.lock` committed). One file: `src/main.rs`, plus `src/chat.html` built in with `include_str!` and served at `/a3i/chat`. |
 | `patch/` | `ggml-vulkan-pace.patch` (apply first), `ggml-vulkan-low-priority.patch`. Target llama.cpp `b13019`. |
 | `systemd/` | `a3i-llama.service`, `a3i-governor.service`; hardcode `%h/a3i`. |
-| `lab/` | Python gate scripts, C/Vulkan probes, `results/` (JSON + logs; subdirs are superseded runs, except `air/`: the MacBook Air's, from `air.py`). |
+|`lab/`|Python gate scripts, C/Vulkan probes, `macos/` (`frames.swift`, the macOS frame counter, and `corpus.txt`, gate 2's frozen prompt corpus), `results/` (JSON + logs; subdirs are superseded runs, except `air/`: the MacBook Air's, from `air.py`, and `parity/`: the M1 Max under Asahi and macOS, from `parity.py`).|
 | Gitignored build dirs | `build-src/` (llama.cpp source), `build-a3i/` (cmake), `deps/prefix` (SPIRV-Headers), `lab/llama-paced/bin/` (patched `llama-server`), `governor/target/`, `src/` (personal Ollama experiments — not part of the project). |
 
 ## Development Commands
@@ -118,6 +118,7 @@ Note: README "Build" mirrors `install.sh`; change both together. `patch/README.m
   - `python3 gate2.py [small|mid]` (`split|speed`) — governor; pass: prefill ≥90% of paced at ≥105 FPS, decode ≥90% of unpaced at ≥110 FPS.
   - `python3 idle.py budget|yield` — no verdict; `yield` needs write access to `/dev/uinput`.
   - `python3 run.py synthetic|vsync|gaps|clients|infer <m>|ollama <model>`.
+  - `python3 parity.py [small|mid|qwen4] | table` — the same models under Asahi and macOS; no verdict.
 - Results: `lab/results/<name>.json` (`indent=1`, top level `{"models": …, "verdict": {"pass","bars","cases"}}`) plus `*.log`. Every new measurement goes into `lab/README.md` (Runs/Results) and the matching `DOSSIER.md` §4.x / §8; update §9 if the recommended setup changes.
 - For code changes without hardware: `cargo check`/`clippy`, `bash -n`/`shellcheck`, `install.sh --check`. State clearly that hardware gates were not run.
 

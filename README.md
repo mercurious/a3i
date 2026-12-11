@@ -19,7 +19,7 @@ It is a kit of parts and a record of how they were arrived at:
 
 | Mac | RAM | Measured |
 |---|---|---|
-| M1 Max | 64 GB | Every gate: desktop frame rate and throughput, stock against paced (`DOSSIER.md` §4, §8) |
+| M1 Max | 64 GB | Every gate: desktop frame rate and throughput, stock against paced (`DOSSIER.md` §4, §8), and under macOS: the same models against stock Metal and Splash (`DOSSIER.md` §4.15) |
 | M1 MacBook Air (2020) | 8 GB | Install, model load, the widget's benchmark, and gate 2 at 60 Hz: frame rate and throughput through the governor (`DOSSIER.md` §4.14) |
 
 Both run Fedora Asahi Remix 45 and KDE Plasma on Wayland. The paths below assume the repository
@@ -52,6 +52,32 @@ The answer is left unpaced and held 60 FPS either way. The gate failed 4 of 16 c
 the answer's speed beside Chromium (79–88% of unpaced against a 90% bar). Sent again with the two
 taking turns, unpaced answers on Gemma slowed by a third within half an hour (9.3 to 6.0 t/s) and
 the governor's lay inside that spread; on Qwen the governor's were the faster.
+
+## macOS
+
+a3i does not run on macOS. This is how the M1 Max compares when the same model files get the same
+request under Asahi and under its own macOS (`DOSSIER.md` §4.15). Clean desktop, median of three
+rounds; worst FPS is the lowest 5 s window while the prompt is read, n/r where generation took less
+than one window:
+
+| Model | Setup | Prompt t/s | Generation t/s | Prompt worst FPS | Generation worst FPS |
+|---|---|---|---|---|---|
+| Gemma-4-E4B q4_0, 5.2 GB | Asahi, stock llama.cpp Vulkan | 268.3 | 19.4 | 110 | 118 |
+| | Asahi, a3i governor | 207.3 | 19.0 | 119 | 118 |
+| | macOS, stock llama.cpp Metal | 875.0 | 56.2 | 119 | 120 |
+| Inkling-2-Mini UD-Q4_K_XL, 17.6 GB | Asahi, stock llama.cpp Vulkan | 72.6 | 7.3 | 72 | 118 |
+| | Asahi, a3i governor | 54.2 | 7.2 | 119 | 118 |
+| | macOS, stock llama.cpp Metal | 156.1 | 6.2 | 120 | 120 |
+| | macOS, Splash † | 428.1 | 50.7 | 120 | n/r |
+| Qwen4-35B-A3B UD-Q4_K_XL, 36.2 GB | Asahi, stock llama.cpp Vulkan | 132.0 | 17.1 | 64 | 117 |
+| | Asahi, a3i governor | 104.1 | 16.7 | 118 | 118 |
+| | macOS, stock llama.cpp Metal | 495.2 | 39.0 | 120 | n/r |
+| | macOS, Splash † | 670.0 | 74.5 | 119 | n/r |
+
+† A different engine and a chat request with speculative decoding: a reference, not parity.
+
+On macOS, M1 and M2 Macs have [Splash](https://github.com/paperniuk/splash), an inference engine
+that bounds its own prefill to stay under the display's GPU limit.
 
 ## Install
 
