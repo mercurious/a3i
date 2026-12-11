@@ -76,8 +76,17 @@ than one window:
 
 † A different engine and a chat request with speculative decoding: a reference, not parity.
 
-On macOS, M1 and M2 Macs have [Splash](https://github.com/paperniuk/splash), an inference engine
-that bounds its own prefill to stay under the display's GPU limit.
+- **Speed.** Stock llama.cpp on Metal reads prompts 2.2–3.8× as fast as stock Vulkan under Asahi.
+  It generates 2.3–2.9× as fast on Gemma and Qwen4, but slower on Inkling (6.2 against 7.3 t/s).
+- **Frames.** Without pacing, the macOS desktop held 112–120 FPS while a prompt was read, and Chrome
+  missed no frames. Under Asahi, stock prefill drops it to 64–110 FPS. a3i brings that back to
+  116–119 FPS at 75–79% of stock speed, which leaves it at 21–35% of Metal's prompt speed.
+- **Splash.** On macOS, M1 and M2 Macs have [Splash](https://github.com/paperniuk/splash). It bounds
+  its own prefill to stay under the display's GPU limit, and it was the fastest setup on both models
+  it serves. It does not run Gemma.
+
+The macOS boot was busy during the run (load 5.2). `DOSSIER.md` §4.15 has the setup, both blocks
+(clean and beside a scrolling Chrome) and the caveats.
 
 ## Install
 

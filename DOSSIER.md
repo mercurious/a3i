@@ -898,6 +898,25 @@ under its own macOS, with the same three model files and the same request (issue
 - Splash served only the chat API, so its request went through the chat template. A round line
   came first, so no round hit its prefix cache. Speculative decoding was on, and answers could
   end early: 172–192 tokens on qwen4.
+- **How Splash ran** (its logs, `results/parity/splash-*.log`):
+  - `splash-m1 serve` needs `--model OWNER/REPO[:VARIANT]` even with `--model-dir`, where it
+    names the model's family and its API ID.
+  - With `--model-dir` it makes no Hub request. The DFlash2 drafts (`incoai/Inkling-2-Mini-DFlash2`,
+    0.9 GB, and `incoai/Qwen4-35B-A3B-DFlash2`, 0.8 GB) therefore had to be in the Hugging Face
+    cache beforehand.
+  - It took the split Qwen4 pair from its first file and linked the GGUFs in place, without
+    copying them. Each model was ready 50–55 s after start.
+  - It kept the weights as stored (`--weights original`), with int8 KV cache and bf16 activations.
+    It reported the GPU as family 7 with 24 cores.
+  - It held the routed experts in memory: 15,674 MiB for Inkling, 20,449 MiB for Qwen4.
+  - Qwen4's n-gram table (10,986 MiB) stayed on the SSD and was read through a 199 MiB row
+    cache (`--ple-memory auto`). llama.cpp instead holds the whole table in RAM (`-ot`).
+  - Default context was 1,010,000 tokens for Inkling and 1024K for Qwen4.
+  - `[INFERENCE]` Its Neural Engine prefill is for dense models, and both models here are MoE, so
+    it did not apply. The logs do not mention it.
+  - A request that repeats an earlier prompt is served from its prefix cache: 3,392 of 3,411
+    tokens in the first macOS attempt, where the clean and scroll blocks shared round lines.
+    `parity.py` now stops on any cache hit.
 - Three rounds per cell, on a clean desktop and beside Chrome auto-scrolling. Chrome 159 drew
   through ANGLE on GLES under Asahi, and Chrome 158 through ANGLE Metal under macOS.
 - **Instruments.** Under Asahi, es2gears_wayland. Under macOS, `lab/macos/frames`: a Metal window

@@ -330,15 +330,6 @@ A phase shorter than one 5 s window shows `n/r`. Do not lengthen the request: it
 
 **Status: done 2026-12-11.** DOSSIER.md §4.15, §5 (Splash), header, §8 row M and §10; the README `## macOS` section and Macs row; lab/README.md; AGENTS.md.
 
-### 8. Draft reply to issue #2
-
-Write it into the final message without posting it. 4–8 sentences plus the clean-desktop table:
-- Same M1 Max and the same three files and request on both boots. Only the OS and GPU backend differ.
-- Prompt and generation speeds, stock Vulkan, a3i and stock Metal.
-- What the desktop frame rate did on each.
-- That Splash exists for M1/M2 under macOS, and what it measured here.
-- Link: `https://github.com/mercurious/a3i/blob/main/DOSSIER.md#415-parity-asahi-and-macos-on-the-same-m1-max`.
-
 ## Critical files & anchors
 
 - `lab/gate0.py` `start_chrome` (1a), `serve`, `window_stats`.
