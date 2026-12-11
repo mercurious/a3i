@@ -67,6 +67,20 @@ python3 idle.py yield           # an input after an idle spell, through the gove
 python3 air.py                  # MacBook Air (8 GB, 60 Hz): gate2.py with FPS bars scaled to 60 Hz, gemma and Qwen3.5-4B
 python3 air.py turns            # the same request beside Chromium scrolling, pacing off and the governor taking turns
 python3 parity.py [small|mid|qwen4]  # both boots of the M1 Max; table: python3 parity.py table
+python3 parity.py hybrid [small|mid|qwen4]  # Asahi: adds rows with the weights in RAM and batches of 512+ tokens on the GPU
+python3 parity.py hybrid-clang [small|mid|qwen4]  # the two paced hybrid rows on llama-paced-clang (below)
+```
+
+`llama-paced-clang`, for `parity.py hybrid-clang` only: the patched tree built as the Unsloth bundle
+builds its CPU backend. Since 12-11 `../install.sh` builds `llama-paced` this way too; the rows
+called `off`, `governor` and `hybrid-*` without `-clang` are from the gcc build it made before.
+
+```sh
+CC=clang CXX=clang++ cmake -S ../build-src -B ../build-a3i-clang -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON \
+    -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF \
+    -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_NATIVE=OFF -DGGML_OPENMP=ON -DCMAKE_PREFIX_PATH=$HOME/a3i/deps/prefix
+cmake --build ../build-a3i-clang --target llama-server
+mkdir -p llama-paced-clang/bin && rsync -a --delete ../build-a3i-clang/bin/ llama-paced-clang/bin/
 ```
 
 `infer` uses Unsloth's bundled `~/.unsloth/llama.cpp/build/bin/llama-server` (b13019, Vulkan);
@@ -115,6 +129,8 @@ says where.
 | `results/air/gate2-decode-turns.json` | 12-10 22:56–23:25 | same machine, `air.py turns`; no instruments, no verdict; `gate2-decode-turns-governor.log` |
 | `results/parity/asahi.json` | 12-11 11:27–12:41 | M1 Max under Asahi, `parity.py`: stock, LOW queue unpaced, governor; no probes, no verdict (`../DOSSIER.md` §4.15); `run.log`, server logs beside it |
 | `results/parity/macos.json` | 12-11 14:28–15:08 | the same machine under macOS 27.2.1: stock Metal, Splash; `macos-run.log` (three attempts), `macos-preconditions.txt`, server logs; `table.md` puts both side by side |
+| `results/parity/asahi.json` (hybrid rows) | 12-11 16:11–17:25 | `parity.py hybrid`: `hybrid`, `hybrid-off`, `hybrid-governor` added to the same file (`../DOSSIER.md` §4.16); `hybrid-run.log`, `gate1-*-parity-hybrid*.log`, `parity-hybrid-governor.log`. One GPU timeout at 16:18:28 |
+| `results/parity/asahi.json` (clang rows) | 12-11 17:29–18:07 | `parity.py hybrid-clang`, a model at a time: `hybrid-off-clang`, `hybrid-governor-clang` on `llama-paced-clang` (`../DOSSIER.md` §4.16); `hybrid-clang-run.log`, `gate1-*-parity-hybrid-clang-a3i.log`, `parity-hybrid-clang-governor.log` |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and

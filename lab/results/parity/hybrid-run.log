@@ -1,0 +1,141 @@
+Fri Dec 11 16:11:56 EST 2026
+ 16:11:56  up 36 days 21:11,  2 users,  load average: 0.32, 0.80, 0.54
+gemma-4-E4B_q4_0-it.gguf: sha256 ok
+
+== small / clean
+hybrid          1 prefill    303.7 t/s | FPS [68.561, 65.083, 74.709, 64.535]    
+hybrid          1 decode      13.3 t/s | FPS [118.421, 118.0, 118.211, 118.4, 117.917, 118.4, 118.093]
+hybrid          2 prefill    300.9 t/s | FPS [71.086, 63.4, 65.842, 77.598]      
+hybrid          2 decode      14.9 t/s | FPS [118.705, 118.587, 118.516, 119.0, 119.314, 118.881]
+hybrid          3 prefill    303.9 t/s | FPS [70.574, 66.443, 69.944, 60.171]    
+hybrid          3 decode      15.7 t/s | FPS [118.915, 118.4, 118.776, 119.01, 119.314, 119.4]
+
+== small / scroll
+hybrid          1 prefill    298.9 t/s | FPS [65.443, 56.51, 74.806, 62.95]       | chrome 67.4 fps late 23.2% >25ms 9.3% max 125.0 ms
+hybrid          1 decode      16.0 t/s | FPS [120.208, 119.912, 119.504, 119.689, 119.808, 119.704] | chrome 119.6 fps late 0.8% >25ms 0.0% max 33.4 ms
+hybrid          2 prefill    299.1 t/s | FPS [74.96, 59.173, 69.836, 72.142]      | chrome 69.3 fps late 22.4% >25ms 8.3% max 133.4 ms
+hybrid          2 decode      15.3 t/s | FPS [119.704, 119.504, 119.409, 119.2, 119.105, 119.481] | chrome 119.3 fps late 0.8% >25ms 0.0% max 19.2 ms
+hybrid          3 prefill    300.1 t/s | FPS [66.997, 63.855, 62.787, 67.732]     | chrome 68.8 fps late 23.8% >25ms 8.5% max 125.0 ms
+hybrid          3 decode      15.7 t/s | FPS [112.906, 120.0, 118.705, 119.713, 119.689, 118.776] | chrome 119.4 fps late 0.7% >25ms 0.0% max 31.3 ms
+
+== small / clean
+hybrid-off      1 prefill    286.9 t/s | FPS [101.617, 101.817, 105.852, 108.313]
+hybrid-off      1 decode      10.7 t/s | FPS [119.4, 117.717, 117.682, 119.01, 119.01, 116.391, 116.919, 117.988, 118.0]
+hybrid-governor 1 prefill    229.7 t/s | FPS [118.891, 118.705, 119.2, 118.8, 118.305]
+hybrid-governor 1 decode      10.7 t/s | FPS [118.387, 117.906, 117.6, 118.61, 116.919, 118.482, 118.305, 118.705, 118.187]
+hybrid-off      2 prefill    283.7 t/s | FPS [94.953, 94.505, 93.051, 95.305]    
+hybrid-off      2 decode      10.7 t/s | FPS [113.904, 118.387, 117.389, 116.344, 117.483, 117.412, 117.906, 118.2, 116.121]
+hybrid-governor 2 prefill    211.2 t/s | FPS [118.587, 118.8, 118.915, 120.008, 120.0, 120.176]
+hybrid-governor 2 decode      10.6 t/s | FPS [117.436, 118.587, 118.915, 118.176, 118.776, 117.647, 119.01, 119.29, 117.318]
+hybrid-off      3 prefill    286.6 t/s | FPS [100.0, 106.43, 106.094, 106.315]   
+hybrid-off      3 decode      10.7 t/s | FPS [118.681, 118.011, 120.576, 119.617, 118.8, 116.826, 117.389, 118.211]
+hybrid-governor 3 prefill    220.0 t/s | FPS [119.904, 119.713, 119.976, 120.2, 120.0, 120.0]
+hybrid-governor 3 decode      10.9 t/s | FPS [118.0, 116.214, 119.2, 118.891, 119.29, 118.705, 118.6, 118.691]
+
+== small / scroll
+hybrid-off      1 prefill    275.5 t/s | FPS [99.149, 98.125, 101.918, 103.6, 102.579] | chrome 103.0 fps late 6.3% >25ms 2.2% max 87.6 ms
+hybrid-off      1 decode      10.1 t/s | FPS [117.753, 117.753, 116.753, 117.06, 117.6, 117.612, 118.986, 119.504, 117.612, 118.211] | chrome 116.3 fps late 2.6% >25ms 0.1% max 31.4 ms
+hybrid-governor 1 prefill    204.6 t/s | FPS [120.112, 120.0, 120.0, 120.0, 120.0, 120.088] | chrome 120.1 fps late 0.0% >25ms 0.0% max 8.5 ms
+hybrid-governor 1 decode      10.0 t/s | FPS [119.689, 118.4, 117.506, 119.314, 119.176, 118.516, 118.117, 118.4, 119.704, 118.986] | chrome 118.2 fps late 1.5% >25ms 0.1% max 32.1 ms
+hybrid-off      2 prefill    274.7 t/s | FPS [98.921, 100.16, 103.448, 99.2]      | chrome 104.2 fps late 7.2% >25ms 2.4% max 87.4 ms
+hybrid-off      2 decode      10.0 t/s | FPS [119.576, 119.633, 119.2, 118.905, 119.105, 117.988, 118.376, 117.976, 118.857] | chrome 117.6 fps late 1.9% >25ms 0.1% max 31.4 ms
+hybrid-governor 2 prefill    204.1 t/s | FPS [120.0, 120.0, 119.904, 120.112, 120.088, 120.0] | chrome 120.0 fps late 0.0% >25ms 0.0% max 8.5 ms
+hybrid-governor 2 decode       9.9 t/s | FPS [118.539, 118.0, 117.812, 118.61, 119.0, 118.705, 116.989, 119.105, 118.376, 119.033] | chrome 116.6 fps late 2.4% >25ms 0.1% max 31.4 ms
+hybrid-off      3 prefill    274.7 t/s | FPS [95.048, 103.015, 100.24, 99.661]    | chrome 102.8 fps late 6.9% >25ms 2.4% max 87.5 ms
+hybrid-off      3 decode      10.0 t/s | FPS [117.812, 118.986, 118.0, 118.61, 118.0, 117.812, 118.187, 116.613, 117.812] | chrome 116.7 fps late 2.8% >25ms 0.2% max 31.8 ms
+hybrid-governor 3 prefill    202.5 t/s | FPS [120.112, 120.088, 120.112, 120.088, 120.0, 120.0] | chrome 120.1 fps late 0.0% >25ms 0.0% max 8.5 ms
+hybrid-governor 3 decode      10.1 t/s | FPS [118.587, 119.29, 118.4, 117.776, 118.035, 118.61, 119.504, 118.61, 119.385] | chrome 116.9 fps late 1.9% >25ms 0.0% max 23.9 ms
+EXIT 0
+Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf: sha256 ok
+
+== mid / clean
+hybrid          1 prefill     54.0 t/s | FPS [92.268, 91.0, 106.039, 102.118, 106.744, 113.509, 110.6, 108.292, 96.967, 106.693, 101.519, 105.347]
+hybrid          1 decode       8.3 t/s | FPS [119.481, 119.904, 119.904, 119.2]  
+hybrid          2 prefill     53.6 t/s | FPS [101.8, 101.438, 111.968, 108.114, 107.52, 106.585, 107.093, 103.8, 108.2, 100.719, 103.951, 110.6]
+hybrid          2 decode       8.2 t/s | FPS [119.29, 119.904, 119.504, 119.784] 
+hybrid          3 prefill     53.3 t/s | FPS [107.941, 108.227, 109.515, 108.14, 105.526, 103.0, 94.174, 110.934, 105.0, 104.054, 111.466, 109.712]
+hybrid          3 decode       8.1 t/s | FPS [118.905, 119.784, 119.409, 119.904]
+
+== mid / scroll
+hybrid          1 prefill     54.1 t/s | FPS [89.129, 95.817, 95.571, 95.581, 99.52, 95.428, 99.0, 99.6, 93.432, 94.773, 105.379, 94.991] | chrome 98.6 fps late 7.0% >25ms 2.3% max 166.7 ms
+hybrid          1 decode       8.1 t/s | FPS [119.385, 119.808, 119.504, 118.891] | chrome 119.5 fps late 0.5% >25ms 0.0% max 28.3 ms
+hybrid          2 prefill     52.3 t/s | FPS [97.906, 98.102, 95.01, 101.705, 94.106, 95.681, 95.782, 94.867, 101.2, 97.2, 102.976, 91.782] | chrome 99.4 fps late 6.5% >25ms 2.4% max 166.7 ms
+hybrid          2 decode       7.5 t/s | FPS [119.105, 119.409, 119.2, 119.904]   | chrome 119.4 fps late 0.6% >25ms 0.0% max 23.0 ms
+hybrid          3 prefill     51.5 t/s | FPS [96.381, 93.725, 99.741, 90.4, 102.918, 103.214, 98.164, 101.0, 93.85, 100.358, 93.563, 96.388, 103.015] | chrome 99.7 fps late 6.4% >25ms 2.4% max 141.6 ms
+hybrid          3 decode       7.8 t/s | FPS [119.481, 119.409, 119.88, 119.129, 119.808] | chrome 119.6 fps late 0.5% >25ms 0.0% max 31.4 ms
+
+== mid / clean
+hybrid-off      1 prefill     48.8 t/s | FPS [119.808, 119.689, 120.008, 119.904, 119.784, 119.2, 119.808, 119.385, 119.409, 119.504, 119.2, 120.311, 119.784, 119.713]
+hybrid-off      1 decode       5.5 t/s | FPS [119.2, 118.891, 120.0, 118.705, 118.8, 118.705, 117.2]
+hybrid-governor 1 prefill     44.9 t/s | FPS [119.105, 119.689, 119.808, 119.6, 119.385, 118.915, 119.6, 120.0, 119.105, 119.808, 119.6, 120.088, 120.104, 120.4]
+hybrid-governor 1 decode       4.6 t/s | FPS [118.305, 118.986, 119.0, 118.117, 119.409, 118.587, 119.2]
+hybrid-off      2 prefill     44.5 t/s | FPS [119.105, 119.305, 118.915, 119.489, 117.119, 119.504, 119.576, 119.504, 119.6, 119.105, 118.305, 119.713, 118.776, 118.8, 119.305]
+hybrid-off      2 decode       4.5 t/s | FPS [118.915, 118.986, 119.01, 118.516, 118.986, 118.705, 118.705, 118.891]
+hybrid-governor 2 prefill     44.4 t/s | FPS [119.904, 119.409, 119.689, 119.105, 119.6, 120.112, 120.184, 119.713, 119.409, 119.784, 119.6, 119.904, 119.6, 119.713, 119.689]
+hybrid-governor 2 decode       4.5 t/s | FPS [119.689, 119.713, 119.576, 119.409, 118.305, 120.088, 118.117]
+hybrid-off      3 prefill     47.2 t/s | FPS [120.184, 119.105, 119.504, 118.705, 119.6, 119.409, 119.6, 119.29, 119.904, 119.689, 119.713, 120.0, 119.29, 118.905]
+hybrid-off      3 decode       4.7 t/s | FPS [119.76, 118.329, 119.09, 119.233, 118.553, 118.634, 117.412]
+hybrid-governor 3 prefill     45.2 t/s | FPS [119.808, 120.0, 119.481, 119.6, 120.112, 120.208, 120.088, 119.504, 119.6, 119.689, 119.912, 119.609, 119.784, 119.689, 118.915]
+hybrid-governor 3 decode       5.9 t/s | FPS [118.4, 119.808, 118.986, 119.314, 118.915, 119.489]
+
+== mid / scroll
+hybrid-off      1 prefill     45.8 t/s | FPS [119.314, 119.904, 119.2, 119.01, 118.681, 120.112, 119.2, 119.689, 119.504, 119.713, 119.361, 119.433, 119.314, 118.681] | chrome 119.3 fps late 0.7% >25ms 0.0% max 31.4 ms
+hybrid-off      1 decode       5.0 t/s | FPS [120.976, 119.537, 119.409, 119.504, 119.105, 120.304, 120.287] | chrome 119.4 fps late 0.8% >25ms 0.0% max 23.1 ms
+hybrid-governor 1 prefill     43.0 t/s | FPS [119.6, 119.6, 119.904, 119.01, 120.304, 119.105, 118.976, 119.704, 119.713, 119.8, 120.088, 120.112, 119.2, 120.088, 120.112] | chrome 119.4 fps late 0.4% >25ms 0.0% max 28.1 ms
+hybrid-governor 1 decode       4.6 t/s | FPS [119.888, 118.915, 118.776, 119.832, 118.776, 119.6, 119.504, 120.91] | chrome 119.1 fps late 0.9% >25ms 0.0% max 31.4 ms
+hybrid-off      2 prefill     45.7 t/s | FPS [120.0, 119.385, 119.409, 119.01, 119.105, 118.891, 120.112, 119.409, 119.105, 119.6, 119.576, 119.2, 119.617, 119.385, 119.8] | chrome 119.4 fps late 0.6% >25ms 0.0% max 28.1 ms
+hybrid-off      2 decode       4.5 t/s | FPS [119.2, 120.4, 119.713, 120.208, 120.184, 119.713, 120.088, 119.704] | chrome 119.3 fps late 0.6% >25ms 0.0% max 23.2 ms
+hybrid-governor 2 prefill     43.5 t/s | FPS [120.0, 119.29, 119.2, 120.208, 119.689, 119.713, 120.184, 119.808, 120.112, 119.784, 119.609, 119.409, 119.992, 120.8, 120.304] | chrome 119.7 fps late 0.3% >25ms 0.0% max 23.3 ms
+hybrid-governor 2 decode       5.5 t/s | FPS [119.2, 119.481, 117.506, 118.705, 118.421, 118.492] | chrome 117.8 fps late 1.1% >25ms 0.0% max 24.5 ms
+hybrid-off      3 prefill     46.0 t/s | FPS [119.01, 119.992, 119.504, 120.112, 119.904, 120.0, 119.2, 118.986, 119.808, 119.808, 119.409, 119.904, 120.088, 119.808] | chrome 119.6 fps late 0.5% >25ms 0.0% max 31.3 ms
+hybrid-off      3 decode       4.2 t/s | FPS [119.409, 119.2, 119.504, 120.208, 119.29, 119.105, 119.105, 120.0] | chrome 119.4 fps late 0.6% >25ms 0.0% max 31.4 ms
+hybrid-governor 3 prefill     43.7 t/s | FPS [119.784, 119.409, 119.689, 119.752, 119.257, 119.105, 120.0, 119.6, 119.314, 119.784, 119.704, 120.184, 119.176, 119.633, 120.176] | chrome 119.6 fps late 0.5% >25ms 0.0% max 23.1 ms
+hybrid-governor 3 decode       4.7 t/s | FPS [118.4, 119.585, 121.309, 119.481, 119.033, 120.583, 118.705] | chrome 119.2 fps late 0.8% >25ms 0.0% max 31.3 ms
+EXIT 0
+Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf: sha256 ok
+Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf: sha256 ok
+
+== qwen4 / clean
+hybrid          1 prefill    194.6 t/s | FPS [95.134, 92.034, 93.376]            
+hybrid          1 decode      15.7 t/s | FPS [115.684, 119.01]                   
+hybrid          2 prefill    186.8 t/s | FPS [95.029, 94.649, 92.759]            
+hybrid          2 decode      15.7 t/s | FPS [116.321, 119.6]                    
+hybrid          3 prefill    189.4 t/s | FPS [91.982, 94.524, 93.325]            
+hybrid          3 decode      15.8 t/s | FPS [119.465, 118.986]                  
+
+== qwen4 / scroll
+hybrid          1 prefill    190.1 t/s | FPS [76.139, 76.938, 75.54]              | chrome 83.5 fps late 27.5% >25ms 6.2% max 79.2 ms
+hybrid          1 decode      16.1 t/s | FPS [112.42, 119.904]                    | chrome 119.5 fps late 0.6% >25ms 0.0% max 23.1 ms
+hybrid          2 prefill    185.7 t/s | FPS [70.518, 76.523, 70.743]             | chrome 81.7 fps late 27.2% >25ms 8.3% max 75.0 ms
+hybrid          2 decode      14.9 t/s | FPS [114.194, 119.01]                    | chrome 119.2 fps late 0.9% >25ms 0.0% max 18.9 ms
+hybrid          3 prefill    183.2 t/s | FPS [73.55, 73.941, 72.027]              | chrome 81.9 fps late 27.8% >25ms 6.7% max 75.1 ms
+hybrid          3 decode      15.5 t/s | FPS [119.105]                            | chrome 119.0 fps late 0.8% >25ms 0.1% max 31.5 ms
+
+== qwen4 / clean
+hybrid-off      1 prefill    190.8 t/s | FPS [112.8, 112.887, 111.111]           
+hybrid-off      1 decode       9.5 t/s | FPS [118.516, 120.976, 117.365, 119.043]
+hybrid-governor 1 prefill    161.6 t/s | FPS [118.81, 119.704, 119.504]          
+hybrid-governor 1 decode       9.5 t/s | FPS [118.387, 119.01, 118.022]          
+hybrid-off      2 prefill    190.1 t/s | FPS [111.2, 112.088, 111.599]           
+hybrid-off      2 decode       9.6 t/s | FPS [119.305, 118.329, 119.081, 120.0]  
+hybrid-governor 2 prefill    161.5 t/s | FPS [119.409, 118.891, 118.796]         
+hybrid-governor 2 decode       9.5 t/s | FPS [118.117, 120.783, 116.52, 119.105] 
+hybrid-off      3 prefill    190.7 t/s | FPS [111.2, 111.378]                    
+hybrid-off      3 decode       9.5 t/s | FPS [117.906, 119.904, 118.093]         
+hybrid-governor 3 prefill    162.0 t/s | FPS [119.09, 118.61, 119.105]           
+hybrid-governor 3 decode       9.6 t/s | FPS [119.01, 117.318, 118.397]          
+
+== qwen4 / scroll
+hybrid-off      1 prefill    183.5 t/s | FPS [111.688, 110.535, 111.0]            | chrome 111.8 fps late 4.4% >25ms 0.9% max 70.9 ms
+hybrid-off      1 decode       8.3 t/s | FPS [120.128, 119.856, 118.14, 118.976]  | chrome 117.3 fps late 2.2% >25ms 0.0% max 28.7 ms
+hybrid-governor 1 prefill    154.5 t/s | FPS [119.409, 118.6, 119.2]              | chrome 119.2 fps late 0.9% >25ms 0.0% max 16.8 ms
+hybrid-governor 1 decode       8.3 t/s | FPS [118.363, 118.962, 120.686, 119.8]   | chrome 116.9 fps late 2.6% >25ms 0.0% max 24.4 ms
+hybrid-off      2 prefill    183.8 t/s | FPS [112.71, 110.312, 110.114]           | chrome 110.7 fps late 4.7% >25ms 0.8% max 74.9 ms
+hybrid-off      2 decode       8.2 t/s | FPS [118.891, 120.8, 119.2, 119.314]     | chrome 117.5 fps late 2.2% >25ms 0.0% max 31.3 ms
+hybrid-governor 2 prefill    153.4 t/s | FPS [119.713, 118.61, 118.681]           | chrome 119.2 fps late 0.7% >25ms 0.0% max 14.8 ms
+hybrid-governor 2 decode       8.3 t/s | FPS [120.8, 118.705, 120.184, 117.212]   | chrome 116.5 fps late 2.3% >25ms 0.0% max 24.1 ms
+hybrid-off      3 prefill    183.1 t/s | FPS [111.532, 111.2]                     | chrome 112.1 fps late 4.7% >25ms 0.9% max 58.4 ms
+hybrid-off      3 decode       8.2 t/s | FPS [118.576, 118.187, 119.528, 119.713] | chrome 116.7 fps late 2.2% >25ms 0.0% max 24.2 ms
+hybrid-governor 3 prefill    154.1 t/s | FPS [119.01, 118.8, 118.915]             | chrome 119.2 fps late 0.8% >25ms 0.0% max 14.8 ms
+hybrid-governor 3 decode       8.3 t/s | FPS [121.103, 118.4, 119.305, 119.2]     | chrome 116.8 fps late 2.1% >25ms 0.0% max 24.5 ms
+EXIT 0

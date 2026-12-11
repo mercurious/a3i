@@ -2,6 +2,8 @@
 """Parity: the same three models, files and request on both boots of the M1 Max, Asahi and macOS.
 
     parity.py [small|mid|qwen4 ...]   this boot's rows: results/parity/asahi.json or macos.json
+    parity.py hybrid [small|mid|qwen4 ...]   Asahi only: adds the hybrid rows to results/parity/asahi.json
+    parity.py hybrid-clang [small|mid|qwen4 ...]   Asahi only: adds the hybrid-*-clang rows to it
     parity.py table                   both files side by side: results/parity/table.md
 
 Each round is gate2.py's request, a long prompt then the answer, on a clean desktop and beside a Chrome
@@ -11,6 +13,13 @@ Asahi, macos/frames under macOS (presented frames at 120 Hz). The rows:
     asahi  stock      ~/.unsloth/llama.cpp's llama-server: b13019 on Vulkan, unpatched, default queue
     asahi  off        llama-paced on a LOW queue, pacing off
     asahi  governor   the same server through a3i-governor (3 ms budget, HEAVY_GRAPHS, idle detection off)
+    asahi  hybrid     the stock server with the weights in RAM (-ngl 0 -b 4096 -ub 4096 -t 8) and
+                      GGML_OP_OFFLOAD_MIN_BATCH=512: batches of 512 tokens or more go to the GPU, single
+                      tokens stay on the CPU
+    asahi  hybrid-off, hybrid-governor   off and governor with the same arguments and variable
+    asahi  hybrid-off-clang, hybrid-governor-clang   the same two on llama-paced-clang: the patched
+                      b13019 built as the Unsloth bundle builds its CPU backend (clang, libomp,
+                      GGML_BACKEND_DL with GGML_CPU_ALL_VARIANTS), in ../build-a3i-clang
     macos  metal      ../build-metal: llama.cpp b13019 on Metal, stock
     macos  splash     splash-m1 serve (github.com/paperniuk/splash) with its defaults; mid and qwen4 only.
                       Its chat request differs (template, a round line against its prefix cache,
@@ -64,7 +73,12 @@ FILES = {
               ("Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf", 11520258240,
                "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4")],
 }
-ROWS = {"asahi": ["stock", "off", "governor"], "macos": ["metal", "splash"]}
+HYBRID_ROWS = ["hybrid", "hybrid-off", "hybrid-governor"]
+HYBRID_CLANG_ROWS = ["hybrid-off-clang", "hybrid-governor-clang"]
+ROWS = {"asahi": ["stock", "off", "governor", *HYBRID_ROWS, *HYBRID_CLANG_ROWS], "macos": ["metal", "splash"]}
+PACED_CLANG_DIR = run.LAB / "llama-paced-clang"
+HYBRID_ARGS = ["-ngl", "0", "-b", "4096", "-ub", "4096", "-t", "8"]
+HYBRID_ENV = {"GGML_OP_OFFLOAD_MIN_BATCH": "512"}
 # model key -> the hub id splash-m1 requires as --model, also with --model-dir; Splash serves no Gemma
 SPLASH_MODELS = {"mid": "unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_XL",
                  "qwen4": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL"}
@@ -314,7 +328,7 @@ def check(model_key, row, r, out):
 def show(row, i, r):
     for phase in ("prefill", "decode"):
         p, c = r[phase], r[phase].get("chrome")
-        print(f"{row:9s} {i} {phase:8s} {p['tok_s']:7.1f} t/s | FPS {p['gears_fps_windows']!s:36s}"
+        print(f"{row:21s} {i} {phase:8s} {p['tok_s']:7.1f} t/s | FPS {p['gears_fps_windows']!s:36s}"
               + (f" | gap {p['frames_max_gap_ms']} ms thermal {p['thermal_max']}" if "thermal_max" in p else "")
               + (f" | chrome {c['fps']} fps late {c['late_pct']}% >25ms {c['late25_pct']}% "
                  f"max {c['max_frame_gap_ms']} ms" if c else ""), flush=True)
@@ -333,6 +347,31 @@ def blocks(model_key, rows, one, out):
                     b.setdefault(row, []).append(r)
                     show(row, i, r)
                     run.save(SIDE, out)
+
+
+def run_hybrid(model_key, out, clang):
+    """The hybrid rows, or for `clang` the two paced ones on llama-paced-clang."""
+    rows = HYBRID_CLANG_ROWS if clang else HYBRID_ROWS
+    for b in out["models"].get(model_key, {}).values():
+        for row in rows:
+            b.pop(row, None)
+    if clang:
+        gate1.PACED_DIR, gate1.PACED_SERVER = PACED_CLANG_DIR, PACED_CLANG_DIR / "bin/llama-server"
+    else:
+        with gate1.server(model_key, "parity-hybrid", HYBRID_ENV, paced=False, extra_args=HYBRID_ARGS) as srv:
+            warm_up(model_key)
+            blocks(model_key, ["hybrid"], lambda row, i: request(model_key, srv.pid, run.PORT), out)
+    kind = "parity-hybrid-clang" if clang else "parity-hybrid"
+    with gate1.server(model_key, f"{kind}-a3i", {"GGML_VK_QUEUE_PRIORITY_LOW": "1", **HYBRID_ENV},
+                      paced=True, extra_args=HYBRID_ARGS) as srv:
+        gate1.pace_set(*gate2.PATTERN)
+        warm_up(model_key)
+
+        def one(row, i):
+            with gate2.route((0, 0, 0) if "-off" in row else None, kind) as port:
+                return request(model_key, srv.pid, port)
+
+        blocks(model_key, rows[-2:], one, out)
 
 
 def run_model(model_key, out):
@@ -419,7 +458,11 @@ def main():
     if args == ["table"]:
         table()
         return
-    models = args or list(FILES)
+    clang = args[:1] == ["hybrid-clang"]
+    hybrid = clang or args[:1] == ["hybrid"]
+    if hybrid and SIDE != "asahi":
+        sys.exit("parity.py: the hybrid rows are Asahi's")
+    models = args[hybrid:] or list(FILES)
     unknown = [m for m in models if m not in FILES]
     if unknown:
         sys.exit(f"parity.py: unknown model {', '.join(unknown)}; one of {', '.join(FILES)}")
@@ -431,9 +474,16 @@ def main():
     out = {"side": SIDE, "machine": machine(), "hashes": {}, "rounds": ROUNDS, "prompt_chars": gate1.PROMPT_CHARS,
            "decode_tokens": gate1.DECODE_TOKENS, "server_args": gate1.SERVER_ARGS, "prompt_n": {},
            "splash_source": {}, "models": {}}
+    if hybrid:
+        out["hybrid"] = {"args": HYBRID_ARGS, "env": HYBRID_ENV}
     if args and path.exists():
         kept = json.loads(path.read_text())
-        out.update({key: kept[key] for key in ("hashes", "prompt_n", "splash_source", "models") if key in kept})
+        out.update({key: kept[key] for key in ("hashes", "prompt_n", "splash_source", "models",
+                                               "llama_server_paced_clang") if key in kept})
+    if clang:
+        out["llama_server_paced_clang"] = version(
+            [str(PACED_CLANG_DIR / "bin/llama-server"), "--version"],
+            dict(os.environ, LD_LIBRARY_PATH=str(PACED_CLANG_DIR / "bin")))
     asahi = run.RES / "asahi.json"
     if SIDE == "macos" and asahi.exists():
         # macOS must read the very prompt tokens Asahi read
@@ -442,6 +492,9 @@ def main():
         out["hashes"].update(check_files(model_key))
     gate0.serve()
     for model_key in models:
+        if hybrid:  # keeps the other rows, and must read their prompt tokens
+            run_hybrid(model_key, out, clang)
+            continue
         out["models"].pop(model_key, None)
         if SIDE == "asahi":
             out["prompt_n"].pop(model_key, None)

@@ -91,12 +91,13 @@ def pace_delta(before, wall_s):
 
 
 @contextlib.contextmanager
-def server(model_key, kind, extra_env=None, paced=None):
-    """`kind` names the log. `paced` picks the patched build; by default that is the kind "paced"."""
+def server(model_key, kind, extra_env=None, paced=None, extra_args=()):
+    """`kind` names the log. `paced` picks the patched build; by default that is the kind "paced".
+    `extra_args` follow every other argument, so they override them."""
     paced = kind == "paced" if paced is None else paced
     argv = [str(PACED_SERVER if paced else run.LLAMA_SERVER), "-m", str(run.MODELS[model_key]), "-c", "8192",
             "--parallel", "1", "--host", "127.0.0.1", "--port", str(run.PORT), "--flash-attn", "on",
-            "--fit", "off", "-ngl", "-1", *SERVER_ARGS.get(model_key, [])]
+            "--fit", "off", "-ngl", "-1", *SERVER_ARGS.get(model_key, []), *extra_args]
     env = dict(os.environ, **(extra_env or {}))
     if paced:
         CTL.unlink(missing_ok=True)
