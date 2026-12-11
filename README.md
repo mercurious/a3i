@@ -193,3 +193,6 @@ built as `lab/README.md` says; the services do not need them.
   without one it stays at the budget for a desktop in use.
 - No Ollama endpoints, no TLS and no authentication: it listens on localhost.
 - More in `governor/README.md` and `patch/README.md` under "Limits", and in `DOSSIER.md` §10.
+
+## AI Attribution
+Coded with Fable 5.2
