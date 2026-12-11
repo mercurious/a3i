@@ -17,10 +17,10 @@ It is three parts and a record of how they were arrived at:
 
 ## Macs
 
-| Mac | RAM | Kernel | Measured |
-|---|---|---|---|
-| M1 Max | 64 GB | `7.3.4-dpalt6` | Every gate: desktop frame rate and throughput, stock against paced (`DOSSIER.md` §4, §8) |
-| M1 MacBook Air (2020) | 8 GB | `7.1.13-dpalt6` | Install, model load and the widget's benchmark; no frame-rate gate |
+| Mac | RAM | Measured |
+|---|---|---|
+| M1 Max | 64 GB | Every gate: desktop frame rate and throughput, stock against paced (`DOSSIER.md` §4, §8) |
+| M1 MacBook Air (2020) | 8 GB | Install, model load and the widget's benchmark; no frame-rate gate |
 
 Both run Fedora Asahi Remix 45 and KDE Plasma on Wayland. The paths below assume the repository
 is at `~/a3i`; the units do too.
