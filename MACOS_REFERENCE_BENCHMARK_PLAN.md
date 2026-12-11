@@ -156,34 +156,77 @@ Pieces:
 
 Commit with the eval `commit` namespace (`d.only` on the files above) and push. On Asahi, `python3 lab/gate0.py smoke` is the regression check for 1a and 1b (step 2).
 
+**Status: done 2026-12-11 under macOS** (commits 58c2a92, f0cc72f).
+- Compile: ok.
+- `frames` with Tern open: 106–108 FPS. With Tern quit: 116.9 / 119.8 / 119.2 FPS, max gap 16.7 ms, thermal 0.
+- `parity.py` on macOS: overrides, `machine()`, `Frames.within`/`details`, the error exits and `table` (on made-up data) all checked.
+- Not done: the full-screen occlusion check (it needs a person at the screen).
+
 ### 2. Under Asahi: corpus, files, the Asahi rows (about 2–2.5 h [INFERENCE], machine left alone)
 
+**Next step.** Run in this order, from a terminal in the Plasma session. Steps 2.1–2.3 are short. From 2.6 on, leave the machine alone: no agent session working, no Chrome or other GPU apps of your own open.
+
+**2.1 Pull and check the bundle.**
 ```sh
-cd ~/a3i && git pull
-cd lab && python3 -c 'import run; open("macos/corpus.txt", "w").write(run.prompt_text(24000))'
+cd ~/a3i && git pull                       # expect f0cc72f or later: lab/parity.py present
+ls ~/.unsloth/llama.cpp/*.md >/dev/null    # the corpus source; if this fails, STOP and ask the user
 ```
-- `run.prompt_text` here is gate 2's original: the `*.md` of the Unsloth bundle `~/.unsloth/llama.cpp` (commit 2b6867f, not resolvable upstream). If the bundle is gone, stop. No other copy of that corpus is known, and the choice of a new corpus belongs to the user.
-- Download the Qwen4 files:
-  ```sh
-  mkdir -p ~/models/Qwen4-35B-A3B-GGUF
-  for n in 1 2; do f=Qwen4-35B-A3B-UD-Q4_K_XL-0000$n-of-00002.gguf
-    curl -fL -o ~/models/Qwen4-35B-A3B-GGUF/$f https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_XL/$f; done
-  ```
-  Gemma and Inkling are already in `~/models`. `parity.py` checks all hashes. On a mismatch for gemma or Inkling, download that file again from its repository above; this plan uses the Models table's files, not whatever is on disk.
-- Preconditions:
-  - `systemctl --user stop a3i-llama a3i-governor` (a loaded model there holds GPU memory), with Unsloth Studio and Ollama not running.
-  - `lab/llama-paced/bin/llama-server` and `governor/target/release/a3i-governor` exist; build them per AGENTS.md if not.
-  - The boot argument is present.
-  - `es2gears_wayland` and `google-chrome` are installed.
-  - AC power.
-- Regression check for 1a and 1b: `python3 gate0.py smoke` still starts Chrome.
-- Run, then commit and push `lab/macos/corpus.txt`, `lab/results/parity/asahi.json` and the logs:
-  ```sh
-  python3 parity.py small && python3 parity.py mid && python3 parity.py qwen4
-  ```
-  Three invocations, so a failure costs one model; each merges into `asahi.json`.
-- Cross-check: `small`/`mid` `off` prompt_n must be 6792 and 3393, gate 2's. Their speeds should land near gate2.json's `off` row (249.5 / 239.4 and 64.9 / 63.1 prompt t/s). A large gap means the setup changed and goes into §4.15.
-- Afterwards: `systemctl --user start a3i-llama a3i-governor`.
+
+**2.2 Freeze the corpus and push it at once**, so it is safe whatever happens to the run.
+```sh
+cd ~/a3i/lab
+python3 -c 'import run; open("macos/corpus.txt", "w").write(run.prompt_text(24000))'
+wc -c macos/corpus.txt                     # at least 24000
+git add macos/corpus.txt
+git commit -m "lab/macos: the M1 Max's gate 2 prompt corpus, frozen for the parity run"
+git push
+```
+`run.prompt_text` here is gate 2's original: the `*.md` of the Unsloth bundle `~/.unsloth/llama.cpp` (commit 2b6867f, not resolvable upstream). No other copy of that corpus is known; the choice of a new corpus belongs to the user.
+
+**2.3 Download Qwen4** (36.2 GB, the two files):
+```sh
+mkdir -p ~/models/Qwen4-35B-A3B-GGUF
+for n in 1 2; do f=Qwen4-35B-A3B-UD-Q4_K_XL-0000$n-of-00002.gguf
+  curl -fL -C - -o ~/models/Qwen4-35B-A3B-GGUF/$f https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_XL/$f; done
+```
+Gemma and Inkling are already in `~/models`. `parity.py` checks size and sha256 of every file before it starts. On a mismatch for gemma or Inkling, download that file again from its repository (Models table); this plan uses those files, not whatever is on disk.
+
+**2.4 Preconditions.**
+```sh
+systemctl --user stop a3i-llama a3i-governor     # a loaded model there holds GPU memory
+pgrep -fl -i 'ollama|unsloth' || echo clear      # neither may run
+grep -o 'asahi.debug_flags=281474976710656' /proc/cmdline
+ls ~/a3i/lab/llama-paced/bin/llama-server ~/a3i/governor/target/release/a3i-governor ~/.unsloth/llama.cpp/build/bin/llama-server
+command -v es2gears_wayland google-chrome
+uptime                                           # load average under 2 before 2.6
+```
+- AC power.
+- If the paced server or the governor is missing, build it per AGENTS.md.
+
+**2.5 Regression check for 1a and 1b:** `cd ~/a3i/lab && python3 gate0.py smoke` still starts Chrome and prints its blocks.
+
+**2.6 The run.** Three invocations, so a failure costs one model; each merges into `results/parity/asahi.json`:
+```sh
+cd ~/a3i/lab
+python3 parity.py small && python3 parity.py mid && python3 parity.py qwen4
+```
+Each invocation first hashes its own model's files (5.2, 17.6 and 36.2 GB) before the server starts.
+
+**2.7 Cross-check before committing.**
+- `small`/`mid` `prompt_n` must be 6792 and 3393, gate 2's. `parity.py` stops on any mismatch between rows by itself.
+- The `off` speeds should land near gate2.json's `off` row (249.5 / 239.4 and 64.9 / 63.1 prompt t/s). A large gap means the setup changed and goes into §4.15.
+- If Qwen4 fails to load (an out-of-device-memory error in `results/parity/gate1-qwen4-parity-*.log`), record it and stop; do not change the flags without the user.
+
+**2.8 Commit, push, restore.**
+```sh
+cd ~/a3i
+python3 lab/parity.py table
+git add lab/results/parity
+git commit -m "lab/results/parity: the Asahi rows of the parity benchmark (stock, off, governor)"
+git push
+systemctl --user start a3i-llama a3i-governor
+```
+Then reboot into macOS for step 3.
 
 ### 3. Under macOS: tools, llama.cpp, models
 
