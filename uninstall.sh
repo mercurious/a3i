@@ -6,7 +6,8 @@
 # Stops and disables the two user services, unlinks their units from
 # ~/.config/systemd/user and removes the context drop-in install.sh wrote there, removes the
 # Plasma panel widget, what install.sh built (build-src, build-a3i, lab/llama-paced,
-# governor/target, deps), the pace control block, the kernel
+# governor/target, deps), the lab's own build (build-a3i-clang, lab/llama-paced-clang), the
+# pace control block and the router's preset file, the kernel
 # argument if install.sh added it, and the packages install.sh installed. The checkout itself,
 # ~/models and the lab results are left: delete the checkout when you are done with it.
 #
@@ -17,7 +18,8 @@ set -euo pipefail
 KERNEL_ARG='asahi.debug_flags=281474976710656'
 UNITS=(a3i-llama.service a3i-governor.service)
 WIDGET_ID=io.github.mercurious.a3i
-BUILT_PATHS=(build-src build-src.part build-a3i deps lab/llama-paced governor/target)
+BUILT_PATHS=(build-src build-src.part build-a3i build-a3i-clang deps lab/llama-paced lab/llama-paced-clang
+             governor/target)
 
 KEEP_PACKAGES=0 YES=0 CHECK=0
 left=0   # 1 once something the install record accounts for stays: the record stays with it
@@ -180,6 +182,10 @@ if [ ${#linked[@]} -gt 0 ]; then
         if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -e "$XDG_RUNTIME_DIR/a3i-pace" ]; then
             rm -f "$XDG_RUNTIME_DIR/a3i-pace"
             say "removed $XDG_RUNTIME_DIR/a3i-pace (the pace control block)"
+        fi
+        if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -e "$XDG_RUNTIME_DIR/a3i-models.ini" ]; then
+            rm -f "$XDG_RUNTIME_DIR/a3i-models.ini"
+            say "removed $XDG_RUNTIME_DIR/a3i-models.ini (the router's preset file)"
         fi
     elif [ "$CHECK" = 1 ]; then
         say "would stop, disable and unlink ${linked[*]}"

@@ -1,6 +1,6 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 2026-12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14) and 12-11 (§4.15). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+2026-12-06, updated 2026-12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14) and 12-11 (§4.15, §4.16). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 is a MacBook Air; §4.15 is the M1 Max under Asahi and macOS.
 
 ## 1. Verdict
@@ -992,6 +992,113 @@ prompt at 812.1–850.7 beside Chrome.
   for a short prompt (§5).
 - Generation did not cost frames on either boot (115–120 FPS wherever a window existed).
 
+### 4.16 Hybrid: weights in RAM, large batches on the GPU
+
+2026-12-11, 16:11–17:25, the Asahi boot and request of §4.15 (`lab/parity.py hybrid`). The idea is
+from a reader's report on a 16 GB MacBook Air M2, not reproduced here: keep the weights in RAM and
+let the GPU take only large batches, so the prompt runs on the GPU and generation on the CPU.
+
+- **The setting** needs no patch: `-ngl 0 -b 4096 -ub 4096 -t 8` with
+  `GGML_OP_OFFLOAD_MIN_BATCH=512`. The scheduler hands an op whose weights are in host memory to
+  the GPU when its batch is at least that long (`ggml-backend.cpp`, `ggml-vulkan.cpp`; default 32).
+  The weights exist once. The server's Vulkan compute buffer was 895 MiB on Qwen4 and 1,705 MiB
+  on Inkling; gemma's log does not give it.
+- Three rows, as in §4.15: `hybrid` on the stock server, `hybrid-off` and `hybrid-governor` on
+  `llama-paced` with a LOW queue, pacing off and through the governor.
+- **The two servers do not share a CPU backend.** The Unsloth bundle links its own `libomp` and
+  picks one of eight `libggml-cpu-armv*.so` variants; `llama-paced` is this repository's build,
+  one `libggml-cpu.so` on `libgomp`. Generation on the CPU is therefore comparable within a
+  server, not between them.
+- `-ub 4096` and the offload were not measured apart. The rows of §4.15 use the default `-ub 512`.
+- One GPU timeout in the kernel log at 16:18:28, as the first hybrid server was stopped.
+
+Cells are clean / beside a scrolling Chrome, median of three rounds; `stock` and `governor` are
+§4.15's rows, repeated (`results/parity/table.md` has the ranges):
+
+| Model | Row | Prompt t/s | Generation t/s | Prompt worst FPS | Generation worst FPS | Chrome late %, prompt / generation |
+|---|---|---|---|---|---|---|
+| gemma | stock | 268.3 / 265.5 | 19.4 / 19.3 | 110 / 105 | 118 / 118 | 8.6 / 1.6 |
+| gemma | governor | 207.3 / 195.5 | 19.0 / 18.9 | 119 / 117 | 118 / 117 | 0.9 / 1.3 |
+| gemma | hybrid | 303.7 / 299.1 | 14.9 / 15.7 | 60 / 57 | 118 / 113 | 23.2 / 0.8 |
+| gemma | hybrid-off | 286.6 / 274.7 | 10.7 / 10.0 | 93 / 95 | 114 / 117 | 6.9 / 2.6 |
+| gemma | hybrid-governor | 220.0 / 204.1 | 10.7 / 10.0 | 118 / 120 | 116 / 117 | 0.0 / 1.9 |
+| Inkling | stock | 72.6 / 71.9 | 7.3 / 7.3 | 72 / 66 | 118 / 117 | 22.1 / 1.0 |
+| Inkling | governor | 54.2 / 52.2 | 7.2 / 7.1 | 119 / 116 | 118 / 118 | 1.5 / 0.8 |
+| Inkling | hybrid | 53.6 / 52.3 | 8.2 / 7.8 | 91 / 89 | 119 / 119 | 6.5 / 0.5 |
+| Inkling | hybrid-off | 47.2 / 45.8 | 4.7 / 4.5 | 117 / 119 | 117 / 119 | 0.6 / 0.6 |
+| Inkling | hybrid-governor | 44.9 / 43.5 | 4.6 / 4.7 | 119 / 119 | 118 / 118 | 0.4 / 0.9 |
+| Qwen4 | stock | 132.0 / 130.7 | 17.1 / 16.9 | 64 / 68 | 117 / 116 | 12.8 / 1.8 |
+| Qwen4 | governor | 104.1 / 99.6 | 16.7 / 16.5 | 118 / 118 | 118 / 117 | 1.7 / 0.9 |
+| Qwen4 | hybrid | 189.4 / 185.7 | 15.7 / 15.5 | 92 / 71 | 116 / 112 | 27.5 / 0.8 |
+| Qwen4 | hybrid-off | 190.7 / 183.5 | 9.5 / 8.2 | 111 / 110 | 117 / 118 | 4.7 / 2.2 |
+| Qwen4 | hybrid-governor | 161.6 / 154.1 | 9.5 / 8.3 | 119 / 119 | 117 / 117 | 0.8 / 2.3 |
+
+- **The prompt got faster on two models and slower on one.** Clean desktop, `hybrid` against
+  `stock`: gemma 113%, Qwen4 143%, Inkling 74%. Through the governor, against §4.15's governor
+  row: 106%, 155% and 83%, at 118–120 FPS in every cell.
+- **Qwen4 through the governor read the prompt faster than stock does unpaced**: 161.6 against
+  132.0 t/s, at 119 FPS against 64. That is 33% of Metal's 495.2 (§4.15), up from 21%.
+- **The CPU did not generate faster than the GPU, except on Inkling.** Stock server, clean:
+  gemma 14.9 against 19.4 t/s (77%), Qwen4 15.7 against 17.1 (92%), Inkling 8.2 against 7.3
+  (112%). Inkling's 8.2 is short of the 12.0 t/s that `--device none` gave on 12-06 (§4.3);
+  that was another boot, without the preemption argument, and the two were not run side by side.
+- **`llama-paced` generates on the CPU at 57–72% of the stock server's speed** (10.7 against
+  14.9, 4.7 against 8.2, 9.5 against 15.7 t/s), so the governor rows lose 36–44% of generation
+  against §4.15's governor. Another build of the patched server does not lose it (below).
+- **Unpaced, the hybrid prompt costs more frames on gemma and fewer on the others.** `hybrid`
+  fell to 57–60 FPS on gemma (stock 105–110) and held 71–92 on Qwen4 and 89–91 on Inkling
+  (stock 64–72). On a LOW queue with pacing off, Inkling held 117–119 FPS.
+- **Nothing in this table changes §9.** No row is better than §4.15's governor in both phases.
+
+**The patched server built like the bundle** (`parity.py hybrid-clang`: Qwen4 17:29–17:37, gemma
+17:38–17:52, Inkling 17:52–18:07; no GPU timeout). `lab/llama-paced-clang` is llama.cpp b13019
+(7f6ead1) with both patches, built with clang 23.1.6 and `libomp`,
+`-DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_NATIVE=OFF` (`build-a3i-clang`). The
+bundle's own compiler was clang 19.1.7; its other flags are not published, so the match is by
+what its binaries show. It differs from `llama-paced` in two ways at once: the build, and the
+source, which for `llama-paced` is the Unsloth tree (2b6867f) and here is upstream's tag. The same
+two paced rows:
+
+| Model | Row | Prompt t/s | Generation t/s | Prompt worst FPS | Generation worst FPS | Chrome late %, prompt / generation |
+|---|---|---|---|---|---|---|
+| gemma | governor (§4.15) | 207.3 / 195.5 | 19.0 / 18.9 | 119 / 117 | 118 / 117 | 0.9 / 1.3 |
+| gemma | hybrid-governor | 220.0 / 204.1 | 10.7 / 10.0 | 118 / 120 | 116 / 117 | 0.0 / 1.9 |
+| gemma | hybrid-off-clang | 282.2 / 279.9 | 14.9 / 14.7 | 101 / 98 | 115 / 116 | 6.0 / 1.7 |
+| gemma | hybrid-governor-clang | 213.0 / 208.0 | 15.6 / 15.1 | 120 / 120 | 117 / 118 | 0.1 / 1.4 |
+| Inkling | governor (§4.15) | 54.2 / 52.2 | 7.2 / 7.1 | 119 / 116 | 118 / 118 | 1.5 / 0.8 |
+| Inkling | hybrid-governor | 44.9 / 43.5 | 4.6 / 4.7 | 119 / 119 | 118 / 118 | 0.4 / 0.9 |
+| Inkling | hybrid-off-clang | 99.1 / 94.9 | 7.7 / 7.3 | 115 / 114 | 118 / 117 | 2.4 / 1.1 |
+| Inkling | hybrid-governor-clang | 85.4 / 81.9 | 7.6 / 7.3 | 120 / 120 | 117 / 118 | 0.3 / 1.0 |
+| Qwen4 | governor (§4.15) | 104.1 / 99.6 | 16.7 / 16.5 | 118 / 118 | 118 / 117 | 1.7 / 0.9 |
+| Qwen4 | hybrid-governor | 161.6 / 154.1 | 9.5 / 8.3 | 119 / 119 | 117 / 117 | 0.8 / 2.3 |
+| Qwen4 | hybrid-off-clang | 175.6 / 172.9 | 15.6 / 15.4 | 109 / 108 | 119 / 118 | 5.2 / 0.9 |
+| Qwen4 | hybrid-governor-clang | 154.1 / 146.6 | 15.9 / 15.4 | 118 / 118 | 119 / 119 | 0.9 / 0.4 |
+
+- **Generation on the CPU came back on all three**: through the governor 15.6, 7.6 and 15.9 t/s
+  against 10.7, 4.6 and 9.5 on `llama-paced`, level with the stock server's 14.9, 8.2 and 15.7.
+  Which of compiler, OpenMP runtime, variant selection and source did it was not separated.
+- **Against §4.15's governor, clean desktop, at 118–120 FPS in every prompt window:**
+
+  | Model | Prompt | Generation |
+  |---|---|---|
+  | gemma | 103% | 82% |
+  | Inkling | 158% | 106% |
+  | Qwen4 | 148% | 95% |
+
+- **Inkling's prompt nearly doubled against the other two hybrid builds** (85.4 through the
+  governor against 44.9; 99.1 unpaced against 47.2 on `llama-paced` and 53.6 on the stock
+  server), and is faster than stock reads it unpaced on the GPU (72.6). On this build the
+  server's Vulkan compute buffer for Inkling was 8,381 MiB against 1,705 MiB on the other two;
+  Qwen4's was 895 MiB on all three. `[INFERENCE]` Upstream's tag sends more of Inkling's prompt
+  graph to the GPU than the Unsloth tree does. Which ops was not looked at.
+- **Qwen4's prompt read 5–8% slower than on `llama-paced`** (154.1 against 161.6 through the
+  governor, 175.6 against 190.7 unpaced), and its rounds spread wider: 145.7–155.7 against
+  161.5–162.0.
+- **Against Metal (§4.15)** the governor's prompt is at 24%, 55% and 31% (gemma, Inkling, Qwen4)
+  where §4.15's governor was at 24%, 35% and 21%. Inkling generates at 7.6 t/s against Metal's 6.2.
+- **For Inkling and Qwen4 this is the best setup measured** (§9). gemma generates 18% slower on
+  the CPU for a 3% faster prompt, and stays on the GPU. One run of three rounds per cell.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -1057,8 +1164,11 @@ flowchart LR
    the same. Idle detection is built (§4.12): after 10 s without input the governor writes
    pacing off, or a longer budget if it is given one (§4.13), and with the first input the
    3 ms budget again.
-3. **Routing.** For models where the CPU decodes faster (the 17.6 GB model here), prefill on GPU
-   and decode on CPU is worth testing; it needs the weights in both places.
+3. **Routing.** Prefill on the GPU and decode on the CPU needs no second copy of the weights and
+   no patch: `-ngl 0` with `GGML_OP_OFFLOAD_MIN_BATCH` (§4.16). On a clang build of upstream's
+   tag, through the governor, it reads the prompt at 158% (17.6 GB model) and 148% (Qwen4) of the
+   all-GPU setup and generates at 106% and 95%; the 5 GB model generates at 82%. The choice per
+   model is made by size, through the router's preset file (`systemd/a3i-presets`).
 4. **API front.** `llama-server` already speaks OpenAI; add the Ollama endpoints Alpaca needs.
 
 Item 1 was the technical risk and gate 1 settled it (§4.8): it can be done, at 512 lines, and it
@@ -1074,7 +1184,7 @@ decode runs unpaced (§4.9).
 | 1. Submit patch | **Done 2026-12-06, fail, 2 of 8 cells** (§4.8). `patch/`, `lab/gate1.py`. | Clean desktop and Chrome scrolling, both models: prefill ≥60% of stock t/s at ≥105 FPS; decode ≥85% at ≥110 FPS | Thin a3i does not pay on 13–20 GB models. |
 | 2. Governor | **Phase switching done 2026-12-07, pass 16 of 16 cells** (§4.10): `governor/`, `lab/gate2.py`. The backend makes the same switch by itself and matched it (§4.11); the governor now sets that and no longer polls `/slots`, and passed that way too, 16 of 16 (§4.12). On the 8 GB MacBook Air at 60 Hz, 12 of 16: the frame rate held in every cell, and generation beside Chromium failed on speed that drifted with or without the governor (§4.14). **Idle detection done 2026-12-07** (§4.12); the idle desktop gets a 16 ms budget by default (§4.13, `lab/idle.py`). Still to build (**next**): closed-loop duty on frame pacing, Ollama endpoints, CPU-decode routing. | Holds ≥105 FPS beside `gate0.py`'s WebGL page by backing off unaided; you work through an agent loop on the 17 GB model without noticing it | |
 | 3. Kernel | **Done 2026-12-07, pass up to 4 ms jobs** (§4.9). Boot argument `asahi.debug_flags=281474976710656`; `run.py synthetic`, `gate1.py`, `gate1.py gap0`. Jobs of 8 and 16 ms still cost frames (87–91 and 48–51 FPS), so stock decode is smooth and stock prefill is not. | Compute probe p99 and es2gears FPS become independent of job length | Record and move on. |
-| M. macOS parity | **Done 2026-12-11** (§4.15). `lab/parity.py`: the same three models and request on the M1 Max under Asahi (stock, LOW queue unpaced, governor) and macOS (stock Metal, Splash). | None: a side-by-side | n/a |
+| M. macOS parity | **Done 2026-12-11** (§4.15). `lab/parity.py`: the same three models and request on the M1 Max under Asahi (stock, LOW queue unpaced, governor) and macOS (stock Metal, Splash). Hybrid rows added the same day (§4.16); with the patched server built like the bundle, the governor's prompt at 158% (Inkling) and 148% (Qwen4) of §4.15's governor, generation at 106% and 95%; gemma 103% and 82%. | None: a side-by-side | n/a |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
@@ -1111,6 +1221,17 @@ Measured with compute preemption on (boot argument `asahi.debug_flags=2814749767
   `--idle-budget-us 0` pacing goes off instead: the unpaced speed, and the first input waits
   for the batch that is running, up to 1.6 s on the 5 GB model and 7.1 s on the 17.6 GB one.
 
+- **Weights in RAM, for the 17.6 GB model and Qwen4** (§4.16): the patched server built with
+  clang and `libomp`, started with `-ngl 0 -b 4096 -ub 4096 -t 8` and
+  `GGML_OP_OFFLOAD_MIN_BATCH=512` beside the settings above, behind `a3i-governor`. 17.6 GB
+  model: prompt 82–85 t/s at 120 FPS, generation 7.3–7.6 t/s. Qwen4: prompt 147–154 t/s at
+  118 FPS, generation 15.4–15.9 t/s. That is 158% and 148% of the prompt speed with the weights
+  on the GPU, and 106% and 95% of its generation. The 5 GB model stays on the GPU: 103% and
+  82%. One run, at 8,192 tokens of context. `install.sh` builds this server since 12-11, and
+  `a3i-llama.service` gives the setting to every model of 12 GiB or more
+  (`systemd/a3i-presets`, `A3I_HYBRID_MIN_GB`). The line at 12 GiB lies between the two sizes
+  measured, 5.2 and 17.6 GB; nothing between them was run.
+
 Measured without it (12-06):
 
 - **Decode on the GPU, 5 GB model:** export `GGML_VK_MAX_NODES_PER_SUBMIT=2` before starting the
@@ -1123,8 +1244,8 @@ Measured without it (12-06):
   at 117–120 (§4.8). It is a spike build of the b13019 source, not a maintained one.
 - **The 17.6 GB model:** CPU-only `llama-server --device none -ngl 0 -t 8` decoded 12.0 t/s at
   116 FPS against 7.8 t/s at 14–31 FPS on Vulkan. Prefill is the price: 27 vs 71 t/s. The patched
-  build's polite prefill is 33–38 t/s; a setup that prefills there and decodes on the CPU needs the
-  weights in both places and was not built.
+  build's polite prefill is 33–38 t/s. Prefill there and decode on the CPU was measured on 12-11
+  with preemption on (§4.16).
 - **Ollama** gains nothing until it ships a Vulkan backend for arm64, and would then stutter like §4.3.
 
 Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's logged launch
@@ -1157,3 +1278,11 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
   beside Chromium fell from 9.3 to 6.0 t/s within half an hour (§4.14); its temperature was not
   recorded.
 - IQ-quant files: not run; IQ quants are reported slow on stock Mesa. Qwen4-35B-A3B UD-Q4_K_XL: §4.15.
+- Hybrid (§4.16): why the prompt speeds up on gemma and Qwen4 and slows on Inkling, and how much
+  of that is `-ub 4096` rather than the offload. Which of clang, `libomp`, the CPU variants and
+  the source tree makes `llama-paced-clang` generate faster on the CPU than `llama-paced`, and
+  why its Qwen4 prompt is 5–8% slower. Which of Inkling's ops it sends to the GPU that the
+  Unsloth tree keeps on the CPU (compute buffer 8,381 against 1,705 MiB), and whether the stock
+  rows of §4.15 would read differently on upstream's tag. Why Inkling's CPU generation read
+  8.2 t/s against 12.0 on 12-06. The hybrid setup at long context, on short prompts (under 512
+  tokens they stay on the CPU) and from the idle desktop.

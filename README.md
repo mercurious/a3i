@@ -96,11 +96,17 @@ One line, in a terminal on the Mac:
 curl -fsSL https://raw.githubusercontent.com/mercurious/a3i/main/install.sh | bash
 ```
 
-`install.sh` does the four steps below: it installs the build packages with `dnf`, asks
-before it touches the kernel command line, clones this repository to `~/a3i`, patches and
-builds `llama-server` and the governor, enables the two services, and installs the panel
-widget. It takes about 20 minutes on the first run, most of it compiling llama.cpp; running it
-again rebuilds.
+`install.sh` does the four steps below: it installs the build packages with `dnf`, clones this
+repository to `~/a3i`, asks before it touches the kernel command line, patches and builds
+`llama-server` and the governor, enables the two services, and installs the panel widget. It
+takes about 20 minutes on the first run, most of it compiling llama.cpp.
+
+**To update, run the same line again**, or `~/a3i/install.sh`. It moves `~/a3i` to the newest
+revision and goes on with that revision's installer: llama.cpp moves if the pinned tag did,
+changed patches are applied again, the build starts afresh if the way it is built changed, and
+both services are restarted, which unloads the loaded model. A checkout with local changes is
+built as it is.
+
 `install.sh --help` lists the options (`--check` shows what it would do without doing it),
 and `~/a3i/uninstall.sh` takes it out again.
 
@@ -144,8 +150,11 @@ What to expect:
 - While you are at the desktop the prompt is processed at about 70% of the unpaced speed and the
   desktop keeps its frame rate. After 10 s without input it runs at about 85%, and is back at
   the desktop's pace within about 0.1 s of the next input. Token generation is not paced.
-- On the 17.6 GB model that is 47–50 tokens a second for the prompt and 5–7 for the answer. A
-  long first prompt, such as an agent's system prompt, takes minutes; later turns reuse it.
+- A model of 12 GiB or more keeps its weights in RAM: the GPU reads the prompt and the CPU
+  writes the answer. On the 17.6 GB model that measured 82–85 tokens a second for the prompt and
+  7.3–7.6 for the answer, at 8,192 tokens of context (`DOSSIER.md` §4.16); a prompt under 512
+  tokens is read by the CPU. Smaller models are all on the GPU. A long first prompt, such as an
+  agent's system prompt, takes minutes; later turns reuse it.
 - Asking for another model unloads the loaded one, and its prompt cache with it.
 
 ```sh
@@ -171,6 +180,7 @@ a model, open a chat with it, benchmark it, and stop, start or restart the servi
 | The models on offer | Files under `~/models`, then `systemctl --user restart a3i-llama` |
 | Context size per model (65,536; on a Mac with less than 28 GB of RAM, 32,768, and under 12 GB 16,384) | `A3I_CTX` in `systemd/a3i-llama.service`; `install.sh` writes the smaller sizes to `~/.config/systemd/user/a3i-llama.service.d/a3i-context.conf`, which overrides it |
 | GPU memory one model may use (Honeykrisp's default, half of RAM; on a Mac with less than 28 GB of RAM, ¾) | `HK_SYSMEM` (bytes) in that same `a3i-context.conf` |
+| Which models keep their weights in RAM (12 GiB and more; 0 for none, 1 for all) | `A3I_HYBRID_MIN_GB` in `systemd/a3i-llama.service`; `systemd/a3i-presets` writes the router's preset file from it at every start |
 | Slots (1), models loaded at once (1) | `ExecStart` of `systemd/a3i-llama.service` |
 | Budget while the desktop is in use (3 ms) | `--budget-us` on the `ExecStart` of `systemd/a3i-governor.service`; `GGML_VK_PACE_BUDGET_US` in `a3i-llama.service` is what holds with the governor stopped |
 | When the desktop counts as idle (10 s), and the budget then (16 ms; 0 is full speed) | `--idle-s` and `--idle-budget-us`, same place |
@@ -191,8 +201,8 @@ and the units alone. By hand, the same steps, from the repository at `~/a3i`. Th
 to llama.cpp tag b13019.
 
 ```sh
-# build packages: the Vulkan headers and loader, glslc, SPIRV-Headers, Rust
-sudo dnf install -y git curl tar patch rsync cmake ninja-build gcc-c++ glslc \
+# build packages: clang and LLVM's OpenMP, the Vulkan headers and loader, glslc, SPIRV-Headers, Rust
+sudo dnf install -y git curl tar patch rsync cmake ninja-build gcc-c++ clang libomp-devel glslc \
     vulkan-headers vulkan-loader-devel spirv-headers-devel rust cargo
 
 # llama.cpp b13019, patched, into build-src
@@ -201,8 +211,11 @@ git clone --depth 1 --branch b13019 https://github.com/ggml-org/llama.cpp build-
 patch -p1 -N -d build-src -i patch/ggml-vulkan-pace.patch
 patch -p1 -N -d build-src -i patch/ggml-vulkan-low-priority.patch
 
-# the patched llama-server, into lab/llama-paced/bin
-cmake -S build-src -B build-a3i -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON \
+# the patched llama-server, into lab/llama-paced/bin; a build-a3i configured another way has to go first
+cmake -S build-src -B build-a3i -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+    -DGGML_VULKAN=ON -DGGML_OPENMP=ON -DGGML_NATIVE=OFF \
+    -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON \
     -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF \
     -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF
 cmake --build build-a3i --target llama-server

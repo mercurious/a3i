@@ -49,7 +49,8 @@ cd governor && cargo build --release        # → governor/target/release/a3i-go
 # Patched llama-server (what install.sh does)
 git clone --depth 1 --branch b13019 https://github.com/ggml-org/llama.cpp build-src
 (cd build-src && patch -p1 -N < ../patch/ggml-vulkan-pace.patch && patch -p1 -N < ../patch/ggml-vulkan-low-priority.patch)
-cmake -S build-src -B build-a3i -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON \
+cmake -S build-src -B build-a3i -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+  -DGGML_VULKAN=ON -DGGML_OPENMP=ON -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON \
   -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF
 cmake --build build-a3i --target llama-server   # then rsync bin/ → lab/llama-paced/bin/
 
@@ -64,7 +65,7 @@ gcc -O2 -Iproto -o vkprobe vkprobe.c wlvsync.c proto/xdg-shell-protocol.c proto/
     -lvulkan -lwayland-client -lpthread -lm
 
 # Static checks (no project-defined lint; use these)
-bash -n install.sh uninstall.sh; shellcheck install.sh uninstall.sh
+bash -n install.sh uninstall.sh systemd/a3i-presets; shellcheck install.sh uninstall.sh systemd/a3i-presets
 cd governor && cargo check && cargo clippy
 systemd-analyze --user verify systemd/*.service
 ```
@@ -85,6 +86,8 @@ Note: README "Build" mirrors `install.sh`; change both together. `patch/README.m
 
 **Shell (`install.sh`, `uninstall.sh`)**: `#!/usr/bin/env bash`, `set -euo pipefail`, 4-space indent, `case` option parsing, helpers `say`/`warn`/`die`/`step`/`have`/`ask`/`sudo_run` (all prefix `a3i:`), `${arr[@]+"${arr[@]}"}` for `set -u`. Must stay idempotent (`mkdir -p`, `ln -sfn`, `rsync --delete`, `patch -N` with reverse dry-run check). Every option also has an `A3I_*` env override; state goes to `.a3i-install.env`.
 
+**`install.sh` is also the updater.** After it moves the checkout to a new revision it re-executes that revision's `install.sh` (`A3I_REEXEC`), so a change ships by being in the repository: unit changes arrive through the linked units, a changed patch resets and re-patches `build-src` (only the script's own clone), a changed cmake line changes `build-a3i/.a3i-recipe` and forces a fresh build, and the services are restarted. A change that needs a one-time migration of an existing installation goes into `install.sh` as an idempotent step.
+
 **Python (lab)**: Python 3 stdlib only, no type hints, snake_case, module docstring stating usage and pass bars. `run.py` is the shared library (`import run`); gates import each other (`gate2` → `gate1` → `gate0`). Servers/Chrome/governor are `contextlib.contextmanager`s. Failures in a matrix cell are recorded in `r["error"]`, not raised.
 
 **C (lab)**: `CHECK(x)` macro exits on `VkResult` failure; `_GNU_SOURCE`; header comment with usage.
@@ -95,7 +98,8 @@ Note: README "Build" mirrors `install.sh`; change both together. `patch/README.m
 
 - `governor/src/main.rs` — the whole governor (`Config`, `pattern()`, `ctl_*`, `Governor`, `idle_watch`, `forward`, `run`).
 - `patch/README.md` — env knobs (`GGML_VK_PACE_CTL`, `_BUDGET_US`, `_GAP_US`, `_ALL`, `_HEAVY_GRAPHS`, `GGML_VK_QUEUE_PRIORITY_LOW`) and control-block table.
-- `systemd/a3i-llama.service` — router mode: `--models-dir %h/models --models-max 1 -c ${A3I_CTX} --parallel 1 --flash-attn on -ngl -1 --port 8080`, pace env vars. `A3I_CTX=65536` in the unit; `install.sh` writes `~/.config/systemd/user/a3i-llama.service.d/a3i-context.conf` (32768 under 28 GB RAM, 16384 under 12 GB, plus `HK_SYSMEM` = ¾ of RAM: Honeykrisp caps a process's GPU allocations at a half-of-RAM heap), `uninstall.sh` removes it.
+- `systemd/a3i-presets` — run by the unit before each start; writes `$XDG_RUNTIME_DIR/a3i-models.ini`, the router's preset file: `-ngl -1` for all, and `-ngl 0 -b 4096 -ub 4096 -t <performance cores>` for each model under `~/models` of `A3I_HYBRID_MIN_GB` GiB or more (hybrid, DOSSIER §4.16).
+- `systemd/a3i-llama.service` — router mode: `--models-dir %h/models --models-preset %t/a3i-models.ini --models-max 1 -c ${A3I_CTX} --parallel 1 --flash-attn on --port 8080`, pace env vars, `GGML_OP_OFFLOAD_MIN_BATCH=512`, `A3I_HYBRID_MIN_GB=12`. No `-ngl` on the command line: it would overrule the preset file. `A3I_CTX=65536` in the unit; `install.sh` writes `~/.config/systemd/user/a3i-llama.service.d/a3i-context.conf` (32768 under 28 GB RAM, 16384 under 12 GB, plus `HK_SYSMEM` = ¾ of RAM: Honeykrisp caps a process's GPU allocations at a half-of-RAM heap), `uninstall.sh` removes it.
 - `systemd/a3i-governor.service` — passes only `--ctl %t/a3i-pace`; defaults apply.
 - `install.sh` / `uninstall.sh` — canonical build and install path.
 - `DOSSIER.md` — design rationale; §4 measurements, §8 gate plan, §9 recommended setup, §10 unknowns.

@@ -17,11 +17,18 @@ Environment=GGML_VK_PACE_HEAVY_GRAPHS=1
 # a3i-llama.service.d/a3i-context.conf, which there also raises the GPU heap from half of RAM to
 # 3/4 (HK_SYSMEM); with no such file this holds.
 Environment=A3I_CTX=65536
+# A model of this many GiB or more keeps its weights in RAM: the GPU reads its prompt, in
+# batches of 512 tokens or more, and the CPU writes the answer (DOSSIER.md 4.16). 0: no model
+# does. a3i-presets sorts the models under ~/models by it into the router's preset file.
+Environment=A3I_HYBRID_MIN_GB=12
+Environment=GGML_OP_OFFLOAD_MIN_BATCH=512
+ExecStartPre=%h/a3i/systemd/a3i-presets %h/models %t/a3i-models.ini
 # Router mode: no model here. A request names one of the GGUF files under ~/models, the router
-# loads it for that request, and at most one stays loaded. The other arguments go to every model.
+# loads it for that request, and at most one stays loaded. The other arguments go to every model,
+# and -ngl is not among them: an argument here would overrule the preset file.
 ExecStart=%h/a3i/lab/llama-paced/bin/llama-server \
-    --models-dir %h/models --models-max 1 \
-    -c ${A3I_CTX} --parallel 1 --flash-attn on --fit off -ngl -1 \
+    --models-dir %h/models --models-preset %t/a3i-models.ini --models-max 1 \
+    -c ${A3I_CTX} --parallel 1 --flash-attn on --fit off \
     --host 127.0.0.1 --port 8080
 # Started means the router answers. It has put the values above into the control block by then,
 # so the governor, which starts after this, finds them there and puts them back when it stops.

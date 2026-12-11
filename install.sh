@@ -3,12 +3,19 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/mercurious/a3i/main/install.sh | bash
 #
-# In order: check the machine and the tools; put the asahi.debug_flags kernel argument on
-# every boot entry; clone the repository to ~/a3i, where the systemd units look; apply
-# patch/ to a pinned llama.cpp; build llama-server and the governor; enable both user
-# services, with less context on a Mac with less than 28 GB of RAM, and start them; install
-# the Plasma panel widget. Run it again to rebuild. uninstall.sh takes it out again.
+# In order: check the machine and the tools; clone the repository to ~/a3i, where the systemd
+# units look; put the asahi.debug_flags kernel argument on every boot entry; apply patch/ to
+# a pinned llama.cpp; build llama-server and the governor; enable both user services, with
+# less context on a Mac with less than 28 GB of RAM, and restart them; install the Plasma
+# panel widget. uninstall.sh takes it out again.
+#
+# Run it again to update an installation: it moves the checkout to the newest revision and
+# hands over to that revision's installer, which moves llama.cpp if the pin moved, applies
+# patches that changed, builds afresh if the build recipe changed, and restarts the services
+# on the new binaries and units.
 set -euo pipefail
+
+ARGS=("$@")
 
 KERNEL_ARG='asahi.debug_flags=281474976710656'
 REPO=${A3I_REPO:-https://github.com/mercurious/a3i}
@@ -195,9 +202,11 @@ fi
 # What an earlier run of this script recorded, if anything: the argument stays marked as
 # ours across a reboot, so uninstall still takes it out.
 prev_kernel_state=''
+prev_packages=''
 if [ -f "$STATE" ]; then
     say "earlier install recorded in $STATE"
     prev_kernel_state=$(sed -n 's/^kernel_arg=//p' "$STATE")
+    prev_packages=$(sed -n 's/^packages=//p' "$STATE")
 fi
 
 # The unit's 65,536 tokens of context assume RAM to spare. The GPU's heap is half of RAM: 3.7
@@ -236,6 +245,10 @@ have_cmd ninja ninja-build
 if ! have g++ && ! have c++; then
     add_pkg 'the C++ compiler' gcc-c++
 fi
+# llama-server is built with clang on LLVM's OpenMP: a model with its weights in RAM generates
+# on the CPU, and the gcc build did that at 57-72% of the speed (DOSSIER.md 4.16).
+have_cmd clang clang
+have_file /usr/lib64/libomp.so libomp-devel
 have_cmd glslc glslc
 have_file /usr/include/vulkan/vulkan.h vulkan-headers
 have_file /usr/lib64/libvulkan.so      vulkan-loader-devel
@@ -286,21 +299,21 @@ if [ "$CHECK" = 1 ]; then
             say "ask, then: sudo grubby --update-kernel=ALL --args='$KERNEL_ARG'"
         fi
     fi
-    say "clone or update $REPO at $REF in $DIR"
+    say "clone or update $REPO at $REF in $DIR; if it changed, go on with its own install.sh"
     if [ -n "$LLAMA_SRC" ]; then
         say "patch the llama.cpp tree at $LLAMA_SRC"
     else
         say "patch llama.cpp $LLAMA_REF"
     fi
     if [ "$DO_BUILD" = 1 ]; then
-        say "build llama-server and a3i-governor"
+        say "build llama-server and a3i-governor, afresh if the build recipe changed"
     else
         say "build skipped (--no-build)"
     fi
     if [ "$DO_SERVICES" = 0 ]; then
         say "services skipped (--no-services)"
     elif [ "$DIR" = "$HOME/a3i" ]; then
-        say "link and enable ${UNITS[*]} in $UNIT_DIR"
+        say "link, enable and restart ${UNITS[*]} in $UNIT_DIR"
         if [ -n "$CTX" ]; then
             say "write $CONTEXT_CONF: A3I_CTX=$CTX, HK_SYSMEM=$HEAP"
         fi
@@ -314,6 +327,48 @@ if [ "$CHECK" = 1 ]; then
     fi
     exit 0
 fi
+
+# ---- the repository -------------------------------------------------------
+
+# The units name %h/a3i, so another --dir means services that cannot find the binaries.
+if [ "$DIR" != "$HOME/a3i" ] && [ "$DO_SERVICES" = 1 ]; then
+    warn "the units in systemd/ name %h/a3i, so the services are skipped for --dir $DIR"
+    DO_SERVICES=0
+fi
+
+step "Repository at $DIR"
+if git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
+    origin=$(git -C "$DIR" remote get-url origin 2>/dev/null || echo)
+    if [ "${origin%.git}" != "${REPO%.git}" ]; then
+        warn "$DIR comes from $origin, not $REPO: building what is there"
+    elif [ -n "$(git -C "$DIR" status --porcelain --untracked-files=no)" ]; then
+        warn "$DIR has local changes: building what is there instead of $REF"
+    else
+        say "updating to $REF"
+        old_head=$(git -C "$DIR" rev-parse HEAD)
+        git ${git_auth[@]+"${git_auth[@]}"} -C "$DIR" fetch --depth 1 origin "$REF"
+        git -C "$DIR" checkout -q -B "$REF" FETCH_HEAD
+        # Nothing but the package step has changed the machine so far. The rest belongs to the
+        # revision now checked out: its installer knows what its units and its build need.
+        if [ "$(git -C "$DIR" rev-parse HEAD)" != "$old_head" ] && [ -z "${A3I_REEXEC:-}" ]; then
+            say "a3i changed: going on with the installer of $(git -C "$DIR" rev-parse --short HEAD)"
+            A3I_REEXEC=1 A3I_PKGS_INSTALLED="${A3I_PKGS_INSTALLED:-} ${NEEDPKG[*]-}" \
+                exec bash "$DIR/install.sh" ${ARGS[@]+"${ARGS[@]}"}
+        fi
+    fi
+elif [ -e "$DIR" ] && [ -n "$(ls -A "$DIR" 2>/dev/null)" ]; then
+    say "using the $DIR already there (not a git clone)"
+else
+    mkdir -p "$(dirname "$DIR")"
+    say "cloning $REPO at $REF"
+    git ${git_auth[@]+"${git_auth[@]}"} clone --depth 1 --branch "$REF" "$REPO" "$DIR"
+fi
+
+for d in patch governor systemd; do
+    if [ ! -d "$DIR/$d" ]; then
+        die "$DIR has no $d/: is $REF an a3i ref?"
+    fi
+done
 
 # ---- the kernel argument --------------------------------------------------
 
@@ -349,44 +404,11 @@ if [ "$kernel_state" = present ] && [ "$prev_kernel_state" = added ]; then
     kernel_state=added
 fi
 
-# ---- the repository -------------------------------------------------------
-
-# The units name %h/a3i, so another --dir means services that cannot find the binaries.
-if [ "$DIR" != "$HOME/a3i" ] && [ "$DO_SERVICES" = 1 ]; then
-    warn "the units in systemd/ name %h/a3i, so the services are skipped for --dir $DIR"
-    DO_SERVICES=0
-fi
-
-step "Repository at $DIR"
-if git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
-    origin=$(git -C "$DIR" remote get-url origin 2>/dev/null || echo)
-    if [ "${origin%.git}" != "${REPO%.git}" ]; then
-        warn "$DIR comes from $origin, not $REPO: building what is there"
-    elif [ -n "$(git -C "$DIR" status --porcelain --untracked-files=no)" ]; then
-        warn "$DIR has local changes: building what is there instead of $REF"
-    else
-        say "updating to $REF"
-        git ${git_auth[@]+"${git_auth[@]}"} -C "$DIR" fetch --depth 1 origin "$REF"
-        git -C "$DIR" checkout -q -B "$REF" FETCH_HEAD
-    fi
-elif [ -e "$DIR" ] && [ -n "$(ls -A "$DIR" 2>/dev/null)" ]; then
-    say "using the $DIR already there (not a git clone)"
-else
-    mkdir -p "$(dirname "$DIR")"
-    say "cloning $REPO at $REF"
-    git ${git_auth[@]+"${git_auth[@]}"} clone --depth 1 --branch "$REF" "$REPO" "$DIR"
-fi
-
-for d in patch governor systemd; do
-    if [ ! -d "$DIR/$d" ]; then
-        die "$DIR has no $d/: is $REF an a3i ref?"
-    fi
-done
-
 # ---- llama.cpp ------------------------------------------------------------
 
 SRC=$DIR/build-src
 BUILT=$DIR/build-a3i
+own_clone=0   # 1: build-src is this script's clone of $LLAMA_REPO, so it may be reset
 
 step "llama.cpp $LLAMA_REF"
 if [ -n "$LLAMA_SRC" ]; then
@@ -399,7 +421,15 @@ if [ -n "$LLAMA_SRC" ]; then
     fi
     say "building from $SRC"
 elif [ -d "$SRC/.git" ] && [ "$(git -C "$SRC" describe --tags --exact-match HEAD 2>/dev/null || echo)" = "$LLAMA_REF" ]; then
+    own_clone=1
     say "already at $SRC ($LLAMA_REF)"
+elif [ -d "$SRC/.git" ] && [ "$(git -C "$SRC" remote get-url origin 2>/dev/null || echo)" = "$LLAMA_REPO" ]; then
+    # This script's clone at another tag: the pin moved. The old tag's patches go with it.
+    own_clone=1
+    say "moving $SRC to $LLAMA_REF"
+    git ${git_auth[@]+"${git_auth[@]}"} -C "$SRC" fetch --depth 1 origin "refs/tags/$LLAMA_REF:refs/tags/$LLAMA_REF"
+    git -C "$SRC" checkout -qf "$LLAMA_REF"
+    git -C "$SRC" clean -fdq
 elif [ -f "$SRC/CMakeLists.txt" ]; then
     # Left from an earlier hand build, a copy of some tree: kept, and the patch step below says
     # whether it fits, instead of this step deleting a tree whose version it cannot read.
@@ -411,36 +441,72 @@ else
     say "fetching $LLAMA_REPO at $LLAMA_REF"
     git ${git_auth[@]+"${git_auth[@]}"} clone --depth 1 --branch "$LLAMA_REF" "$LLAMA_REPO" "$SRC.part"
     mv "$SRC.part" "$SRC"
+    own_clone=1
 fi
 
 # ---- build ----------------------------------------------------------------
 
+# Applies each patch, or finds it applied. Returns 1 at the first that is neither, which is a
+# tree of another version, or one that holds an earlier version of the patch.
+apply_patches() {
+    local p name
+    for p in "$DIR/patch/ggml-vulkan-pace.patch" "$DIR/patch/ggml-vulkan-low-priority.patch"; do
+        if [ ! -f "$p" ]; then
+            die "missing $p"
+        fi
+        name=$(basename "$p")
+        if patch -p1 -N --dry-run -d "$SRC" -i "$p" >/dev/null 2>&1; then
+            patch -p1 -N -d "$SRC" -i "$p" >/dev/null
+            say "$name: applied to $SRC"
+        elif patch -p1 -R --dry-run -d "$SRC" -i "$p" >/dev/null 2>&1; then
+            say "$name: already applied to $SRC"
+        else
+            failed=$name
+            return 1
+        fi
+    done
+}
+
 step "Patches"
-for p in "$DIR/patch/ggml-vulkan-pace.patch" "$DIR/patch/ggml-vulkan-low-priority.patch"; do
-    if [ ! -f "$p" ]; then
-        die "missing $p"
+failed=''
+if ! apply_patches; then
+    # The tree holds what an earlier revision of patch/ made of it. In this script's own clone
+    # that is put back to the tag and patched again; a tree from elsewhere is not touched.
+    if [ "$own_clone" = 1 ]; then
+        say "$failed changed since $SRC was patched: back to $LLAMA_REF, and again"
+        git -C "$SRC" checkout -qf HEAD
+        git -C "$SRC" clean -fdq
+        failed=''
+        apply_patches || true
     fi
-    name=$(basename "$p")
-    if patch -p1 -N --dry-run -d "$SRC" -i "$p" >/dev/null 2>&1; then
-        patch -p1 -N -d "$SRC" -i "$p" >/dev/null
-        say "$name: applied to $SRC"
-    elif patch -p1 -R --dry-run -d "$SRC" -i "$p" >/dev/null 2>&1; then
-        say "$name: already applied to $SRC"
-    else
-        die "$name does not apply to $SRC. a3i's patches are for llama.cpp $LLAMA_REF:
+    if [ -n "$failed" ]; then
+        die "$failed does not apply to $SRC. a3i's patches are for llama.cpp $LLAMA_REF:
     --llama-ref for a version they do fit, or --llama-src for a tree already patched"
     fi
-done
+fi
 
 if [ "$DO_BUILD" = 1 ]; then
     step "llama-server (this takes a while)"
-    extra=()
+    # The CPU backend is a library per ARM feature level, and the server loads the one that
+    # fits the machine: the build DOSSIER.md 4.16 measured.
+    cmake_args=(-G Ninja -DCMAKE_BUILD_TYPE=Release
+        -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+        -DGGML_VULKAN=ON -DGGML_OPENMP=ON -DGGML_NATIVE=OFF
+        -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON
+        -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF
+        -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF)
     if [ -e "$DIR/deps/prefix/share/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake" ]; then
-        extra+=(-DCMAKE_PREFIX_PATH="$DIR/deps/prefix")
+        cmake_args+=(-DCMAKE_PREFIX_PATH="$DIR/deps/prefix")
     fi
-    cmake -S "$SRC" -B "$BUILT" -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON \
-        -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF \
-        -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF ${extra[@]+"${extra[@]}"}
+    # cmake keeps the compiler and the kind of libraries a build directory began with, so a
+    # directory configured another way (an earlier revision's, a hand build's) is not reused.
+    recipe="$SRC ${cmake_args[*]}"
+    if [ -e "$BUILT" ] && [ "$(cat "$BUILT/.a3i-recipe" 2>/dev/null || true)" != "$recipe" ]; then
+        say "the build recipe changed: building $BUILT afresh"
+        rm -rf "$BUILT"
+    fi
+    cmake -S "$SRC" -B "$BUILT" "${cmake_args[@]}"
+    printf '%s\n' "$recipe" >"$BUILT/.a3i-recipe"
     cmake --build "$BUILT" --target llama-server
     mkdir -p "$DIR/lab/llama-paced/bin"
     rsync -a --delete "$BUILT/bin/" "$DIR/lab/llama-paced/bin/"
@@ -483,17 +549,20 @@ if [ "$DO_SERVICES" = 1 ]; then
     else
         # With the argument newly added it is not in effect yet, so starting now would only
         # let the units fail their Condition: enable, and they come up at the next login.
-        act=(enable)
-        if [ "$reboot_needed" = 0 ] && [ "$on_cmdline" = 1 ]; then
-            act=(enable --now)
-        fi
-        if systemctl --user "${act[@]}" "${UNITS[@]}"; then
-            services=enabled
-            if [ "$reboot_needed" = 1 ]; then
-                say "enabled: both start at the next login, after the reboot"
-            fi
-        else
+        # Otherwise restart, not start: services running since before this run still have the
+        # old binaries and units, and the loaded model goes with the restart.
+        if ! systemctl --user enable "${UNITS[@]}"; then
             warn "systemctl --user failed: systemctl --user enable --now ${UNITS[*]}"
+        elif [ "$reboot_needed" = 1 ]; then
+            services=enabled
+            say "enabled: both start at the next login, after the reboot"
+        elif [ "$on_cmdline" = 0 ]; then
+            services=enabled
+            say "enabled; a3i-llama stays stopped until the kernel argument is there"
+        elif systemctl --user restart "${UNITS[@]}"; then
+            services=enabled
+        else
+            warn "systemctl --user failed: systemctl --user restart ${UNITS[*]}"
         fi
     fi
     if [ "$services" = enabled ] && [ "$reboot_needed" = 0 ] && [ "$on_cmdline" = 1 ]; then
@@ -533,6 +602,11 @@ fi
 # ---- record ---------------------------------------------------------------
 
 # What uninstall.sh reads: what this put where, and whether the kernel argument came with it.
+# The packages are those of every run: an update installs few or none, and uninstall still
+# has to know what the first run brought.
+# shellcheck disable=SC2086  # the lists are split into words on purpose
+packages=$(printf '%s\n' $prev_packages ${A3I_PKGS_INSTALLED:-} ${NEEDPKG[@]+"${NEEDPKG[@]}"} \
+    | awk 'NF && !seen[$0]++' | paste -sd' ' -)
 umask 077
 {
     printf 'a3i_state_version=1\n'
@@ -545,7 +619,7 @@ umask 077
     printf 'services=%s\n'     "$services"
     printf 'widget=%s\n'       "$widget"
     printf 'unit_dir=%s\n'     "$UNIT_DIR"
-    printf 'packages=%s\n'     "${NEEDPKG[*]-}"
+    printf 'packages=%s\n'     "$packages"
 } >"$STATE"
 
 step "Done"

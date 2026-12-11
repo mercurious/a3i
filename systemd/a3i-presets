@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# a3i-presets <models dir> <preset file>
+#
+# Writes llama-server's router preset for the models under <models dir>; a3i-llama.service
+# runs it before every start, so a model added later is sorted at the next restart.
+#
+# A model of A3I_HYBRID_MIN_GB GiB or more (default 12, 0 for none) keeps its weights in RAM:
+# -ngl 0 with one batch of up to 4096 tokens, and a thread for each performance core. With
+# GGML_OP_OFFLOAD_MIN_BATCH in the unit, the GPU then reads the prompt and the CPU writes the
+# answer, which on a 17.6 GB and a 36 GB model was the faster split (DOSSIER.md 4.16). Every
+# other model is all on the GPU. A model is a GGUF file, named without .gguf, or a directory
+# of them, named as the directory.
+set -euo pipefail
+
+if [ $# -ne 2 ]; then
+    printf 'usage: a3i-presets <models dir> <preset file>\n' >&2
+    exit 2
+fi
+dir=$1
+out=$2
+min_gib=${A3I_HYBRID_MIN_GB:-12}
+case "$min_gib" in
+    ''|*[!0-9]*) printf 'a3i-presets: A3I_HYBRID_MIN_GB=%s is not a whole number\n' "$min_gib" >&2; exit 2 ;;
+esac
+
+# The cores of the highest capacity are the performance cores; without the file, every core.
+threads=$({ cat /sys/devices/system/cpu/cpu*/cpu_capacity 2>/dev/null || true; } \
+    | awk '{ n[$1]++; if ($1 + 0 > max + 0) max = $1 } END { print n[max] + 0 }')
+if [ "$threads" -lt 1 ]; then
+    threads=$(nproc)
+fi
+
+model_bytes() {   # the GGUF files of one model, without a projector
+    if [ -d "$1" ]; then
+        find -L "$1" -maxdepth 1 -type f -name '*.gguf' ! -name 'mmproj*' -printf '%s\n'
+    else
+        stat -L -c %s "$1"
+    fi | awk '{ sum += $1 } END { printf "%d\n", sum }'
+}
+
+tmp=$out.$$
+{
+    printf '; Written by a3i-presets at every start of a3i-llama: edits here are lost.\n'
+    printf 'version = 1\n\n[*]\nngl = -1\n'
+    if [ "$min_gib" -gt 0 ] && [ -d "$dir" ]; then
+        for path in "$dir"/*; do
+            if [ -d "$path" ]; then
+                name=${path##*/}
+            elif [ -f "$path" ] && [ "${path%.gguf}" != "$path" ]; then
+                name=${path##*/}
+                name=${name%.gguf}
+            else
+                continue
+            fi
+            if [ "$(model_bytes "$path")" -ge $(( min_gib * 1073741824 )) ]; then
+                printf '\n[%s]\nngl = 0\nb = 4096\nub = 4096\nt = %s\n' "$name" "$threads"
+            fi
+        done
+    fi
+} >"$tmp"
+mv "$tmp" "$out"
