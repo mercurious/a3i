@@ -4,7 +4,7 @@ Local LLMs on the GPU of an Apple Silicon Mac under Asahi Linux, without freezin
 The GPU runs each job to its end before it draws a frame, so a3i makes inference take the GPU in
 slices of a few milliseconds while somebody is at the machine, and in longer ones when nobody is.
 
-It is three parts and a record of how they were arrived at:
+It is a kit of parts and a record of how they were arrived at:
 
 | Path | What | Details |
 |---|---|---|
