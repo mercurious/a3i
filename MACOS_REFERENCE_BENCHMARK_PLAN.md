@@ -228,6 +228,10 @@ systemctl --user start a3i-llama a3i-governor
 ```
 Then reboot into macOS for step 3.
 
+**Status: done 2026-12-11 under Asahi** (commits 9e7a520, 679e780).
+- All three models × clean/scroll × 3 rounds; `prompt_n` 6792 / 3393 / 3046, `predicted_n` complete; hashes match the Models table.
+- `off` runs 7–14% faster on prompt and 33–39% faster on generation than gate2.json's `off` row. Gate 2 ran vkprobe and cpuprobe; parity does not. This goes into §4.15.
+
 ### 3. Under macOS: tools, llama.cpp, models
 
 Already present on this machine (checked 12-11): macOS 27.2.1, Xcode, Homebrew, Google Chrome, `swiftc`, Python 3.9.6.
@@ -245,7 +249,15 @@ build-metal/bin/llama-server --version          # must name build 13019 / 7f6ead
 - `GGML_METAL_EMBED_LIBRARY` defaults to ON with Metal, so Command Line Tools suffice. `BUILD_SHARED_LIBS=OFF` makes one binary, run in place.
 - Asahi's stock row is the Unsloth bundle of b13019 (2b6867f), not the tag. Only the backend differs by design; both `--version` lines go into the results.
 - Models: the three downloads into `~/models` at the Models table's paths. The macOS copies under `~/.ollama` (qwen3.8:27b, qwen3.5:4b, gemma4:12b) are not used.
-- Splash: `curl -fsSL https://github.com/paperniuk/splash/releases/latest/download/install-m1.sh | sh` installs `splash-m1` (it needs macOS ≥ 26.4). Record `splash-m1 --version`, which must be 1.8.0-m1. The DFlash2 draft for each model downloads on first start, so start each model once before the run.
+- Splash: `curl -fsSL https://github.com/paperniuk/splash/releases/latest/download/install-m1.sh | sh` installs `splash-m1` (it needs macOS ≥ 26.4). Record `splash-m1 --version`, which must be 1.8.0-m1.
+  - `splash-m1 serve` requires `--model OWNER/REPO[:VARIANT]` even with `--model-dir`; there it names the API's model ID and the family. `parity.py` passes `unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_XL` and `unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL` (`SPLASH_MODELS`).
+  - `--model-dir` asks no Hub, so the DFlash2 drafts must be in the Hugging Face cache first: `incoai/Inkling-2-Mini-DFlash2` and `incoai/Qwen4-35B-A3B-DFlash2` (`snapshot_download` with Splash's own Python, which has `huggingface_hub`). Start each model once before the run.
+
+**Status: done 2026-12-11 under macOS.**
+- `~/.ollama` models deleted, with the user's approval: the three models (59 GB) did not fit in the 37 GB free. 14 GB are left with everything in place.
+- `build-metal/bin/llama-server --version`: `build 1, commit 7f6ead1`. The shallow clone counts one commit, so the build number reads 1; the commit is tag b13019's.
+- Hashes match the Models table (`parity.check_files`).
+- Splash 1.8.0-m1 serves the local files with no contingency (step 4 not needed): mid was ready in 55 s, qwen4 (the split pair) in 50 s, and both answered a short chat.
 
 ### 4. Splash file contingency
 

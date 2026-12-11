@@ -15,8 +15,10 @@ Asahi, macos/frames under macOS (presented frames at 120 Hz). The rows:
     macos  splash     splash-m1 serve (github.com/paperniuk/splash) with its defaults; mid and qwen4 only.
                       Its chat request differs (template, a round line against its prefix cache,
                       speculative decoding, answers that may end early), so its rows are a reference,
-                      not parity. PARITY_SPLASH_<KEY>=<hub id> serves --model <hub id> instead of the
-                      local file.
+                      not parity. It serves the local file with --model-dir; its DFlash2 draft must be
+                      in the Hugging Face cache first (hf download incoai/<model>-DFlash2), since a
+                      local file asks no Hub. PARITY_SPLASH_<KEY>=<hub id> serves --model <hub id>
+                      from the Hub instead.
 
 Set here, the same on both boots: the prompt is macos/corpus.txt, gate 2's corpus frozen under Asahi;
 "qwen4" is Qwen4-35B-A3B UD-Q4_K_XL with the mid model's lengths and its n-gram table on the CPU
@@ -62,7 +64,9 @@ FILES = {
                "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4")],
 }
 ROWS = {"asahi": ["stock", "off", "governor"], "macos": ["metal", "splash"]}
-SPLASH_MODELS = ("mid", "qwen4")  # Splash serves no Gemma
+# model key -> the hub id splash-m1 requires as --model, also with --model-dir; Splash serves no Gemma
+SPLASH_MODELS = {"mid": "unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_XL",
+                 "qwen4": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL"}
 SPLASH_PORT = 18736  # 18733 llama-server, 18734 gate0's page, 18735 the governor
 
 run.HZ = 120
@@ -259,12 +263,13 @@ def splash_request(model_key, served, pid, i):
 def splash(model_key):
     """splash-m1 serving the model; yields (process, served model name, the --model or --model-dir argv)."""
     hub = os.environ.get(f"PARITY_SPLASH_{model_key.upper()}")
-    source = ["--model", hub] if hub else ["--model-dir", str(run.MODELS[model_key])]
+    source = ["--model", hub] if hub else ["--model", SPLASH_MODELS[model_key],
+                                           "--model-dir", str(run.MODELS[model_key])]
     log = open(run.RES / f"splash-{model_key}.log", "w")
     proc = subprocess.Popen([SPLASH, "serve", *source, "--port", str(SPLASH_PORT), "--language-only"],
                             stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     try:
-        deadline = time.monotonic() + 1800  # a first start downloads the draft and prepares the weights
+        deadline = time.monotonic() + 1800  # a first start digests the files and prepares the weights
         while True:
             try:
                 served = run.http_json(f"http://127.0.0.1:{SPLASH_PORT}/v1/models", timeout=2)["data"][0]["id"]
