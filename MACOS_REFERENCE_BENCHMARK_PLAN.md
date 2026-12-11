@@ -288,6 +288,13 @@ Stop and fix if:
 
 Commit `results/parity/macos.json`, `table.md` and the logs.
 
+**Status: done 2026-12-11 under macOS.**
+- Preconditions not met, and the user chose to run anyway: load average 5.2, with `mediaanalysisd` (Photos analysis) at 55% CPU and an Aerial wallpaper decoding video (`results/parity/macos-preconditions.txt`). Idle `frames` read 117.6–119.9 FPS, and each window had one 16.7 ms gap.
+- The first Splash attempt stopped at the 1-token warm-up, because its one token streamed no content. The warm-up no longer needs a token; a real round still does.
+- In the second attempt the scroll block repeated the clean block's round lines, so Splash served those prompts from its prefix cache (3392 of 3411 tokens cached). Round lines now run on across blocks, and a round that hits the cache stops the run. Mid and qwen4 were rerun in full; `macos-run.log` keeps all three attempts.
+- `prompt_n` matches `asahi.json`. Splash answered 172–192 tokens for qwen4, short of 192 (no `ignore_eos`).
+- Chrome 158.0.8127.37 under macOS, 159.0.8154.58 under Asahi.
+
 ### 6. If a phase gives no FPS window
 
 A phase shorter than one 5 s window shows `n/r`. Do not lengthen the request: it must stay identical across rows.

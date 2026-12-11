@@ -1,0 +1,178 @@
+gemma-4-E4B_q4_0-it.gguf: sha256 ok
+
+== small / clean
+metal     1 prefill    879.4 t/s | FPS [120.0]                              | gap 8.3 ms thermal 0
+metal     1 decode      57.4 t/s | FPS [120.0]                              | gap 8.3 ms thermal 0
+metal     2 prefill    873.1 t/s | FPS [119.399]                            | gap 16.7 ms thermal 0
+metal     2 decode      56.2 t/s | FPS [120.022, 119.977]                   | gap 8.3 ms thermal 0
+metal     3 prefill    875.0 t/s | FPS [119.0]                              | gap 20.8 ms thermal 0
+metal     3 decode      55.2 t/s | FPS [120.0]                              | gap 8.3 ms thermal 0
+
+== small / scroll
+metal     1 prefill    850.7 t/s | FPS [114.399]                            | gap 20.8 ms thermal 0 | chrome 119.9 fps late 0.0% >25ms 0.0% max 10.9 ms
+metal     1 decode      54.9 t/s | FPS [120.0]                              | gap 8.3 ms thermal 0 | chrome 120.0 fps late 0.0% >25ms 0.0% max 9.3 ms
+metal     2 prefill    849.7 t/s | FPS [112.412]                            | gap 20.8 ms thermal 0 | chrome 119.7 fps late 0.0% >25ms 0.0% max 10.9 ms
+metal     2 decode      49.4 t/s | FPS [119.999]                            | gap 8.3 ms thermal 0 | chrome 120.0 fps late 0.0% >25ms 0.0% max 9.4 ms
+metal     3 prefill    812.1 t/s | FPS [112.661]                            | gap 20.8 ms thermal 0 | chrome 119.8 fps late 0.0% >25ms 0.0% max 10.9 ms
+metal     3 decode      50.9 t/s | FPS [119.863]                            | gap 16.7 ms thermal 0 | chrome 120.0 fps late 0.0% >25ms 0.0% max 9.5 ms
+Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf: sha256 ok
+
+== mid / clean
+metal     1 prefill    153.1 t/s | FPS [119.001, 119.801, 119.772, 120.007] | gap 16.7 ms thermal 0
+metal     1 decode       6.3 t/s | FPS [120.002, 120.0, 120.003, 120.01, 119.991] | gap 8.3 ms thermal 0
+metal     2 prefill    156.1 t/s | FPS [119.996, 119.808, 119.79, 120.002]  | gap 16.7 ms thermal 0
+metal     2 decode       6.2 t/s | FPS [120.003, 120.002, 120.0, 120.002, 120.0, 119.996] | gap 8.3 ms thermal 0
+metal     3 prefill    157.2 t/s | FPS [119.6, 119.788, 119.988, 120.0]     | gap 16.7 ms thermal 0
+metal     3 decode       6.2 t/s | FPS [120.038, 119.962, 120.0, 120.0, 120.042, 119.997] | gap 8.3 ms thermal 0
+
+== mid / scroll
+metal     1 prefill    151.3 t/s | FPS [119.974, 120.032, 119.962, 120.04]  | gap 8.4 ms thermal 0 | chrome 119.9 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     1 decode       6.5 t/s | FPS [119.99, 120.013, 120.001, 119.986, 120.0] | gap 8.3 ms thermal 0 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.5 ms
+metal     2 prefill    151.1 t/s | FPS [120.001, 120.001, 120.001, 120.001] | gap 8.4 ms thermal 0 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     2 decode       6.4 t/s | FPS [120.002, 120.001, 120.001, 120.001, 120.002, 120.002] | gap 8.3 ms thermal 0 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     3 prefill    151.5 t/s | FPS [120.002, 120.001, 120.001, 120.002] | gap 8.3 ms thermal 0 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     3 decode       6.4 t/s | FPS [120.002, 120.001, 120.001, 120.001, 120.003] | gap 8.3 ms thermal 0 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+Traceback (most recent call last):
+  File "/Users/dave/a3i/lab/parity.py", line 446, in <module>
+    main()
+  File "/Users/dave/a3i/lab/parity.py", line 441, in main
+    run_model(model_key, out)
+  File "/Users/dave/a3i/lab/parity.py", line 353, in run_model
+    splash_chat(served, "Round 0.\n\n" + run.prompt_text(gate1.PROMPT_CHARS[model_key]), 1)
+  File "/Users/dave/a3i/lab/parity.py", line 246, in splash_chat
+    raise RuntimeError("splash: no token or no usage in the stream")
+RuntimeError: splash: no token or no usage in the stream
+Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf: sha256 ok
+
+== mid / clean
+metal     1 prefill    157.7 t/s | FPS [119.994, 120.001, 120.002, 120.0]   | gap 8.3 ms thermal 0
+metal     1 decode       6.2 t/s | FPS [120.001, 120.002, 120.001, 120.001, 120.001] | gap 8.3 ms thermal 0
+metal     2 prefill    155.8 t/s | FPS [119.994, 119.996, 120.001, 120.004] | gap 8.3 ms thermal 0
+metal     2 decode       6.2 t/s | FPS [120.002, 120.0, 120.002, 119.997, 120.012, 119.995] | gap 8.3 ms thermal 0
+metal     3 prefill    156.1 t/s | FPS [120.003, 120.001, 119.999, 120.004] | gap 8.3 ms thermal 0
+metal     3 decode       6.2 t/s | FPS [120.002, 119.994, 120.004, 120.002, 120.004, 120.002] | gap 8.3 ms thermal 0
+
+== mid / scroll
+metal     1 prefill    151.9 t/s | FPS [120.014, 120.005, 120.003, 120.023] | gap 8.3 ms thermal 0 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     1 decode       6.2 t/s | FPS [119.99, 120.0, 120.0, 120.029, 119.971] | gap 8.3 ms thermal 0 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     2 prefill    150.6 t/s | FPS [119.982, 120.02, 119.979, 120.024]  | gap 8.3 ms thermal 0 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     2 decode       6.3 t/s | FPS [120.045, 119.985, 119.97, 120.0, 120.033] | gap 8.3 ms thermal 0 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     3 prefill    151.1 t/s | FPS [119.838, 120.034, 119.966, 120.012] | gap 8.3 ms thermal 1 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     3 decode       6.3 t/s | FPS [119.959, 120.021, 120.025, 119.955, 120.001] | gap 8.3 ms thermal 1 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.5 ms
+
+== mid / clean
+splash    1 prefill    431.2 t/s | FPS [120.002]                            | gap 8.3 ms thermal 1
+splash    1 decode      50.8 t/s | FPS []                                  
+splash    2 prefill    427.6 t/s | FPS [119.056]                            | gap 16.7 ms thermal 1
+splash    2 decode      48.1 t/s | FPS []                                  
+splash    3 prefill    429.1 t/s | FPS [119.961]                            | gap 8.3 ms thermal 1
+splash    3 decode      52.5 t/s | FPS []                                  
+
+== mid / scroll
+splash    1 prefill  12438.2 t/s | FPS []                                  
+splash    1 decode      47.7 t/s | FPS [119.994]                            | gap 8.3 ms thermal 1 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+splash    2 prefill  13300.5 t/s | FPS []                                  
+splash    2 decode      51.3 t/s | FPS []                                   | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.3 ms
+splash    3 prefill  13023.2 t/s | FPS []                                  
+splash    3 decode      45.6 t/s | FPS []                                   | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf: sha256 ok
+Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf: sha256 ok
+
+== qwen4 / clean
+metal     1 prefill    501.8 t/s | FPS [120.0]                              | gap 8.3 ms thermal 1
+metal     1 decode      39.2 t/s | FPS []                                  
+metal     2 prefill    497.6 t/s | FPS []                                  
+metal     2 decode      39.1 t/s | FPS []                                  
+metal     3 prefill    496.4 t/s | FPS [120.016]                            | gap 8.3 ms thermal 0
+metal     3 decode      39.1 t/s | FPS []                                  
+
+== qwen4 / scroll
+metal     1 prefill    490.9 t/s | FPS [120.0]                              | gap 8.3 ms thermal 0 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     1 decode      38.4 t/s | FPS []                                   | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     2 prefill    486.4 t/s | FPS []                                   | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     2 decode      38.3 t/s | FPS []                                   | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     3 prefill    479.1 t/s | FPS [119.996]                            | gap 8.3 ms thermal 0 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     3 decode      38.3 t/s | FPS []                                   | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+
+== qwen4 / clean
+splash    1 prefill    679.3 t/s | FPS [120.0]                              | gap 8.3 ms thermal 0
+splash    1 decode      72.5 t/s | FPS []                                  
+splash    2 prefill    660.1 t/s | FPS []                                  
+splash    2 decode      73.0 t/s | FPS []                                  
+splash    3 prefill    655.5 t/s | FPS []                                  
+splash    3 decode      76.1 t/s | FPS []                                  
+
+== qwen4 / scroll
+splash    1 prefill  16530.6 t/s | FPS []                                  
+splash    1 decode      71.5 t/s | FPS []                                   | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+splash    2 prefill   8740.3 t/s | FPS []                                  
+splash    2 decode      70.4 t/s | FPS []                                   | chrome 119.9 fps late 0.0% >25ms 0.0% max 10.4 ms
+splash    3 prefill  10151.4 t/s | FPS []                                  
+splash    3 decode      76.7 t/s | FPS []                                   | chrome 119.9 fps late 0.0% >25ms 0.0% max 10.2 ms
+Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf: sha256 ok
+
+== mid / clean
+metal     1 prefill    157.7 t/s | FPS [120.001, 120.001, 120.001, 120.001] | gap 8.3 ms thermal 0
+metal     1 decode       6.3 t/s | FPS [120.001, 119.966, 119.986, 120.0, 120.0] | gap 8.3 ms thermal 0
+metal     2 prefill    155.2 t/s | FPS [119.789, 120.001, 120.001, 120.004] | gap 16.7 ms thermal 0
+metal     2 decode       6.2 t/s | FPS [119.999, 120.005, 120.001, 119.998, 120.012, 119.995] | gap 8.3 ms thermal 1
+metal     3 prefill    156.1 t/s | FPS [119.981, 120.041, 119.959, 119.746] | gap 16.7 ms thermal 1
+metal     3 decode       6.2 t/s | FPS [120.0, 120.001, 120.002, 120.011, 119.992, 120.003] | gap 8.3 ms thermal 1
+
+== mid / scroll
+metal     1 prefill    151.5 t/s | FPS [119.862, 120.004, 119.996, 120.014] | gap 8.3 ms thermal 1 | chrome 119.9 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     1 decode       6.4 t/s | FPS [120.0, 120.026, 119.998, 119.994, 120.001] | gap 8.3 ms thermal 1 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.5 ms
+metal     2 prefill    150.5 t/s | FPS [120.011, 120.007, 120.0, 119.979]   | gap 8.3 ms thermal 1 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     2 decode       6.5 t/s | FPS [120.0, 120.017, 119.983, 120.042, 119.958] | gap 8.3 ms thermal 1 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     3 prefill    151.3 t/s | FPS [119.99, 119.998, 120.04, 119.969]   | gap 8.3 ms thermal 1 | chrome 119.9 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     3 decode       6.4 t/s | FPS [120.012, 120.023, 119.976, 119.99, 119.991, 120.0] | gap 8.3 ms thermal 1 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+
+== mid / clean
+splash    1 prefill    432.5 t/s | FPS [119.885]                            | gap 8.3 ms thermal 1
+splash    1 decode      50.7 t/s | FPS []                                  
+splash    2 prefill    426.8 t/s | FPS [120.0]                              | gap 8.3 ms thermal 1
+splash    2 decode      48.1 t/s | FPS []                                  
+splash    3 prefill    428.1 t/s | FPS [119.991]                            | gap 8.3 ms thermal 1
+splash    3 decode      52.6 t/s | FPS []                                  
+
+== mid / scroll
+splash    1 prefill    418.2 t/s | FPS [119.825]                            | gap 16.7 ms thermal 1 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+splash    1 decode      47.0 t/s | FPS []                                   | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+splash    2 prefill    411.4 t/s | FPS [120.001]                            | gap 8.3 ms thermal 1 | chrome 119.8 fps late 0.0% >25ms 0.0% max 10.4 ms
+splash    2 decode      47.4 t/s | FPS []                                   | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+splash    3 prefill    421.3 t/s | FPS [120.157]                            | gap 8.3 ms thermal 1 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.5 ms
+splash    3 decode      46.3 t/s | FPS [119.842]                            | gap 8.3 ms thermal 1 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf: sha256 ok
+Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf: sha256 ok
+
+== qwen4 / clean
+metal     1 prefill    500.7 t/s | FPS [119.87]                             | gap 16.7 ms thermal 1
+metal     1 decode      39.0 t/s | FPS []                                  
+metal     2 prefill    495.2 t/s | FPS []                                  
+metal     2 decode      39.0 t/s | FPS []                                  
+metal     3 prefill    494.6 t/s | FPS [119.728]                            | gap 16.7 ms thermal 0
+metal     3 decode      39.4 t/s | FPS []                                  
+
+== qwen4 / scroll
+metal     1 prefill    490.7 t/s | FPS [120.0]                              | gap 8.3 ms thermal 0 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     1 decode      38.6 t/s | FPS []                                   | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     2 prefill    486.1 t/s | FPS []                                   | chrome 119.8 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     2 decode      38.4 t/s | FPS []                                   | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.3 ms
+metal     3 prefill    481.5 t/s | FPS [120.0]                              | gap 8.3 ms thermal 0 | chrome 120.2 fps late 0.0% >25ms 0.0% max 10.4 ms
+metal     3 decode      38.4 t/s | FPS []                                   | chrome 119.8 fps late 0.0% >25ms 0.0% max 10.4 ms
+
+== qwen4 / clean
+splash    1 prefill    673.9 t/s | FPS [119.349]                            | gap 16.7 ms thermal 0
+splash    1 decode      74.7 t/s | FPS []                                  
+splash    2 prefill    670.0 t/s | FPS []                                  
+splash    2 decode      71.2 t/s | FPS []                                  
+splash    3 prefill    664.5 t/s | FPS []                                  
+splash    3 decode      74.5 t/s | FPS []                                  
+
+== qwen4 / scroll
+splash    1 prefill    655.8 t/s | FPS [116.568]                            | gap 16.7 ms thermal 0 | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+splash    1 decode      73.8 t/s | FPS []                                   | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.2 ms
+splash    2 prefill    660.6 t/s | FPS []                                   | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.4 ms
+splash    2 decode      58.0 t/s | FPS []                                   | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.3 ms
+splash    3 prefill    660.8 t/s | FPS []                                   | chrome 119.7 fps late 0.0% >25ms 0.0% max 10.7 ms
+splash    3 decode      70.7 t/s | FPS []                                   | chrome 120.0 fps late 0.0% >25ms 0.0% max 10.5 ms

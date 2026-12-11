@@ -30,6 +30,7 @@ No pass bar: a side-by-side, DOSSIER.md section 4.15. Stop a3i-llama, Ollama and
 import contextlib
 import hashlib
 import http.client
+import itertools
 import json
 import os
 import re
@@ -219,7 +220,8 @@ def warm_up(model_key):
 
 
 def splash_chat(served, content, max_tokens):
-    """One streamed chat request. Returns (start, first token, end, usage)."""
+    """One streamed chat request. Returns (start, first token or None, end, usage). A 1-token warm-up
+    may stream no content: its one token can be a template token."""
     body = {"model": served, "messages": [{"role": "user", "content": content}], "max_tokens": max_tokens,
             "temperature": 0, "stream": True, "stream_options": {"include_usage": True},
             "reasoning_effort": "none"}
@@ -242,8 +244,8 @@ def splash_chat(served, content, max_tokens):
                 first = time.monotonic()
     t1 = time.monotonic()
     conn.close()
-    if first is None or usage is None:
-        raise RuntimeError("splash: no token or no usage in the stream")
+    if usage is None:
+        raise RuntimeError("splash: no usage in the stream")
     return t0, first, t1, usage
 
 
@@ -251,6 +253,10 @@ def splash_request(model_key, served, pid, i):
     content = f"Round {i}.\n\n" + run.prompt_text(gate1.PROMPT_CHARS[model_key])  # misses the prefix cache
     c0 = run.cpu_seconds(pid)
     t0, first, t1, usage = splash_chat(served, content, gate1.DECODE_TOKENS[model_key])
+    if first is None:
+        raise RuntimeError("splash: no token in the stream")
+    if (usage.get("prompt_tokens_details") or {}).get("cached_tokens"):
+        raise RuntimeError(f"splash: round {i} hit the prefix cache, so its prefill is not measured")
     out = {"server_cpu_cores": round((run.cpu_seconds(pid) - c0) / (t1 - t0), 2),
            "first_token_s": round(first - t0, 3), "usage": usage}
     time.sleep(1.5)
@@ -351,7 +357,8 @@ def run_model(model_key, out):
         with splash(model_key) as (proc, served, source):
             out["splash_source"][model_key] = source
             splash_chat(served, "Round 0.\n\n" + run.prompt_text(gate1.PROMPT_CHARS[model_key]), 1)
-            blocks(model_key, ["splash"], lambda row, i: splash_request(model_key, served, proc.pid, i), out)
+            n = itertools.count(1)  # one round line per request across blocks, or scroll hits clean's cache
+            blocks(model_key, ["splash"], lambda row, i: splash_request(model_key, served, proc.pid, next(n)), out)
 
 
 # ---------------------------------------------------------------- table

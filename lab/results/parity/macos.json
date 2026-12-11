@@ -1,0 +1,1367 @@
+{
+ "side": "macos",
+ "machine": {
+  "chrome_version": "Google Chrome 158.0.8127.37",
+  "os": "27.2.1",
+  "hw_model": "MacBookPro18,4",
+  "power": "AC Power",
+  "llama_server_metal": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "splash_version": "Splash 1.8.0-m1"
+ },
+ "hashes": {
+  "gemma-4-E4B_q4_0-it.gguf": "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee",
+  "Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf": "e64276656f072e9b2197a61723667cbdb71da66a716ffd966e572c21088f3cd3",
+  "Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
+  "Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+ },
+ "rounds": 3,
+ "prompt_chars": {
+  "small": 24000,
+  "mid": 12000,
+  "qwen4": 12000
+ },
+ "decode_tokens": {
+  "small": 512,
+  "mid": 192,
+  "qwen4": 192
+ },
+ "server_args": {
+  "qwen4": [
+   "-ot",
+   "per_layer_token_embd=CPU"
+  ]
+ },
+ "prompt_n": {
+  "small": 6792,
+  "mid": 3393,
+  "qwen4": 3046
+ },
+ "splash_source": {
+  "mid": [
+   "--model",
+   "unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_XL",
+   "--model-dir",
+   "/Users/dave/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf"
+  ],
+  "qwen4": [
+   "--model",
+   "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL",
+   "--model-dir",
+   "/Users/dave/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+  ]
+ },
+ "models": {
+  "small": {
+   "clean": {
+    "metal": [
+     {
+      "server_cpu_cores": 0.18,
+      "first_body_byte_s": 16.649,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 7723.304,
+       "prompt_per_token_ms": 1.137117785630153,
+       "prompt_per_second": 879.4163741321071,
+       "predicted_n": 512,
+       "predicted_ms": 8899.805,
+       "predicted_per_token_ms": 17.416448140900197,
+       "predicted_per_second": 57.416988349744734
+      },
+      "prefill": {
+       "tok_s": 879.42,
+       "seconds": 7.72,
+       "gears_fps_windows": [
+        120.0
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 0
+      },
+      "decode": {
+       "tok_s": 57.42,
+       "seconds": 8.93,
+       "gears_fps_windows": [
+        120.0
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 0
+      }
+     },
+     {
+      "server_cpu_cores": 0.16,
+      "first_body_byte_s": 16.9,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 7779.424,
+       "prompt_per_token_ms": 1.1453804475853946,
+       "prompt_per_second": 873.0723508578526,
+       "predicted_n": 512,
+       "predicted_ms": 9093.823,
+       "predicted_per_token_ms": 17.796131115459882,
+       "predicted_per_second": 56.19198878183576
+      },
+      "prefill": {
+       "tok_s": 873.07,
+       "seconds": 7.78,
+       "gears_fps_windows": [
+        119.399
+       ],
+       "frames_max_gap_ms": 16.7,
+       "thermal_max": 0
+      },
+      "decode": {
+       "tok_s": 56.19,
+       "seconds": 9.12,
+       "gears_fps_windows": [
+        120.022,
+        119.977
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 0
+      }
+     },
+     {
+      "server_cpu_cores": 0.17,
+      "first_body_byte_s": 17.038,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 7762.32,
+       "prompt_per_token_ms": 1.1428621908127208,
+       "prompt_per_second": 874.9961351760815,
+       "predicted_n": 512,
+       "predicted_ms": 9249.975,
+       "predicted_per_token_ms": 18.101712328767125,
+       "predicted_per_second": 55.24339254970959
+      },
+      "prefill": {
+       "tok_s": 875.0,
+       "seconds": 7.76,
+       "gears_fps_windows": [
+        119.0
+       ],
+       "frames_max_gap_ms": 20.8,
+       "thermal_max": 0
+      },
+      "decode": {
+       "tok_s": 55.24,
+       "seconds": 9.28,
+       "gears_fps_windows": [
+        120.0
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 0
+      }
+     }
+    ]
+   },
+   "scroll": {
+    "metal": [
+     {
+      "server_cpu_cores": 0.19,
+      "first_body_byte_s": 17.318,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 7984.307,
+       "prompt_per_token_ms": 1.175545789163722,
+       "prompt_per_second": 850.6686929748569,
+       "predicted_n": 512,
+       "predicted_ms": 9309.613,
+       "predicted_per_token_ms": 18.21842074363992,
+       "predicted_per_second": 54.889499703156304
+      },
+      "prefill": {
+       "tok_s": 850.67,
+       "seconds": 7.98,
+       "gears_fps_windows": [
+        114.399
+       ],
+       "frames_max_gap_ms": 20.8,
+       "thermal_max": 0,
+       "chrome": {
+        "fps": 119.9,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.9,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      },
+      "decode": {
+       "tok_s": 54.89,
+       "seconds": 9.33,
+       "gears_fps_windows": [
+        120.0
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 0,
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 9.3,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      }
+     },
+     {
+      "server_cpu_cores": 0.15,
+      "first_body_byte_s": 18.367,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 7993.406,
+       "prompt_per_token_ms": 1.176885453474676,
+       "prompt_per_second": 849.700365526285,
+       "predicted_n": 512,
+       "predicted_ms": 10353.216,
+       "predicted_per_token_ms": 20.260696673189823,
+       "predicted_per_second": 49.356644350895415
+      },
+      "prefill": {
+       "tok_s": 849.7,
+       "seconds": 7.99,
+       "gears_fps_windows": [
+        112.412
+       ],
+       "frames_max_gap_ms": 20.8,
+       "thermal_max": 0,
+       "chrome": {
+        "fps": 119.7,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.9,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      },
+      "decode": {
+       "tok_s": 49.36,
+       "seconds": 10.37,
+       "gears_fps_windows": [
+        119.999
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 0,
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 9.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      }
+     },
+     {
+      "server_cpu_cores": 0.15,
+      "first_body_byte_s": 18.408,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 8363.24,
+       "prompt_per_token_ms": 1.231336866902238,
+       "prompt_per_second": 812.1254442058341,
+       "predicted_n": 512,
+       "predicted_ms": 10034.334,
+       "predicted_per_token_ms": 19.636661448140902,
+       "predicted_per_second": 50.925153577706304
+      },
+      "prefill": {
+       "tok_s": 812.13,
+       "seconds": 8.36,
+       "gears_fps_windows": [
+        112.661
+       ],
+       "frames_max_gap_ms": 20.8,
+       "thermal_max": 0,
+       "chrome": {
+        "fps": 119.8,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.9,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      },
+      "decode": {
+       "tok_s": 50.93,
+       "seconds": 10.05,
+       "gears_fps_windows": [
+        119.863
+       ],
+       "frames_max_gap_ms": 16.7,
+       "thermal_max": 0,
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 9.5,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      }
+     }
+    ]
+   }
+  },
+  "mid": {
+   "clean": {
+    "metal": [
+     {
+      "server_cpu_cores": 5.27,
+      "first_body_byte_s": 52.058,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3393,
+       "prompt_ms": 21517.641,
+       "prompt_per_token_ms": 6.3417745358090185,
+       "prompt_per_second": 157.6845714639444,
+       "predicted_n": 192,
+       "predicted_ms": 30527.921,
+       "predicted_per_token_ms": 159.83204712041885,
+       "predicted_per_second": 6.2565675533555005
+      },
+      "prefill": {
+       "tok_s": 157.68,
+       "seconds": 21.52,
+       "gears_fps_windows": [
+        120.001,
+        120.001,
+        120.001,
+        120.001
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 0
+      },
+      "decode": {
+       "tok_s": 6.26,
+       "seconds": 30.54,
+       "gears_fps_windows": [
+        120.001,
+        119.966,
+        119.986,
+        120.0,
+        120.0
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 0
+      }
+     },
+     {
+      "server_cpu_cores": 5.27,
+      "first_body_byte_s": 52.444,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3393,
+       "prompt_ms": 21864.839,
+       "prompt_per_token_ms": 6.444102269378131,
+       "prompt_per_second": 155.18065328539578,
+       "predicted_n": 192,
+       "predicted_ms": 30566.5,
+       "predicted_per_token_ms": 160.03403141361255,
+       "predicted_per_second": 6.248670930593951
+      },
+      "prefill": {
+       "tok_s": 155.18,
+       "seconds": 21.86,
+       "gears_fps_windows": [
+        119.789,
+        120.001,
+        120.001,
+        120.004
+       ],
+       "frames_max_gap_ms": 16.7,
+       "thermal_max": 0
+      },
+      "decode": {
+       "tok_s": 6.25,
+       "seconds": 30.58,
+       "gears_fps_windows": [
+        119.999,
+        120.005,
+        120.001,
+        119.998,
+        120.012,
+        119.995
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 1
+      }
+     },
+     {
+      "server_cpu_cores": 5.28,
+      "first_body_byte_s": 52.583,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3393,
+       "prompt_ms": 21741.7,
+       "prompt_per_token_ms": 6.40781019746537,
+       "prompt_per_second": 156.05955376074547,
+       "predicted_n": 192,
+       "predicted_ms": 30826.163,
+       "predicted_per_token_ms": 161.39352356020942,
+       "predicted_per_second": 6.196035491021052
+      },
+      "prefill": {
+       "tok_s": 156.06,
+       "seconds": 21.74,
+       "gears_fps_windows": [
+        119.981,
+        120.041,
+        119.959,
+        119.746
+       ],
+       "frames_max_gap_ms": 16.7,
+       "thermal_max": 1
+      },
+      "decode": {
+       "tok_s": 6.2,
+       "seconds": 30.84,
+       "gears_fps_windows": [
+        120.0,
+        120.001,
+        120.002,
+        120.011,
+        119.992,
+        120.003
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 1
+      }
+     }
+    ],
+    "splash": [
+     {
+      "server_cpu_cores": 0.0,
+      "first_token_s": 7.887,
+      "usage": {
+       "prompt_tokens": 3411,
+       "completion_tokens": 192,
+       "total_tokens": 3603,
+       "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "prefix_tokens": 0,
+        "state_source": null,
+        "lost_state": false,
+        "reuse_end": "nothing_matched",
+        "reuse_end_tokens": 0
+       },
+       "completion_tokens_details": {
+        "reasoning_tokens": 73
+       }
+      },
+      "prefill": {
+       "tok_s": 432.46,
+       "seconds": 7.89,
+       "gears_fps_windows": [
+        119.885
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 1
+      },
+      "decode": {
+       "tok_s": 50.72,
+       "seconds": 3.77,
+       "gears_fps_windows": []
+      }
+     },
+     {
+      "server_cpu_cores": 0.0,
+      "first_token_s": 7.991,
+      "usage": {
+       "prompt_tokens": 3411,
+       "completion_tokens": 192,
+       "total_tokens": 3603,
+       "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "prefix_tokens": 0,
+        "state_source": null,
+        "lost_state": false,
+        "reuse_end": "nothing_matched",
+        "reuse_end_tokens": 0
+       },
+       "completion_tokens_details": {
+        "reasoning_tokens": 49
+       }
+      },
+      "prefill": {
+       "tok_s": 426.84,
+       "seconds": 7.99,
+       "gears_fps_windows": [
+        120.0
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 1
+      },
+      "decode": {
+       "tok_s": 48.11,
+       "seconds": 3.97,
+       "gears_fps_windows": []
+      }
+     },
+     {
+      "server_cpu_cores": 0.0,
+      "first_token_s": 7.969,
+      "usage": {
+       "prompt_tokens": 3411,
+       "completion_tokens": 192,
+       "total_tokens": 3603,
+       "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "prefix_tokens": 0,
+        "state_source": null,
+        "lost_state": false,
+        "reuse_end": "nothing_matched",
+        "reuse_end_tokens": 0
+       },
+       "completion_tokens_details": {
+        "reasoning_tokens": 63
+       }
+      },
+      "prefill": {
+       "tok_s": 428.05,
+       "seconds": 7.97,
+       "gears_fps_windows": [
+        119.991
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 1
+      },
+      "decode": {
+       "tok_s": 52.6,
+       "seconds": 3.63,
+       "gears_fps_windows": []
+      }
+     }
+    ]
+   },
+   "scroll": {
+    "metal": [
+     {
+      "server_cpu_cores": 5.23,
+      "first_body_byte_s": 52.392,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3393,
+       "prompt_ms": 22389.699,
+       "prompt_per_token_ms": 6.59879133510168,
+       "prompt_per_second": 151.5429037255034,
+       "predicted_n": 192,
+       "predicted_ms": 29986.446,
+       "predicted_per_token_ms": 156.9970994764398,
+       "predicted_per_second": 6.369544426838713
+      },
+      "prefill": {
+       "tok_s": 151.54,
+       "seconds": 22.39,
+       "gears_fps_windows": [
+        119.862,
+        120.004,
+        119.996,
+        120.014
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 1,
+       "chrome": {
+        "fps": 119.9,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      },
+      "decode": {
+       "tok_s": 6.37,
+       "seconds": 30.0,
+       "gears_fps_windows": [
+        120.0,
+        120.026,
+        119.998,
+        119.994,
+        120.001
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 1,
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.5,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      }
+     },
+     {
+      "server_cpu_cores": 5.23,
+      "first_body_byte_s": 52.061,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3393,
+       "prompt_ms": 22541.413,
+       "prompt_per_token_ms": 6.643505157677572,
+       "prompt_per_second": 150.52295080170884,
+       "predicted_n": 192,
+       "predicted_ms": 29511.311,
+       "predicted_per_token_ms": 154.5094816753927,
+       "predicted_per_second": 6.472094716497007
+      },
+      "prefill": {
+       "tok_s": 150.52,
+       "seconds": 22.54,
+       "gears_fps_windows": [
+        120.011,
+        120.007,
+        120.0,
+        119.979
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 1,
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      },
+      "decode": {
+       "tok_s": 6.47,
+       "seconds": 29.52,
+       "gears_fps_windows": [
+        120.0,
+        120.017,
+        119.983,
+        120.042,
+        119.958
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 1,
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      }
+     },
+     {
+      "server_cpu_cores": 5.24,
+      "first_body_byte_s": 52.355,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3393,
+       "prompt_ms": 22425.907,
+       "prompt_per_token_ms": 6.609462717359269,
+       "prompt_per_second": 151.29822842839758,
+       "predicted_n": 192,
+       "predicted_ms": 29916.619,
+       "predicted_per_token_ms": 156.63151308900524,
+       "predicted_per_second": 6.384411286582886
+      },
+      "prefill": {
+       "tok_s": 151.3,
+       "seconds": 22.43,
+       "gears_fps_windows": [
+        119.99,
+        119.998,
+        120.04,
+        119.969
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 1,
+       "chrome": {
+        "fps": 119.9,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      },
+      "decode": {
+       "tok_s": 6.38,
+       "seconds": 29.93,
+       "gears_fps_windows": [
+        120.012,
+        120.023,
+        119.976,
+        119.99,
+        119.991,
+        120.0
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 1,
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      }
+     }
+    ],
+    "splash": [
+     {
+      "server_cpu_cores": 0.0,
+      "first_token_s": 8.157,
+      "usage": {
+       "prompt_tokens": 3411,
+       "completion_tokens": 192,
+       "total_tokens": 3603,
+       "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "prefix_tokens": 0,
+        "state_source": null,
+        "lost_state": false,
+        "reuse_end": "nothing_matched",
+        "reuse_end_tokens": 0
+       },
+       "completion_tokens_details": {
+        "reasoning_tokens": 80
+       }
+      },
+      "prefill": {
+       "tok_s": 418.18,
+       "seconds": 8.16,
+       "gears_fps_windows": [
+        119.825
+       ],
+       "frames_max_gap_ms": 16.7,
+       "thermal_max": 1,
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      },
+      "decode": {
+       "tok_s": 47.03,
+       "seconds": 4.06,
+       "gears_fps_windows": [],
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      }
+     },
+     {
+      "server_cpu_cores": 0.0,
+      "first_token_s": 8.29,
+      "usage": {
+       "prompt_tokens": 3411,
+       "completion_tokens": 192,
+       "total_tokens": 3603,
+       "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "prefix_tokens": 0,
+        "state_source": null,
+        "lost_state": false,
+        "reuse_end": "nothing_matched",
+        "reuse_end_tokens": 0
+       },
+       "completion_tokens_details": {
+        "reasoning_tokens": 45
+       }
+      },
+      "prefill": {
+       "tok_s": 411.43,
+       "seconds": 8.29,
+       "gears_fps_windows": [
+        120.001
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 1,
+       "chrome": {
+        "fps": 119.8,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      },
+      "decode": {
+       "tok_s": 47.44,
+       "seconds": 4.03,
+       "gears_fps_windows": [],
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      }
+     },
+     {
+      "server_cpu_cores": 0.0,
+      "first_token_s": 8.096,
+      "usage": {
+       "prompt_tokens": 3411,
+       "completion_tokens": 192,
+       "total_tokens": 3603,
+       "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "prefix_tokens": 0,
+        "state_source": null,
+        "lost_state": false,
+        "reuse_end": "nothing_matched",
+        "reuse_end_tokens": 0
+       },
+       "completion_tokens_details": {
+        "reasoning_tokens": 70
+       }
+      },
+      "prefill": {
+       "tok_s": 421.32,
+       "seconds": 8.1,
+       "gears_fps_windows": [
+        120.157
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 1,
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.5,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      },
+      "decode": {
+       "tok_s": 46.29,
+       "seconds": 4.13,
+       "gears_fps_windows": [
+        119.842
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 1,
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      }
+     }
+    ]
+   }
+  },
+  "qwen4": {
+   "clean": {
+    "metal": [
+     {
+      "server_cpu_cores": 0.15,
+      "first_body_byte_s": 10.986,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3046,
+       "prompt_ms": 6083.173,
+       "prompt_per_token_ms": 1.997102101116218,
+       "prompt_per_second": 500.72552597139685,
+       "predicted_n": 192,
+       "predicted_ms": 4897.164,
+       "predicted_per_token_ms": 25.639602094240836,
+       "predicted_per_second": 39.00216533487545
+      },
+      "prefill": {
+       "tok_s": 500.73,
+       "seconds": 6.08,
+       "gears_fps_windows": [
+        119.87
+       ],
+       "frames_max_gap_ms": 16.7,
+       "thermal_max": 1
+      },
+      "decode": {
+       "tok_s": 39.0,
+       "seconds": 4.9,
+       "gears_fps_windows": []
+      }
+     },
+     {
+      "server_cpu_cores": 0.16,
+      "first_body_byte_s": 11.046,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3046,
+       "prompt_ms": 6151.193,
+       "prompt_per_token_ms": 2.019433026920552,
+       "prompt_per_second": 495.18849432947394,
+       "predicted_n": 192,
+       "predicted_ms": 4891.685,
+       "predicted_per_token_ms": 25.610916230366495,
+       "predicted_per_second": 39.04585025405356
+      },
+      "prefill": {
+       "tok_s": 495.19,
+       "seconds": 6.15,
+       "gears_fps_windows": []
+      },
+      "decode": {
+       "tok_s": 39.05,
+       "seconds": 4.9,
+       "gears_fps_windows": []
+      }
+     },
+     {
+      "server_cpu_cores": 0.13,
+      "first_body_byte_s": 11.016,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3046,
+       "prompt_ms": 6158.291,
+       "prompt_per_token_ms": 2.021763296126067,
+       "prompt_per_second": 494.61774378638484,
+       "predicted_n": 192,
+       "predicted_ms": 4852.541,
+       "predicted_per_token_ms": 25.40597382198953,
+       "predicted_per_second": 39.36082147476961
+      },
+      "prefill": {
+       "tok_s": 494.62,
+       "seconds": 6.16,
+       "gears_fps_windows": [
+        119.728
+       ],
+       "frames_max_gap_ms": 16.7,
+       "thermal_max": 0
+      },
+      "decode": {
+       "tok_s": 39.36,
+       "seconds": 4.86,
+       "gears_fps_windows": []
+      }
+     }
+    ],
+    "splash": [
+     {
+      "server_cpu_cores": 0.01,
+      "first_token_s": 4.562,
+      "usage": {
+       "prompt_tokens": 3074,
+       "completion_tokens": 175,
+       "total_tokens": 3249,
+       "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "prefix_tokens": 0,
+        "state_source": null,
+        "lost_state": false,
+        "reuse_end": "nothing_matched",
+        "reuse_end_tokens": 0
+       },
+       "completion_tokens_details": {
+        "reasoning_tokens": 0
+       }
+      },
+      "prefill": {
+       "tok_s": 673.87,
+       "seconds": 4.56,
+       "gears_fps_windows": [
+        119.349
+       ],
+       "frames_max_gap_ms": 16.7,
+       "thermal_max": 0
+      },
+      "decode": {
+       "tok_s": 74.68,
+       "seconds": 2.33,
+       "gears_fps_windows": []
+      }
+     },
+     {
+      "server_cpu_cores": 0.0,
+      "first_token_s": 4.588,
+      "usage": {
+       "prompt_tokens": 3074,
+       "completion_tokens": 177,
+       "total_tokens": 3251,
+       "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "prefix_tokens": 0,
+        "state_source": null,
+        "lost_state": false,
+        "reuse_end": "nothing_matched",
+        "reuse_end_tokens": 0
+       },
+       "completion_tokens_details": {
+        "reasoning_tokens": 0
+       }
+      },
+      "prefill": {
+       "tok_s": 670.05,
+       "seconds": 4.59,
+       "gears_fps_windows": []
+      },
+      "decode": {
+       "tok_s": 71.2,
+       "seconds": 2.47,
+       "gears_fps_windows": []
+      }
+     },
+     {
+      "server_cpu_cores": 0.0,
+      "first_token_s": 4.626,
+      "usage": {
+       "prompt_tokens": 3074,
+       "completion_tokens": 183,
+       "total_tokens": 3257,
+       "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "prefix_tokens": 0,
+        "state_source": null,
+        "lost_state": false,
+        "reuse_end": "nothing_matched",
+        "reuse_end_tokens": 0
+       },
+       "completion_tokens_details": {
+        "reasoning_tokens": 0
+       }
+      },
+      "prefill": {
+       "tok_s": 664.5,
+       "seconds": 4.63,
+       "gears_fps_windows": []
+      },
+      "decode": {
+       "tok_s": 74.46,
+       "seconds": 2.44,
+       "gears_fps_windows": []
+      }
+     }
+    ]
+   },
+   "scroll": {
+    "metal": [
+     {
+      "server_cpu_cores": 0.15,
+      "first_body_byte_s": 11.163,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3046,
+       "prompt_ms": 6207.076,
+       "prompt_per_token_ms": 2.037779382797111,
+       "prompt_per_second": 490.73025688746196,
+       "predicted_n": 192,
+       "predicted_ms": 4949.756,
+       "predicted_per_token_ms": 25.914952879581154,
+       "predicted_per_second": 38.58776068961783
+      },
+      "prefill": {
+       "tok_s": 490.73,
+       "seconds": 6.21,
+       "gears_fps_windows": [
+        120.0
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 0,
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      },
+      "decode": {
+       "tok_s": 38.59,
+       "seconds": 4.96,
+       "gears_fps_windows": [],
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      }
+     },
+     {
+      "server_cpu_cores": 0.16,
+      "first_body_byte_s": 11.245,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3046,
+       "prompt_ms": 6265.766,
+       "prompt_per_token_ms": 2.0570472751149045,
+       "prompt_per_second": 486.13369857731686,
+       "predicted_n": 192,
+       "predicted_ms": 4973.83,
+       "predicted_per_token_ms": 26.040994764397905,
+       "predicted_per_second": 38.400990785772734
+      },
+      "prefill": {
+       "tok_s": 486.13,
+       "seconds": 6.27,
+       "gears_fps_windows": [],
+       "chrome": {
+        "fps": 119.8,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      },
+      "decode": {
+       "tok_s": 38.4,
+       "seconds": 4.98,
+       "gears_fps_windows": [],
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.3,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      }
+     },
+     {
+      "server_cpu_cores": 0.16,
+      "first_body_byte_s": 11.299,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3046,
+       "prompt_ms": 6325.759,
+       "prompt_per_token_ms": 2.076742941562705,
+       "prompt_per_second": 481.52324487859875,
+       "predicted_n": 192,
+       "predicted_ms": 4968.887,
+       "predicted_per_token_ms": 26.01511518324607,
+       "predicted_per_second": 38.43919171436179
+      },
+      "prefill": {
+       "tok_s": 481.52,
+       "seconds": 6.33,
+       "gears_fps_windows": [
+        120.0
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 0,
+       "chrome": {
+        "fps": 120.2,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      },
+      "decode": {
+       "tok_s": 38.44,
+       "seconds": 4.97,
+       "gears_fps_windows": [],
+       "chrome": {
+        "fps": 119.8,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      }
+     }
+    ],
+    "splash": [
+     {
+      "server_cpu_cores": 0.01,
+      "first_token_s": 4.688,
+      "usage": {
+       "prompt_tokens": 3074,
+       "completion_tokens": 174,
+       "total_tokens": 3248,
+       "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "prefix_tokens": 0,
+        "state_source": null,
+        "lost_state": false,
+        "reuse_end": "nothing_matched",
+        "reuse_end_tokens": 0
+       },
+       "completion_tokens_details": {
+        "reasoning_tokens": 0
+       }
+      },
+      "prefill": {
+       "tok_s": 655.76,
+       "seconds": 4.69,
+       "gears_fps_windows": [
+        116.568
+       ],
+       "frames_max_gap_ms": 16.7,
+       "thermal_max": 0,
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      },
+      "decode": {
+       "tok_s": 73.76,
+       "seconds": 2.35,
+       "gears_fps_windows": [],
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.2,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      }
+     },
+     {
+      "server_cpu_cores": 0.01,
+      "first_token_s": 4.654,
+      "usage": {
+       "prompt_tokens": 3074,
+       "completion_tokens": 192,
+       "total_tokens": 3266,
+       "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "prefix_tokens": 0,
+        "state_source": null,
+        "lost_state": false,
+        "reuse_end": "nothing_matched",
+        "reuse_end_tokens": 0
+       },
+       "completion_tokens_details": {
+        "reasoning_tokens": 0
+       }
+      },
+      "prefill": {
+       "tok_s": 660.56,
+       "seconds": 4.65,
+       "gears_fps_windows": [],
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      },
+      "decode": {
+       "tok_s": 57.97,
+       "seconds": 3.29,
+       "gears_fps_windows": [],
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.3,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      }
+     },
+     {
+      "server_cpu_cores": 0.01,
+      "first_token_s": 4.652,
+      "usage": {
+       "prompt_tokens": 3074,
+       "completion_tokens": 172,
+       "total_tokens": 3246,
+       "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "prefix_tokens": 0,
+        "state_source": null,
+        "lost_state": false,
+        "reuse_end": "nothing_matched",
+        "reuse_end_tokens": 0
+       },
+       "completion_tokens_details": {
+        "reasoning_tokens": 0
+       }
+      },
+      "prefill": {
+       "tok_s": 660.75,
+       "seconds": 4.65,
+       "gears_fps_windows": [],
+       "chrome": {
+        "fps": 119.7,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.7,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      },
+      "decode": {
+       "tok_s": 70.73,
+       "seconds": 2.42,
+       "gears_fps_windows": [],
+       "chrome": {
+        "fps": 120.0,
+        "late_pct": 0.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 10.5,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"
+       }
+      }
+     }
+    ]
+   }
+  }
+ }
+}
