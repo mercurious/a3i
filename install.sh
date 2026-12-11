@@ -170,13 +170,26 @@ if [ "$os_id" != fedora ] && [ "$DO_DEPS" = 1 ]; then
 fi
 
 # a3i-llama has a ConditionKernelCommandLine for the argument, so without it the service
-# stays stopped rather than stuttering the desktop (DOSSIER.md 4.9).
+# stays stopped rather than stuttering the desktop (DOSSIER.md 4.9). The running kernel says
+# whether it can start now; /etc/kernel/cmdline whether it still can after a reboot. The boot
+# entries are root's to read, and grubby --args writes them and that file together.
 on_cmdline=0
 if grep -q "$KERNEL_ARG" /proc/cmdline; then
     on_cmdline=1
-    say "kernel: compute preemption on"
-else
+fi
+on_boot=$on_cmdline
+if [ -r /etc/kernel/cmdline ]; then
+    on_boot=0
+    if grep -q "$KERNEL_ARG" /etc/kernel/cmdline; then
+        on_boot=1
+    fi
+fi
+if [ "$on_cmdline" = 0 ]; then
     warn "kernel: $KERNEL_ARG is not on the command line"
+elif [ "$on_boot" = 0 ]; then
+    warn "kernel: $KERNEL_ARG is on the running kernel but not in /etc/kernel/cmdline: gone after a reboot"
+else
+    say "kernel: compute preemption on"
 fi
 
 # What an earlier run of this script recorded, if anything: the argument stays marked as
@@ -256,7 +269,7 @@ fi
 
 if [ "$CHECK" = 1 ]; then
     step "Would do"
-    if [ "$on_cmdline" = 0 ]; then
+    if [ "$on_cmdline" = 0 ] || [ "$on_boot" = 0 ]; then
         if [ "$DO_KERNEL" = 0 ]; then
             say "kernel argument left alone (--no-kernel); a3i-llama stays stopped without it"
         elif ! have grubby; then
@@ -298,20 +311,29 @@ fi
 
 kernel_state=present
 reboot_needed=0
-if [ "$on_cmdline" != 1 ]; then
+if [ "$on_cmdline" != 1 ] || [ "$on_boot" != 1 ]; then
     step "Kernel command line"
-    kernel_state=absent
+    without="a3i-llama stays stopped without it"
+    if [ "$on_cmdline" != 1 ]; then
+        kernel_state=absent
+    else
+        without="a3i-llama runs now, and stays stopped after the next reboot"
+    fi
     if [ "$DO_KERNEL" = 0 ]; then
-        say "left alone (--no-kernel); a3i-llama stays stopped without it"
+        say "left alone (--no-kernel); $without"
     elif ! have grubby; then
         warn "no grubby: put $KERNEL_ARG on the boot entries yourself"
     elif ask "add $KERNEL_ARG to every boot entry?"; then
         sudo_run grubby --update-kernel=ALL --args="$KERNEL_ARG"
         kernel_state=added
-        reboot_needed=1
-        say "on every boot entry, and in /etc/kernel/cmdline for later kernels; it takes effect at the next boot"
+        if [ "$on_cmdline" != 1 ]; then
+            reboot_needed=1
+            say "on every boot entry, and in /etc/kernel/cmdline for later kernels; it takes effect at the next boot"
+        else
+            say "on every boot entry, and in /etc/kernel/cmdline for later kernels; the running kernel has it already"
+        fi
     else
-        say "not added; a3i-llama stays stopped without it"
+        say "not added; $without"
     fi
 fi
 # An earlier run added it and it is on the command line now: still ours.
@@ -375,11 +397,12 @@ elif [ -f "$SRC/CMakeLists.txt" ]; then
     # whether it fits, instead of this step deleting a tree whose version it cannot read.
     say "keeping the existing $SRC; the patch step checks it"
 else
-    if [ -e "$SRC" ]; then
-        rm -rf "$SRC"
-    fi
+    # Into build-src.part, then renamed: an interrupted clone leaves no build-src that the
+    # tag check above would take for a whole tree.
+    rm -rf "$SRC" "$SRC.part"
     say "fetching $LLAMA_REPO at $LLAMA_REF"
-    git ${git_auth[@]+"${git_auth[@]}"} clone --depth 1 --branch "$LLAMA_REF" "$LLAMA_REPO" "$SRC"
+    git ${git_auth[@]+"${git_auth[@]}"} clone --depth 1 --branch "$LLAMA_REF" "$LLAMA_REPO" "$SRC.part"
+    mv "$SRC.part" "$SRC"
 fi
 
 # ---- build ----------------------------------------------------------------

@@ -17,7 +17,7 @@ set -euo pipefail
 KERNEL_ARG='asahi.debug_flags=281474976710656'
 UNITS=(a3i-llama.service a3i-governor.service)
 WIDGET_ID=io.github.mercurious.a3i
-BUILT_PATHS=(build-src build-a3i deps lab/llama-paced governor/target)
+BUILT_PATHS=(build-src build-src.part build-a3i deps lab/llama-paced governor/target)
 
 KEEP_PACKAGES=0 YES=0 CHECK=0
 left=0   # 1 once something the install record accounts for stays: the record stays with it
