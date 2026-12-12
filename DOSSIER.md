@@ -974,7 +974,7 @@ prompt at 812.1–850.7 beside Chrome.
 - **Stock llama.cpp is faster on macOS for the prompt, and on two of three models for
   generation.** On the clean desktop Metal processed the prompt at 3.3×, 2.2× and 3.8× Asahi
   stock's speed (gemma, Inkling, Qwen4). It generated at 2.9× on gemma and 2.3× on Qwen4, but at
-  0.85× on Inkling: 6.2 against 7.3 t/s.
+  0.85× on Inkling: 6.2 against 7.3 t/s. Metal runs Inkling's attention on the CPU (§4.17).
 - **The desktop on macOS stayed close to 120 FPS without any pacing.** The Metal prompt's worst
   window was 119–120 FPS on the clean desktop and 112–120 beside Chrome. On gemma, the window
   read 112 FPS with gaps of up to 20.8 ms. Chrome counted no late frames on any macOS row.
@@ -1101,9 +1101,9 @@ two paced rows:
 
 ### 4.17 Per-op profile: where a batch and a token spend their time
 
-2026-12-11, 18:39–19:08, the Asahi boot of §4.15 (`lab/perop.py`). **The macOS half is not run
-yet**, so this section attributes nothing to Metal: it holds Asahi's column and the check that the
-method adds up.
+2026-12-11 (`lab/perop.py`): 18:39–19:08 on the Asahi boot of §4.15, 20:46–20:59 under macOS.
+Asahi's column and the check that the method adds up come first, then Metal's column and the
+difference per op.
 
 - **The method.** `test-export-graph-ops` lists the unique ops of a model's prompt graph (a batch
   of 512 tokens, one output) and generation graph (one token), here with the number of nodes each
@@ -1157,8 +1157,64 @@ Share of the sum, ops of 5% or more (`results/perop/table.md` has every op of 1%
     3,840 cells against 24.3 ms at 1,024).
   - The backend fuses neighbours (RMS_NORM with MUL, ADD, ROPE), which an op run alone cannot
     show. Qwen4 generates 13% faster than its sum.
-- **Still to do under macOS:** `perop.py`, then `perop.py table`. It adds Metal's column, the ratio
-  per op, and each op's share of the difference between the two sums.
+
+**Metal.** The same op lists (`ops_sha256` equal on both boots) on llama.cpp b13019 (7f6ead1),
+static with Metal, macOS 27.2.1, on AC power. The run started 12 minutes after boot at a load
+average of 2.5 (`results/perop/macos-preconditions.txt`). Metal supports every op in the lists,
+gemma's q6_K `GET_ROWS` included.
+
+Sum of the ops on each backend, against the stock and metal rows of §4.15:
+
+| Model | Graph | Vulkan sum, ms | Metal sum, ms | Vulkan / Metal | Metal sum as t/s | Metal measured t/s | Measured, Metal / Vulkan |
+|---|---|---|---|---|---|---|---|
+| gemma | prompt | 1,973.2 | 617.4 | 3.2 | 829.3 | 875.0 | 3.3 |
+| gemma | generation | 49.8 | 16.2 | 3.1 | 61.9 | 56.2 | 2.9 |
+| Inkling | prompt | 5,244.1 | 2,114.4 | 2.5 | 242.1 | 156.1 | 2.2 |
+| Inkling | generation | 138.5 | 48.5 | 2.9 | 20.6 | 6.2 | 0.85 |
+| Qwen4 | prompt | 2,703.6 | 940.0 | 2.9 | 544.7 | 495.2 | 3.8 |
+| Qwen4 | generation | 65.8 | 34.3 | 1.9 | 29.2 | 39.0 | 2.3 |
+
+Vulkan's time over Metal's per op, with the op's share of the difference between the two sums in
+brackets; ops with 5% or more of the difference (`results/perop/table.md` has the rest):
+
+| Model | Prompt | Generation |
+|---|---|---|
+| gemma | MUL_MAT q4_0 3.3 (69%), FLASH_ATTN_EXT 3.0 (27%) | MUL_MAT q4_0 2.5 (39%), FLASH_ATTN_EXT 6.0 (30%), RMS_NORM 4.8 (13%), MUL 3.1 (6%), MUL_MAT q6_K 1.8 (5%) |
+| Inkling | MUL_MAT_ID nvfp4 2.2 (28%), FLASH_ATTN_EXT 6.7 (25%), MUL_MAT q8_0 4.0 (22%), MUL_MAT f32 2.0 (17%) | MUL_MAT_ID nvfp4 3.2 (35%), MUL_MAT f32 3.8 (15%), MUL_MAT q8_0 2.2 (9%), FLASH_ATTN_EXT 4.7 (7%), RMS_NORM 4.6 (6%), ADD 2.8 (5%), SCALE 3.2 (5%) |
+| Qwen4 | MUL_MAT q8_0 3.9 (57%), GATED_DELTA_NET 3.4 (8%), FLASH_ATTN_EXT 1.7 (7%), MUL_MAT_ID q4_K 2.4 (7%), MUL_MAT_ID q5_K 2.2 (7%) | MUL_MAT q8_0 2.0 (29%), MUL_MAT_ID q4_K 3.5 (11%), RMS_NORM 4.7 (9%), FLASH_ATTN_EXT 4.2 (8%), ADD 2.7 (6%) |
+
+- **Vulkan is slower in nearly every op, by 2–4× in the ones that carry the time.** No single op
+  explains the difference. The sums are 2.5–3.2× apart on the prompt and 1.9–3.1× on generation.
+- **The matrix products are 69–78% of the prompt's difference and 44–62% of generation's**
+  (MUL_MAT and MUL_MAT_ID, every weight type). The dense ones are 3.3–4.0× slower on Vulkan on
+  the prompt (q4_0, q8_0), the routed experts 2.2–2.6× (nvfp4, q4_K, q5_K, q6_K), and f32 2.0×
+  on Inkling.
+- **Attention is 7–27% of the prompt's difference**: 3.0× on gemma, 1.7× on Qwen4. Inkling's 6.7×
+  is of an attention its Metal server does not run (below).
+- **Metal is slower in two places.** Inkling's `CONT` on the prompt: 246.7 ms a batch against
+  152.1. Qwen4's `CPY` on generation: 4.8 ms a token against 1.8, 14% of Metal's sum.
+- **On gemma the sum is Metal's whole time too**: 5% under the measured prompt speed, 10% over
+  the measured generation speed. The ratio of the sums, 3.2 and 3.1, is the measured one, 3.3
+  and 2.9.
+- **On Qwen4 the ops account for the prompt** (sum 10% over the measured speed) **but Metal
+  generates 34% faster than its sum.** Vulkan's did so by 13%. `[INFERENCE]` Metal fuses more
+  neighbours; not separated.
+- **Inkling's attention runs on the CPU under Metal, which is why §4.15's metal row generated
+  slower than Vulkan.** Its sum gives 20.6 t/s and the server measured 6.2, with 5.3 cores of
+  CPU busy through the request against 0.13–0.18 on the other two models.
+  - Inkling's `FLASH_ATTN_EXT` carries a relative-position bias. b13019's Metal backend refuses
+    attention with a bias (`ggml_metal_device_supports_op`); its Vulkan backend takes it when the
+    bias is indexed, as here.
+  - With `GGML_SCHED_DEBUG=2`, the Metal server put all 48 attention nodes of every graph on the
+    CPU: 98 splits a graph, 49 of them on the CPU (`results/perop/macos-mid-sched.log`, the
+    first graph of a 12-token request).
+  - The exported op holds five of the node's seven sources, without the bias, so
+    `test-backend-ops` timed a plain attention on both boots. Inkling's `FLASH_ATTN_EXT` rows
+    are that op, not the model's.
+  - `[INFERENCE]` Splash's 8.2× on Inkling's generation (§4.15) is mostly this fallback; not
+    measured.
+- One run per boot. The Vulkan column is on the Asahi kernel with compute preemption on, beside
+  a Plasma session; the Metal column beside a macOS desktop with nothing else open.
 
 ## 5. Prior art
 

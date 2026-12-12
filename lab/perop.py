@@ -28,6 +28,7 @@ No pass bar. Stop a3i-llama, Ollama and Unsloth Studio first.
 import collections
 import hashlib
 import json
+import os
 import re
 import statistics
 import subprocess
@@ -123,8 +124,11 @@ def machine():
                    mesa=next((line.split("=", 1)[1].strip() for line in summary.splitlines()
                               if "driverInfo" in line), None))
     else:
+        power = re.search(r"'([^']*)'", parity.output(["pmset", "-g", "batt"]))
         out.update(os=parity.output(["sw_vers", "-productVersion"]),
-                   hw_model=parity.output(["sysctl", "-n", "hw.model"]))
+                   hw_model=parity.output(["sysctl", "-n", "hw.model"]),
+                   power=power[1] if power else None,
+                   load_average=round(os.getloadavg()[0], 2))
     return out
 
 

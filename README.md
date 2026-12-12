@@ -77,7 +77,9 @@ than one window:
 † A different engine and a chat request with speculative decoding: a reference, not parity.
 
 - **Speed.** Stock llama.cpp on Metal reads prompts 2.2–3.8× as fast as stock Vulkan under Asahi.
-  It generates 2.3–2.9× as fast on Gemma and Qwen4, but slower on Inkling (6.2 against 7.3 t/s).
+  It generates 2.3–2.9× as fast on Gemma and Qwen4, but slower on Inkling (6.2 against 7.3 t/s),
+  whose attention llama.cpp's Metal backend leaves to the CPU. Op by op, Vulkan takes 2–4× Metal's
+  time in the matrix products and attention that carry the difference (`DOSSIER.md` §4.17).
 - **Frames.** Without pacing, the macOS desktop held 112–120 FPS while a prompt was read, and Chrome
   missed no frames. Under Asahi, stock prefill drops it to 64–110 FPS. a3i brings that back to
   116–119 FPS at 75–79% of stock speed, which leaves it at 21–35% of Metal's prompt speed.
