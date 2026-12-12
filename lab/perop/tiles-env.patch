@@ -1,0 +1,51 @@
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+index bab6faa..a7817ac 100644
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -2337,6 +2337,28 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+             }
+         }
+ 
++        // lab/perop/tiles-env.patch: GGML_VK_WT_<SIZE>_<KIND>=a,b,... replaces the leading constants of a warptile.
++        {
++            const std::pair<const char *, std::vector<uint32_t> *> lab_tiles[] = {
++                { "L_F", &l_warptile }, { "M_F", &m_warptile }, { "S_F", &s_warptile },
++                { "L_MMQ", &l_warptile_mmq }, { "M_MMQ", &m_warptile_mmq }, { "S_MMQ", &s_warptile_mmq },
++                { "L_MMQ_INT", &l_warptile_mmq_int }, { "M_MMQ_INT", &m_warptile_mmq_int }, { "S_MMQ_INT", &s_warptile_mmq_int },
++                { "L_MMQ_INT_K", &l_warptile_mmq_int_k }, { "M_MMQ_INT_K", &m_warptile_mmq_int_k }, { "S_MMQ_INT_K", &s_warptile_mmq_int_k },
++                { "L_ID", &l_warptile_id }, { "M_ID", &m_warptile_id }, { "S_ID", &s_warptile_id },
++                { "L_MMQID", &l_warptile_mmqid }, { "M_MMQID", &m_warptile_mmqid }, { "S_MMQID", &s_warptile_mmqid },
++                { "L_MMQID_INT", &l_warptile_mmqid_int }, { "M_MMQID_INT", &m_warptile_mmqid_int }, { "S_MMQID_INT", &s_warptile_mmqid_int },
++                { "L_MMQID_INT_K", &l_warptile_mmqid_int_k }, { "M_MMQID_INT_K", &m_warptile_mmqid_int_k }, { "S_MMQID_INT_K", &s_warptile_mmqid_int_k },
++            };
++            for (const auto & tile : lab_tiles) {
++                const char * s = getenv((std::string("GGML_VK_WT_") + tile.first).c_str());
++                for (size_t i = 0; s && *s && i < tile.second->size(); i++) {
++                    char * end;
++                    (*tile.second)[i] = (uint32_t)strtoul(s, &end, 10);
++                    s = *end == ',' ? end + 1 : end;
++                }
++            }
++        }
++
+         const bool use_cm1_int = device->coopmat_int_support &&
+                                  (device->architecture == AMD_RDNA3 || device->architecture == AMD_RDNA4);
+ 
+@@ -5862,6 +5884,17 @@ vk_device ggml_vk_get_device(size_t idx) {
+             }
+ #endif
+ 
++            // lab/perop/tiles-env.patch: GGML_VK_MM_TILES / GGML_VK_MMID_TILES, any of "lms", pick the tile sizes on offer.
++            if (const char * tiles = getenv("GGML_VK_MM_TILES")) {
++                device->mul_mat_l[i] = strchr(tiles, 'l');
++                device->mul_mat_m[i] = strchr(tiles, 'm');
++                device->mul_mat_s[i] = strchr(tiles, 's');
++            }
++            if (const char * tiles = getenv("GGML_VK_MMID_TILES")) {
++                device->mul_mat_id_l[i] = strchr(tiles, 'l');
++                device->mul_mat_id_m[i] = strchr(tiles, 'm');
++                device->mul_mat_id_s[i] = strchr(tiles, 's');
++            }
+             device->mul_mat_l_int[i]    = device->mul_mat_l[i];
+             device->mul_mat_m_int[i]    = device->mul_mat_m[i];
+             device->mul_mat_s_int[i]    = device->mul_mat_s[i];

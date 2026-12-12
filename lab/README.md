@@ -35,6 +35,13 @@ cmake -S ../build-stock-src -B ../build-stock -G Ninja -DCMAKE_BUILD_TYPE=Releas
 cmake --build ../build-stock --target test-backend-ops test-export-graph-ops
 ```
 
+For `tiles.py`, the same `build-stock` with the tile constants read from the environment:
+
+```sh
+(cd ../build-stock-src && patch -p1 < ../lab/perop/tiles-env.patch)
+cmake --build ../build-stock --target test-backend-ops
+```
+
 Under macOS, in the `build-metal` made for `parity.py`:
 
 ```sh
@@ -92,6 +99,10 @@ python3 parity.py hybrid [small|mid|qwen4]  # Asahi: adds rows with the weights 
 python3 parity.py hybrid-clang [small|mid|qwen4]  # the two paced hybrid rows on llama-paced-clang (below)
 python3 perop.py [small|mid|qwen4]   # both boots: each op of the parity models' graphs alone on the GPU; table: python3 perop.py table
 python3 perop.py export [small|mid|qwen4]  # Asahi: rewrites perop/<model>.ops, the op lists both boots time
+python3 bench.py run <label> [small|mid|qwen4]  # the parity request against the setup the services run; CHANGELOG.md's numbers
+python3 bench.py tune <model> <name>:<key=value,...> ...  # variants of that setup side by side: budget, arguments, environment
+python3 bench.py table          # every label of `run`: results/bench/table.md
+python3 tiles.py <name>:"<ENV=value ...>" ...  # the prompt graphs' matrix products under other tile settings; table: python3 tiles.py table
 ```
 
 `llama-paced-clang`, for `parity.py hybrid-clang` only: the patched tree built as the Unsloth bundle
@@ -156,6 +167,11 @@ says where.
 | `results/parity/asahi.json` (clang rows) | 12-11 17:29–18:07 | `parity.py hybrid-clang`, a model at a time: `hybrid-off-clang`, `hybrid-governor-clang` on `llama-paced-clang` (`../DOSSIER.md` §4.16); `hybrid-clang-run.log`, `gate1-*-parity-hybrid-clang-a3i.log`, `parity-hybrid-clang-governor.log` |
 | `results/perop/asahi.json` | 12-11 18:39–19:08 | `perop.py`: every op of the three parity models' graphs alone on Vulkan, unpatched b13019 (`../DOSSIER.md` §4.17); `asahi-run.log` (the first Inkling attempt stopped on a copy of no elements), `asahi-<model>.log` from `test-backend-ops`, `table.md`. `asahi-small-perf-logger.log`: the stock server with `GGML_VK_PERF_LOGGER=1` on gemma's parity prompt, one request |
 | `results/perop/macos.json` | 12-11 20:46–20:59 | the same op lists on Metal, b13019, macOS 27.2.1, AC power, 12 minutes after boot (`macos-preconditions.txt`); `macos-run.log`, `macos-<model>.log`; `table.md` puts both boots side by side. `macos-mid-sched.log`: the Metal server with `GGML_SCHED_DEBUG=2` on Inkling, a 12-token request, cut to the first graph's splits and CPU nodes: every attention node is on the CPU |
+| `results/bench/2026-12-11.json` | 12-11 22:20–22:35 | `bench.py run`: the installed setup as `install.sh` left it on 12-11 (3 ms, hybrid for the two large models); no verdict (`../DOSSIER.md` §4.18); `*.log`, server and governor logs beside it, as for every row of `results/bench/` |
+| `results/bench/tune-<model>.json` | 12-11 22:36 – 12-12 02:13 | `bench.py tune`, entries by name: `b3`…`b16`, `off` (budgets, clean and scrolling, before the tile patch; `tune-budget*.log`), `gen-*` (Inkling, a 603-token prompt), `short-*` and `ub*`, `t4`, `t8` (gemma), `shipped`, `t6`, `t7`, `nohost*`, `ub*`, `tb2`…`tb6` (after the tile patch, at 8 ms; `tune-a.log` to `tune-d.log`). `b8` was run twice and the file keeps the second |
+| `results/perop/tiles.json` | 12-11 23:40 – 12-12 00:47 | `tiles.py`: `base`, `lms` and `m256c` on every matmul op of 1% or more, `q-*` on those of 10% or more, `fa-*` on attention; `tiles.md`, `tiles-*.log`. The first run was stopped by a time limit during a setting with the large tile alone; 206 GPU timeouts at 23:50:07, recovered. `q-tm1tn1` is an invalid shape, not a result |
+| `results/bench/2026-12-12-tiles.json` | 12-12 00:48–01:06 | `bench.py run` with `ggml-vulkan-honeykrisp-tiles.patch` in the build, budget still 3 ms |
+| `results/bench/2026-12-12.json` | 12-12 02:14–02:31 | `bench.py run`: the tile patch, 8 ms, `-tb 4` on the two large models: the setup as shipped on 12-12; `table.md` puts the three labels side by side |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and
