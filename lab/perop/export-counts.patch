@@ -1,0 +1,88 @@
+diff --git a/tests/test-export-graph-ops.cpp b/tests/test-export-graph-ops.cpp
+index 46ded13..0fe5946 100644
+--- a/tests/test-export-graph-ops.cpp
++++ b/tests/test-export-graph-ops.cpp
+@@ -10,8 +10,9 @@
+ #include "download.h"
+ 
+ #include <array>
++#include <map>
++#include <sstream>
+ #include <vector>
+-#include <set>
+ #include <fstream>
+ #include <iostream>
+ #include <random>
+@@ -87,7 +88,10 @@ struct test_object {
+     }
+ };
+ 
+-static void extract_graph_ops(ggml_cgraph * cgraph, const char * label, std::set<test_object> & tests) {
++// a3i: per unique op, how many nodes of the prompt graph [0] and of the generation graph [1] it stands for
++typedef std::map<test_object, std::array<int, 2>> test_counts;
++
++static void extract_graph_ops(ggml_cgraph * cgraph, const char * label, test_counts & tests, int graph) {
+     int n_nodes = ggml_graph_n_nodes(cgraph);
+     int n_skipped = 0;
+     int n_before = (int) tests.size();
+@@ -117,7 +121,7 @@ static void extract_graph_ops(ggml_cgraph * cgraph, const char * label, std::set
+         }
+ 
+         test.name = node->name;
+-        tests.insert(test);
++        tests[test][graph]++;
+     }
+ 
+     int n_new = (int) tests.size() - n_before;
+@@ -130,6 +134,7 @@ int main(int argc, char ** argv) {
+     params.out_file = "tests.txt";
+ 
+     common_init();
++    ggml_backend_load_all(); // a3i: a GGML_BACKEND_DL build has no backend until this
+ 
+     if (!common_params_parse(argc, argv, params, LLAMA_EXAMPLE_EXPORT_GRAPH_OPS)) {
+         return 1;
+@@ -197,21 +202,23 @@ int main(int argc, char ** argv) {
+     const uint32_t n_seqs  = llama_n_seq_max(ctx);
+     const uint32_t n_tokens = std::min(llama_n_ctx(ctx), llama_n_ubatch(ctx));
+ 
+-    std::set<test_object> tests;
++    test_counts tests;
+ 
+-    auto * gf_pp = llama_graph_reserve(ctx, n_tokens, n_seqs, n_tokens);
++    // a3i: one output, as in a prompt's last batch. Reserving n_tokens outputs would put the head,
++    // and the layers a model runs for output tokens only, on every token of the batch.
++    auto * gf_pp = llama_graph_reserve(ctx, n_tokens, n_seqs, 1);
+     if (!gf_pp) {
+         LOG_ERR("failed to reserve prompt processing graph\n");
+         return 1;
+     }
+-    extract_graph_ops(gf_pp, "pp", tests);
++    extract_graph_ops(gf_pp, "pp", tests, 0);
+ 
+     auto * gf_tg = llama_graph_reserve(ctx, n_seqs, n_seqs, n_seqs);
+     if (!gf_tg) {
+         LOG_ERR("failed to reserve token generation graph\n");
+         return 1;
+     }
+-    extract_graph_ops(gf_tg, "tg", tests);
++    extract_graph_ops(gf_tg, "tg", tests, 1);
+ 
+     LOG_INF("%d unique ops total\n", (int) tests.size());
+ 
+@@ -222,8 +229,13 @@ int main(int argc, char ** argv) {
+         return 1;
+     }
+ 
+-    for (const auto& test : tests) {
+-        test.serialize(f);
++    // the counts follow the name; test-backend-ops reads a line up to the name's first word
++    for (const auto& [test, counts] : tests) {
++        std::ostringstream line;
++        test.serialize(line);
++        std::string s = line.str();
++        s.pop_back();
++        f << s << ' ' << counts[0] << ' ' << counts[1] << '\n';
+     }
+ 
+     return 0;

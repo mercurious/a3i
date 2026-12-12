@@ -1099,6 +1099,67 @@ two paced rows:
 - **For Inkling and Qwen4 this is the best setup measured** (§9). gemma generates 18% slower on
   the CPU for a 3% faster prompt, and stays on the GPU. One run of three rounds per cell.
 
+### 4.17 Per-op profile: where a batch and a token spend their time
+
+2026-12-11, 18:39–19:08, the Asahi boot of §4.15 (`lab/perop.py`). **The macOS half is not run
+yet**, so this section attributes nothing to Metal: it holds Asahi's column and the check that the
+method adds up.
+
+- **The method.** `test-export-graph-ops` lists the unique ops of a model's prompt graph (a batch
+  of 512 tokens, one output) and generation graph (one token), here with the number of nodes each
+  stands for (`lab/perop/export-counts.patch`). `test-backend-ops perf --test-file` then runs each
+  op alone on the GPU for at least a second, on random data. Time per run × nodes, summed, is a
+  batch or a token. The lists are in `lab/perop/*.ops`, so macOS times the same ops.
+- llama.cpp b13019 (7f6ead1) unpatched on Vulkan, default queue (`build-stock`); kernel and Mesa
+  as in §4.15, compute preemption on. `a3i-llama` stopped.
+- Attention is as long as the context. The prompt graph is exported at the mean context of the
+  parity prompt's batches (3,840, 2,048 and 1,792 cells for gemma, Inkling and Qwen4), the
+  generation graph halfway through the answer (7,168, 3,584 and 3,328).
+- **Not in the sums:** work between ops (graph setup, readback, sampling) and ops on the CPU.
+  Vulkan has no `GET_ROWS` for gemma's q6_K per-layer table. Qwen4's n-gram lookup is on the CPU
+  in every parity row (`-ot`) and is not timed. Copies of no elements (48 nodes in Inkling, 61 in
+  Qwen4) are not timed either.
+- Reserving the prompt graph with an output per token, as the exporter does upstream, counts
+  gemma's 42 layers for all 512 tokens. The server runs 24 of them on a prompt batch: the upper
+  18 run for output tokens only (`GGML_VK_PERF_LOGGER`,
+  `results/perop/asahi-small-perf-logger.log`). The patch reserves one output.
+
+Sum of the ops against the stock row of §4.15 (clean desktop, median):
+
+| Model | Prompt: sum, ms a batch | as t/s | measured t/s | Generation: sum, ms a token | as t/s | measured t/s |
+|---|---|---|---|---|---|---|
+| gemma | 1,973.2 | 259.5 | 268.3 | 49.8 | 20.1 | 19.4 |
+| Inkling | 5,244.1 | 97.6 | 72.6 | 138.5 | 7.2 | 7.3 |
+| Qwen4 | 2,703.6 | 189.4 | 132.0 | 65.8 | 15.2 | 17.1 |
+
+Share of the sum, ops of 5% or more (`results/perop/table.md` has every op of 1% or more):
+
+| Model | Prompt | Generation |
+|---|---|---|
+| gemma | MUL_MAT q4_0 68%, FLASH_ATTN_EXT 28% | MUL_MAT q4_0 44%, FLASH_ATTN_EXT 24%, RMS_NORM 11%, MUL_MAT q6_K 7%, MUL 6% |
+| Inkling | MUL_MAT_ID nvfp4 30%, MUL_MAT f32 20%, FLASH_ATTN_EXT 18%, MUL_MAT q8_0 17% | MUL_MAT_ID nvfp4 33%, MUL_MAT f32 13%, MUL_MAT q8_0 11%, FLASH_ATTN_EXT 6%, RMS_NORM 5%, ADD 5% |
+| Qwen4 | MUL_MAT q8_0 50%, FLASH_ATTN_EXT 11%, MUL_MAT_ID q4_K 8%, MUL_MAT_ID q5_K 8%, GATED_DELTA_NET 8%, MUL_MAT_ID q6_K 5% | MUL_MAT q8_0 28%, MUL_MAT_ID q4_K 8%, RMS_NORM 6%, FLASH_ATTN_EXT 5%, MUL_MAT_ID q5_K 5%, ADD 5% |
+
+- **On gemma the ops are the whole time.** The sums are 3% under the measured prompt speed and 4%
+  over the measured generation speed. Inside the server the logger read gemma's largest matmul
+  (q4_0, 2,560 → 10,240, 512 tokens) at 12,990 µs; alone it took 12,976 µs.
+- **On Inkling and Qwen4 the prompt's GPU ops are 74% and 70% of the measured batch.** The
+  measured server is the Unsloth tree (2b6867f) and the profile is upstream's tag; §4.16 saw
+  upstream put more of Inkling's prompt on the GPU. Qwen4's batch also waits for 8,192 n-gram
+  rows from the CPU. `[INFERENCE]` Neither was separated.
+- **The matrix products are 69–74% of every prompt sum and 52–60% of every generation sum**
+  (MUL_MAT and MUL_MAT_ID together); attention is 11–28% of the prompt.
+- **Generation is many small ops.** A token is 1,406 to 6,196 nodes. On Inkling and Qwen4 the ops
+  under 5% each make up 32% and 48% of the token.
+- **Two readings are off, both in attention and in generation's small ops.**
+  - `test-backend-ops` masks at random. gemma's sliding-window attention took 9.1 ms alone
+    against 4.3 ms inside the server at the same shape; its full attention agreed (93.4 ms at
+    3,840 cells against 24.3 ms at 1,024).
+  - The backend fuses neighbours (RMS_NORM with MUL, ADD, ROPE), which an op run alone cannot
+    show. Qwen4 generates 13% faster than its sum.
+- **Still to do under macOS:** `perop.py`, then `perop.py table`. It adds Metal's column, the ratio
+  per op, and each op's share of the difference between the two sums.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research

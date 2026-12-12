@@ -22,6 +22,26 @@ cmake -S ../build-src -B ../build-metal -G Ninja -DCMAKE_BUILD_TYPE=Release -DGG
 cmake --build ../build-metal --target llama-server
 ```
 
+For `perop.py`, an unpatched b13019 with its tests. Under Asahi, where `perop/export-counts.patch`
+makes `test-export-graph-ops` write node counts (`test-backend-ops` stays stock):
+
+```sh
+git clone --depth 1 --branch b13019 https://github.com/ggml-org/llama.cpp ../build-stock-src
+(cd ../build-stock-src && patch -p1 < ../lab/perop/export-counts.patch)
+cmake -S ../build-stock-src -B ../build-stock -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang \
+    -DCMAKE_CXX_COMPILER=clang++ -DGGML_VULKAN=ON -DGGML_OPENMP=ON -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON \
+    -DGGML_CPU_ALL_VARIANTS=ON -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF \
+    -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF -DLLAMA_BUILD_TESTS=ON -DCMAKE_PREFIX_PATH=$HOME/a3i/deps/prefix
+cmake --build ../build-stock --target test-backend-ops test-export-graph-ops
+```
+
+Under macOS, in the `build-metal` made for `parity.py`:
+
+```sh
+cmake -S ../build-src -B ../build-metal -DLLAMA_BUILD_TESTS=ON
+cmake --build ../build-metal --target test-backend-ops
+```
+
 `proto/` holds `xdg-shell.xml` and `presentation-time.xml` from wayland-protocols plus the
 `wayland-scanner` output. Needs `vulkan-loader-devel`, `wayland-devel`, `glslc`, `es2gears_wayland`;
 `gate0.py` also needs `google-chrome` (or, without it, `chromium-browser`) and `ffmpeg` (it generates `gate0/clip.webm` on first use).
@@ -40,6 +60,7 @@ and write access to `/dev/uinput`.
 | `cpuprobe run 120 <loops>` | a UI thread | wake latency, a 2 ms CPU slice, a 16 MiB memcpy |
 | `gate0/page.html` (via `gate0.py`) | Chrome in use: video, scrolling, WebGL | Chrome's own frames, late frames, longest frame gap |
 | `macos/frames` (via `parity.py`, macOS) | es2gears under macOS | presented frames of a Metal window at 120 Hz, longest gap between frames, thermal state |
+| `test-backend-ops perf` (via `perop.py`) | one op of a model's graph | time per run of the op alone on the GPU backend, random data |
 
 `cpuprobe calib 2` prints `<loops>` for the machine; `run.py` has the M1 Max value hard-coded.
 
@@ -69,6 +90,8 @@ python3 air.py turns            # the same request beside Chromium scrolling, pa
 python3 parity.py [small|mid|qwen4]  # both boots of the M1 Max; table: python3 parity.py table
 python3 parity.py hybrid [small|mid|qwen4]  # Asahi: adds rows with the weights in RAM and batches of 512+ tokens on the GPU
 python3 parity.py hybrid-clang [small|mid|qwen4]  # the two paced hybrid rows on llama-paced-clang (below)
+python3 perop.py [small|mid|qwen4]   # both boots: each op of the parity models' graphs alone on the GPU; table: python3 perop.py table
+python3 perop.py export [small|mid|qwen4]  # Asahi: rewrites perop/<model>.ops, the op lists both boots time
 ```
 
 `llama-paced-clang`, for `parity.py hybrid-clang` only: the patched tree built as the Unsloth bundle
@@ -131,6 +154,7 @@ says where.
 | `results/parity/macos.json` | 12-11 14:28–15:08 | the same machine under macOS 27.2.1: stock Metal, Splash; `macos-run.log` (three attempts), `macos-preconditions.txt`, server logs; `table.md` puts both side by side |
 | `results/parity/asahi.json` (hybrid rows) | 12-11 16:11–17:25 | `parity.py hybrid`: `hybrid`, `hybrid-off`, `hybrid-governor` added to the same file (`../DOSSIER.md` §4.16); `hybrid-run.log`, `gate1-*-parity-hybrid*.log`, `parity-hybrid-governor.log`. One GPU timeout at 16:18:28 |
 | `results/parity/asahi.json` (clang rows) | 12-11 17:29–18:07 | `parity.py hybrid-clang`, a model at a time: `hybrid-off-clang`, `hybrid-governor-clang` on `llama-paced-clang` (`../DOSSIER.md` §4.16); `hybrid-clang-run.log`, `gate1-*-parity-hybrid-clang-a3i.log`, `parity-hybrid-clang-governor.log` |
+| `results/perop/asahi.json` | 12-11 18:39–19:08 | `perop.py`: every op of the three parity models' graphs alone on Vulkan, unpatched b13019 (`../DOSSIER.md` §4.17); `asahi-run.log` (the first Inkling attempt stopped on a copy of no elements), `asahi-<model>.log` from `test-backend-ops`, `table.md`. `asahi-small-perf-logger.log`: the stock server with `GGML_VK_PERF_LOGGER=1` on gemma's parity prompt, one request. The macOS half (`macos.json`) is not run yet |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and
