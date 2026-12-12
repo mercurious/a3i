@@ -5,11 +5,12 @@
 # runs it before every start, so a model added later is sorted at the next restart.
 #
 # A model of A3I_HYBRID_MIN_GB GiB or more (default 12, 0 for none) keeps its weights in RAM:
-# -ngl 0 with one batch of up to 4096 tokens, and a thread for each performance core. With
-# GGML_OP_OFFLOAD_MIN_BATCH in the unit, the GPU then reads the prompt and the CPU writes the
-# answer, which on a 17.6 GB and a 36 GB model was the faster split (DOSSIER.md 4.16). Every
-# other model is all on the GPU. A model is a GGUF file, named without .gguf, or a directory
-# of them, named as the directory.
+# -ngl 0 with one batch of up to 4096 tokens, a thread for each performance core while it
+# writes, and half as many while the GPU reads the prompt, where more threads were slower
+# (DOSSIER.md 4.18). With GGML_OP_OFFLOAD_MIN_BATCH in the unit, the GPU then reads the prompt
+# and the CPU writes the answer, which on a 17.6 GB and a 36 GB model was the faster split
+# (DOSSIER.md 4.16). Every other model is all on the GPU. A model is a GGUF file, named
+# without .gguf, or a directory of them, named as the directory.
 set -euo pipefail
 
 if [ $# -ne 2 ]; then
@@ -29,6 +30,7 @@ threads=$({ cat /sys/devices/system/cpu/cpu*/cpu_capacity 2>/dev/null || true; }
 if [ "$threads" -lt 1 ]; then
     threads=$(nproc)
 fi
+batch_threads=$(( threads > 1 ? threads / 2 : 1 ))
 
 model_bytes() {   # the GGUF files of one model, without a projector
     if [ -d "$1" ]; then
@@ -53,7 +55,7 @@ tmp=$out.$$
                 continue
             fi
             if [ "$(model_bytes "$path")" -ge $(( min_gib * 1073741824 )) ]; then
-                printf '\n[%s]\nngl = 0\nb = 4096\nub = 4096\nt = %s\n' "$name" "$threads"
+                printf '\n[%s]\nngl = 0\nb = 4096\nub = 4096\nt = %s\ntb = %s\n' "$name" "$threads" "$batch_threads"
             fi
         done
     fi

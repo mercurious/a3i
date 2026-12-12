@@ -8,6 +8,14 @@ are in §4.8 there.
 backend's queues are created with `VK_KHR_global_priority` LOW. It only has an effect on a kernel
 with compute preemption on (`asahi.debug_flags=281474976710656`).
 
+`ggml-vulkan-honeykrisp-tiles.patch` goes last. It changes one thing, on the Honeykrisp driver
+only: the shape of the tile the matrix-product shaders work in. The backend gives this driver its
+medium tile, 64 × 64, as four warps of 32 × 32 with 32 sums a thread; the patch makes that eight
+warps of 16 × 32 with 16 sums a thread (`BLOCK_SIZE` 256, `WM` 16, `WN` 32, `WMITER` 1, `TM` 4,
+`TN` 4). The matrix products of a 512-token batch then take 19–33% less time on the M1 Max, with
+the same results (`test-backend-ops test`); `../DOSSIER.md` §4.18 has the other shapes tried. It
+has no switch.
+
 ## What it does
 
 The AGX GPU runs a queue submission to the end before another client gets a turn. With pacing on,

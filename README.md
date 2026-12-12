@@ -4,91 +4,84 @@ Local LLMs on the GPU of an Apple Silicon Mac under Asahi Linux, without freezin
 The GPU runs each job to its end before it draws a frame, so a3i makes inference take the GPU in
 slices of a few milliseconds while somebody is at the machine, and in longer ones when nobody is.
 
-It is a kit of parts and a record of how they were arrived at:
+## What it does
+
+**M1 Max, 64 GB.** How fast a long prompt is read, with stock llama.cpp on Vulkan under Asahi,
+with a3i, and with stock llama.cpp on Metal under macOS on the same machine:
+
+```mermaid
+xychart-beta
+    title "M1 Max: reading a prompt, tokens per second"
+    x-axis ["gemma Vulkan", "gemma a3i", "gemma Metal", "Inkling Vulkan", "Inkling a3i", "Inkling Metal", "Qwen4 Vulkan", "Qwen4 a3i", "Qwen4 Metal"]
+    y-axis "tokens per second" 0 --> 900
+    bar [268.3, 331.2, 875.0, 72.6, 110.3, 156.1, 132.0, 213.9, 495.2]
+```
+
+| Model | Setup | Prompt t/s | Generation t/s | Worst FPS while the prompt is read |
+|---|---|---|---|---|
+| Gemma-4-E4B q4_0, 5.2 GB | Asahi, stock llama.cpp Vulkan | 268.3 | 19.4 | 110 |
+| | **Asahi, a3i** | **331.2** | **20.2** | **120** |
+| | macOS, stock llama.cpp Metal | 875.0 | 56.2 | 119 |
+| Inkling-2-Mini UD-Q4_K_XL, 17.6 GB | Asahi, stock llama.cpp Vulkan | 72.6 | 7.3 | 72 |
+| | **Asahi, a3i** | **110.3** | **7.6** | **119** |
+| | macOS, stock llama.cpp Metal | 156.1 | 6.2 | 120 |
+| Qwen4-35B-A3B UD-Q4_K_XL, 36.2 GB | Asahi, stock llama.cpp Vulkan | 132.0 | 17.1 | 64 |
+| | **Asahi, a3i** | **213.9** | **16.0** | **119** |
+| | macOS, stock llama.cpp Metal | 495.2 | 39.0 | 120 |
+
+- **The desktop keeps its frames.** Stock Vulkan drops a 120 Hz desktop to 64–110 FPS while it
+  reads a prompt. a3i holds 119–120, and 118–120 beside a scrolling Chrome.
+- **The prompt is read faster than stock reads it**: 123%, 152% and 162% of stock Vulkan.
+  Generation is level with it, at 94–104%.
+- **Metal is still ahead**: a3i reads at 38%, 71% and 43% of its speed, and generates at 36–41%
+  on Gemma and Qwen4. Inkling generates faster under a3i than on Metal.
+
+One request each, a prompt of 3,000 to 6,400 tokens and then the answer, on a clean desktop,
+median of three rounds; FPS is the lowest 5 s of es2gears. The a3i rows are the installed setup
+of 2026-12-12 (`DOSSIER.md` §4.18), the others were taken on 12-11 (§4.15, where the same request
+is also run beside Chrome, and against [Splash](https://github.com/paperniuk/splash) on macOS).
+[`CHANGELOG.md`](CHANGELOG.md) has what each release gained.
+
+**M1 MacBook Air (2020), 8 GB.** The same on the 60 Hz Air, with the two models that fit it:
+
+```mermaid
+xychart-beta
+    title "M1 Air: reading a prompt, tokens per second"
+    x-axis ["gemma unpaced", "gemma a3i", "Qwen3.5 unpaced", "Qwen3.5 a3i"]
+    y-axis "tokens per second" 0 --> 120
+    bar [111.0, 92.8, 71.2, 57.4]
+```
+
+| Model | Setup | Prompt t/s | Generation t/s | Worst FPS while the prompt is read |
+|---|---|---|---|---|
+| Gemma-4-E4B q4_0, 5.2 GB | a3i's server, pacing off | 111.0 | 12.1 | 58 |
+| | **a3i** | **92.8** | **12.0** | **60** |
+| Qwen3.5-4B Q4_K_M, 3.0 GB | a3i's server, pacing off | 71.2 | 10.1 | 58 |
+| | **a3i** | **57.4** | **9.5** | **60** |
+
+These are from 2026-12-10 (`DOSSIER.md` §4.14), before the changes of 12-11 and 12-12 that
+made the M1 Max's prompt 28–41% faster; the Air has not been measured since. Beside a scrolling
+Chromium the unpaced prompt fell to 54 FPS and a3i held 60. With a model loaded, about 260 MiB of
+the Air's RAM stays available and about 4 GiB of the rest of the desktop goes to swap.
+
+## The kit
 
 | Path | What | Details |
 |---|---|---|
-| `patch/` | Two patches to llama.cpp's Vulkan backend: paced submission, and a low-priority queue | `patch/README.md` |
+| `patch/` | Three patches to llama.cpp's Vulkan backend: paced submission, a low-priority queue, and a faster matrix-product tile for this GPU's driver | `patch/README.md` |
 | `governor/` | `a3i-governor`, a small Rust proxy in front of `llama-server` that sets the pace | `governor/README.md` |
 | `systemd/` | User units that run the server and the governor with the desktop session | `governor/README.md`, "As services" |
 | `plasmoid/` | A Plasma 6 panel widget: a3i's state, the models, load and eject, the services | `plasmoid/README.md` |
 | `lab/` | The instruments and raw results | `lab/README.md` |
 | `DOSSIER.md` | Why it is built this way, and every measurement | |
+| `CHANGELOG.md` | What changed for an installation, and what each change measured | |
 
-## Macs
-
-| Mac | RAM | Measured |
-|---|---|---|
-| M1 Max | 64 GB | Every gate: desktop frame rate and throughput, stock against paced (`DOSSIER.md` §4, §8), and under macOS: the same models against stock Metal and Splash (`DOSSIER.md` §4.15) |
-| M1 MacBook Air (2020) | 8 GB | Install, model load, the widget's benchmark, and gate 2 at 60 Hz: frame rate and throughput through the governor (`DOSSIER.md` §4.14) |
-
-Both run Fedora Asahi Remix 45 and KDE Plasma on Wayland. The paths below assume the repository
-is at `~/a3i`; the units do too.
+Both Macs run Fedora Asahi Remix 45 and KDE Plasma on Wayland. The paths below assume the
+repository is at `~/a3i`; the units do too. a3i does not run on macOS.
 
 On 8 GB, `install.sh` sizes the server to the RAM: 16,384 tokens of context, and a GPU heap of ¾
-of RAM (5,623 MiB) instead of Honeykrisp's half (3.66 GiB), under which neither model below loads
-([Configure](#configure)). 4B models at 4-bit fit. The widget's benchmark, about 530 tokens read
-without the prompt cache and 128 written at the desktop's 3 ms pace, widget / the same request
-by `curl`:
-
-| Model | File | Reads (tok/s) | Writes (tok/s) |
-|---|---|---|---|
-| Gemma-4-E4B q4_0 | 5.2 GB | 107 / 108 | 13.8 / 13.0 |
-| Qwen3.5-4B Q4_K_M | 3.0 GB | 61 / 63 | 12.5 / 11.8 |
-
-With a model loaded, about 260 MiB of RAM stays available and about 4 GiB of the rest of the
-desktop goes to swap.
-
-The desktop keeps its frame rate while a prompt is read (gate 2, `DOSSIER.md` §4.14). One request,
-a long prompt then the answer, on a clean desktop / beside a scrolling Chromium; FPS is the worst
-5 s of es2gears on the 60 Hz panel:
-
-| Model | Prompt t/s, unpaced | Through the governor | Prompt FPS, unpaced | Through the governor |
-|---|---|---|---|---|
-| Gemma-4-E4B q4_0 | 111.0 / 78.1 | 92.8 / 80.9 | 58 / 54 | 60 / 60 |
-| Qwen3.5-4B Q4_K_M | 71.2 / 57.3 | 57.4 / 47.3 | 58 / 56 | 60 / 60 |
-
-The answer is left unpaced and held 60 FPS either way. The gate failed 4 of 16 cells, all of them
-the answer's speed beside Chromium (79–88% of unpaced against a 90% bar). Sent again with the two
-taking turns, unpaced answers on Gemma slowed by a third within half an hour (9.3 to 6.0 t/s) and
-the governor's lay inside that spread; on Qwen the governor's were the faster.
-
-## macOS
-
-a3i does not run on macOS. This is how the M1 Max compares when the same model files get the same
-request under Asahi and under its own macOS (`DOSSIER.md` §4.15). Clean desktop, median of three
-rounds; worst FPS is the lowest 5 s window while the prompt is read, n/r where generation took less
-than one window:
-
-| Model | Setup | Prompt t/s | Generation t/s | Prompt worst FPS | Generation worst FPS |
-|---|---|---|---|---|---|
-| Gemma-4-E4B q4_0, 5.2 GB | Asahi, stock llama.cpp Vulkan | 268.3 | 19.4 | 110 | 118 |
-| | Asahi, a3i governor | 207.3 | 19.0 | 119 | 118 |
-| | macOS, stock llama.cpp Metal | 875.0 | 56.2 | 119 | 120 |
-| Inkling-2-Mini UD-Q4_K_XL, 17.6 GB | Asahi, stock llama.cpp Vulkan | 72.6 | 7.3 | 72 | 118 |
-| | Asahi, a3i governor | 54.2 | 7.2 | 119 | 118 |
-| | macOS, stock llama.cpp Metal | 156.1 | 6.2 | 120 | 120 |
-| | macOS, Splash † | 428.1 | 50.7 | 120 | n/r |
-| Qwen4-35B-A3B UD-Q4_K_XL, 36.2 GB | Asahi, stock llama.cpp Vulkan | 132.0 | 17.1 | 64 | 117 |
-| | Asahi, a3i governor | 104.1 | 16.7 | 118 | 118 |
-| | macOS, stock llama.cpp Metal | 495.2 | 39.0 | 120 | n/r |
-| | macOS, Splash † | 670.0 | 74.5 | 119 | n/r |
-
-† A different engine and a chat request with speculative decoding: a reference, not parity.
-
-- **Speed.** Stock llama.cpp on Metal reads prompts 2.2–3.8× as fast as stock Vulkan under Asahi.
-  It generates 2.3–2.9× as fast on Gemma and Qwen4, but slower on Inkling (6.2 against 7.3 t/s),
-  whose attention llama.cpp's Metal backend leaves to the CPU. Op by op, Vulkan takes 2–4× Metal's
-  time in the matrix products and attention that carry the difference (`DOSSIER.md` §4.17).
-- **Frames.** Without pacing, the macOS desktop held 112–120 FPS while a prompt was read, and Chrome
-  missed no frames. Under Asahi, stock prefill drops it to 64–110 FPS. a3i brings that back to
-  116–119 FPS at 75–79% of stock speed, which leaves it at 21–35% of Metal's prompt speed.
-- **Splash.** On macOS, M1 and M2 Macs have [Splash](https://github.com/paperniuk/splash). It bounds
-  its own prefill to stay under the display's GPU limit, and it was the fastest setup on both models
-  it serves. It does not run Gemma.
-
-The macOS boot was busy during the run (load 5.2). `DOSSIER.md` §4.15 has the setup, both blocks
-(clean and beside a scrolling Chrome) and the caveats.
+of RAM (5,623 MiB) instead of Honeykrisp's half (3.66 GiB), under which neither of the Air's
+models loads ([Configure](#configure)). 4B models at 4-bit fit.
 
 ## Install
 
@@ -149,14 +142,15 @@ In omp the models are `llama.cpp/<name>`: pick one with `/model`, or start with
 
 What to expect:
 
-- While you are at the desktop the prompt is processed at about 70% of the unpaced speed and the
-  desktop keeps its frame rate. After 10 s without input it runs at about 85%, and is back at
-  the desktop's pace within about 0.1 s of the next input. Token generation is not paced.
+- While you are at the desktop the prompt is processed at 96–99% of the unpaced speed and the
+  desktop keeps its frame rate (`DOSSIER.md` §4.18). After 10 s without input the slices get
+  longer still, and are back at the desktop's pace within about 0.1 s of the next input. Token
+  generation is not paced.
 - A model of 12 GiB or more keeps its weights in RAM: the GPU reads the prompt and the CPU
-  writes the answer. On the 17.6 GB model that measured 82–85 tokens a second for the prompt and
-  7.3–7.6 for the answer, at 8,192 tokens of context (`DOSSIER.md` §4.16); a prompt under 512
-  tokens is read by the CPU. Smaller models are all on the GPU. A long first prompt, such as an
-  agent's system prompt, takes minutes; later turns reuse it.
+  writes the answer. On the 17.6 GB model that measured 106–110 tokens a second for the prompt
+  and 7.1–7.6 for the answer, at 8,192 tokens of context (`DOSSIER.md` §4.16, §4.18); a prompt
+  under 512 tokens is read by the CPU. Smaller models are all on the GPU. A long first prompt,
+  such as an agent's system prompt, takes minutes; later turns reuse it.
 - Asking for another model unloads the loaded one, and its prompt cache with it.
 
 ```sh
@@ -184,7 +178,7 @@ a model, open a chat with it, benchmark it, and stop, start or restart the servi
 | GPU memory one model may use (Honeykrisp's default, half of RAM; on a Mac with less than 28 GB of RAM, ¾) | `HK_SYSMEM` (bytes) in that same `a3i-context.conf` |
 | Which models keep their weights in RAM (12 GiB and more; 0 for none, 1 for all) | `A3I_HYBRID_MIN_GB` in `systemd/a3i-llama.service`; `systemd/a3i-presets` writes the router's preset file from it at every start |
 | Slots (1), models loaded at once (1) | `ExecStart` of `systemd/a3i-llama.service` |
-| Budget while the desktop is in use (3 ms) | `--budget-us` on the `ExecStart` of `systemd/a3i-governor.service`; `GGML_VK_PACE_BUDGET_US` in `a3i-llama.service` is what holds with the governor stopped |
+| Budget while the desktop is in use (8 ms; 3 ms was the default until 2026-12-12) | `--budget-us` on the `ExecStart` of `systemd/a3i-governor.service`; `GGML_VK_PACE_BUDGET_US` in `a3i-llama.service` is what holds with the governor stopped |
 | When the desktop counts as idle (10 s), and the budget then (16 ms; 0 is full speed) | `--idle-s` and `--idle-budget-us`, same place |
 | Ports (8080 the server, 8088 the governor) | `--port` in `a3i-llama.service`; `--listen` and `--upstream` on the governor |
 | How omp names a model and asks it to think | `modelOverrides` of the `llama.cpp` provider in `~/.omp/agent/models.yml` |
@@ -212,6 +206,7 @@ cd ~/a3i
 git clone --depth 1 --branch b13019 https://github.com/ggml-org/llama.cpp build-src
 patch -p1 -N -d build-src -i patch/ggml-vulkan-pace.patch
 patch -p1 -N -d build-src -i patch/ggml-vulkan-low-priority.patch
+patch -p1 -N -d build-src -i patch/ggml-vulkan-honeykrisp-tiles.patch
 
 # the patched llama-server, into lab/llama-paced/bin; a build-a3i configured another way has to go first
 cmake -S build-src -B build-a3i -G Ninja -DCMAKE_BUILD_TYPE=Release \

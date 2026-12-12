@@ -24,6 +24,13 @@ what is left (33–38 t/s) is 1.2–1.4x what the CPU does (27 t/s on a shorter 
 The boot argument is a debug flag on a path the driver marks as not fixed yet. §4.9 and §10 say
 what is known about that.
 
+Since 12-12 the installed setup no longer pays for the frame rate in prompt speed. With the
+large models' weights in RAM (§4.16), a matmul tile shaped for this driver, a budget of 8 ms and
+fewer threads beside the GPU (§4.18), it reads the parity prompt at 123%, 152% and 162% of the
+stock server's speed (5 GB, 17.6 GB and 36 GB model) at 119–120 FPS, where stock holds 110, 72
+and 64. Generation is at 94–104% of stock. Metal on the same machine is still 1.4–2.6× as fast
+on the prompt (§4.15).
+
 | Idea | Call | Deciding evidence |
 |---|---|---|
 | Ground-up engine for Asahi | **No** | The choke is a GPU *scheduling* problem (§4.3, §4.5), not an engine-architecture problem. Throughput is capped by the driver: on a 17.6 GB model the CPU decodes faster than the GPU (12.0 vs 7.8 t/s, §4.3). A new engine inherits both limits and costs months against a budget of a few weekends. |
@@ -810,7 +817,7 @@ Honeykrisp, KDE Plasma 6.8.4 Wayland, 60 Hz panel. es2gears read 60.0 / 60.0 FPS
 - gemma-4-E4B q4_0 (5.2 GB), the same file and request as on the M1 Max: 6,425 prompt tokens,
   512 generated. Qwen3.5-4B Q4_K_M (3.0 GB) in place of the 17.6 GB model, which does not fit,
   with its request: 3,012 tokens, 192 generated. Both loaded with `HK_SYSMEM` at ¾ of RAM, as
-  the service does (README "Macs").
+  the service does (README "The kit").
 - Chromium 158 in place of Chrome, which is not installed on the Air; `gate0.py` falls back to it.
   It drew through ANGLE on OpenGL ES.
 - `a3i-llama` stopped for the run. Plasma, a terminal with this agent and an OwnTone AirPlay sender
@@ -1216,6 +1223,159 @@ brackets; ops with 5% or more of the difference (`results/perop/table.md` has th
 - One run per boot. The Vulkan column is on the Asahi kernel with compute preemption on, beside
   a Plasma session; the Metal column beside a macOS desktop with nothing else open.
 
+### 4.18 Tile shape, budget and threads: the prompt, 28–41% faster
+
+2026-12-11 22:20 to 12-12 02:31, the Asahi boot, kernel and Mesa of §4.15, on AC power, nobody at
+the desktop. Three changes came out of it, each measured alone and then together:
+
+| Change | Where | Prompt, against the setup of 12-11 |
+|---|---|---|
+| The matmul tile as eight warps of 16 × 32 | `patch/ggml-vulkan-honeykrisp-tiles.patch` | gemma 125%, Inkling 108%, Qwen4 116% |
+| Budget of 8 ms for a desktop in use, from 3 ms | `a3i-governor`, `a3i-llama.service` | 107–112%, measured before the tile change |
+| Four threads while a hybrid model's prompt is read, from eight | `systemd/a3i-presets` | Inkling 110%, Qwen4 107%, measured after the other two |
+
+**The bench** (`lab/bench.py run`) is the request of §4.15 against the setup the services run:
+`lab/llama-paced`, which since 12-11 is the build `install.sh` makes, a LOW queue, gemma all on
+the GPU and the other two hybrid (§4.16), through `a3i-governor` with idle detection off. Clean
+desktop / beside a scrolling Chrome, median of three rounds, worst 5 s FPS window of them:
+
+| Label | Model | Prompt t/s | Generation t/s | Prompt worst FPS | Generation worst FPS | Chrome late %, prompt / generation |
+|---|---|---|---|---|---|---|
+| 12-11: as installed | gemma | 234.2 / 223.8 | 20.2 / 19.4 | 120 / 120 | 120 / 120 | 0.0 / 0.0 |
+| | Inkling | 86.0 / 82.7 | 7.5 / 7.2 | 120 / 119 | 118 / 119 | 0.1 / 0.5 |
+| | Qwen4 | 158.7 / 150.2 | 16.3 / 16.1 | 118 / 118 | 119 / 119 | 1.0 / 0.4 |
+| The tile, budget still 3 ms | gemma | 293.5 / 281.2 | 20.2 / 19.4 | 120 / 120 | 120 / 120 | 0.0 / 0.0 |
+| | Inkling | 93.0 / 86.7 | 7.3 / 6.8 | 120 / 119 | 119 / 119 | 0.6 / 0.5 |
+| | Qwen4 | 183.5 / 170.7 | 15.7 / 15.1 | 119 / 118 | 119 / 119 | 1.3 / 0.8 |
+| 12-12: tile, 8 ms, four batch threads | gemma | 331.2 / 315.4 | 20.2 / 19.4 | 120 / 120 | 120 / 120 | 0.2 / 0.0 |
+| | Inkling | 110.3 / 106.5 | 7.6 / 7.1 | 119 / 119 | 119 / 119 | 0.4 / 0.6 |
+| | Qwen4 | 213.9 / 205.0 | 16.0 / 15.6 | 119 / 118 | 119 / 119 | 1.1 / 0.1 |
+
+- The first block is §4.16's `hybrid-governor-clang` row again for Inkling and Qwen4 (85.4 and
+  154.1 t/s there). gemma's 234.2 is 13% over §4.15's governor row (207.3), which was the gcc
+  build of the Unsloth tree; what in the build did that was not separated.
+- **Against stock Vulkan (§4.15), clean desktop, the prompt is now at 123%, 152% and 162%**
+  (gemma, Inkling, Qwen4), at 119–120 FPS where stock held 110, 72 and 64. Against Metal it is
+  at 38%, 71% and 43%.
+- No GPU timeout in the kernel log during any bench or tune run.
+
+**The tile.** llama.cpp gives Honeykrisp the medium matmul tile only, as it does Apple's own
+driver. `lab/tiles.py` times the matrix products of the three prompt graphs (§4.17's op lists,
+`test-backend-ops perf`) with the tile's constants taken from the environment
+(`lab/perop/tiles-env.patch` on the unpatched tree). Sum over the nodes of a 512-token batch, in
+ms; the first row and the last are every matmul op with 1% or more of the time, the others the
+ops with 10% or more (2, 3 and 4 ops):
+
+| Setting | `BLOCK_SIZE`, `WM` × `WN`, `WMITER`, `TM`, `TN` | Sums a thread | gemma | Inkling | Qwen4 |
+|---|---|---|---|---|---|
+| As it is, every op | 128, 32 × 32, 2, 2, 2 | 32 | 1,319.1 | 3,659.3 | 1,952.3 |
+| Large and small tiles on offer too | | | 2,019.5 | 7,107.5 | 3,232.7 |
+| As it is, the largest ops | 128, 32 × 32, 2, 2, 2 | 32 | 1,031.6 | 2,046.5 | 1,179.5 |
+| Two warps | 64, 64 × 32, 2, 2, 2 | 64 | 1,833.9 | 3,195.6 | 2,068.9 |
+| Eight warps | 256, 32 × 16, 2, 2, 2 | 16 | 728.4 | 1,913.0 | 872.3 |
+| | 256, 16 × 32, 2, 2, 2 | 16 | 690.7 | 1,912.7 | 870.2 |
+| | 256, 16 × 32, 1, 4, 2 | 16 | 690.5 | 1,893.1 | 867.8 |
+| | **256, 16 × 32, 1, 4, 4** | 16 | 695.4 | 1,751.6 | 866.6 |
+| | 256, 32 × 16, 1, 4, 4 | 16 | 727.4 | 1,896.0 | 863.4 |
+| | 256, 16 × 32, 1, 2, 2 / 2, 4, 2 / 1, 2, 4 | 16 | 817.6–834.0 | 2,028.9–2,126.1 | 973.1–977.6 |
+| Sixteen warps | 512, 16 × 16, 2, 2, 2 | 8 | 1,197.9 | 2,563.1 | 1,075.2 |
+| Thirty-two warps | 1024, 16 × 8, 1, 2, 2 | 4 | 2,994.4 | 4,363.0 | 2,529.1 |
+| The large tile, 128 × 128, alone | 512, 32 × 32, 2, 2, 2 | 32 | 727.6 | 2,201.2 | 968.6 |
+| | 1024, 32 × 16, 2, 2, 2 | 16 | 1,167.8 | 2,062.6 | 1,407.3 |
+| The chosen shape, every op | 256, 16 × 32, 1, 4, 4 | 16 | 883.7 (67%) | 2,962.0 (81%) | 1,469.8 (75%) |
+
+- **Sixteen sums a thread is the fastest, on every model.** The time falls from 64 sums to 16 and
+  rises again at 8 and 4. `[INFERENCE]` The shader keeps a tile's sums in registers, and upstream
+  already rolls a loop of it for this driver alone; what the driver's compiler does with each
+  shape was not looked at.
+- **The dense products gain most**: gemma's q4_0 and the q8_0 of the other two took 24–43% less
+  time an op.
+  The routed experts gain where the shape is 1, 4, 4: Inkling's nvfp4 gate 15% (25.1 to 21.4 ms),
+  Qwen4's q4_K 8%. For them the small tile was slower in all three shapes tried (Inkling
+  2,368–4,407 ms on the largest ops), though an expert gets 32 rows of a batch on Inkling and 16
+  on Qwen4.
+- The upstream choice of the medium tile holds: with all three sizes on offer the products took
+  53–94% longer.
+- **No existing switch changed anything.** `GGML_VK_DISABLE_INTEGER_DOT_PRODUCT` and both
+  `STREAM_K` switches left the times within 1%; `GGML_VK_DISABLE_F16` cost 59–73%. On attention,
+  `GGML_VK_DISABLE_FA_FLIP`, `GGML_VK_FORCE_FA_FLIP`, `GGML_VK_FA_QTOK_FOLD_DISABLE` and
+  `GGML_VK_FA_SPARSE_DISABLE` stayed within 3% (`results/perop/tiles.json`, the `fa-` entries).
+- `test-backend-ops test -o MUL_MAT` and `-o MUL_MAT_ID` pass with the chosen shape.
+- Against Metal's time for the same ops (§4.17) the dense products are now at about 2.2–3.0×,
+  from 3.3–4.0×. `[INFERENCE]` from the two tables; Metal was not run again.
+- A shape of `TM` 1, `TN` 1 ran in no time and is not a result. The first run of this
+  instrument was stopped by a time limit while the large tile alone was being timed, and the
+  kernel logged 206 GPU timeouts in that second (23:50:07) and recovered. That setting was not
+  run again.
+
+**The budget.** `lab/bench.py tune`, which writes the control block as the governor does, two
+rounds a cell, before the tile change. Prompt t/s, clean / beside a scrolling Chrome; worst FPS
+of both blocks; Chrome's late frames while scrolling:
+
+| Budget | gemma | FPS | late % | Inkling | FPS | late % | Qwen4 | FPS | late % |
+|---|---|---|---|---|---|---|---|---|---|
+| 3 ms | 234.6 / 225.0 | 120 | 0.1 | 83.8 / 79.8 | 120 | 0.2 | 155.0 / 146.7 | 118 | 1.0 |
+| 4 ms | 236.3 / 229.1 | 120 | 0.1 | 85.1 / 79.1 | 119 | 0.2 | 160.9 / 151.0 | 119 | 0.9 |
+| 6 ms | 254.0 / 246.7 | 120 | 0.2 | 89.3 / 82.6 | 119 | 0.3 | 167.6 / 156.0 | 117 | 1.3 |
+| 8 ms | 262.7 / 252.8 | 119 | 0.3 | 89.3 / 83.2 | 119 | 0.4 | 168.9 / 158.7 | 119 | 1.2 |
+| 8 ms, second run | 265.2 / 255.0 | 119 | 0.3 | 90.4 / 85.0 | 120 | 0.3 | 170.6 / 163.7 | 118 | 1.3 |
+| 12 ms | 267.7 / 258.1 | 119 | 0.2 | 90.6 / 84.4 | 119 | 0.5 | 172.7 / 164.3 | 118 | 1.1 |
+| 16 ms | 273.2 / 262.4 | 119 | 0.3 | 90.5 / 84.1 | 119 | 0.5 | 171.9 / 161.8 | 117 | 2.5 |
+| Pacing off | 266.1 / 261.8 | 112 | 2.5 | 93.0 / 86.4 | 111 | 3.0 | 173.3 / 163.1 | 105 | 5.7 |
+
+- **8 ms is where the speed levels off**: 112%, 107% and 109% of the 3 ms prompt on the clean
+  desktop, and 12 and 16 ms add 0–4% to that. The frame rate is the same from 3 to 16 ms, and
+  Chrome's late frames stay at 0.1–1.3% up to 12 ms (2.5% on Qwen4 at 16 ms). With pacing off
+  the frame rate falls to 105–112 FPS and the late frames go to 2.5–5.7%.
+- §4.9 chose 3 ms against a prompt that was all on the GPU on the gcc build, with es2gears at
+  114–121 FPS; that sweep stopped at 4 ms. Preemption was on then as now.
+- **What 5 s windows and a late-frame share cannot show** is a single long frame. Frame times
+  were not instrumented (§10).
+- A prompt of 286 tokens on gemma takes 0.8 s, too short for either instrument: 339.6, 367.9
+  and 363.2 t/s at 3 ms, 8 ms and off. At 8 ms fewer nodes count as heavy, so more of a short
+  prompt goes unpaced (`patch/README.md`, Limits); what that does to frames was not measured.
+- The idle budget stays 16 ms. It now adds 0–4% over the budget in use, where it added 15–16%
+  over 3 ms (§4.13).
+
+**Threads, and what else was tried on the hybrid setup.** After both changes above, two rounds,
+clean desktop, the parity request; `-t 8` in every row but the two marked:
+
+| Row | Inkling prompt | Inkling generation | Qwen4 prompt | Qwen4 generation |
+|---|---|---|---|---|
+| `-tb 8` (the default: as `-t`) | 99.9 | 7.4 | 200.4 | 15.9 |
+| `-tb 6` | 108.9 | 7.3 | 213.4 | 15.8 |
+| **`-tb 4`** | 110.3 | 7.9 | 214.0 | 16.5 |
+| `-tb 3` | 110.3 | 8.3 | 212.9 | 16.0 |
+| `-tb 2` | 109.6 | 8.3 | 211.1 | 16.2 |
+| `-t 6` | 107.7 | 7.0 | 211.8 | 16.1 |
+| `-t 7` | 102.9 | 7.2 | – | – |
+| `--no-host` | 81.3 | 8.0 | 106.8 | 17.3 |
+| `-b 4096 -ub 1024` | 64.1 | 8.0 | 158.8 | 15.8 |
+| `-ub 512` | 52.8 | 8.1 | – | – |
+
+- **Eight threads were too many while the GPU reads the prompt.** With 2 to 6 the prompt ran
+  5–10% faster. The server used 6.5–6.9 cores through the request with eight and 4.9–5.1 with
+  four. `[INFERENCE]` Threads waiting for the next CPU op spin, on cores the thread feeding the
+  GPU and the desktop want. Four is half the performance cores, the middle of the flat part.
+- Generation after a prompt read with 2 to 4 threads was 4–12% faster on Inkling (7.9–8.3 against
+  7.4 t/s) and within 4% on Qwen4. `[INFERENCE]` A cooler CPU; temperatures were not recorded.
+  Inkling's generation read 7.5 t/s in the first bench and 6.3–7.1 in the budget sweeps that
+  followed it, 32 tokens a request there.
+- `-ub 4096` is most of the hybrid prompt's speed: at 1,024 it lost 36% on Inkling and 21% on
+  Qwen4. This is the part §4.16 had not separated from the offload.
+- `--no-host` keeps the weights out of the GPU's host-visible memory. Generation gained 8–9%
+  and the prompt lost 19–47%.
+- **Inkling's generation depends on the context and on the GPU being there**, which is the 8.2
+  against 12.0 t/s of §4.16. After a prompt of 603 tokens the same setup generated 9.7 t/s
+  where it gives 7.4 after 3,393; with `--device none` it generated 12.8 t/s, and read the
+  prompt at 38.0 t/s for 80.0. With ten threads, 6.4 t/s.
+- gemma, all on the GPU, does not care: `-t 4`, `-t 8` and the default of 10 gave 330.5–331.2
+  and 20.2–20.3 t/s. A larger `-ub` gave it no prompt speed (330.5 at 512, 334.4–335.2 above)
+  and cost generation: 20.1, 19.7, 18.5 and 16.4 t/s at 512, 1,024, 2,048 and 4,096.
+
+One run each; the tune rows are two rounds, the bench rows three. The MacBook Air was not
+measured with any of this (§4.14 stands as it was taken).
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -1348,6 +1508,13 @@ Measured with compute preemption on (boot argument `asahi.debug_flags=2814749767
   `a3i-llama.service` gives the setting to every model of 12 GiB or more
   (`systemd/a3i-presets`, `A3I_HYBRID_MIN_GB`). The line at 12 GiB lies between the two sizes
   measured, 5.2 and 17.6 GB; nothing between them was run.
+- **Since 12-12** (§4.18): the same with `patch/ggml-vulkan-honeykrisp-tiles.patch` in the
+  build, a budget of 8 ms in place of 3 (`GGML_VK_PACE_BUDGET_US=8000`, the governor's default),
+  and `-tb 4` added for the models with their weights in RAM. 5 GB model: prompt 315–331 t/s at
+  120 FPS, generation 19.4–20.2. 17.6 GB model: 107–110 t/s at 119 FPS, generation 7.1–7.6.
+  Qwen4: 205–214 t/s at 118–119 FPS, generation 15.6–16.0. Clean desktop and beside a scrolling
+  Chrome, 8,192 tokens of context. The budgets above this bullet are what was measured then;
+  3 ms still works and costs 7–12% of the prompt.
 
 Measured without it (12-06):
 
@@ -1381,7 +1548,18 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
 - LOW priority beside long synthetic jobs, and everything in §4.9 beside a GPU-heavy foreground.
 - The patch beside a GPU-heavy foreground, and on the mid model once nodes are classified by
   measured time and MUL_MAT_ID splits k.
-- Frame-time distribution rather than 5 s FPS averages; KWin's own render timing was not instrumented.
+- Frame-time distribution rather than 5 s FPS averages; KWin's own render timing was not
+  instrumented. The 8 ms budget (§4.18) rests on those averages and on Chrome's share of late
+  frames; a single frame held up by an 8 ms slice would show in neither.
+- The 8 ms budget on prompts of a few hundred tokens, where fewer nodes are heavy and more of
+  the graph goes unpaced, and on the MacBook Air (§4.18). The tile shape on the Air's GPU, and
+  on any Mesa other than 26.2.8.
+- Why 16 sums a thread is the matmul shader's optimum on this driver, and whether a shape per
+  weight type, or the large tile for the routed experts, does better than one shape for all
+  (§4.18). Attention, 11–28% of the prompt at 1.7–3.0× Metal's time, was not touched.
+- Why the hybrid setup's CPU generation is 24% slower with the GPU device present than with
+  `--device none` at the same context (9.7 against 12.8 t/s, §4.18). `--no-host` gets 8–9% of it
+  back and costs the prompt 19–47%.
 - Behaviour at long context (≥32k) and with several slots; all runs used 8,192 and one slot.
 - Why short prompts are slow, and cost frames on the 17.6 GB model whether paced or not (§4.11).
 - Why the compute probe's latency has two modes that change from one probe process to the next
@@ -1400,6 +1578,8 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
   the source tree makes `llama-paced-clang` generate faster on the CPU than `llama-paced`, and
   why its Qwen4 prompt is 5–8% slower. Which of Inkling's ops it sends to the GPU that the
   Unsloth tree keeps on the CPU (compute buffer 8,381 against 1,705 MiB), and whether the stock
-  rows of §4.15 would read differently on upstream's tag. Why Inkling's CPU generation read
-  8.2 t/s against 12.0 on 12-06. The hybrid setup at long context, on short prompts (under 512
-  tokens they stay on the CPU) and from the idle desktop.
+  rows of §4.15 would read differently on upstream's tag. The hybrid setup at long context, on
+  short prompts (under 512 tokens they stay on the CPU; `GGML_OP_OFFLOAD_MIN_BATCH` below 512
+  was not tried) and from the idle desktop. Answered in §4.18: `-ub 4096` is most of the
+  prompt's gain, and Inkling's 8.2 against 12.0 t/s is the context length and the GPU device
+  being present.

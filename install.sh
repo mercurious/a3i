@@ -450,7 +450,8 @@ fi
 # tree of another version, or one that holds an earlier version of the patch.
 apply_patches() {
     local p name
-    for p in "$DIR/patch/ggml-vulkan-pace.patch" "$DIR/patch/ggml-vulkan-low-priority.patch"; do
+    for p in "$DIR/patch/ggml-vulkan-pace.patch" "$DIR/patch/ggml-vulkan-low-priority.patch" \
+        "$DIR/patch/ggml-vulkan-honeykrisp-tiles.patch"; do
         if [ ! -f "$p" ]; then
             die "missing $p"
         fi

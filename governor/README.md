@@ -42,7 +42,7 @@ Wayland session (it needs `WAYLAND_DISPLAY`), or it cannot tell an idle desktop 
 | `--ctl FILE` | required | The control block, the server's `GGML_VK_PACE_CTL` |
 | `--listen ADDR` | `127.0.0.1:8088` | Where clients connect |
 | `--upstream URL` | `http://127.0.0.1:8080` | `llama-server` |
-| `--budget-us N` | 3000 | Budget of a paced submission |
+| `--budget-us N` | 8000 | Budget of a paced submission |
 | `--gap-us N` | 0 | Idle time after each paced submission |
 | `--idle-s N` | 10 | Seconds without input until the desktop counts as idle; 0: never |
 | `--idle-budget-us N` | 16000 | Budget while it is idle; 0: pacing off |
@@ -69,9 +69,9 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   "Configure"), all layers on the GPU. The same drop-in raises the GPU heap from half of RAM to
   ¾ (`HK_SYSMEM`), without which no 4B model loads on 8 GB. After a change there,
   `systemctl --user daemon-reload` and `restart a3i-llama`.
-- It carries the 3 ms budget and `GGML_VK_PACE_HEAVY_GRAPHS` in its environment, so the prompt
+- It carries the 8 ms budget and `GGML_VK_PACE_HEAVY_GRAPHS` in its environment, so the prompt
   is paced with the governor stopped too. Only the looser idle budget needs the governor. A
-  model that has just been loaded starts at 3 ms; the governor's setting is back with the next
+  model that has just been loaded starts at 8 ms; the governor's setting is back with the next
   request.
 - It counts as started when the router answers, and `a3i-governor` starts after that.
 - It does not start on a kernel without `asahi.debug_flags=281474976710656` on its command line
@@ -101,7 +101,7 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   origin, so it works in any browser pointed at the governor. Sending to a model that is not
   loaded loads it.
 
-The same setting without the governor: `GGML_VK_PACE_BUDGET_US=3000 GGML_VK_PACE_HEAVY_GRAPHS=1`
+The same setting without the governor: `GGML_VK_PACE_BUDGET_US=8000 GGML_VK_PACE_HEAVY_GRAPHS=1`
 on the server (`../patch/README.md`).
 
 ## Limits
@@ -109,8 +109,9 @@ on the server (`../patch/README.md`).
 - A prompt too short to have a heavy node is not paced. Prompts of 48 and 32 tokens had none on
   the two models tried, 64 tokens had one (`../patch/README.md`). That made no difference to the
   frame rate in §4.11.
-- The idle budget costs 15–16% of the idle prompt's speed. For that, an input has a paced
-  backend within 0.06 s on the 5 GB model and 0.12 s on the 17.6 GB one (§4.13).
+- The idle budget cost 15–16% of the idle prompt's speed when it was measured against pacing
+  off (§4.13); on 12-12, 16 ms read within 3% of pacing off (§4.18). For that, an input has
+  a paced backend within 0.06 s on the 5 GB model and 0.12 s on the 17.6 GB one (§4.13).
 - With `--idle-budget-us 0`, an input does not pace the batch that is running. The backend has
   queued the whole batch on the GPU, so the budget holds from the next one. That took
   0.2–1.6 s on the 5 GB model and 0.1–7.1 s on the 17.6 GB one (§4.13); until then the desktop

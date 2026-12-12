@@ -1,0 +1,20 @@
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -2355,6 +2355,17 @@
+             m_warptile_mmq = { 64, 64, 64, 32, 64, 64, 1, tm_m, tn_m, tk_m, 64 };
+         }
+ 
++#if VK_HEADER_VERSION >= 287
++        // Honeykrisp gets the medium tile only (mul_mat_m below). Eight warps of 16x32 in place of
++        // four of 32x32 halve what a thread accumulates, 16 sums for 32; on an M1 Max the dense
++        // products of a 512-token batch then take a quarter to a third less time.
++        if (device->driver_id == vk::DriverId::eMesaHoneykrisp && device->subgroup_size == 32 && !device->coopmat_support) {
++            m_warptile = m_warptile_id = { 256, 64, 64, 16, 16, 32, 1, 4, 4, 1, 32 };
++            m_warptile_mmq = m_warptile_mmq_int = m_warptile_mmq_int_k =
++                m_warptile_mmqid = m_warptile_mmqid_int = m_warptile_mmqid_int_k = { 256, 64, 64, 32, 16, 32, 1, 4, 4, 1, 32 };
++        }
++#endif
++
+         l_mmq_wg_denoms = l_wg_denoms = {128, 128, 1 };
+         m_mmq_wg_denoms = m_wg_denoms = { 64,  64, 1 };
+         s_mmq_wg_denoms = s_wg_denoms = { 32,  32, 1 };

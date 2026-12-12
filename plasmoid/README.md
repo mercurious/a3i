@@ -50,7 +50,7 @@ second, and only while something happens; with animations off each state is one 
 One request, `POST /completion`: a fixed prompt of about 500 tokens with the prompt cache off,
 then 128 tokens with end-of-sequence ignored. The row shows what llama-server timed: tokens a
 second read (the prompt) and written (the answer). It runs under the pace in force, which with
-you at the desktop is the 3 ms one, so the read figure is the paced one; the written figure is
+you at the desktop is the 8 ms one, so the read figure is the paced one; the written figure is
 not paced. The last result for each model is kept in the widget's settings.
 
 ## Where it looks

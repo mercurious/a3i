@@ -59,7 +59,7 @@ a3i-governor --ctl FILE [options]
   --ctl FILE            control block shared with llama-server (its GGML_VK_PACE_CTL)
   --listen ADDR         address clients connect to                  [127.0.0.1:8088]
   --upstream URL        llama-server                                [http://127.0.0.1:8080]
-  --budget-us N         budget of a paced submission                [3000]
+  --budget-us N         budget of a paced submission                [8000]
   --gap-us N            idle time after each paced submission       [0]
   --idle-s N            seconds without input until the desktop counts as idle; 0: never [10]
   --idle-budget-us N    budget while it is idle; 0: pacing off      [16000]
@@ -114,7 +114,7 @@ impl Config {
         let mut ctl = None;
         let mut listen = "127.0.0.1:8088".to_string();
         let mut upstream = "http://127.0.0.1:8080".to_string();
-        let (mut budget_us, mut gap_us, mut idle_s, mut idle_budget_us) = (3000u32, 0u32, 10u32, 16000u32);
+        let (mut budget_us, mut gap_us, mut idle_s, mut idle_budget_us) = (8000u32, 0u32, 10u32, 16000u32);
 
         let mut args = std::env::args().skip(1);
         while let Some(arg) = args.next() {

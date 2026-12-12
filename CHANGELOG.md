@@ -4,7 +4,78 @@ What changed for someone running a3i, newest first. Measurements and their ratio
 `DOSSIER.md`; `./install.sh` (or the install line in `README.md`) brings an installation up to
 the newest entry.
 
+## Speed by entry
+
+The M1 Max (64 GB) on a clean 120 Hz desktop, one long prompt and its answer through the
+installed setup (`lab/bench.py run`, `DOSSIER.md` §4.18). Tokens a second for the prompt /
+for the answer; in brackets the prompt against the row below. The desktop held 118–120 FPS in
+every a3i row.
+
+| Entry | Gemma-4-E4B, 5.2 GB | Inkling-2-Mini, 17.6 GB | Qwen4-35B-A3B, 36.2 GB |
+|---|---|---|---|
+| 2026-12-12 | 331.2 (141%) / 20.2 | 110.3 (128%) / 7.6 | 213.9 (135%) / 16.0 |
+| 2026-12-11 | 234.2 (113%) / 20.2 | 86.0 (159%) / 7.5 | 158.7 (152%) / 16.3 |
+| Before | 207.3 / 19.0 | 54.2 / 7.2 | 104.1 / 16.7 |
+| Stock llama.cpp Vulkan, for scale | 268.3 / 19.4 at 110 FPS | 72.6 / 7.3 at 72 FPS | 132.0 / 17.1 at 64 FPS |
+
+```mermaid
+xychart-beta
+    title "M1 Max: reading a prompt, tokens per second, by entry"
+    x-axis ["gemma before", "gemma 12-11", "gemma 12-12", "Inkling before", "Inkling 12-11", "Inkling 12-12", "Qwen4 before", "Qwen4 12-11", "Qwen4 12-12"]
+    y-axis "tokens per second" 0 --> 350
+    bar [207.3, 234.2, 331.2, 54.2, 86.0, 110.3, 104.1, 158.7, 213.9]
+```
+
+"Before" and the stock row are `DOSSIER.md` §4.15's `governor` and `stock` rows, taken with the
+lab's servers on 12-11 before that day's changes. The MacBook Air has no row: it was last
+measured on 12-10 (§4.14).
+
+## 2026-12-12
+
+### Measured
+
+| Model | Prompt t/s | Against 12-11 | Generation t/s | Against 12-11 | Worst FPS, prompt / generation |
+|---|---|---|---|---|---|
+| Gemma-4-E4B q4_0 | 331.2 | 141% | 20.2 | 100% | 120 / 120 |
+| Inkling-2-Mini UD-Q4_K_XL | 110.3 | 128% | 7.6 | 101% | 119 / 119 |
+| Qwen4-35B-A3B UD-Q4_K_XL | 213.9 | 135% | 16.0 | 98% | 119 / 119 |
+
+Beside a scrolling Chrome: 315.4, 106.5 and 205.0 t/s at 118–120 FPS, with 0.2–1.1% of Chrome's
+frames late while the prompt is read (`DOSSIER.md` §4.18).
+
+### Changed
+
+- **Faster matrix products on the GPU.** A third patch to llama.cpp,
+  `patch/ggml-vulkan-honeykrisp-tiles.patch`, reshapes the tile its matrix-product shaders work
+  in on the Asahi driver. Alone it read the prompt at 125% (Gemma), 108% (Inkling) and 116%
+  (Qwen4) of the 12-11 speed, with the same results and frame rate. `install.sh` applies it and
+  rebuilds.
+- **The budget for a desktop in use is 8 ms, from 3 ms.** The prompt gains 7–12% and now runs
+  at 96–99% of the unpaced speed; es2gears stayed at 117–120 FPS and Chrome's late frames at
+  0.1–1.3% from 3 to 12 ms. Single long frames were not measured. `--budget-us 3000` on the
+  `ExecStart` of `systemd/a3i-governor.service` and `GGML_VK_PACE_BUDGET_US=3000` in
+  `a3i-llama.service` put the old pace back. Not measured on the MacBook Air.
+- **A model with its weights in RAM reads the prompt with half as many threads**, four on the
+  M1 Max, and still writes with all performance cores: 110% (Inkling) and 107% (Qwen4) of the
+  prompt speed with eight, with generation level or faster.
+
+### Added
+
+- `lab/bench.py`: the bench behind the tables here, and `lab/tiles.py`, which found the tile
+  shape.
+
 ## 2026-12-11
+
+### Measured
+
+| Model | Prompt t/s | Against before | Generation t/s | Against before | Worst FPS, prompt / generation |
+|---|---|---|---|---|---|
+| Gemma-4-E4B q4_0 | 234.2 | 113% | 20.2 | 106% | 120 / 120 |
+| Inkling-2-Mini UD-Q4_K_XL | 86.0 | 159% | 7.5 | 104% | 120 / 118 |
+| Qwen4-35B-A3B UD-Q4_K_XL | 158.7 | 152% | 16.3 | 98% | 118 / 119 |
+
+Taken on 12-11 at 22:20 with the installed setup. The lab's run behind the entry below read
+85.4 and 154.1 t/s on the two large models.
 
 ### Added
 
