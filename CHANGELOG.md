@@ -27,8 +27,15 @@ xychart-beta
 ```
 
 "Before" and the stock row are `DOSSIER.md` §4.15's `governor` and `stock` rows, taken with the
-lab's servers on 12-11 before that day's changes. The MacBook Air has no row: it was last
-measured on 12-10 (§4.14).
+lab's servers on 12-11 before that day's changes.
+
+The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air.py`, one run;
+§4.14 and §4.19). The desktop held 59–60 FPS in both rows.
+
+| Entry | Gemma-4-E4B, 5.2 GB | Qwen3.5-4B, 3.0 GB |
+|---|---|---|
+| 2026-12-12 | 109.1 (118%) / 10.4 | 60.1 (105%) / 9.1 |
+| Before | 92.8 / 12.0 | 57.4 / 9.5 |
 
 ## 2026-12-12
 
@@ -54,7 +61,9 @@ frames late while the prompt is read (`DOSSIER.md` §4.18).
   at 96–99% of the unpaced speed; es2gears stayed at 117–120 FPS and Chrome's late frames at
   0.1–1.3% from 3 to 12 ms. Single long frames were not measured. `--budget-us 3000` on the
   `ExecStart` of `systemd/a3i-governor.service` and `GGML_VK_PACE_BUDGET_US=3000` in
-  `a3i-llama.service` put the old pace back. Not measured on the MacBook Air.
+  `a3i-llama.service` put the old pace back. On the MacBook Air (60 Hz) the prompt is 118%
+  (Gemma) and 105% (Qwen3.5-4B) of 12-10's. Beside a scrolling Chromium, 8 ms and 3 ms taking
+  turns on Qwen3.5 both held 59–60 FPS at the same prompt speed (`DOSSIER.md` §4.19).
 - **A model with its weights in RAM reads the prompt with half as many threads**, four on the
   M1 Max, and still writes with all performance cores: 110% (Inkling) and 107% (Qwen4) of the
   prompt speed with eight, with generation level or faster.

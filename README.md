@@ -39,15 +39,19 @@ is also run beside Chrome, and against [Splash](https://github.com/paperniuk/spl
 
 | Model | Setup | Prompt t/s | Generation t/s | Worst FPS while the prompt is read |
 |---|---|---|---|---|
-| Gemma-4-E4B q4_0, 5.2 GB | a3i's server, pacing off | 111.0 | 12.1 | 58 |
-| | **a3i** | **92.8** | **12.0** | **60** |
-| Qwen3.5-4B Q4_K_M, 3.0 GB | a3i's server, pacing off | 71.2 | 10.1 | 58 |
-| | **a3i** | **57.4** | **9.5** | **60** |
+| Gemma-4-E4B q4_0, 5.2 GB | a3i's server, pacing off | 132.7 | 12.0 | 57 |
+| | **a3i** | **109.1** | **10.4** | **59** |
+| Qwen3.5-4B Q4_K_M, 3.0 GB | a3i's server, pacing off | 70.8 | 8.6 | 57 |
+| | **a3i** | **60.1** | **9.1** | **59** |
 
-These are from 2026-12-10 (`DOSSIER.md` §4.14), before the changes of 12-11 and 12-12 that
-made the M1 Max's prompt 28–41% faster; the Air has not been measured since. Beside a scrolling
-Chromium the unpaced prompt fell to 54 FPS and a3i held 60. With a model loaded, about 260 MiB of
-the Air's RAM stays available and about 4 GiB of the rest of the desktop goes to swap.
+One run of the same request on a clean desktop, with the setup of 2026-12-12 (`DOSSIER.md`
+§4.19). Against 12-10 (§4.14) the a3i prompt is 118% on Gemma and 105% on Qwen3.5. Generation
+through a3i is level with unpaced when the two take turns (98%); in the table the unpaced run went
+first, on a cooler machine. The Air has no fan, and a run begun warm reads up to a third slower.
+Beside a scrolling Chromium the unpaced prompt fell to 55–56 FPS; a3i held 59 on Gemma and 56 on
+Qwen3.5 in that run; with 8 ms and the 3 ms budget before 12-12 taking turns on a cool machine,
+Qwen3.5 held 59–60 at either (§4.19). With a model loaded, about 260 MiB of the
+Air's RAM stays available and about 4 GiB of the rest of the desktop goes to swap.
 
 ## Kit
 

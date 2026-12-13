@@ -1,0 +1,59 @@
+
+== small / clean
+off              prefill    128.7 t/s               | gears [59.809, 59.6, 60.008, 59.988, 59.0, 58.8, 58.239, 58.0, 58.4, 57.616]
+off              decode      11.9 t/s               | gears [60.2, 60.0, 59.817, 60.0, 60.0, 60.2, 59.817, 60.0]
+paced            prefill    111.3 t/s               | gears [59.996, 59.809, 59.797, 60.016, 59.8, 60.0, 60.2, 59.817, 59.797, 59.618, 60.008]
+paced            decode       9.2 t/s  77% of off   | gears [60.2, 59.817, 60.2, 59.8, 60.016, 60.0, 59.988, 59.988, 59.976, 59.976]
+governor         prefill    108.3 t/s  97% of paced | gears [59.785, 59.809, 59.809, 59.41, 59.797, 59.821, 59.797, 60.016, 59.797, 59.797, 59.785]
+governor         decode      10.3 t/s  86% of off   | gears [60.0, 60.0, 59.988, 60.0, 60.2, 59.817, 60.0, 60.2, 59.817] | 512 graphs left unpaced
+governor stream  prefill    103.7 t/s  93% of paced | gears [59.988, 59.988, 59.588, 59.988, 59.797, 59.988, 59.785, 59.6, 59.809, 60.0, 60.0, 59.797]
+governor stream  decode      10.1 t/s  84% of off   | gears [60.0, 60.0, 60.0, 60.2, 59.8, 60.0, 60.0, 60.0, 60.0] | 512 graphs left unpaced
+
+== small / scroll
+off              prefill     78.5 t/s               | gears [58.4, 59.046, 58.788, 57.2, 58.0, 57.6, 55.81, 53.418, 55.81, 56.209, 58.401, 55.821, 56.209, 53.418, 54.614, 53.2] | chrome 56.6 fps late 100.0%
+off              decode       9.2 t/s               | gears [60.2, 59.8, 60.0, 60.0, 59.988, 60.0, 59.809, 60.0, 60.0, 60.0] | chrome 60.0 fps late 100.0%
+paced            prefill     90.9 t/s               | gears [59.588, 59.809, 59.809, 59.6, 60.2, 59.4, 60.0, 59.988, 59.809, 60.0, 59.6, 59.797, 59.6, 60.0] | chrome 59.8 fps late 100.0%
+paced            decode       7.4 t/s  80% of off   | gears [60.0, 60.0, 60.2, 60.0, 60.0, 59.988, 60.0, 60.0, 60.0, 59.817, 60.0, 60.176, 60.0, 59.988] | chrome 60.0 fps late 100.0%
+governor         prefill     90.9 t/s 100% of paced | gears [59.6, 59.41, 59.2, 59.41, 59.398, 59.588, 59.376, 59.234, 59.4, 59.976, 59.6, 59.633, 59.2] | chrome 59.5 fps late 100.0%
+governor         decode       8.6 t/s  94% of off   | gears [60.0, 60.0, 60.0, 60.0, 60.0, 60.0, 60.0, 60.0, 60.0, 59.988, 60.0] | chrome 60.0 fps late 100.0% | 512 graphs left unpaced
+governor stream  prefill     88.8 t/s  98% of paced | gears [59.621, 60.2, 59.609, 59.41, 59.797, 59.809, 59.988, 59.809, 59.797, 59.797, 59.398, 60.0, 59.809, 60.0] | chrome 59.8 fps late 100.0%
+governor stream  decode       7.5 t/s  81% of off   | gears [60.188, 60.0, 59.988, 59.8, 59.832, 60.0, 59.988, 60.0, 60.0, 60.0, 60.164, 59.853, 59.988] | chrome 60.0 fps late 100.0% | 512 graphs left unpaced
+
+== qwen / clean
+off              prefill     65.3 t/s               | gears [59.856, 57.788, 58.353, 58.426, 58.237, 59.2, 56.8, 56.608, 38.278]
+off              decode       7.0 t/s               | gears [60.0, 60.0, 60.0, 59.988, 60.128]      
+paced            prefill     59.4 t/s               | gears [59.988, 59.6, 59.797, 57.604, 55.611, 58.425, 59.988, 60.0, 59.2, 60.188]
+paced            decode       6.3 t/s  90% of off   | gears [59.817, 60.0, 60.0, 60.2, 59.8, 60.0]  
+governor         prefill     59.2 t/s 100% of paced | gears [59.797, 60.0, 59.797, 57.029, 54.56, 58.26, 59.6, 59.386, 60.2]
+governor         decode       6.8 t/s  96% of off   | gears [60.0, 60.0, 60.0, 60.0, 60.0]           | 192 graphs left unpaced
+governor stream  prefill     50.8 t/s  86% of paced | gears [60.0, 60.0, 55.002, 59.2, 59.222, 55.212, 57.405, 59.797, 60.2, 56.021, 54.625]
+governor stream  decode       7.0 t/s  99% of off   | gears [60.0, 60.0, 60.0, 60.2, 59.829]         | 192 graphs left unpaced
+
+== qwen / scroll
+off              prefill     69.4 t/s               | gears [59.6, 59.6, 58.565, 57.803, 59.376, 58.671, 56.596, 57.354] | chrome 58.6 fps late 100.0%
+off              decode       4.8 t/s               | gears [60.0, 60.152, 59.657, 59.797, 60.0, 60.0, 59.809] | chrome 59.9 fps late 100.0%
+paced            prefill     46.5 t/s               | gears [60.0, 59.6, 60.0, 59.2, 57.588, 53.6, 57.416, 59.6, 55.412, 58.003, 59.6, 51.748, 56.687] | chrome 57.7 fps late 100.0%
+paced            decode       6.0 t/s 127% of off   | gears [59.988, 60.0, 60.0, 60.0, 59.788, 59.841] | chrome 59.8 fps late 100.0%
+governor         prefill     44.0 t/s  95% of paced | gears [59.988, 59.011, 59.588, 55.611, 54.8, 53.189, 57.754, 59.865, 59.809, 58.999, 59.564, 54.827, 55.644] | chrome 58.0 fps late 100.0%
+governor         decode       6.0 t/s 126% of off   | gears [59.988, 60.0, 59.797, 60.0, 59.988]     | chrome 60.0 fps late 100.0% | 192 graphs left unpaced
+governor stream  prefill     52.9 t/s 114% of paced | gears [59.853, 60.0, 60.028, 59.988, 59.797, 59.188, 54.397, 54.838, 57.8, 59.657, 59.988] | chrome 58.8 fps late 100.0%
+governor stream  decode       6.2 t/s 130% of off   | gears [59.809, 60.164, 59.853, 60.0, 59.988]   | chrome 60.0 fps late 100.0% | 192 graphs left unpaced
+
+== gate 2, phase switching
+small  clean   governor         prefill  PASS 97% of paced, min FPS 59
+small  clean   governor         decode   FAIL 86% of off, min FPS 60
+small  clean   governor stream  prefill  PASS 93% of paced, min FPS 60
+small  clean   governor stream  decode   FAIL 84% of off, min FPS 60
+small  scroll  governor         prefill  PASS 100% of paced, min FPS 59
+small  scroll  governor         decode   PASS 94% of off, min FPS 60
+small  scroll  governor stream  prefill  PASS 98% of paced, min FPS 59
+small  scroll  governor stream  decode   FAIL 81% of off, min FPS 60
+qwen   clean   governor         prefill  PASS 100% of paced, min FPS 55
+qwen   clean   governor         decode   PASS 96% of off, min FPS 60
+qwen   clean   governor stream  prefill  FAIL 86% of paced, min FPS 55
+qwen   clean   governor stream  decode   PASS 99% of off, min FPS 60
+qwen   scroll  governor         prefill  PASS 95% of paced, min FPS 53
+qwen   scroll  governor         decode   PASS 126% of off, min FPS 60
+qwen   scroll  governor stream  prefill  PASS 114% of paced, min FPS 54
+qwen   scroll  governor stream  decode   PASS 130% of off, min FPS 60
+GATE 2 PHASE SWITCHING: FAIL

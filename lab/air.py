@@ -6,6 +6,10 @@
                                       governor taking turns, three rounds: does generation through the
                                       governor run slower, or did the gate's order make it look so?
                                       results/air/gate2-decode-turns.json
+    air.py budgets [qwen|small ...]   gate2.py's request beside a scrolling Chrome, pacing off and the
+                                      governor at each of BUDGETS_US taking turns, three rounds: does
+                                      8 ms cost the Air frames that 3 ms did not?
+                                      results/air/gate2-budgets.json
 
 Set here, so that the gates stay as they ran on the M1 Max:
 
@@ -18,9 +22,11 @@ Set here, so that the gates stay as they ran on the M1 Max:
   the mid model's prompt and generation lengths; the mid model does not fit in 8 GB.
 - HK_SYSMEM is 3/4 of RAM, as install.sh sets it for the service: under Honeykrisp's half neither
   model loads.
+- The budget of the paced and governor rows is the shipped one, BUDGET_US (8 ms since 12-12), not
+  gate2.py's 3 ms. The 12-10 run, at 3 ms and before the tile patch, is in results/air/2026-12-10/.
 
 Stop a3i-llama first (`systemctl --user stop a3i-llama`); its model would take RAM the gate needs.
-Pass: gate2.py's bars, FPS scaled. `turns` has none.
+Pass: gate2.py's bars, FPS scaled. `turns` and `budgets` have none.
 """
 import os
 import statistics
@@ -40,6 +46,9 @@ gate1.PROMPT_CHARS = {"small": gate1.PROMPT_CHARS["small"], "qwen": gate1.PROMPT
 gate1.DECODE_TOKENS = {"small": gate1.DECODE_TOKENS["small"], "qwen": gate1.DECODE_TOKENS["mid"]}
 gate2.SHORT_TOKENS["qwen"] = gate2.SHORT_TOKENS["mid"]
 gate2.BARS = {phase: (match, share, fps * run.HZ / 120) for phase, (match, share, fps) in gate2.BARS.items()}
+BUDGET_US = 8000  # bench.BUDGET_US, which mirrors systemd/; importing bench would swap in parity.py's prompt corpus
+gate2.PATTERN = (BUDGET_US, 0, 0)
+gate2.ROWS = [(name, gate2.PATTERN if name == "paced" else pattern, stream) for name, pattern, stream in gate2.ROWS]
 with open("/proc/meminfo") as f:
     MEM_KIB = int(next(line for line in f if line.startswith("MemTotal:")).split()[1])
 os.environ.setdefault("HK_SYSMEM", str(MEM_KIB * 1024 * 3 // 4))
@@ -73,10 +82,49 @@ def turns(models):
     run.save(save_as, out)
 
 
+BUDGETS_US = [3000, 8000]  # gate2.py's and the shipped one
+
+
+def budgets(models):
+    save_as = "gate2-budgets"
+    ways = [("off", (0, 0, 0), None), *((f"governor {b // 1000} ms", None, b) for b in BUDGETS_US)]
+    gate0.serve()
+    out = {"rounds": TURNS_ROUNDS, "block": "scroll", "budgets_us": BUDGETS_US, "models": {}}
+    for model_key in models:
+        m = out["models"][model_key] = {name: [] for name, _, _ in ways}
+        with gate1.server(model_key, save_as, {"GGML_VK_QUEUE_PRIORITY_LOW": "1"}, paced=True) as srv:
+            gate1.pace_set(*gate2.PATTERN)
+            gate2.complete(run.PORT, {"prompt": run.prompt_text(gate1.PROMPT_CHARS[model_key]), "n_predict": 1,
+                                      "cache_prompt": False}, False)  # learns the costs of each node
+            with gate1.desktop("scroll"):
+                for _ in range(TURNS_ROUNDS):
+                    for name, pattern, budget_us in ways:
+                        if budget_us:
+                            gate2.PATTERN = (budget_us, 0, 0)  # the governor's --budget-us
+                        with gate2.route(pattern, save_as) as port:
+                            r = gate2.request(model_key, srv, port, False)
+                        m[name].append(r)
+                        gate2.show(name, r, {})
+                        run.save(save_as, out)
+        print(f"\n== {model_key} / scroll, {TURNS_ROUNDS} rounds", flush=True)
+        for name, rs in m.items():
+            cols = []
+            for phase in ("prefill", "decode"):
+                worst = [min(r[phase]["gears_fps_windows"], default=0.0) for r in rs]
+                cols.append(f"{phase} {statistics.median(r[phase]['tok_s'] for r in rs):6.1f} t/s, worst FPS "
+                            + ", ".join(f"{w:.0f}" for w in worst))
+            print(f"{name:16s} " + " | ".join(cols), flush=True)
+    gate2.PATTERN = (BUDGET_US, 0, 0)
+    run.save(save_as, out)
+
+
 def main():
     args = sys.argv[1:]
     if args[:1] == ["turns"]:
         turns(args[1:] or list(gate1.PROMPT_CHARS))
+        return
+    if args[:1] == ["budgets"]:
+        budgets(args[1:] or ["qwen"])
         return
     sys.argv = ["gate2.py", *(args or gate1.PROMPT_CHARS)]
     gate2.main()

@@ -94,6 +94,7 @@ python3 idle.py budget          # preemption kernel: the prompt's speed with pac
 python3 idle.py yield           # an input after an idle spell, through the governor: pacing off against a 16 ms idle budget
 python3 air.py                  # MacBook Air (8 GB, 60 Hz): gate2.py with FPS bars scaled to 60 Hz, gemma and Qwen3.5-4B
 python3 air.py turns            # the same request beside Chromium scrolling, pacing off and the governor taking turns
+python3 air.py budgets qwen     # the same, pacing off and the governor at 3 ms and at 8 ms taking turns, with instruments
 python3 parity.py [small|mid|qwen4]  # both boots of the M1 Max; table: python3 parity.py table
 python3 parity.py hybrid [small|mid|qwen4]  # Asahi: adds rows with the weights in RAM and batches of 512+ tokens on the GPU
 python3 parity.py hybrid-clang [small|mid|qwen4]  # the two paced hybrid rows on llama-paced-clang (below)
@@ -159,8 +160,8 @@ says where.
 | `results/gate2.json` | 12-07 23:42–00:09 | the same with that Chrome closed and the governor as it is now, at `--idle-s 0`; includes the verdict. Two GPU timeouts as the run ended |
 | `results/idle-budget.json` | 12-08 00:29–00:58 | no instruments |
 | `results/idle-yield.json` | 12-08 00:58–01:27 | `idle-yield-governor.log` is the governor's log of its switches |
-| `results/air/gate2.json` | 12-10 22:24–22:55 | MacBook Air (M1, 8 GB, 60 Hz), `air.py`; Chromium; includes the verdict: fail on generation speed beside Chromium in 4 of 16 cells (`../DOSSIER.md` §4.14); `gate2-governor.log`, server logs beside it |
-| `results/air/gate2-decode-turns.json` | 12-10 22:56–23:25 | same machine, `air.py turns`; no instruments, no verdict; `gate2-decode-turns-governor.log` |
+| `results/air/2026-12-10/gate2.json` | 12-10 22:24–22:55 | MacBook Air (M1, 8 GB, 60 Hz), `air.py` at 3 ms; Chromium; includes the verdict: fail on generation speed beside Chromium in 4 of 16 cells (`../DOSSIER.md` §4.14); `gate2-governor.log`, server logs beside it |
+| `results/air/2026-12-10/gate2-decode-turns.json` | 12-10 22:56–23:25 | same machine, `air.py turns`; no instruments, no verdict; `gate2-decode-turns-governor.log` |
 | `results/parity/asahi.json` | 12-11 11:27–12:41 | M1 Max under Asahi, `parity.py`: stock, LOW queue unpaced, governor; no probes, no verdict (`../DOSSIER.md` §4.15); `run.log`, server logs beside it |
 | `results/parity/macos.json` | 12-11 14:28–15:08 | the same machine under macOS 27.2.1: stock Metal, Splash; `macos-run.log` (three attempts), `macos-preconditions.txt`, server logs; `table.md` puts both side by side |
 | `results/parity/asahi.json` (hybrid rows) | 12-11 16:11–17:25 | `parity.py hybrid`: `hybrid`, `hybrid-off`, `hybrid-governor` added to the same file (`../DOSSIER.md` §4.16); `hybrid-run.log`, `gate1-*-parity-hybrid*.log`, `parity-hybrid-governor.log`. One GPU timeout at 16:18:28 |
@@ -172,6 +173,10 @@ says where.
 | `results/perop/tiles.json` | 12-11 23:40 – 12-12 00:47 | `tiles.py`: `base`, `lms` and `m256c` on every matmul op of 1% or more, `q-*` on those of 10% or more, `fa-*` on attention; `tiles.md`, `tiles-*.log`. The first run was stopped by a time limit during a setting with the large tile alone; 206 GPU timeouts at 23:50:07, recovered. `q-tm1tn1` is an invalid shape, not a result |
 | `results/bench/2026-12-12-tiles.json` | 12-12 00:48–01:06 | `bench.py run` with `ggml-vulkan-honeykrisp-tiles.patch` in the build, budget still 3 ms |
 | `results/bench/2026-12-12.json` | 12-12 02:14–02:31 | `bench.py run`: the tile patch, 8 ms, `-tb 4` on the two large models: the setup as shipped on 12-12; `table.md` puts the three labels side by side |
+| `results/air/2026-12-12-warm/gate2.json` | 12-12 23:12–23:43 | MacBook Air, `air.py` with the setup of 12-12 (tile patch, 8 ms), begun 30 minutes after an earlier run, still warm; fail, 12 of 16 cells; not the quoted run (`../DOSSIER.md` §4.19) |
+| `results/air/gate2.json` | 12-13 00:43–01:13 | the same, begun after an hour's rest: the run README.md and CHANGELOG.md quote; fail on gemma's generation in 4 of 16 cells (`../DOSSIER.md` §4.19); `gate2-governor.log`, server logs beside it |
+| `results/air/gate2-decode-turns.json` | 12-13 01:13–01:30 | `air.py turns small`, the same setup; no instruments, no verdict |
+| `results/air/gate2-budgets.json` | 12-13 10:09–10:20 | `air.py budgets qwen`, the same setup: 3 ms and 8 ms held 59–60 FPS beside Chromium at the same prompt speed (`../DOSSIER.md` §4.19); no verdict; `gate2-budgets-governor.log`, server log beside it |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and
