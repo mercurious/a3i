@@ -4,11 +4,11 @@ Local LLMs on the GPU of an Apple Silicon Mac under Asahi Linux, without freezin
 The GPU runs each job to its end before it draws a frame, so a3i makes inference take the GPU in
 slices of a few milliseconds while somebody is at the machine, and in longer ones when nobody is.
 
-## What it does
+## Benchmarks
+a3i is faster than stock llama.cpp on Vulkan in Asahi Linux but macOS on Metal remains faster.
 
 **M1 Max, 64 GB.** How fast a long prompt is read, with stock llama.cpp on Vulkan under Asahi,
 with a3i, and with stock llama.cpp on Metal under macOS on the same machine:
-
 
 | Model | Setup | Prompt t/s | Generation t/s | Worst FPS while the prompt is read |
 |---|---|---|---|---|
@@ -49,7 +49,7 @@ made the M1 Max's prompt 28–41% faster; the Air has not been measured since. B
 Chromium the unpaced prompt fell to 54 FPS and a3i held 60. With a model loaded, about 260 MiB of
 the Air's RAM stays available and about 4 GiB of the rest of the desktop goes to swap.
 
-## The kit
+## Kit
 
 | Path | What | Details |
 |---|---|---|
@@ -110,7 +110,7 @@ and `~/a3i/uninstall.sh` takes it out again.
    systemctl --user enable --now ~/a3i/systemd/a3i-llama.service ~/a3i/systemd/a3i-governor.service
    ```
 
-## Use
+## Usage
 
 The governor listens on `http://127.0.0.1:8088` and speaks `llama-server`'s API, OpenAI's
 `/v1/chat/completions` included. A request names a model, and the server loads it if it is not
