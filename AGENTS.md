@@ -105,7 +105,7 @@ Note: README "Build" mirrors `install.sh`; change both together. `patch/README.m
 - `systemd/a3i-llama.service` — router mode: `--models-dir %h/models --models-preset %t/a3i-models.ini --models-max 1 -c ${A3I_CTX} --parallel 1 --flash-attn on --port 8080`, pace env vars, `GGML_OP_OFFLOAD_MIN_BATCH=512`, `A3I_HYBRID_MIN_GB=12`. No `-ngl` on the command line: it would overrule the preset file. `A3I_CTX=65536` in the unit; `install.sh` writes `~/.config/systemd/user/a3i-llama.service.d/a3i-context.conf` (32768 under 28 GB RAM, 16384 under 12 GB, plus `HK_SYSMEM` = ¾ of RAM: Honeykrisp caps a process's GPU allocations at a half-of-RAM heap), `uninstall.sh` removes it.
 - `systemd/a3i-governor.service` — passes only `--ctl %t/a3i-pace`; defaults apply.
 - `install.sh` / `uninstall.sh` — canonical build and install path.
-- `DOSSIER.md` — design rationale; §4 measurements, §8 gate plan, §9 recommended setup, §10 unknowns.
+- `DOSSIER.md` — design rationale; §4 measurements, §8 gate plan, §9 recommended setup, §10 unknowns, §11 the plan for the next macOS boot (cut down once it has been run).
 - `lab/README.md` — instruments, run log, Results table.
 
 ## Runtime/Tooling Preferences
