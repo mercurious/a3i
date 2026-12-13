@@ -1,8 +1,13 @@
 # a3i
 
 Local LLMs on the GPU of an Apple Silicon Mac under Asahi Linux, without freezing the desktop.
-The GPU runs each job to its end before it draws a frame, so a3i makes inference take the GPU in
-slices of a few milliseconds while somebody is at the machine, and in longer ones when nobody is.
+The GPU runs each job to its end before it draws a frame, so a3i throttles inference in
+slices of a few milliseconds while somebody is using the machine for light-to-medium tasks, and lets it rip when the desktop is idle.
+
+- Installs a patched llama.cpp, a Rust HTTP proxy governor, a plasmoid widget, and an omp harness config.
+- Use in a harness (`/model`), built-in local chat, or over local API
+- Built-in benchmark tool for read/write speeds in tok/sec
+
 
 ## Benchmarks
 a3i is faster than stock llama.cpp on Vulkan in Asahi Linux but macOS on Metal remains faster.
