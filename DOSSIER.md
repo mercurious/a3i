@@ -896,12 +896,16 @@ under its own macOS, with the same three model files and the same request (issue
   - `splash`: Splash 1.8.0-m1 with its defaults, serving the local files with
     `--language-only` (§5). It ran mid and qwen4 only.
 - The models: gemma-4-E4B q4_0 (`small`, 5.2 GB); Inkling-2-Mini UD-Q4_K_XL (`mid`, 17.6 GB);
-  Qwen4-35B-A3B UD-Q4_K_XL (`qwen4`, 36.2 GB in two files), checked against sha256 on both boots.
+  Qwen4-35B-A3B UD-Q4_K_XL (`qwen4`, 36.2 GB in two files), checked against sha256 on both boots
+  (`parity.FILES`). Sources, all ungated: `google/gemma-4-E4B-it-qat-q4_0-gguf`,
+  `unsloth/Inkling-2-Mini-GGUF`, `unsloth/Qwen4-35B-A3B-GGUF` (folder `UD-Q4_K_XL/`).
   Qwen4 ran with `-ot per_layer_token_embd=CPU` in every llama.cpp row: its 11.5 GB n-gram table
   stays in RAM, so the model fits Honeykrisp's heap of half of RAM.
 - The request is gate 2's (§4.12): `/completion`, `ignore_eos`, no prompt cache. Prompts of 6,792,
   3,393 and 3,046 tokens on both boots, then 512, 192 and 192 generated tokens. The corpus is gate
-  2's, frozen under Asahi into `lab/macos/corpus.txt`.
+  2's, frozen under Asahi into `lab/macos/corpus.txt`: the `*.md` of the Unsloth bundle
+  `~/.unsloth/llama.cpp` (2b6867f, not resolvable upstream). No other copy is known, so that file
+  is the only way to repeat these prompts.
 - Splash served only the chat API, so its request went through the chat template. A round line
   came first, so no round hit its prefix cache. Speculative decoding was on, and answers could
   end early: 172–192 tokens on qwen4.
@@ -938,6 +942,14 @@ under its own macOS, with the same three model files and the same request (issue
   reached 1 (fair) once.
 - **Not the MacBook Air (§4.14).** Its macOS boot is managed, and a Sentinel agent was seen
   contending for CPU and GPU.
+- **To repeat the macOS side.** Splash installs with its `install-m1.sh` and needs macOS ≥ 26.4.
+  Quit Tern (open, it held idle `frames` at 106–108 FPS), Ollama (`ollama list` starts Ollama.app)
+  and other apps; wait for Spotlight and media indexing to finish (still busy 39 min after boot);
+  ProMotion on; AC power; `caffeinate -di`. Idle `frames` should then read near 120 FPS with a
+  largest gap of about 8.3 ms. The occlusion check (a full-screen app over the window should
+  read near 0 FPS) was not run.
+- Whether a3i does anything on macOS was left to be decided from this section; nothing has been
+  decided.
 
 Cells are clean / beside a scrolling Chrome. t/s is the median of three rounds, with the range in
 brackets. Worst FPS is the lowest 5 s window of any round; n/r means the phase was shorter than
