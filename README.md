@@ -9,13 +9,6 @@ slices of a few milliseconds while somebody is at the machine, and in longer one
 **M1 Max, 64 GB.** How fast a long prompt is read, with stock llama.cpp on Vulkan under Asahi,
 with a3i, and with stock llama.cpp on Metal under macOS on the same machine:
 
-```mermaid
-xychart-beta
-    title "M1 Max: reading a prompt, tokens per second"
-    x-axis ["gemma Vulkan", "gemma a3i", "gemma Metal", "Inkling Vulkan", "Inkling a3i", "Inkling Metal", "Qwen4 Vulkan", "Qwen4 a3i", "Qwen4 Metal"]
-    y-axis "tokens per second" 0 --> 900
-    bar [268.3, 331.2, 875.0, 72.6, 110.3, 156.1, 132.0, 213.9, 495.2]
-```
 
 | Model | Setup | Prompt t/s | Generation t/s | Worst FPS while the prompt is read |
 |---|---|---|---|---|
@@ -43,14 +36,6 @@ is also run beside Chrome, and against [Splash](https://github.com/paperniuk/spl
 [`CHANGELOG.md`](CHANGELOG.md) has what each release gained.
 
 **M1 MacBook Air (2020), 8 GB.** The same on the 60 Hz Air, with the two models that fit it:
-
-```mermaid
-xychart-beta
-    title "M1 Air: reading a prompt, tokens per second"
-    x-axis ["gemma unpaced", "gemma a3i", "Qwen3.5 unpaced", "Qwen3.5 a3i"]
-    y-axis "tokens per second" 0 --> 120
-    bar [111.0, 92.8, 71.2, 57.4]
-```
 
 | Model | Setup | Prompt t/s | Generation t/s | Worst FPS while the prompt is read |
 |---|---|---|---|---|
