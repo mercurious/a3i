@@ -4,7 +4,7 @@ Local LLMs on the GPU of an Apple Silicon Mac under Asahi Linux, without freezin
 The GPU runs each job to its end before it draws a frame, so a3i throttles inference in
 slices of a few milliseconds while somebody is using the machine for light-to-medium tasks, and lets it rip when the desktop is idle.
 
-- Installs a patched llama.cpp, a Rust HTTP proxy governor, a plasmoid widget, and an omp harness config.
+- Installs a patched llama.cpp, a Rust HTTP proxy governor, a plasmoid widget, and an [omp](https://omp.sh) harness config.
 - Use in a harness (`/model`), built-in local chat, or over local API
 - Built-in benchmark tool for read/write speeds in tok/sec
 
