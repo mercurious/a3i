@@ -3,7 +3,8 @@
 
     perop.py export [small|mid|qwen4 ...]   Asahi: perop/<model>.ops from the model files
     perop.py [small|mid|qwen4 ...]          this boot: results/perop/asahi.json or macos.json
-    perop.py table                          both boots side by side: results/perop/table.md
+    perop.py depth [small|mid|qwen4 ...]    attention alone with a longer cache: results/perop/depth-<column>.json
+    perop.py table                          the columns side by side: results/perop/table.md, and depth.md
 
 parity.py (DOSSIER.md section 4.15) measured how much faster llama.cpp is on Metal than on Vulkan.
 This says in which ops. `export` lists the unique ops of a model's two graphs with the number of
@@ -13,8 +14,14 @@ nodes each stands for: the prompt graph (a batch of 512 tokens, one output) and 
 data, and keeps the time per run. The table multiplies by the node counts, sums a batch and a token,
 and sets the sums beside the speeds parity.py measured.
 
-    asahi  ../build-stock: llama.cpp b13019 on Vulkan, unpatched, default queue (Vulkan0)
-    macos  ../build-metal: llama.cpp b13019 on Metal (MTL0)
+    asahi      ../build-stock: llama.cpp b13019 on Vulkan, unpatched, default queue (Vulkan0)
+    macos      ../build-metal: llama.cpp b13019 on Metal (MTL0)
+    macos-mvk  ../build-mvk: the Vulkan backend of b13019 on MoltenVK (Vulkan0), with PEROP_BACKEND=mvk
+               under macOS: Asahi's shaders through SPIRV-Cross, Apple's compiler and Apple's driver
+
+`depth` takes the FLASH_ATTN_EXT lines of the same lists and times them with DEPTHS cells of cache
+in place of the exported context, so with K, V and the mask that long. Lines with a shorter cache
+than their graph's context are a model's windowed layers, and stay as they are.
 
 Attention is as long as the context. The prompt graph is exported at the mean context of the parity
 prompt's batches, the generation graph at the context halfway through the answer.
@@ -40,12 +47,24 @@ import parity
 import run
 
 SIDE = parity.SIDE
+MVK = os.environ.get("PEROP_BACKEND") == "mvk"
+if os.environ.get("PEROP_BACKEND") and (not MVK or SIDE != "macos"):
+    sys.exit("perop.py: PEROP_BACKEND is mvk, under macOS, or unset")
+KEY = "macos-mvk" if MVK else SIDE  # the column this run fills
 OPS = run.LAB / "perop"
 RES = run.LAB / "results/perop"
 PARITY_RES = run.LAB / "results/parity"
-BIN = run.LAB.parent / ("build-metal" if SIDE == "macos" else "build-stock") / "bin"
-BACKEND = {"asahi": "Vulkan0", "macos": "MTL0"}
+METAL_RES = run.LAB / "results/metal"
+BUILD = {"asahi": "build-stock", "macos": "build-metal", "macos-mvk": "build-mvk"}
+SOURCE = {"asahi": "build-stock-src", "macos": "build-src", "macos-mvk": "build-mvk-src"}
+BIN = run.LAB.parent / BUILD[KEY] / "bin"
+BACKEND = {"asahi": "Vulkan0", "macos": "MTL0", "macos-mvk": "Vulkan0"}
+LABEL = {"asahi": "Vulkan0", "macos": "MTL0", "macos-mvk": "MoltenVK"}
 PARITY_ROW = {"asahi": "stock", "macos": "metal"}
+# (column, column, heading) of the ratios the table shows where it has both
+RATIOS = [("asahi", "macos", "Vulkan / Metal"), ("macos-mvk", "macos", "MoltenVK / Metal"),
+          ("asahi", "macos-mvk", "Vulkan / MoltenVK")]
+DEPTHS = [8192, 16384, 32768, 65536]  # cells of cache
 UBATCH = 512  # llama-server's default, which parity.py's servers ran with
 PHASES = [("prompt", "prefill", f"a batch of {UBATCH} tokens"), ("generation", "decode", "a token")]
 SPLIT_BY_TYPE = {"MUL_MAT", "MUL_MAT_ID", "GET_ROWS"}  # ops whose cost depends on the weights' type
@@ -115,8 +134,8 @@ def export(model_key):
 
 def machine():
     out = {"test_backend_ops": str(BIN / "test-backend-ops"),
-           "llama_cpp_commit": parity.output(["git", "-C", str(run.LAB.parent / ("build-src" if SIDE == "macos"
-                                              else "build-stock-src")), "log", "-1", "--format=%h %D"])}
+           "llama_cpp_commit": parity.output(["git", "-C", str(run.LAB.parent / SOURCE[KEY]), "log", "-1",
+                                              "--format=%h %D"])}
     if SIDE == "asahi":
         summary = parity.output(["vulkaninfo", "--summary"])
         out.update(kernel=parity.output(["uname", "-r"]),
@@ -132,24 +151,33 @@ def machine():
     return out
 
 
-def profile(model_key):
-    path = OPS / f"{model_key}.ops"
-    if not path.exists():
-        sys.exit(f"perop.py: {path}: missing; perop.py export {model_key} under Asahi writes it")
-    text = path.read_text()
-    ops = [parse(line) for line in text.splitlines()]
-    timed = [op for op in ops if not untimed(op[0])]
-    log = RES / f"{SIDE}-{model_key}.log"
+def perf(specs, log):
+    """`test-backend-ops perf` on (spec, name) pairs. Returns the result match of each and the log's lines."""
     with tempfile.NamedTemporaryFile("w", suffix=".ops") as f:
-        f.write("".join(f"{spec} {name}\n" for spec, name, _, _ in timed))
+        f.write("".join(f"{spec} {name}\n" for spec, name in specs))
         f.flush()
-        argv = [str(BIN / "test-backend-ops"), "perf", "-b", BACKEND[SIDE], "--test-file", f.name]
+        argv = [str(BIN / "test-backend-ops"), "perf", "-b", BACKEND[KEY], "--test-file", f.name]
         with open(log, "w") as out:
             code = subprocess.run(argv, stdout=out, stderr=subprocess.STDOUT, timeout=7200).returncode
     lines = ANSI.sub("", log.read_text()).splitlines()
     results = [m for m in map(RESULT.match, lines) if m]
-    if code or len(results) != len(timed):
-        sys.exit(f"perop.py: {model_key}: exit {code}, {len(results)} results for {len(timed)} ops; see {log}")
+    if code or len(results) != len(specs):
+        sys.exit(f"perop.py: exit {code}, {len(results)} results for {len(specs)} ops; see {log}")
+    return results, lines
+
+
+def ops_text(model_key):
+    path = OPS / f"{model_key}.ops"
+    if not path.exists():
+        sys.exit(f"perop.py: {path}: missing; perop.py export {model_key} under Asahi writes it")
+    return path.read_text()
+
+
+def profile(model_key):
+    text = ops_text(model_key)
+    ops = [parse(line) for line in text.splitlines()]
+    timed = [op for op in ops if not untimed(op[0])]
+    results, lines = perf([op[:2] for op in timed], RES / f"{KEY}-{model_key}.log")
     by_spec = {op[0]: m for op, m in zip(timed, results)}
     rows = []
     for spec, name, pp, tg in ops:
@@ -163,7 +191,86 @@ def profile(model_key):
     device = next((line.split(":", 1)[1].strip() for line in lines if "Device description" in line), None)
     n_kv = contexts(model_key)
     return {"ops_sha256": hashlib.sha256(text.encode()).hexdigest(), "device": device,
+            # what the backend says of the device: subgroup size, fp16, integer dot product, Metal's switches
+            "backend_log": [line for line in lines if line.startswith(("ggml_vulkan:", "ggml_metal_device_init:"))],
             "context": {"prompt": n_kv[0], "generation": n_kv[1]}, "rows": rows}
+
+
+# ---------------------------------------------------------------- depth
+
+def at_depth(spec, n_kv, cells):
+    """A FLASH_ATTN_EXT line with `cells` of cache in place of `n_kv`. Its sources are Q, K, V and the
+    mask. K and V are [head size, cells, heads], permuted views whose last stride is their size; the
+    mask is [cells, batch]."""
+    t = spec.split()
+    i = 7 + int(t[6])
+    assert int(t[i]) == 4, spec
+    q, k, v, mask = (i + 1 + 9 * j for j in range(4))  # each: type, ne[4], nb[4]
+    for s in (k, v):
+        assert int(t[s + 2]) == n_kv, spec
+        t[s + 2] = str(cells)
+        t[s + 8] = str(int(t[s + 8]) // n_kv * cells)
+    assert int(t[mask + 1]) == n_kv, spec
+    t[mask + 1] = str(cells)
+    for j in (6, 7, 8):
+        t[mask + j] = str(int(t[mask + j]) // n_kv * cells)
+    return " ".join(t)
+
+
+def depth(model_key):
+    """Per attention line, the time at each of DEPTHS; per depth, attention's ms in a batch and in a token."""
+    lines = [parse(line) for line in ops_text(model_key).splitlines()]
+    # asahi.json's rows are the lines of the .ops file, in order, with the op's name
+    base = json.loads((RES / "asahi.json").read_text())["models"][model_key]["rows"]
+    graph_kv = contexts(model_key)
+    rows, specs = [], collections.OrderedDict()
+    for (spec, name, pp, tg), r in zip(lines, base):
+        if r.get("op") != "FLASH_ATTN_EXT":
+            continue
+        t = spec.split()
+        cells = int(t[7 + int(t[6]) + 1 + 9 + 2])  # K's ne[1]
+        full = cells in graph_kv
+        at = {d: at_depth(spec, cells, d) if full else spec for d in DEPTHS}
+        for s in at.values():
+            specs.setdefault(s, f"{name}#{len(specs)}")
+        rows.append({"name": name, "prompt_nodes": pp, "generation_nodes": tg, "exported_cells": cells,
+                     "windowed": not full, "spec": at})
+    results, _ = perf(list(specs.items()), RES / f"depth-{KEY}-{model_key}.log")
+    us = {spec: float(m[4]) if m[4] else None for spec, m in zip(specs, results)}
+    for row in rows:
+        row["us"] = {str(d): us[s] for d, s in row.pop("spec").items()}
+    unsupported = sorted({row["name"] for row in rows if None in row["us"].values()})
+    out = {"rows": rows, "ms": {}}
+    if unsupported:
+        out["unsupported"] = unsupported
+        return out
+    for title, _, _ in PHASES:
+        out["ms"][title] = {str(d): round(sum(row[f"{title}_nodes"] * row["us"][str(d)] for row in rows) / 1e3, 2)
+                            for d in DEPTHS}
+    return out
+
+
+def depth_table():
+    cols = {key: json.loads((RES / f"depth-{key}.json").read_text())
+            for key in BACKEND if (RES / f"depth-{key}.json").exists()}
+    if not cols:
+        return
+    lines = ["| Model | Graph | Column | " + " | ".join(f"{d:,} cells, ms" for d in DEPTHS) + " |",
+             "|---|---|---|" + "---|" * len(DEPTHS)]
+    for model_key in parity.FILES:
+        for title, _, unit in PHASES:
+            for key, d in cols.items():
+                m = d["models"].get(model_key)
+                if not m:
+                    continue
+                cells = " | ".join(ms(m["ms"][title][str(depth)]) for depth in DEPTHS) if m["ms"] else \
+                    f"not supported: {', '.join(m['unsupported'])}" + " |" * (len(DEPTHS) - 1)
+                lines.append(f"| {model_key} | {unit} | {LABEL[key]} | {cells} |")
+    lines += ["", "Attention alone: the FLASH_ATTN_EXT ops of lab/perop/*.ops timed with that many cells of cache, "
+              "times their nodes in the graph. A model's windowed layers keep their window."]
+    text = "\n".join(lines) + "\n"
+    (RES / "depth.md").write_text(text)
+    print(text, end="")
 
 
 # ---------------------------------------------------------------- table
@@ -190,10 +297,13 @@ def sums(rows, nodes):
 
 
 def measured(side, model_key, phase):
-    path = PARITY_RES / f"{side}.json"
+    """The server's speed on the parity request, clean desktop: parity.py's rows, and for MoltenVK
+    metal.py's `mvk` row."""
+    path = METAL_RES / "mvk.json" if side == "macos-mvk" else PARITY_RES / f"{side}.json"
     if not path.exists():
         return None
-    rounds = json.loads(path.read_text())["models"].get(model_key, {}).get("clean", {}).get(PARITY_ROW[side])
+    m = json.loads(path.read_text())["models"].get(model_key, {})
+    rounds = m.get("mvk", {}).get("rounds") if side == "macos-mvk" else m.get("clean", {}).get(PARITY_ROW[side])
     return statistics.median(r[phase]["tok_s"] for r in rounds) if rounds else None
 
 
@@ -210,53 +320,60 @@ def table():
     for model_key in parity.FILES:
         models = {side: d["models"][model_key] for side, d in sides.items() if model_key in d["models"]}
         if len({m["ops_sha256"] for m in models.values()}) > 1:
-            sys.exit(f"perop.py: {model_key}: the boots timed different perop/{model_key}.ops")
+            sys.exit(f"perop.py: {model_key}: the columns timed different perop/{model_key}.ops")
         for title, phase, unit in PHASES if models else []:
             per = {side: sums(m["rows"], f"{title}_nodes") for side, m in models.items()}
             total = {side: sum(v[1] for v in timed.values()) for side, (timed, _) in per.items()}
-            pair = len(per) == 2
+            pair = "asahi" in per and "macos" in per
+            ratios = [(a, b, heading) for a, b, heading in RATIOS if a in per and b in per]
+            # the first boot's columns, then MoltenVK's: ratio, share of the difference, further ratios
+            extra = [heading for _, _, heading in ratios[:1]] + ["Share of the difference"] * pair \
+                + [heading for _, _, heading in ratios[1:]]
             n_kv = next(iter(models.values()))["context"][title]
             lines += [f"{model_key}, {title}: {unit} at a context of {n_kv}", "",
-                      "| Op | Nodes | " + " | ".join(f"{BACKEND[s]} ms" for s in per)
-                      + (" | Vulkan / Metal | Share of the difference |" if pair else " |"),
-                      "|---|---|" + "---|" * (len(per) + 2 * pair)]
+                      "| Op | Nodes | " + " | ".join([f"{LABEL[s]} ms" for s in per] + extra) + " |",
+                      "|---|---|" + "---|" * (len(per) + len(extra))]
             names = sorted({g for timed, _ in per.values() for g in timed},
                            key=lambda g: -max(per[s][0].get(g, [0, 0])[1] for s in per))
             small = [g for g in names if all(per[s][0].get(g, [0, 0])[1] < 0.01 * total[s] for s in per)]
 
             def line(label, groups):
                 """A row for the sum of `groups`; a side that timed none of them shows a dash."""
-                got = [[per[s][0][g] for g in groups if g in per[s][0]] for s in per]
-                values = [sum(v[1] for v in side) if side else None for side in got]
-                cells = ["–" if v is None else f"{ms(v)} ({100 * v / total[s]:.0f}%)" for s, v in zip(per, values)]
+                got = {s: [per[s][0][g] for g in groups if g in per[s][0]] for s in per}
+                values = {s: sum(v[1] for v in side) if side else None for s, side in got.items()}
+                cells = ["–" if v is None else f"{ms(v)} ({100 * v / total[s]:.0f}%)" for s, v in values.items()]
+                over = [f"{values[a] / values[b]:.1f}" if values[a] is not None and values[b] else "–"
+                        for a, b, _ in ratios]
+                cells += over[:1]
                 if pair:
-                    a, b = values
-                    known = a is not None and b is not None
-                    cells += [f"{a / b:.1f}" if known and b else "–",
-                              f"{100 * (a - b) / (total['asahi'] - total['macos']):.0f}%" if known else "–"]
-                return f"| {label} | {max(sum(v[0] for v in side) for side in got)} | " + " | ".join(cells) + " |"
+                    a, b = values["asahi"], values["macos"]
+                    cells.append("–" if a is None or b is None else
+                                 f"{100 * (a - b) / (total['asahi'] - total['macos']):.0f}%")
+                cells += over[1:]
+                return f"| {label} | {max(sum(v[0] for v in side) for side in got.values())} | " + " | ".join(cells) + " |"
 
             lines += [line(g, [g]) for g in names if g not in small]
             if small:
                 lines.append(line(f"{len(small)} others under 1%", small))
             lines.append(line("**Sum**", names))
             tokens = UBATCH if title == "prompt" else 1
-            tail = " | | |" if pair else " |"
+            tail = " |" * (len(extra) + 1)
             lines.append("| Sum as t/s | | " + " | ".join(f"{tokens * 1000 / total[s]:.1f}" for s in per) + tail)
             got = [measured(s, model_key, phase) for s in per]
-            lines.append("| Measured t/s (parity.py) | | " + " | ".join("–" if v is None else f"{v:.1f}" for v in got)
-                         + tail)
+            lines.append("| Measured t/s | | " + " | ".join("–" if v is None else f"{v:.1f}" for v in got) + tail)
             for s, (_, rest) in per.items():
                 for reason, n in rest.items():
-                    lines.append(f"| {BACKEND[s]}, {reason} | {n} | " + " | ".join("–" for _ in per) + tail)
+                    lines.append(f"| {LABEL[s]}, {reason} | {n} | " + " | ".join("–" for _ in per) + tail)
             lines.append("")
     lines += ["ms: an op's time per run alone on the backend, times the nodes of that op in the graph; the share of "
-              "the column's sum in brackets. Sum as t/s: the tokens of the graph over the sum. Measured: parity.py's "
-              "clean desktop, median of three rounds, stock and metal rows. Share of the difference: of Vulkan's "
-              "sum minus Metal's."]
+              "the column's sum in brackets. Sum as t/s: the tokens of the graph over the sum. Measured: the server "
+              "on the parity request, clean desktop, median of the rounds: parity.py's stock and metal rows, "
+              "metal.py's mvk row. Share of the difference: of Vulkan's sum minus Metal's. MoltenVK: llama.cpp's "
+              "Vulkan backend under macOS, so Asahi's shaders on Apple's compiler and driver."]
     text = "\n".join(lines) + "\n"
     (RES / "table.md").write_text(text)
     print(text, end="")
+    depth_table()
 
 
 def main():
@@ -264,8 +381,8 @@ def main():
     if args == ["table"]:
         table()
         return
-    exporting = args[:1] == ["export"]
-    models = args[exporting:] or list(parity.FILES)
+    exporting, deep = args[:1] == ["export"], args[:1] == ["depth"]
+    models = args[exporting or deep:] or list(parity.FILES)
     unknown = [m for m in models if m not in parity.FILES]
     if unknown:
         sys.exit(f"perop.py: unknown model {', '.join(unknown)}; one of {', '.join(parity.FILES)}")
@@ -276,13 +393,24 @@ def main():
     if not (BIN / "test-backend-ops").exists():
         sys.exit(f"perop.py: {BIN / 'test-backend-ops'}: missing (README.md, Build)")
     RES.mkdir(parents=True, exist_ok=True)
-    path = RES / f"{SIDE}.json"
+    path = RES / (f"depth-{KEY}.json" if deep else f"{KEY}.json")
     out = json.loads(path.read_text()) if path.exists() else {"models": {}}
-    out.update(side=SIDE, backend=BACKEND[SIDE], machine=machine(), ubatch=UBATCH)
+    out.update(side=SIDE, backend=BACKEND[KEY], machine=machine(), ubatch=UBATCH)
+    if deep:
+        out["depths"] = DEPTHS
+        for model_key in models:
+            out["models"][model_key] = m = depth(model_key)
+            run.save(path.stem, out)
+            for title, ms_at in m["ms"].items():
+                print(f"{model_key} {title:10s} " + " | ".join(f"{int(d):6,} cells {v:9.2f} ms" for d, v in ms_at.items()),
+                      flush=True)
+            if not m["ms"]:
+                print(f"{model_key}: not supported on {LABEL[KEY]}: {', '.join(m['unsupported'])}", flush=True)
+        return
     for model_key in models:
-        print(f"{model_key}: {OPS / (model_key + '.ops')} on {BACKEND[SIDE]}", flush=True)
+        print(f"{model_key}: {OPS / (model_key + '.ops')} on {LABEL[KEY]}", flush=True)
         out["models"][model_key] = profile(model_key)
-        run.save(SIDE, out)
+        run.save(KEY, out)
         for title, _, _ in PHASES:
             timed, rest = sums(out["models"][model_key]["rows"], f"{title}_nodes")
             print(f"  {title}: {sum(v[1] for v in timed.values()):.1f} ms in {sum(v[0] for v in timed.values())} nodes"

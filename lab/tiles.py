@@ -18,6 +18,9 @@ The variables are read by ../build-stock with perop/tiles-env.patch applied (REA
                                              leading constants of that warptile, as in ggml_vk_load_shaders:
                                              BLOCK_SIZE,BM,BN,BK,WM,WN,WMITER,TM,TN,TK,WARP
 
+With PEROP_BACKEND=mvk under macOS the same ops run on ../build-mvk (perop.py), and the files are
+results/perop/tiles-mvk.json and tiles-mvk.md.
+
 No pass bar. Stop a3i-llama first.
 """
 import json
@@ -29,7 +32,7 @@ import tempfile
 import perop
 
 MIN_SHARE = float(os.environ.get("TILES_MIN_SHARE", "0.01"))
-PATH = perop.RES / "tiles.json"
+PATH = perop.RES / ("tiles-mvk.json" if perop.MVK else "tiles.json")
 MATMUL = os.environ.get("TILES_OPS", "MUL_MAT,MUL_MAT_ID").split(",")
 
 
@@ -97,7 +100,7 @@ def table(data):
     lines += ["", "The timed ops of one prompt batch of 512 tokens, summed over the nodes. In brackets, against the base of "
               "the same run: `base` is every matmul op of 1% or more, `q-base` those of 10% or more, `fa-base` attention."]
     text = "\n".join(lines) + "\n"
-    (perop.RES / "tiles.md").write_text(text)
+    PATH.with_suffix(".md").write_text(text)
     print(text, end="")
 
 

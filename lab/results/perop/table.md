@@ -8,7 +8,7 @@ small, prompt: a batch of 512 tokens at a context of 3840
 | 14 others under 1% | 721 | 47.9 (2%) | 22.2 (4%) | 2.2 | 2% |
 | **Sum** | 1407 | 1973.2 (100%) | 617.4 (100%) | 3.2 | 100% |
 | Sum as t/s | | 259.5 | 829.3 | | |
-| Measured t/s (parity.py) | | 268.3 | 875.0 | | |
+| Measured t/s | | 268.3 | 875.0 | | |
 | Vulkan0, GET_ROWS q6_K: not supported, runs on the CPU | 1 | – | – | | |
 
 small, generation: a token at a context of 7168
@@ -26,7 +26,7 @@ small, generation: a token at a context of 7168
 | 9 others under 1% | 115 | 1.4 (3%) | 0.60 (4%) | 2.3 | 2% |
 | **Sum** | 1407 | 49.8 (100%) | 16.2 (100%) | 3.1 | 100% |
 | Sum as t/s | | 20.1 | 61.9 | | |
-| Measured t/s (parity.py) | | 19.4 | 56.2 | | |
+| Measured t/s | | 19.4 | 56.2 | | |
 | Vulkan0, GET_ROWS q6_K: not supported, runs on the CPU | 1 | – | – | | |
 
 mid, prompt: a batch of 512 tokens at a context of 2048
@@ -44,7 +44,7 @@ mid, prompt: a batch of 512 tokens at a context of 2048
 | 22 others under 1% | 4097 | 332.9 (6%) | 150.9 (7%) | 2.2 | 6% |
 | **Sum** | 6316 | 5244.1 (100%) | 2114.4 (100%) | 2.5 | 100% |
 | Sum as t/s | | 97.6 | 242.1 | | |
-| Measured t/s (parity.py) | | 72.6 | 156.1 | | |
+| Measured t/s | | 72.6 | 156.1 | | |
 | Vulkan0, not timed: an empty tensor | 48 | – | – | | |
 | MTL0, not timed: an empty tensor | 48 | – | – | | |
 
@@ -74,7 +74,7 @@ mid, generation: a token at a context of 3584
 | 10 others under 1% | 533 | 4.2 (3%) | 2.1 (4%) | 2.1 | 2% |
 | **Sum** | 6196 | 138.5 (100%) | 48.5 (100%) | 2.9 | 100% |
 | Sum as t/s | | 7.2 | 20.6 | | |
-| Measured t/s (parity.py) | | 7.3 | 6.2 | | |
+| Measured t/s | | 7.3 | 6.2 | | |
 | Vulkan0, not timed: an empty tensor | 48 | – | – | | |
 | MTL0, not timed: an empty tensor | 48 | – | – | | |
 
@@ -95,7 +95,7 @@ qwen4, prompt: a batch of 512 tokens at a context of 1792
 | 34 others under 1% | 1946 | 109.3 (4%) | 75.3 (8%) | 1.5 | 2% |
 | **Sum** | 3142 | 2703.6 (100%) | 940.0 (100%) | 2.9 | 100% |
 | Sum as t/s | | 189.4 | 544.7 | | |
-| Measured t/s (parity.py) | | 132.0 | 495.2 | | |
+| Measured t/s | | 132.0 | 495.2 | | |
 | Vulkan0, not timed: an empty tensor | 61 | – | – | | |
 | Vulkan0, not timed: a source over 4 GiB | 1 | – | – | | |
 | MTL0, not timed: an empty tensor | 61 | – | – | | |
@@ -131,10 +131,10 @@ qwen4, generation: a token at a context of 3328
 | 21 others under 1% | 504 | 4.8 (7%) | 2.3 (7%) | 2.1 | 8% |
 | **Sum** | 3142 | 65.8 (100%) | 34.3 (100%) | 1.9 | 100% |
 | Sum as t/s | | 15.2 | 29.2 | | |
-| Measured t/s (parity.py) | | 17.1 | 39.0 | | |
+| Measured t/s | | 17.1 | 39.0 | | |
 | Vulkan0, not timed: an empty tensor | 61 | – | – | | |
 | Vulkan0, not timed: a source over 4 GiB | 1 | – | – | | |
 | MTL0, not timed: an empty tensor | 61 | – | – | | |
 | MTL0, not timed: a source over 4 GiB | 1 | – | – | | |
 
-ms: an op's time per run alone on the backend, times the nodes of that op in the graph; the share of the column's sum in brackets. Sum as t/s: the tokens of the graph over the sum. Measured: parity.py's clean desktop, median of three rounds, stock and metal rows. Share of the difference: of Vulkan's sum minus Metal's.
+ms: an op's time per run alone on the backend, times the nodes of that op in the graph; the share of the column's sum in brackets. Sum as t/s: the tokens of the graph over the sum. Measured: the server on the parity request, clean desktop, median of the rounds: parity.py's stock and metal rows, metal.py's mvk row. Share of the difference: of Vulkan's sum minus Metal's. MoltenVK: llama.cpp's Vulkan backend under macOS, so Asahi's shaders on Apple's compiler and driver.
