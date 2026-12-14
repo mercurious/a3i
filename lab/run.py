@@ -101,6 +101,43 @@ class Gears:
 GEARS = None
 
 
+class Power:
+    """macsmc_hwmon's power readings for the whole run, sampled every 250 ms; the SMC renews them about
+    once a second. Under Asahi the GPU's clock cannot be read, and what the machine draws tells it:
+    under macOS the GPU alone takes 17-37 W at 1,296 MHz and 1-5 W at 388.8-650 MHz (DOSSIER.md
+    section 4.20)."""
+
+    def __init__(self, period=0.25):
+        name = next((p for p in pathlib.Path("/sys/class/hwmon").glob("hwmon*/name")
+                     if p.read_text().strip() == "macsmc_hwmon"), None)
+        if name is None:
+            raise RuntimeError("no macsmc_hwmon under /sys/class/hwmon")
+        self.inputs = {p.read_text().strip(): p.with_name(p.name.replace("_label", "_input"))
+                       for p in sorted(name.parent.glob("power*_label"))}
+        self.samples = []  # (time, {label: watts})
+        threading.Thread(target=self._read, args=(period,), daemon=True).start()
+
+    def _read(self, period):
+        while True:
+            try:
+                watts = {label: int(p.read_text()) / 1e6 for label, p in self.inputs.items()}
+                self.samples.append((time.monotonic(), watts))
+            except (OSError, ValueError):  # a read the SMC did not answer
+                pass
+            time.sleep(period)
+
+    def within(self, t0, t1):
+        """Mean watts of each reading over the samples taken inside the span."""
+        inside = [watts for t, watts in list(self.samples) if t0 <= t <= t1]
+        if not inside:
+            return {}
+        return {**{label: round(sum(w[label] for w in inside) / len(inside), 2) for label in self.inputs},
+                "samples": len(inside)}
+
+
+POWER = None
+
+
 class Probes:
     """Desktop stand-ins; start before a load phase, stop() returns their stats."""
 

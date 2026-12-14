@@ -1,8 +1,39 @@
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index bab6faa..a7817ac 100644
+index bab6faa..6446ec4 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -2337,6 +2337,28 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+@@ -1348,6 +1348,30 @@ static vk_fa_tuning_params get_fa_tuning_params_scalar(const vk_device& device,
+         }
+     }
+ 
++    // lab/perop/tiles-env.patch: GGML_VK_FA_<FIELD>=<n> replaces a field of the answer for batches of
++    // GGML_VK_FA_MIN_ROWS rows (9) or more. A single token and a small batch keep the backend's own.
++    {
++        const char * min_rows = getenv("GGML_VK_FA_MIN_ROWS");
++        if (n_rows >= (min_rows ? strtoul(min_rows, nullptr, 10) : 9)) {
++            const std::pair<const char *, uint32_t *> lab_fa[] = {
++                { "BLOCK_ROWS", &result.block_rows }, { "BLOCK_COLS", &result.block_cols }, { "ROW_SPLIT", &result.row_split },
++                { "WORKGROUP_SIZE", &result.workgroup_size }, { "D_SPLIT", &result.d_split },
++            };
++            bool changed = false;
++            for (const auto & field : lab_fa) {
++                if (const char * s = getenv((std::string("GGML_VK_FA_") + field.first).c_str())) {
++                    *field.second = (uint32_t)strtoul(s, nullptr, 10);
++                    changed = true;
++                }
++            }
++            if (const char * s = getenv("GGML_VK_FA_SHMEM_STAGING")) {
++                result.shmem_staging = strtoul(s, nullptr, 10) != 0;
++                changed = true;
++            }
++            GGML_ASSERT(!changed || ggml_vk_flash_attn_scalar_shmem_support(device, result, hsk, hsv, f32acc, k_type, v_type));
++        }
++    }
++
+     return result;
+ }
+ 
+@@ -2337,6 +2361,36 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
              }
          }
  
@@ -26,12 +57,20 @@ index bab6faa..a7817ac 100644
 +                    s = *end == ',' ? end + 1 : end;
 +                }
 +            }
++            // The workgroup grid is cut by a tile's BM x BN. F and ID share one pair of denominators and the
++            // quantized kinds another, so a new BM or BN goes to every kind of a pair.
++            l_wg_denoms = { l_warptile[1], l_warptile[2], 1 };
++            m_wg_denoms = { m_warptile[1], m_warptile[2], 1 };
++            s_wg_denoms = { s_warptile[1], s_warptile[2], 1 };
++            l_mmq_wg_denoms = { l_warptile_mmq[1], l_warptile_mmq[2], 1 };
++            m_mmq_wg_denoms = { m_warptile_mmq[1], m_warptile_mmq[2], 1 };
++            s_mmq_wg_denoms = { s_warptile_mmq[1], s_warptile_mmq[2], 1 };
 +        }
 +
          const bool use_cm1_int = device->coopmat_int_support &&
                                   (device->architecture == AMD_RDNA3 || device->architecture == AMD_RDNA4);
  
-@@ -5862,6 +5884,17 @@ vk_device ggml_vk_get_device(size_t idx) {
+@@ -5862,6 +5916,17 @@ vk_device ggml_vk_get_device(size_t idx) {
              }
  #endif
  
