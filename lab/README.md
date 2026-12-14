@@ -66,6 +66,25 @@ cmake -S ../build-mvk-src -B ../build-mvk -G Ninja -DCMAKE_BUILD_TYPE=Release -D
 cmake --build ../build-mvk --target test-backend-ops llama-server
 ```
 
+For changes to the pace patch, a server of its own, `llama-pace-dev` (`lib=llama-pace-dev` in a
+`bench.py tune` variant): `build-src` as `install.sh` leaves it with `pace/attention-rounds.patch`
+on top, built in `build-a3i-clang`, a directory configured as `install.sh` configures `build-a3i`
+with `-DLLAMA_BUILD_TESTS=ON`. `build-src` goes back to the shipped patches afterwards:
+`install.sh` builds from it.
+
+```sh
+(cd ../build-src && patch -p1 < ../lab/pace/attention-rounds.patch)
+cmake --build ../build-a3i-clang --target llama-server test-backend-ops
+rsync -a --delete --exclude test-backend-ops ../build-a3i-clang/bin/ llama-pace-dev/bin/
+(cd ../build-src && patch -p1 -R < ../lab/pace/attention-rounds.patch)
+GGML_VK_PACE_BUDGET_US=50 GGML_VK_PACE_ALL=1 LD_LIBRARY_PATH=../build-a3i-clang/bin \
+    ../build-a3i-clang/bin/test-backend-ops test -o FLASH_ATTN_EXT -b Vulkan0   # every node paced and cut, against the CPU
+```
+
+That build reads `GGML_VK_PACE_TRACE_US` (every paced submission of that length or more goes to
+the server's log with its pipeline, workgroups and cut) and `GGML_VK_PACE_ROUND_WGS` (the
+workgroups the GPU runs at a time, in place of the probe for it).
+
 `proto/` holds `xdg-shell.xml` and `presentation-time.xml` from wayland-protocols plus the
 `wayland-scanner` output. Needs `vulkan-loader-devel`, `wayland-devel`, `glslc`, `es2gears_wayland`;
 `gate0.py` also needs `google-chrome` (or, without it, `chromium-browser`) and `ffmpeg` (it generates `gate0/clip.webm` on first use).
@@ -123,6 +142,7 @@ python3 perop.py export [small|mid|qwen4]  # Asahi: rewrites perop/<model>.ops, 
 python3 bench.py run <label> [small|mid|qwen4]  # the parity request against the setup the services run; CHANGELOG.md's numbers
 python3 bench.py tune <model> <name>:<key=value,...> ...  # variants of that setup side by side: budget, arguments, environment
 BENCH_BLOCKS=clean,load python3 bench.py tune <model> ...  # the same, clean and with BENCH_LOAD_CORES (2) processes spinning beside the server
+BENCH_ROUNDS=1 python3 bench.py tune <model> <name>:c=65536,tokens=32000,n=64,lib=llama-pace-dev,GGML_VK_PACE_TRACE_US=16000  # a first pass at a depth on the pace patch's lab build, traced
 python3 bench.py table          # every label of `run`: results/bench/table.md
 python3 bench.py clock [small|mid|qwen4]  # vkprobe calibrated, back to back and with gaps, then the shipped setup, with the machine's power beside
 python3 bench.py depth [small|mid|qwen4]  # the shipped setup at a context of 65,536 with prompts of 8k to 60k tokens, clean and scrolling
@@ -225,6 +245,7 @@ says where.
 | `results/bench/tune-<model>.json` (`thr-*`, `prof`) | 12-14 05:16–05:44 | `bench.py tune` on Qwen4 and Inkling, the desktop left alone: `-t 8` against `-t 6`, clean and with two cores taken (`BENCH_BLOCKS=clean,load`), `tune-threads.log`; then one request with `GGML_SCHED_DEBUG=2` and the pace counters read after it, `tune-prof.log` (`../DOSSIER.md` §4.27). Six threads generate 29% faster with the cores taken and no slower clean. `GGML_VK_PERF_LOGGER=1` aborted both servers at the first request (the end of `tune-threads.log`) |
 | `results/air/gate2-budgets.json` | 12-13 10:09–10:20 | `air.py budgets qwen`, the same setup: 3 ms and 8 ms held 59–60 FPS beside Chromium at the same prompt speed (`../DOSSIER.md` §4.19); no verdict; `gate2-budgets-governor.log`, server log beside it |
 | `results/bench/2026-12-14.json` | 12-14 09:19–09:37 | `bench.py run`, three minutes after a reboot, the desktop left alone for the run: the setup of 12-12 with `-t 6` for the two large models, shipped with it (`../DOSSIER.md` §4.28). Prompt and generation at 98–101% of 12-12's on the clean desktop at 118–120 FPS; the boot of 12-13 was what read slow that night. `2026-12-14-preconditions.txt`, `*.log` |
+| `results/bench/tune-<model>.json` (`trace-*`, `boot2-*`, `base-*`, `par-*`, `est-*`, `ctl-*`, `probe-*`, `rounds-*`) | 12-14 09:48–12:47 | `bench.py tune` at depth on the same boot, the desktop in use, one pass on a new server each (`../DOSSIER.md` §4.29): the shipped cut at 32,000 and 60,000 tokens with the trace (`trace-32k`, `boot2-*`) and beside Chrome (`base-32k-scroll`); the parity request beside Chrome, shipped against the build that cut attention by its estimate (`par-*`); that build and the one that steered a part's workgroups (`est-*`, `ctl-16k`; builds on the way, not kept); what a part takes by its size (`probe-*`); attention in rounds, `pace/attention-rounds.patch` (`rounds-*`). `tune-depth-trace.log`; the trace is in `gate1-<model>-tune-<name>.log`, and `gate1-small-tune-seed-60k.log` is the run that carried the number of parts over and was stopped |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and

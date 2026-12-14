@@ -1,0 +1,68 @@
+== 2026-12-14 09:48:15 env BENCH_ROUNDS=2 python3 -u bench.py tune small trace-32k:c=65536,tokens=32000,n=64,lib=llama-pace-dev,GGML_VK_PACE_TRACE_US=12000
+  clean, beside the loaded server: 22.83 W, 0.1 cores at work
+trace-32k                    clean  prompt  175.6 (163.1-188.1) t/s 120 FPS | gen  12.2 (12.2-12.2) t/s 120 FPS  54.6/47.4 W  others 0.14 cores  32000 tokens, first token 183.2 s, rss 2.45 GB, 51.0 GB left
+== 2026-12-14 09:55:19 exit 0
+== 2026-12-14 09:56:39 /run/user/1000/a3i-depth-chain.sh
+  clean, beside the loaded server: 23.3 W, 0.11 cores at work
+boot2-60k                    clean  prompt  124.9 (124.9-124.9) t/s 118 FPS | gen   8.5 (8.5-8.5) t/s 120 FPS  51.8/45.0 W  others 0.14 cores  60000 tokens, first token 480.4 s, rss 2.43 GB, 51.04 GB left
+  clean, beside the loaded server: 24.28 W, 0.12 cores at work
+boot2-32k                    clean  prompt   80.1 (80.1-80.1) t/s 100 FPS | gen   3.4 (3.4-3.4) t/s 120 FPS  68.3/56.1 W  others 0.16 cores  32000 tokens, first token 399.4 s, rss 3.38 GB, 26.95 GB left
+  clean, beside the loaded server: 24.14 W, 0.11 cores at work
+boot2-32k                    clean  prompt  123.9 (123.9-123.9) t/s 96 FPS | gen  13.7 (13.7-13.7) t/s 120 FPS  59.4/48.1 W  others 0.16 cores  32000 tokens, first token 258.2 s, rss 12.97 GB, 19.8 GB left
+== 2026-12-14 10:18:46 exit 0
+== 2026-12-14 10:25:35 /run/user/1000/a3i-depth-chain.sh
+  clean, beside the loaded server: 25.32 W, 0.19 cores at work
+Terminated                 "$@"
+== 2026-12-14 10:59:35 /run/user/1000/a3i-depth-chain.sh
+  scroll, beside the loaded server: 32.42 W, 0.29 cores at work
+base-32k-scroll              scroll prompt  177.6 (177.6-177.6) t/s 120 FPS | gen  11.6 (11.6-11.6) t/s None FPS  late 0.2/0.0%  66.1/58.1 W  others 0.44 cores  32000 tokens, first token 180.2 s, rss 2.42 GB, 50.22 GB left
+  scroll, beside the loaded server: 33.11 W, 0.3 cores at work
+base-32k-scroll              scroll prompt  117.8 (117.8-117.8) t/s 82 FPS | gen  13.2 (13.2-13.2) t/s None FPS  late 7.1/0.2%  67.7/58.3 W  others 0.29 cores  32000 tokens, first token 271.7 s, rss 12.9 GB, 19.41 GB left
+== 2026-12-14 11:09:15 exit 0
+== 2026-12-14 11:12:58 env BENCH_ROUNDS=1 python3 -u bench.py tune small est-16k:c=65536,n=64,tokens=16000,lib=llama-pace-dev,GGML_VK_PACE_TRACE_US=12000
+  clean, beside the loaded server: 22.91 W, 0.11 cores at work
+est-16k                      clean  prompt  247.9 (247.9-247.9) t/s 120 FPS | gen  16.4 (16.4-16.4) t/s None FPS  58.2/54.0 W  others 0.15 cores  16000 tokens, first token 64.5 s, rss 2.43 GB, 50.86 GB left
+== 2026-12-14 11:14:54 exit 0
+== 2026-12-14 11:15:58 env BENCH_ROUNDS=1 BENCH_BLOCKS=scroll python3 -u bench.py tune qwen4 est-32k-scroll:c=65536,n=64,tokens=32000,lib=llama-pace-dev,GGML_VK_PACE_TRACE_US=16000
+  scroll, beside the loaded server: 32.58 W, 0.34 cores at work
+est-32k-scroll               scroll prompt  103.1 (103.1-103.1) t/s 113 FPS | gen  13.0 (13.0-13.0) t/s None FPS  late 2.5/0.0%  64.7/57.5 W  others 0.31 cores  32000 tokens, first token 310.4 s, rss 12.94 GB, 19.13 GB left
+  in the kernel log: 5 GPU timeout line(s), 0 kill(s) for want of memory
+== 2026-12-14 11:22:14 exit 0
+== 2026-12-14 11:23:37 /run/user/1000/a3i-depth-chain.sh
+  scroll, beside the loaded server: 31.44 W, 0.4 cores at work
+par-shipped                  scroll prompt  313.3 (312.2-314.4) t/s 120 FPS | gen  18.9 (18.9-18.9) t/s 120 FPS  late 0.3/0.0%  69.1/64.1 W  others 0.3 cores
+  scroll, beside the loaded server: 33.78 W, 0.3 cores at work
+par-est                      scroll prompt  308.7 (306.6-310.9) t/s 120 FPS | gen  19.0 (18.9-19.0) t/s 120 FPS  late 0.1/0.0%  71.3/65.5 W  others 0.29 cores
+  scroll, beside the loaded server: 33.67 W, 0.31 cores at work
+par-shipped                  scroll prompt  103.3 (102.8-103.8) t/s 119 FPS | gen   6.9 (6.7-7.1) t/s 120 FPS  late 0.3/0.2%  80.6/66.4 W  others 0.44 cores
+  scroll, beside the loaded server: 33.69 W, 0.28 cores at work
+par-est                      scroll prompt  103.5 (103.1-104.0) t/s 119 FPS | gen   7.2 (7.0-7.4) t/s 120 FPS  late 0.2/0.5%  80.6/66.8 W  others 0.44 cores
+  scroll, beside the loaded server: 33.0 W, 0.31 cores at work
+par-shipped                  scroll prompt  200.4 (200.2-200.5) t/s 119 FPS | gen  15.8 (15.8-15.9) t/s 120 FPS  late 1.2/0.3%  77.6/68.6 W  others 0.48 cores
+  scroll, beside the loaded server: 33.07 W, 0.35 cores at work
+par-est                      scroll prompt  200.8 (200.3-201.3) t/s 118 FPS | gen  15.7 (15.7-15.7) t/s 120 FPS  late 1.1/0.3%  77.5/68.1 W  others 0.45 cores
+== 2026-12-14 11:39:10 exit 0
+== 2026-12-14 11:58:22 env BENCH_ROUNDS=1 python3 -u bench.py tune small ctl-16k:c=65536,n=64,tokens=16000,lib=llama-pace-dev,GGML_VK_PACE_TRACE_US=12000
+  clean, beside the loaded server: 24.28 W, 0.12 cores at work
+ctl-16k                      clean  prompt  260.6 (260.6-260.6) t/s 120 FPS | gen  16.2 (16.2-16.2) t/s None FPS  61.4/54.8 W  others 0.16 cores  16000 tokens, first token 61.4 s, rss 2.43 GB, 51.09 GB left
+== 2026-12-14 12:00:14 exit 0
+== 2026-12-14 12:03:36 /run/user/1000/a3i-depth-chain.sh
+  clean, beside the loaded server: 23.03 W, 0.17 cores at work
+probe-32k                    clean  prompt  167.6 (167.6-167.6) t/s 119 FPS | gen  12.4 (12.4-12.4) t/s None FPS  54.3/48.5 W  others 0.15 cores  32000 tokens, first token 191.0 s, rss 2.43 GB, 51.18 GB left
+  clean, beside the loaded server: 24.07 W, 0.13 cores at work
+probe-16k                    clean  prompt  149.3 (149.3-149.3) t/s 112 FPS | gen  14.9 (14.9-14.9) t/s None FPS  63.3/51.2 W  others 0.18 cores  16000 tokens, first token 107.2 s, rss 12.7 GB, 20.23 GB left
+== 2026-12-14 12:10:21 exit 0
+== 2026-12-14 12:18:45 env BENCH_ROUNDS=1 python3 -u bench.py tune small rounds-16k:c=65536,n=64,tokens=16000,lib=llama-pace-dev,GGML_VK_PACE_TRACE_US=12000
+  clean, beside the loaded server: 25.4 W, 0.12 cores at work
+rounds-16k                   clean  prompt  251.9 (251.9-251.9) t/s 120 FPS | gen  16.4 (16.4-16.4) t/s None FPS  61.6/54.3 W  others 0.16 cores  16000 tokens, first token 63.5 s, rss 2.42 GB, 51.16 GB left
+== 2026-12-14 12:20:39 exit 0
+== 2026-12-14 12:21:03 env BENCH_ROUNDS=1 BENCH_BLOCKS=scroll python3 -u bench.py tune qwen4 rounds-32k-scroll:c=65536,n=64,tokens=32000,lib=llama-pace-dev,GGML_VK_PACE_TRACE_US=16000
+  scroll, beside the loaded server: 33.41 W, 0.29 cores at work
+rounds-32k-scroll            scroll prompt  105.2 (105.2-105.2) t/s 113 FPS | gen  12.5 (12.5-12.5) t/s 121 FPS  late 2.6/0.2%  64.8/57.6 W  others 0.32 cores  32000 tokens, first token 304.3 s, rss 12.9 GB, 19.41 GB left
+== 2026-12-14 12:27:15 exit 0
+== 2026-12-14 12:29:10 /run/user/1000/a3i-depth-chain.sh
+  clean, beside the loaded server: 22.65 W, 0.15 cores at work
+rounds-60k                   clean  prompt  116.8 (116.8-116.8) t/s 118 FPS | gen   8.5 (8.5-8.5) t/s 120 FPS  50.9/45.2 W  others 0.14 cores  60000 tokens, first token 513.6 s, rss 2.43 GB, 51.16 GB left
+  clean, beside the loaded server: 24.5 W, 0.15 cores at work
+rounds-32k                   clean  prompt   72.8 (72.8-72.8) t/s 111 FPS | gen   3.4 (3.4-3.4) t/s 120 FPS  65.6/55.5 W  others 0.17 cores  32000 tokens, first token 439.3 s, rss 3.4 GB, 27.07 GB left
+== 2026-12-14 12:47:17 exit 0
