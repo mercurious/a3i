@@ -53,8 +53,32 @@ t/s at 118–120 FPS, with 0.3–1.1% of Chrome's frames late while the prompt i
 desktop this entry changes nothing; what it gains shows when other programs are at work
 (`DOSSIER.md` §4.28).
 
+That table is the morning's, with six threads and before the change to long contexts below,
+which has no row of `lab/bench.py run`: the owner shipped it on these, a first pass over a long
+context on a new server each, the desktop in use (`lab/bench.py tune`, `DOSSIER.md` §4.29,
+§4.30):
+
+| Model, tokens of context | Prompt t/s, before | Prompt t/s | Against before | Worst FPS, before | Worst FPS |
+|---|---|---|---|---|---|
+| Gemma-4-E4B, 16,000 | 264 | 249.9 | 95% | 120 | 120 |
+| Gemma-4-E4B, 32,000 | 188.1 | 176.6 | 94% | 120 | 119 |
+| Gemma-4-E4B, 60,000 | 124.9 | 116.4 | 93% | 118 | 117 |
+| Inkling-2-Mini, 32,000 | 80.1 | 75.6 | 94% | 100 | 112 |
+| Qwen4-35B-A3B, 32,000, beside a scrolling Chrome | 117.8 | 103.5 | 88% | 82 | 113 |
+
+One run each. On Qwen4 7.1% of Chrome's frames were late before and 2.6% are now.
+
 ### Changed
 
+- **The desktop keeps its frames while a model reads a long context.** The first time a server
+  read 32,000 tokens, the two large models held the GPU for up to 1.3–1.9 s at a time and the
+  desktop fell to 82–100 FPS. Attention is now submitted in the units the GPU runs it in, which
+  the server measures for itself: no hold by it longer than 23 ms on those models, 112–113 FPS
+  in the worst window and none under 110. The price is 5–12% of the prompt's speed at
+  16,000 to 60,000 tokens; a second pass over the same context no longer differs from the first.
+  Gemma kept its frames before and keeps them; past about 20,000 tokens its attention still
+  holds the GPU for longer than the 8 ms budget, up to 39 ms (`DOSSIER.md` §4.29, §4.30).
+  `install.sh` rebuilds with it.
 - **A model with its weights in RAM leaves two performance cores to the rest of the machine**:
   it writes with six threads on the M1 Max, from eight. With two cores taken by other programs
   the answer came 29% faster on both large models (Qwen4 8.7 to 11.2 t/s, Inkling 3.5 to 4.5)

@@ -1,6 +1,9 @@
 #version 450
 // Calibrated GPU busy-work: cost is linear in pc.iters * invocations.
-layout(local_size_x = 64) in;
+#ifndef LOCAL
+#define LOCAL 64
+#endif
+layout(local_size_x = LOCAL) in;
 layout(push_constant) uniform PC { uint iters; } pc;
 layout(set = 0, binding = 0) buffer Buf { float data[]; };
 

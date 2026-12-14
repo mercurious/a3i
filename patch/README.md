@@ -26,6 +26,15 @@ the backend keeps submissions short and leaves the GPU idle between them:
   grid with `vkCmdDispatchBase`; each part is a submission of its own, waited for and followed by
   the gap. The matrix product and flash attention also split their inner dimension (the existing
   `split_k` paths), because a part cannot get shorter than one workgroup takes.
+- **Attention** is cut another way (`../DOSSIER.md` §4.29, §4.30). Its shape changes with every
+  batch, as the cache grows, so nothing learned by shape lasts. The GPU runs a number of its
+  workgroups at a time, a round, 64 on an M1 Max: a part with fewer is no shorter, and one with a
+  round and a half takes as long as two. A long attention dispatch is cut in whole rounds: the
+  first part is one, and what a round took says how many the next part has room for in the budget,
+  at most twice those of the part before. The round is measured once for each attention pipeline,
+  on the first long dispatch whose round takes 1 ms or more: parts of 1, 2, 3, … cells of eight
+  workgroups or fewer, the same workgroups run again each time, until one takes half as long
+  again. Until then the dispatch is cut in columns, steered the same way.
 - **Other nodes** are submitted two at a time and not waited for. `VK_PACE_ALL` paces them too.
 - Costs are learned while running: per node shape and dispatch, from the time each submission took.
 - Budget, gap and flags are read on every dispatch, so they can change in the middle of a graph.
@@ -63,6 +72,9 @@ The binaries carry the build directory as RUNPATH; run the copy with
 | `GGML_VK_PACE_ALL` | Pace every node, not only the heavy ones. |
 | `GGML_VK_PACE_HEAVY_GRAPHS` | Pace only the graphs that have a heavy node; the others run as with pacing off. |
 | `GGML_VK_PACE_CTL` | File mapped shared as the control block below; created if missing. |
+| `GGML_VK_PACE_TRACE_US` | Log every paced submission that took this many µs or more, with its pipeline, workgroups and cut, and each round as it is measured. |
+| `GGML_VK_PACE_ROUND_WGS` | The workgroups of attention the GPU runs at a time, in place of the measurement. |
+| `GGML_VK_PACE_PROBE_MIN_US` | What a round has to take to be measured (1000). 0 measures at every long attention dispatch: for `test-backend-ops`. |
 | `GGML_VK_QUEUE_PRIORITY_LOW` | Set (any value) before the server starts: LOW priority queues. |
 
 Control block (`vk_pace_control` in `ggml-vulkan-types.h`), native byte order:
@@ -90,6 +102,10 @@ Control block (`vk_pace_control` in `ggml-vulkan-types.h`), native byte order:
 - Nodes are sorted into heavy and small by flops, not by measured time. A node with few flops and
   a long run time (the 17.6 GB model has some of 3.6–5.5 ms) goes unpaced.
 - The first few runs of a new node shape are not cut finely yet: the part count doubles per run.
+  Attention is cut in rounds from its first run.
+- A part of attention cannot be shorter than a round. On the 5 GB model a round outlasts a budget
+  of 8 ms past about 20,000 tokens of context, 25–39 ms at 60,000: the cache is split in 16 pieces
+  a workgroup whatever its length (`../DOSSIER.md` §4.29).
 - The control block is POSIX only (`mmap`).
 - The unwaited nodes have no gap, so `gap_us` does not slow decode down. `VK_PACE_ALL` does.
 - `VK_PACE_HEAVY_GRAPHS` also leaves a prompt unpaced if it is too short to have a heavy node. At a

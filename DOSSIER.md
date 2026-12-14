@@ -2198,7 +2198,8 @@ longest shipped submission from its clean pass.
 - At the parity request, beside Chrome, two rounds, with the build that cut by the estimate:
   gemma 313.3 to 308.7 t/s, Inkling 103.3 to 103.5, Qwen4 200.4 to 200.8, Chrome's late frames
   0.3, 0.3 and 1.2% to 0.1, 0.2 and 1.1%. The build in rounds was not run at it.
-- **Not shipped.** Open in it:
+- **Not shipped** in this form; §4.30 is the round measured without the probe's faults, and what
+  shipped. Open in it:
   - The probe measures in columns of the dispatch. Inkling has 24 workgroups a column and the
     probe gave it a round of 48: its parts are three quarters of a round. And columns do not cost
     the same: on Qwen4 the probe's flat size read 0.27 ms, `[INFERENCE]` on columns whose cache
@@ -2215,6 +2216,116 @@ longest shipped submission from its clean pass.
   a prompt of 61 s, on the shipped cut and in rounds alike: the wait for nodes submitted unwaited
   between the attention layers. Not looked into.
 - One run each, with the desktop in use.
+
+### 4.30 What a round is, the round measured on the same workgroups, and attention in rounds shipped
+
+2026-12-14, 15:55–17:07, the boot of §4.28 and §4.29 (up since 09:15), the desktop in its
+owner's use beside the runs (0.13–0.31 cores at work beside the server). The owner's word on
+§4.29's price: 5–11% of the prompt at depth is acceptable. `run.py round`
+(`results/round.json`, `round.log`); `bench.py tune` as in §4.29, the lab build with
+`GGML_VK_PACE_TRACE_US=16000` (`cal-*` in `results/bench/tune-<model>.json`,
+`tune-rounds-cal.log`, the servers' logs `gate1-<model>-tune-cal-*.log`).
+
+**What a round is.** §4.29 asked for a round that is the GPU's, known by its name or measured
+where the cost is even. `vkprobe round` submits one dispatch of 1, 2, 3, … workgroups, each the
+same work (`round.comp`: 50,000 iterations an invocation, 1.9 ms), and takes the shortest of four
+runs of each. Workgroups that ran in the time of one, and what followed:
+
+| Local size, shared memory a workgroup | In the time of one | After that |
+|---|---|---|
+| 16, none; 32, none | 272, all that were tried | – |
+| 64, none | 161 | 10–11% more at each of 162, 168 and 228 |
+| 128, none; 2 KiB | 66 | 8–17% more at each of 67, 97, 103, 133, 163, 193 |
+| 128, 8 KiB | 66 | as without to 192, half as long again from 193 |
+| 256, none | 6 | 16–30% more at each of 7, 37, 67, 97, 103 |
+| 128, 12 KiB | 66 (102 within 30%) | twice the time from 103 to 198 |
+| 128, 16 KiB | 66 (96 within 15%) | twice from 97 to 192, three times from 193 |
+| 128, 24 KiB | 36 | whole steps: two rounds to 96, three to 132, four to 164, five to 199 |
+| 128, 48 KiB | 6 | whole steps: a round more after each of 6, 36, 66, 96, 102, 132, 162, 192, 198 |
+
+- **There is no round of the GPU.** It takes a dispatch's workgroups in groups that end at 6,
+  36, 66 and 96 and then repeat every 96, and how many groups run at a time depends on the
+  shader: with little shared memory a further group costs 8–17% of the time, with 12 KiB or more
+  a workgroup the groups wait for each other and the time goes up in whole steps, one group at a
+  time at 48 KiB, two at 24 KiB. `[INFERENCE]` Attention's 64 is three groups, 66: its shader
+  stages its blocks in shared memory, and its parts of 64 took one round and of 96 two (§4.29).
+- The steps lie at the same numbers of workgroups whether the dispatch is a row or a grid of
+  3, 8 or 24 rows (24 KiB): a round counts workgroups, not columns.
+- So the round cannot be read off another shader or the device's name, and is measured on the
+  attention pipeline itself, each pipeline for itself.
+
+**The round measured on the same workgroups.** §4.29's probe took its parts one after another
+along the dispatch and compared them, which has two faults: columns do not cost the same (where
+a query sees nothing of a piece of the cache the workgroup is over at once), and a size was a
+number of whole columns (Inkling's 24 workgroups a column gave 48). And it waited for a dispatch
+whose estimate promised a round of 1 ms, on an estimate that was 14 times too low on Inkling:
+parts cut by that estimate took 100–117 ms. `ggml_vk_pace_probe_round` instead:
+
+- runs parts of 1, 2, 3, … cells that all begin at the same cell, so each holds the workgroups
+  of the one before; an attention workgroup writes what it computes from its inputs and nothing
+  else, so the same workgroups can be run again, and of two runs of the same part the shorter is
+  the one nothing else on the GPU got in the way of. A part that seems to need a second round is
+  run up to eight times before it counts;
+- takes a cell of eight workgroups or fewer, a strip of the columns, so the round comes out in
+  workgroups whatever a column holds;
+- scans two or three times, each from another cell near the end of the dispatch, where the
+  queries see all of the cache, and takes the middle result;
+- is tried at every long attention dispatch until the first part of one cell takes 1 ms: two
+  short submissions while it does not.
+
+It found 64 on all three models: 3.8–4.3 s into gemma's servers (three servers), 74 s into
+Qwen4's, 138 s into Inkling's.
+
+**The cut.** As §4.29's, with three changes. Where a column is not a whole share of a round the
+dispatch is cut in strips whose cells are: Inkling's 24 workgroups a column make three strips of
+eight, and eight columns of a strip are a round. A part has at most twice the rounds of the part
+before it, since that one may have been of workgroups with nothing to do. And a pipeline whose
+round is not known yet is cut in columns steered the same way, from a quarter of what its
+estimate allows.
+
+`test-backend-ops test -o FLASH_ATTN_EXT` against the CPU backend, every node paced at 50 µs:
+passed with the round measured at every long attention dispatch (`GGML_VK_PACE_PROBE_MIN_US=0`),
+and with the round set to 6 and to 100 workgroups, which no column is a share of (6,034 of 6,034
+cases in each of those two).
+
+**First passes at depth**, a new server each, against §4.29's rows:
+
+| | Shipped that morning: t/s, worst FPS, windows under 110 | §4.29's build | This build | Speed against shipped | Attention submissions of 16 ms and more, and the longest: §4.29's build, this |
+|---|---|---|---|---|---|
+| gemma, 16,000, clean | 264, 120, 0 | 251.9, 120, 0 | 249.9, 120, 0 | 95% | 9, 20 ms; 5, 18 ms |
+| gemma, 60,000, clean | 124.9, 118, 0 of 95 | 116.8, 118, 0 of 102 | 116.4, 117, 0 of 102 | 93% | 10,977, 38 ms; 11,123, 39 ms |
+| Inkling, 32,000, clean | 80.1, 100, 5 of 79 | 72.8, 111, 0 of 87 | 75.6, 112, 0 of 84 | 94% | 178, 117 ms; 31, 23 ms |
+| Qwen4, 32,000, beside Chrome | 117.8, 82, 19 of 53, 7.1% late | 105.2, 113, 0 of 60, 2.6% late | 103.5, 113, 0 of 61, 2.6% late | 88% | 295, 48 ms; 20, 23 ms |
+
+And what §4.29 had not run, on gemma at 32,000 tokens, clean, one server, the two budgets taking
+turns over two rounds:
+
+| | Prompt t/s, first and second pass | Worst FPS | Windows under 110 | Attention submissions of 16 ms and more, longest |
+|---|---|---|---|---|
+| Shipped that morning (§4.29) | 188.1, 163.1 | 120 | 0 of 72 | – |
+| 8 ms | 176.6, 176.5 | 119 | 0 of 71 | 35, 27 ms |
+| 16 ms, the idle budget | 179.9, 180.5 | 116 | 0 of 69 | 127, 28 ms |
+
+- **Inkling's round is 64, and it read 4% faster than with §4.29's 48**, one run each: 94% of the
+  shipped cut's speed, from 91%. Its longest attention submission is 23 ms, from 117, and Qwen4's 23,
+  from 48: what the estimate and a part of idle workgroups cost before.
+- **A second pass reads as the first**, 176.6 and 176.5 t/s, where the shipped cut read 188.1
+  and 163.1: nothing is learned by shape, so there is nothing a first pass lacks.
+- **The idle budget holds**: 2% faster than 8 ms, 116 FPS in the worst window.
+- **Past about 20,000 tokens a round of gemma's attention still outlasts the budget**: 11,123
+  submissions of 16–39 ms at 60,000 tokens, 229 s of a prompt of 515 s, at 117 FPS on this boot.
+  The cache is split in 16 pieces a workgroup whatever its length; a finer split there is not
+  done.
+- No GPU timeout in the session.
+
+**Shipped** in `patch/ggml-vulkan-pace.patch` on the owner's word, 17:07, without `bench.py run`
+and gate 2, which §11.3 had before it: the owner called them redundant. So the parity request,
+which is 3,000 to 6,400 tokens, has no row with this build; §4.29's two rounds of it beside
+Chrome with the build that cut by the estimate read within 1.5% of shipped. One request through
+the installed services afterwards: gemma, 3,229 tokens at 382.4 t/s under the idle budget.
+
+- One run each, with the desktop in use. The parity request, a context past 32,000 tokens on
+  the hybrid models, and a boot like §4.26's were not run with it.
 
 ## 5. Prior art
 
@@ -2363,6 +2474,10 @@ Measured with compute preemption on (boot argument `asahi.debug_flags=2814749767
   RAM, two performance cores left to the rest of the machine. The same speeds and frames on a
   quiet desktop (prompt 111 and 214 t/s, generation 7.6 and 15.6); with two cores taken by other
   programs, generation 29% faster than with eight threads.
+- **At depth, since 12-14** (§4.29, §4.30): the pace patch cuts attention in rounds of the
+  workgroups the GPU runs at a time. A first pass over 16,000 to 60,000 tokens of context reads
+  at 88–95% of the speed before, at 112–120 FPS in the worst window with none under 110, where
+  the two models with their weights in RAM fell to 82–100 FPS. No setting to make.
 
 Measured without it (12-06):
 
@@ -2426,11 +2541,16 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
 - Why the hybrid setup's CPU generation is 24% slower with the GPU device present than with
   `--device none` at the same context (9.7 against 12.8 t/s, §4.18). `--no-host` gets 8–9% of it
   back and costs the prompt 19–47%.
-- Long context under Asahi is §4.26. Open from it: what holds the GPU's queue the first time a
-  hybrid server goes to a depth, and whether touching that memory at start takes it away; why
-  the pace patch does not hold the frame rate for gemma past 16,000 tokens; why Inkling's CPU
-  generation falls with the context and Qwen4's does not; why that night read under 12-12's
-  level on a desktop left alone. Several slots: not run anywhere.
+- Long context under Asahi is §4.26. Answered in §4.29 and §4.30: what held the GPU's queue the
+  first time a hybrid server went to a depth was attention, submitted in parts of up to 1.9 s,
+  and it is cut in rounds now. Open: a round of gemma's attention outlasts the budget past
+  20,000 tokens, and whether a finer split of the cache there costs speed or memory; attention
+  in rounds on a boot that loses frames to 0.6 s submissions, as §4.26's did, on the parity
+  request, and on the hybrid models past 32,000 tokens; the groups of 6, 30, 30 and 30
+  workgroups the GPU takes a dispatch in, and why 12 KiB of shared memory makes them wait for
+  each other (§4.30); the 12.7 ms waits for unwaited nodes between gemma's attention layers
+  (§4.29); why Inkling's CPU generation falls with the context and Qwen4's does not; why that
+  night read under 12-12's level on a desktop left alone. Several slots: not run anywhere.
 - Why short prompts are slow, and cost frames on the 17.6 GB model whether paced or not (§4.11).
 - Why the compute probe's latency has two modes that change from one probe process to the next
   (§4.11).
@@ -2547,10 +2667,12 @@ models still lose them on a first pass, to attention submitted in parts of up to
 rounds of the GPU's 64 workgroups in the lab build, they keep them at 89–91% of the speed. Still
 to run: attention's shapes past the one tried, each through `tiles.py test` first.
 
-**Next, attention in rounds** (§4.29), in this order: the round without the probe's two faults;
-the same four rows again, a second pass and the 16 ms budget with them; then `bench.py run` on a
-quiet desktop and gate 2, which is what ships it (§11.4). Whether 5–11% of the prompt at depth
-is the price to pay on a model that keeps its frames without it is the owner's call before that.
+**Attention in rounds shipped on 12-14** (§4.30): the owner took 5–11% of the prompt at depth as
+the price; the round is measured on the same workgroups run again, 64 on all three models; the
+four rows again read 88–95% of the shipped cut's speed at 112–120 FPS, a second pass as the
+first, and the 16 ms budget held. `bench.py run` and gate 2 were not run with it, by the owner's
+word, against §11.4's first rule. Left of it: the round that outlasts the budget on gemma past
+20,000 tokens.
 
 **On deck, by the owner's word of 12-14: the cooperative-matrix probe** (A2). Read
 [omacom/mesa PR #6](https://github.com/omacom/mesa/pull/6) as it stands now; build it, the Asahi

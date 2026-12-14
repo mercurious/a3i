@@ -7,11 +7,15 @@
     run.py clients                same load, 0/2/6 extra vsynced render clients on screen
     run.py infer <small|mid> [config ...]
     run.py ollama <model>         status quo (CPU-only Ollama)
+    run.py round                  the workgroups the GPU runs at a time, by local size and shared memory
 
 Every phase runs three stand-ins for the desktop alongside the load:
   es2gears_wayland - a real vsynced Wayland client; FPS through KWin (the headline metric)
   vkprobe  - 120 Hz tiny *compute* job on a default-priority queue
   cpuprobe - 120 Hz UI-thread stand-in (wake latency, 2 ms CPU quantum, 16 MiB memcpy)
+
+`round` runs no stand-in: `vkprobe round` with round.comp built at each of ROUND_CASES, one dispatch
+a submission. A plateau is a run of dispatch sizes that took the same time within 8%.
 
 Results land in results/<name>.json.
 """
@@ -22,6 +26,7 @@ import re
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -231,6 +236,35 @@ def measure(load_argv, seconds=16.0, extra=None):
     return r, (f"gears {r['gears_fps_windows']!s:28s} compute-probe p50 {g['p50_ms']:6.2f} p99 {g['p99_ms']:6.2f} "
                f"rate {g['rate_hz']:6.1f}Hz | load {l.get('p50_ms', '-')}ms @ {l.get('rate_hz', '-')}/s "
                f"duty {r['compute_duty']}")
+
+
+# (local size, floats of shared memory a workgroup, rows of the dispatch)
+ROUND_CASES = [(16, 0, 1), (32, 0, 1), (64, 0, 1), (128, 0, 1), (256, 0, 1),
+               (128, 512, 1), (128, 2048, 1), (128, 3072, 1), (128, 4096, 1), (128, 6144, 1), (128, 12288, 1),
+               (128, 6144, 3), (128, 6144, 8), (128, 6144, 24)]
+
+
+def rounds(iters=50000, max_groups=272):
+    out = {"iters": iters, "cases": {}}
+    with tempfile.TemporaryDirectory() as tmp:
+        for local, shared, rows in ROUND_CASES:
+            spv = f"{tmp}/round.spv"
+            defines = [f"-DLOCAL={local}"] + ([f"-DSHARED={shared}"] if shared else [])
+            subprocess.run(["glslc", *defines, LAB / "round.comp", "-o", spv], check=True)
+            r = json.loads(subprocess.run([LAB / "vkprobe", "round", str(iters), str(max_groups // rows), str(rows)],
+                                          check=True, capture_output=True, text=True,
+                                          env=dict(os.environ, VKPROBE_SPV=spv)).stdout)
+            plateaus = []  # [first size, last size, ms of the first]
+            for size, ms in r["ms"].items():
+                if plateaus and abs(ms - plateaus[-1][2]) <= 0.08 * plateaus[-1][2]:
+                    plateaus[-1][1] = int(size)
+                else:
+                    plateaus.append([int(size), int(size), ms])
+            name = f"local{local}-shared{shared * 4 // 1024}k" + (f"-rows{rows}" if rows > 1 else "")
+            out["cases"][name] = {"local_size": local, "shared_bytes": shared * 4, "rows": rows, "ms": r["ms"],
+                                  "plateaus": plateaus}
+            print(f"{name:22s} " + "  ".join(f"{a}-{b}: {ms:.2f}" for a, b, ms in plateaus[:10]), flush=True)
+            save("round", out)
 
 
 def vsync_sweep():
@@ -459,8 +493,11 @@ def ollama(model):
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    if cmd not in ("synthetic", "vsync", "gaps", "clients", "infer", "ollama"):
+    if cmd not in ("synthetic", "vsync", "gaps", "clients", "infer", "ollama", "round"):
         sys.exit(__doc__)
+    if cmd == "round":
+        rounds()
+        sys.exit()
     GEARS = Gears()
     try:
         if cmd == "clients":

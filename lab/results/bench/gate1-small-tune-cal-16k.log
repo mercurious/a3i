@@ -1,0 +1,67 @@
+0.00.019.455 W DEPRECATED: argument '-c' specified multiple times, use comma-separated values instead (only last value will be used)
+0.00.019.575 I srv  llama_server: initializing ...
+0.00.019.582 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.019.661 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.020.898 I srv    load_model: loading model '/home/dave/models/gemma-4-E4B_q4_0-it.gguf'
+0.00.195.760 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.195.791 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.197.942 W load: '</s>' is a normal token here, removing it from EOG list
+0.02.424.146 I cmn          init: llama threadpool init, n_threads = 10
+0.02.540.637 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 65536, kv_unified = 'false'
+0.02.543.436 I srv  server_run_i: model loaded
+0.02.543.638 I srv  server_on_li: listening on http://127.0.0.1:18733
+0.02.768.936 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.02.768.971 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.04.291.036 W ggml_vulkan: pace: flash_attn_f32_f16_aligned runs 64 workgroups at a time
+0.07.864.510 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2048, progress = 0.30, t =   5.10 s / 401.92 tokens per second
+0.08.664.194 W ggml_vulkan: pace: 16224 us at budget 8000, estimated 4827: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3200 of 6400 workgroups, 2 part(s) of at most 4, run 219 time(s)
+0.13.672.877 W ggml_vulkan: pace: 17676 us at budget 8000, estimated 6752: 1 dispatch(es), flash_attn_f32_f16_aligned, 256 of 4096 workgroups, in rounds of 64, run 3 time(s)
+0.13.810.855 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4096, progress = 0.60, t =  11.04 s / 370.95 tokens per second
+0.18.659.538 W ggml_vulkan: pace: 16548 us at budget 8000, estimated 6836: 1 dispatch(es), flash_attn_f32_f16_aligned, 192 of 4096 workgroups, in rounds of 64, run 3 time(s)
+0.20.570.326 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   6144, progress = 0.90, t =  17.80 s / 345.14 tokens per second
+0.20.674.237 W ggml_vulkan: pace: 97668 us at budget 8000, estimated 535: 1 dispatch(es), fa_mask_opt, 117 of 117 workgroups, 1 part(s) of at most 2, run 0 time(s)
+0.20.833.637 W ggml_vulkan: pace: 108083 us at budget 8000: no paced dispatch, the wait for earlier submissions
+0.20.993.081 W ggml_vulkan: pace: 108777 us at budget 8000: no paced dispatch, the wait for earlier submissions
+0.21.152.079 W ggml_vulkan: pace: 107404 us at budget 8000: no paced dispatch, the wait for earlier submissions
+0.21.203.326 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   6276, progress = 0.92, t =  18.43 s / 340.45 tokens per second
+0.23.096.595 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   6788, progress = 1.00, t =  20.33 s / 333.93 tokens per second
+0.23.187.676 I slot print_timing: id  0 | task 0 | prompt eval time =   20418.67 ms /  6792 tokens (    3.01 ms per token,   332.64 tokens per second)
+0.23.187.679 I slot print_timing: id  0 | task 0 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+0.23.187.680 I slot print_timing: id  0 | task 0 |       total time =   20418.67 ms /  6793 tokens
+0.23.187.681 I slot print_timing: id  0 | task 0 |    graphs reused =          1
+0.23.187.681 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.23.187.865 I slot      release: id  0 | task 0 | stop processing: n_tokens = 6792, truncated = 0
+0.40.281.057 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.424 (> 0.100 thold), f_keep = 1.000
+0.40.281.095 I slot launch_slot_: id  0 | task 7 | processing task, is_child = 0
+0.43.668.211 W ggml_vulkan: pace: 16784 us at budget 8000, estimated 5661: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 2240 of 4480 workgroups, 2 part(s) of at most 2, run 378 time(s)
+0.45.273.209 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =   2048, progress = 0.13, t =   4.99 s / 410.25 tokens per second
+0.51.240.441 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =   4096, progress = 0.26, t =  10.96 s / 373.75 tokens per second
+0.53.655.716 W ggml_vulkan: pace: 18489 us at budget 8000, estimated 6260: 1 dispatch(es), flash_attn_f32_f16_aligned, 192 of 4096 workgroups, in rounds of 64, run 5 time(s)
+0.58.052.898 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =   6144, progress = 0.38, t =  17.77 s / 345.72 tokens per second
+0.58.670.839 W ggml_vulkan: pace: 16099 us at budget 8000, estimated 4829: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3200 of 6400 workgroups, 2 part(s) of at most 4, run 1216 time(s)
+1.02.006.437 W ggml_vulkan: pace: 16590 us at budget 8000: no paced dispatch, the wait for earlier submissions
+1.03.984.941 W ggml_vulkan: pace: 17319 us at budget 8000: no paced dispatch, the wait for earlier submissions
+1.05.800.556 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =   8192, progress = 0.51, t =  25.52 s / 321.01 tokens per second
+1.08.054.904 W ggml_vulkan: pace: 18701 us at budget 8000: no paced dispatch, the wait for earlier submissions
+1.12.420.079 W ggml_vulkan: pace: 20677 us at budget 8000: no paced dispatch, the wait for earlier submissions
+1.13.665.053 W ggml_vulkan: pace: 16273 us at budget 8000, estimated 4359: 1 dispatch(es), flash_attn_f32_f16_aligned, 64 of 4096 workgroups, in rounds of 64, run 2 time(s)
+1.14.518.477 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =  10240, progress = 0.64, t =  34.24 s / 299.09 tokens per second
+1.17.055.504 W ggml_vulkan: pace: 18821 us at budget 8000: no paced dispatch, the wait for earlier submissions
+1.18.662.006 W ggml_vulkan: pace: 17706 us at budget 8000, estimated 4834: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3200 of 6400 workgroups, 2 part(s) of at most 4, run 1667 time(s)
+1.23.658.135 W ggml_vulkan: pace: 18277 us at budget 8000, estimated 4835: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3200 of 6400 workgroups, 2 part(s) of at most 4, run 1765 time(s)
+1.24.243.033 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =  12288, progress = 0.77, t =  43.96 s / 279.51 tokens per second
+1.28.667.696 W ggml_vulkan: pace: 17361 us at budget 8000, estimated 5717: 1 dispatch(es), flash_attn_f32_f16_aligned, 64 of 4096 workgroups, in rounds of 64, run 2 time(s)
+1.34.826.173 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =  14336, progress = 0.90, t =  54.55 s / 262.83 tokens per second
+1.40.521.471 W ggml_vulkan: pace: 79987 us at budget 8000, estimated 478: 1 dispatch(es), fa_mask_opt, 248 of 248 workgroups, 1 part(s) of at most 2, run 0 time(s)
+1.40.728.475 W ggml_vulkan: pace: 86513 us at budget 8000: no paced dispatch, the wait for earlier submissions
+1.40.928.601 W ggml_vulkan: pace: 86963 us at budget 8000: no paced dispatch, the wait for earlier submissions
+1.41.127.982 W ggml_vulkan: pace: 83298 us at budget 8000: no paced dispatch, the wait for earlier submissions
+1.41.240.580 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =  15484, progress = 0.97, t =  60.96 s / 254.00 tokens per second
+1.44.208.177 I slot print_timing: id  0 | task 7 | prompt processing, n_tokens =  15996, progress = 1.00, t =  63.93 s / 250.22 tokens per second
+1.48.156.099 I slot print_timing: id  0 | task 7 | prompt eval time =   64030.12 ms / 16000 tokens (    4.00 ms per token,   249.88 tokens per second)
+1.48.156.102 I slot print_timing: id  0 | task 7 |        eval time =    3844.87 ms /    64 tokens (   61.03 ms per token,    16.39 tokens per second)
+1.48.156.102 I slot print_timing: id  0 | task 7 |       total time =   67874.99 ms / 16064 tokens
+1.48.156.102 I slot print_timing: id  0 | task 7 |    graphs reused =         63
+1.48.156.103 I slot print_timing: id  0 | task 7 |   graph reallocs =          0    /     0        (same size) / (changed size)
+1.48.156.449 I slot      release: id  0 | task 7 | stop processing: n_tokens = 16063, truncated = 0
+1.51.659.488 I srv    operator(): operator(): cleaning up before exit...

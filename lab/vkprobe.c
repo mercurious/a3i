@@ -16,6 +16,14 @@
 //       vblank, run serial submits only while they fit inside window_us. Tests
 //       whether compute can live in the slack the compositor leaves each refresh.
 //       Display timing comes from wlvsync (apple-drm rejects DRM_IOCTL_WAIT_VBLANK).
+//
+//   vkprobe round <iters> <max_groups> [rows] [reps]
+//       The workgroups the GPU runs at a time: one dispatch of n x rows workgroups a
+//       submission, n = 1 .. max_groups, each workgroup the same work, the shortest of
+//       reps (5) submissions each. Prints one JSON line. The time stays flat while the
+//       dispatch fits one round and steps up when it needs another. VKPROBE_SPV with
+//       burn.comp built at another local size (glslc -DLOCAL=16) says whether a round
+//       is counted in workgroups or in invocations.
 #define _GNU_SOURCE
 #include <math.h>
 #include <signal.h>
@@ -132,7 +140,7 @@ static void gpu_init(struct gpu *g, uint32_t groups, int low_priority, const cha
     CHECK(vkCreateDevice(pd, &dci, NULL, &g->dev));
     vkGetDeviceQueue(g->dev, fam, 0, &g->queue);
 
-    VkDeviceSize size = (VkDeviceSize)groups * 64 * sizeof(float);
+    VkDeviceSize size = (VkDeviceSize)groups * 1024 * sizeof(float);  // burn.comp at a local size up to 1024
     VkBufferCreateInfo bci = {
         .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
         .size = size,
@@ -259,6 +267,26 @@ static VkCommandBuffer record(struct gpu *g, uint32_t iters, uint32_t groups, ui
     return cb;
 }
 
+// One dispatch of x by y workgroups.
+static VkCommandBuffer record_grid(struct gpu *g, uint32_t iters, uint32_t x, uint32_t y) {
+    VkCommandBufferAllocateInfo cbai = {
+        .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
+        .commandPool = g->pool,
+        .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
+        .commandBufferCount = 1,
+    };
+    VkCommandBuffer cb;
+    CHECK(vkAllocateCommandBuffers(g->dev, &cbai, &cb));
+    VkCommandBufferBeginInfo bi = {.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+    CHECK(vkBeginCommandBuffer(cb, &bi));
+    vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, g->pipe);
+    vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, g->layout, 0, 1, &g->set, 0, NULL);
+    vkCmdPushConstants(cb, g->layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, 4, &iters);
+    vkCmdDispatch(cb, x, y, 1);
+    CHECK(vkEndCommandBuffer(cb));
+    return cb;
+}
+
 static VkFence make_fence(struct gpu *g) {
     VkFenceCreateInfo fci = {.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
     VkFence f;
@@ -302,7 +330,8 @@ static void sleep_until(double t_ms) {
 int main(int argc, char **argv) {
     if (argc < 3) {
         fprintf(stderr, "usage: vkprobe probe <hz> | load <iters> <groups> <dispatches> <inflight> <low|medium> [sleep_us]\n"
-                        "       vkprobe vsync <iters> <groups> <offset_us> <window_us>\n");
+                        "       vkprobe vsync <iters> <groups> <offset_us> <window_us>\n"
+                        "       vkprobe round <iters> <max_groups> [rows] [reps]\n");
         return 2;
     }
     signal(SIGINT, on_sig);
@@ -366,6 +395,32 @@ int main(int argc, char **argv) {
         }
         vkDeviceWaitIdle(g.dev);
         report(low ? "load-low" : "load-medium", lat, n, 0, now_ms() - start);
+        return 0;
+    }
+
+    if (!strcmp(argv[1], "round") && argc >= 4) {
+        uint32_t iters = (uint32_t)strtoul(argv[2], NULL, 10);
+        uint32_t max_groups = (uint32_t)strtoul(argv[3], NULL, 10);
+        uint32_t rows = argc >= 5 ? (uint32_t)strtoul(argv[4], NULL, 10) : 1;
+        uint32_t reps = argc >= 6 ? (uint32_t)strtoul(argv[5], NULL, 10) : 5;
+        gpu_init(&g, max_groups, 0, spv);
+        VkFence f = make_fence(&g);
+        printf("{\"mode\":\"round\",\"iters\":%u,\"rows\":%u,\"reps\":%u,\"ms\":{", iters, rows, reps);
+        for (uint32_t x = 1; x <= max_groups && !g_stop; x++) {
+            VkCommandBuffer cb = record_grid(&g, iters, x, rows);
+            double best = 0;
+            for (uint32_t r = 0; r < reps; r++) {
+                double t0 = now_ms();
+                submit(&g, cb, f);
+                CHECK(vkWaitForFences(g.dev, 1, &f, VK_TRUE, UINT64_MAX));
+                double dt = now_ms() - t0;
+                CHECK(vkResetFences(g.dev, 1, &f));
+                if (r == 0 || dt < best) best = dt;
+            }
+            vkFreeCommandBuffers(g.dev, g.pool, 1, &cb);
+            printf("%s\"%u\":%.3f", x > 1 ? "," : "", x * rows, best);
+        }
+        printf("}}\n");
         return 0;
     }
 

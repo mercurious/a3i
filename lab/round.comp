@@ -1,0 +1,30 @@
+#version 450
+// burn.comp for `vkprobe round`: the same work in every invocation, at a local size of LOCAL, and
+// with SHARED floats of shared memory a workgroup if that is defined. How many workgroups the GPU
+// runs at a time depends on both.
+#ifndef LOCAL
+#define LOCAL 128
+#endif
+layout(local_size_x = LOCAL) in;
+layout(push_constant) uniform PC { uint iters; } pc;
+layout(set = 0, binding = 0) buffer Buf { float data[]; };
+#ifdef SHARED
+shared float sh[SHARED];
+#endif
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    float x = data[i];
+    for (uint r = 0u; r < 8u; r++) {
+        for (uint k = 0u; k < pc.iters / 8u; k++) {
+            x = fract(x * 1.61803398875 + 0.5) + float(k & 1u);
+        }
+#ifdef SHARED
+        sh[(gl_LocalInvocationIndex * 7u + r) % SHARED] = x;
+        barrier();
+        x += sh[(gl_LocalInvocationIndex * 13u + r) % SHARED];
+        barrier();
+#endif
+    }
+    data[i] = x;
+}

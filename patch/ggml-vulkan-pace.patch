@@ -64,7 +64,7 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp b/ggml/src/ggml-vulkan/gg
 new file mode 100644
 --- /dev/null
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp
-@@ -0,0 +1,359 @@
+@@ -0,0 +1,612 @@
 +#include "ggml-vulkan-common.h"
 +
 +#if !defined(_WIN32)
@@ -81,6 +81,10 @@ new file mode 100644
 +//   GGML_VK_PACE_HEAVY_GRAPHS  leave a graph without a heavy node on the stock path (VK_PACE_HEAVY_GRAPHS)
 +//   GGML_VK_PACE_CTL        file holding a vk_pace_control; created if missing, mapped shared, so another
 +//                           process can change budget, gap and flags at any time and read the counters
++//   GGML_VK_PACE_ROUND_WGS  the workgroups of attention the GPU runs at a time, see vk_pace_state; unset:
++//                           measured, a pipeline at a time
++//   GGML_VK_PACE_PROBE_MIN_US  what a round has to take to be measured (1000); 0 measures every one, for tests
++//   GGML_VK_PACE_TRACE_US   log every paced submission that took this long or longer, with what was in it
 +
 +static const uint32_t vk_pace_hist_edges_us[VK_PACE_HIST_BUCKETS - 1] = {
 +    250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 12000, 16000, 24000, 32000, 64000,
@@ -91,6 +95,15 @@ new file mode 100644
 +
 +// pieces the inner dimension of a heavy node is split in, at most
 +static const uint32_t vk_pace_max_ksplit = 16;
++
++// a round has to take this long to tell one from two over what a submission costs by itself
++static float vk_pace_probe_min_us = 1000.0f;
++// what the round is measured in: a cell has at most this many workgroups, and a scan this many cells
++static const uint32_t vk_pace_probe_cell_wgs = 8;
++static const uint32_t vk_pace_probe_cells = 48;
++
++static uint32_t vk_pace_round_wgs = 0;
++static uint64_t vk_pace_trace_us = 0;
 +
 +static vk_pace_control vk_pace_local {};
 +static vk_pace_control * vk_pace = &vk_pace_local;
@@ -128,6 +141,18 @@ new file mode 100644
 +    }
 +    if (getenv("GGML_VK_PACE_HEAVY_GRAPHS") != nullptr) {
 +        vk_pace->flags.fetch_or(VK_PACE_HEAVY_GRAPHS);
++    }
++    const char * round_wgs = getenv("GGML_VK_PACE_ROUND_WGS");
++    if (round_wgs != nullptr) {
++        vk_pace_round_wgs = std::stoul(round_wgs);
++    }
++    const char * probe_min = getenv("GGML_VK_PACE_PROBE_MIN_US");
++    if (probe_min != nullptr) {
++        vk_pace_probe_min_us = std::stof(probe_min);
++    }
++    const char * trace = getenv("GGML_VK_PACE_TRACE_US");
++    if (trace != nullptr) {
++        vk_pace_trace_us = std::stoull(trace);
 +    }
 +}
 +
@@ -208,6 +233,7 @@ new file mode 100644
 +        }
 +    }
 +    pace.node_key = h;
++    pace.node_attn = node->op == GGML_OP_FLASH_ATTN_EXT;
 +    pace.node_flops = flops;
 +    // a heavy node also has its inner dimension split, see vk_pace_state
 +    pace.node_ksplit = heavy ? vk_pace_max_ksplit : 1;
@@ -258,6 +284,7 @@ new file mode 100644
 +    const uint64_t us = std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count();
 +    pace.next_submit = t1 + std::chrono::microseconds(vk_pace->gap_us.load(std::memory_order_relaxed));
 +    pace.unwaited = false;
++    pace.last_us = (float) us;
 +
 +    // the work is done, so the command buffers can serve the next submission
 +    for (vk_command_buffer * buffer : pace.cmd_buffers) {
@@ -278,16 +305,44 @@ new file mode 100644
 +    vk_pace->hist[bucket].fetch_add(1, std::memory_order_relaxed);
 +
 +    const float budget = (float) vk_pace->budget_us.load(std::memory_order_relaxed);
++    if (vk_pace_trace_us != 0 && us >= vk_pace_trace_us) {
++        if (pace.items.empty()) {
++            // nothing of a paced node: the time is the wait for what was submitted unwaited before it
++            GGML_LOG_WARN("ggml_vulkan: pace: %llu us at budget %.0f: no paced dispatch, the wait for earlier submissions\n",
++                          (unsigned long long) us, budget);
++        } else {
++            const vk_pace_item & item = pace.items[0];
++            const vk_pace_dispatch_cost & cost = pace.dispatch_cost[item.key];
++            float est = 0;
++            for (const vk_pace_item & it : pace.items) {
++                est += it.est_us;
++            }
++            char cut[64];
++            if (item.parts == 0) {
++                const uint32_t round_wgs = pace.round_wgs[item.pipeline];
++                if (round_wgs == 0) {
++                    snprintf(cut, sizeof(cut), "no round known");
++                } else {
++                    snprintf(cut, sizeof(cut), "in rounds of %u", round_wgs);
++                }
++            } else {
++                snprintf(cut, sizeof(cut), "%u part(s) of at most %u%s", item.parts, cost.max_parts, cost.frozen_budget != 0 ? " (frozen)" : "");
++            }
++            GGML_LOG_WARN("ggml_vulkan: pace: %llu us at budget %.0f, estimated %.0f: %zu dispatch(es), %s, %.0f of %.0f workgroups, %s, run %u time(s)\n",
++                          (unsigned long long) us, budget, est, pace.items.size(), item.pipeline->name.c_str(),
++                          item.frac * item.workgroups, item.workgroups, cut, cost.n);
++        }
++    }
 +    if (pace.items.size() == 1 && pace.items[0].frac < 1) {
 +        // A part of a cut dispatch, measured on its own.
 +        const vk_pace_item & item = pace.items[0];
 +        vk_pace_dispatch_cost & cost = pace.dispatch_cost[item.key];
 +        cost.parts_us += us;
 +        if (item.last) {
-+            const float mean = cost.parts_us / item.parts;
++            const float mean = item.parts != 0 ? cost.parts_us / item.parts : 0;
 +            ggml_vk_pace_learn(pace, item, cost.parts_us);
 +            cost.parts_us = 0;
-+            if (cost.frozen_budget == 0 && item.parts == cost.max_parts && mean > budget) {
++            if (cost.frozen_budget == 0 && item.parts != 0 && item.parts == cost.max_parts && mean > budget) {
 +                if (cost.prev_parts != 0 && item.parts > cost.prev_parts && mean > 0.75f * cost.prev_mean_us) {
 +                    // Twice the parts and they are hardly shorter: a workgroup takes that long.
 +                    cost.max_parts = cost.prev_parts;
@@ -329,6 +384,200 @@ new file mode 100644
 +    ggml_vk_ctx_begin(ctx->device, subctx);
 +}
 +
++// A long dispatch of attention as it is cut: in columns along d, its longest dimension, and in strips
++// along e, the longer of the other two (-1: it has none). A cell is what a column has in one strip.
++struct vk_pace_cut {
++    ggml_backend_vk_context * ctx;
++    vk_context & subctx;
++    const vk_pipeline & pipeline;
++    std::array<uint32_t, 3> wg;
++    int d;
++    int e;
++    uint64_t key;
++    float est;
++    void (*bind)(void *);
++    void * bind_arg;
++
++    uint32_t col_wgs() const {
++        return (uint32_t) ((uint64_t) wg[0] * wg[1] * wg[2] / wg[d]);
++    }
++
++    // the workgroups of a cell in a strip of `rows`
++    uint32_t cell_wgs(uint32_t rows) const {
++        return e < 0 ? col_wgs() : col_wgs() / wg[e] * rows;
++    }
++
++    // Runs `cols` columns from `col` on, of the strip of `rows` from `row` on, as a submission of
++    // their own, and returns what it took.
++    float part(uint32_t col, uint32_t cols, uint32_t row, uint32_t rows, bool last) const {
++        std::array<uint32_t, 3> base = { 0, 0, 0 };
++        std::array<uint32_t, 3> count = wg;
++        base[d]  = col;
++        count[d] = cols;
++        if (e >= 0) {
++            base[e]  = row;
++            count[e] = rows;
++        }
++        const float workgroups = (float) wg[0] * wg[1] * wg[2];
++        const float frac = (float) count[0] * count[1] * count[2] / workgroups;
++        bind(bind_arg);
++        ctx->pace.items.push_back({ key, pipeline.get(), est * frac, frac, workgroups, 0, last });
++        subctx->s->buffer->buf.dispatchBase(base[0], base[1], base[2], count[0], count[1], count[2]);
++        ggml_vk_pace_flush(ctx, subctx);
++        return ctx->pace.last_us;
++    }
++};
++
++// Measures the round of the pipeline of a dispatch, see vk_pace_state: the workgroups of it that run at
++// a time. Parts of 1, 2, 3, ... cells are run until one takes half as long again as those before it: it
++// needed a second round. Two things make that a measurement where the dispatch itself is not one.
++// The parts all begin at the same cell, so each holds the workgroups of the one before it, and a part
++// is run again until it is clear what it takes: an attention workgroup writes what it computes from
++// its inputs and nothing else, so running it twice changes nothing, and of two runs of the same
++// workgroups the shorter is the one nothing else on the GPU got in the way of. Parts taken one after
++// another along the dispatch do not cost the same: where a query sees nothing of a piece of the cache
++// the workgroup is over at once, and a round of those read as no time at all.
++// And the cells are of vk_pace_probe_cell_wgs workgroups or fewer, a strip of the columns, so the
++// round comes out in workgroups whatever a column holds: 24 workgroups a column read as a round of 48.
++// The scan is made two or three times, each beginning at another cell near the end of the dispatch,
++// where the queries see all of the cache, and the middle result is taken.
++// Returns the workgroups of a round, or 0 if a cell is over too soon to tell one round from two.
++static uint32_t ggml_vk_pace_probe_round(const vk_pace_cut & cut) {
++    uint32_t rows = 1;
++    for (uint32_t h = cut.e < 0 ? 1 : cut.wg[cut.e]; h > 1; h--) {
++        if (cut.wg[cut.e] % h == 0 && cut.cell_wgs(h) <= vk_pace_probe_cell_wgs) {
++            rows = h;
++            break;
++        }
++    }
++    const uint32_t span = std::min(cut.wg[cut.d], vk_pace_probe_cells);
++
++    // the cells of a scan that ran as one round
++    const auto scan = [&](uint32_t shift) -> uint32_t {
++        const uint32_t col = cut.wg[cut.d] - span + shift;
++        float flat = 0;
++        for (uint32_t n = 1; n <= span - shift; n++) {
++            float us = 0;
++            for (int run = 0; run < 8 && (run < 2 || us > 1.5f * flat); run++) {
++                const float t = cut.part(col, n, 0, rows, false);
++                us = run == 0 ? t : std::min(us, t);
++                if (n == 1) {
++                    flat = us;
++                }
++            }
++            if (n == 1 && us < vk_pace_probe_min_us) {
++                return 0;
++            }
++            if (us > 1.5f * flat) {
++                return n - 1;
++            }
++            flat = std::min(flat, us);
++        }
++        return span - shift;
++    };
++
++    uint32_t fit[3] = { scan(0), 0, 0 };
++    if (fit[0] == 0) {
++        return 0;
++    }
++    fit[1] = scan(5);
++    if (fit[1] != fit[0]) {
++        fit[2] = scan(10);
++        std::sort(fit, fit + 3);
++    }
++    return fit[1] * cut.cell_wgs(rows);
++}
++
++// Attention. Its time grows with the cache, and the cache grows from batch to batch, so its shape is a
++// new one every time and what is learned by shape (vk_pace_dispatch_cost) starts over in every batch:
++// at 60,000 tokens of context each batch ran its attention in submissions of 0.6, 0.3, 0.17 and 0.09 s
++// at a budget of 8 ms. Carrying the number of parts over from shape to shape is no way out: a part
++// smaller than a round (vk_pace_state) is no shorter, and a dispatch cut to one workgroup a part took
++// 30 times as long as the whole.
++// So a long attention dispatch is cut in whole rounds, with nothing learned by shape: the first part is
++// one round, and what a round took says how many of them the next part has room for in the budget, at
++// most twice those of the part before, since one part may have been of workgroups that had nothing to
++// do. Where a column is not a whole share of a round the dispatch is cut in strips whose cells are:
++// 24 workgroups a column and a round of 64 make three strips, and eight columns of a strip a round.
++// A pipeline whose round is not known, because a round of it is over too soon to be measured, is cut
++// in columns the same way, beginning at a quarter of what its estimate allows.
++// Returns false for a dispatch that is left to be cut as any other is.
++static bool ggml_vk_pace_dispatch_rounds(ggml_backend_vk_context * ctx, vk_context & subctx, const vk_pipeline & pipeline,
++                                         std::array<uint32_t, 3> wg, uint64_t key, float est, void (*bind)(void *), void * bind_arg) {
++    vk_pace_state & pace = ctx->pace;
++    const uint32_t dims = pipeline->split_dims | (wg[2] == 1 ? pipeline->split_dims_z1 : 0);
++    int d = -1;
++    for (int i = 0; i < 3; i++) {
++        if ((dims >> i & 1) && (d < 0 || wg[i] > wg[d])) {
++            d = i;
++        }
++    }
++    if (d < 0 || wg[d] < 16) {
++        return false;
++    }
++    int e = -1;
++    for (int i = 0; i < 3; i++) {
++        if (i != d && (dims >> i & 1) && wg[i] > 1 && (e < 0 || wg[i] > wg[e])) {
++            e = i;
++        }
++    }
++    const vk_pace_cut cut = { ctx, subctx, pipeline, wg, d, e, key, est, bind, bind_arg };
++
++    // every part is measured: it runs alone, after everything submitted before it has finished
++    if (!pace.items.empty() || pace.unwaited) {
++        ggml_vk_pace_flush(ctx, subctx);
++    }
++
++    uint32_t & round = pace.round_wgs[pipeline.get()];
++    if (round == 0) {
++        round = vk_pace_round_wgs;
++    }
++    if (round == 0) {
++        // two parts of a cell while a round is too short to measure, the whole probe once it is not
++        round = ggml_vk_pace_probe_round(cut);
++        // what the probe ran is run again below, and is not the dispatch's time
++        pace.dispatch_cost[key].parts_us = 0;
++        if (round != 0 && vk_pace_trace_us != 0) {
++            GGML_LOG_WARN("ggml_vulkan: pace: %s runs %u workgroups at a time\n", pipeline->name.c_str(), round);
++        }
++    }
++
++    // The tallest strip whose cells make up a round: `unit` columns of it are one. Without one, and
++    // without a round, whole columns.
++    uint32_t rows = e < 0 ? 1 : wg[e];
++    if (round != 0) {
++        for (uint32_t h = rows; h >= 1; h--) {
++            if (rows % h == 0 && round % cut.cell_wgs(h) == 0) {
++                rows = h;
++                break;
++            }
++        }
++    }
++    const uint32_t strips = e < 0 ? 1 : wg[e] / rows;
++    const uint32_t unit = std::max(1u, round / cut.cell_wgs(rows));
++
++    uint32_t units = 1;  // of the next part
++    float unit_us = 0;   // what a unit took in the last part
++    if (round == 0) {
++        units = std::max(1u, (uint32_t) (wg[d] * (float) vk_pace->budget_us.load(std::memory_order_relaxed) / est) / 4);
++    }
++    for (uint32_t strip = 0; strip < strips; strip++) {
++        for (uint32_t done = 0; done < wg[d];) {
++            const float budget = (float) vk_pace->budget_us.load(std::memory_order_relaxed);
++            uint32_t cols = wg[d] - done;
++            if (budget != 0) {
++                if (unit_us > 0) {
++                    units = (uint32_t) std::min(std::max(budget / unit_us, 1.0f), (float) std::min(2 * units, wg[d]));
++                }
++                cols = (uint32_t) std::min<uint64_t>((uint64_t) units * unit, cols);
++            }
++            done += cols;
++            unit_us = cut.part(done - cols, cols, strip * rows, rows, strip + 1 == strips && done == wg[d]) * unit / cols;
++        }
++    }
++    return true;
++}
++
 +// Records a dispatch of a paced node; `bind` records pipeline, descriptor set and push constants.
 +// A dispatch estimated to outlast the budget is cut along its workgroup grid into parts that each
 +// run in a submission of their own. Returns false if the node is not paced: the caller dispatches.
@@ -363,6 +612,10 @@ new file mode 100644
 +        }
 +    }
 +    est = std::max(est, 1.0f);
++
++    if (pace.node_attn && est > budget && ggml_vk_pace_dispatch_rounds(ctx, subctx, pipeline, wg, key, est, bind, bind_arg)) {
++        return true;
++    }
 +
 +    // cut along the longest dimension the shader allows, and along a second one if that is too coarse
 +    int dim[2] = { -1, -1 };
@@ -438,7 +691,7 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggm
  
  #if defined(VK_EXT_shader_64bit_indexing)
      bool is_64b_indexing {};
-@@ -1342,6 +1346,91 @@
+@@ -1342,6 +1346,100 @@
      uint32_t print_count {};
  };
  
@@ -502,7 +755,7 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggm
 +    float est_us;      // of this part
 +    float frac;        // share of the whole dispatch
 +    float workgroups;  // of the whole dispatch
-+    uint32_t parts;
++    uint32_t parts;    // 0 for a part of attention cut in rounds, see vk_pace_state::round_wgs
 +    bool last;
 +};
 +
@@ -516,6 +769,15 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggm
 +    // dispatch is cut. The ops that can split k (matrix product, flash attention) split it in up to
 +    // this many pieces, which makes the workgroups short.
 +    uint32_t node_ksplit {1};
++    bool node_attn {};    // the node is attention: its long dispatches are cut in rounds
++    float last_us {};     // what the last paced submission took
++    // The GPU runs a number of a pipeline's workgroups at a time, a round: a part of a dispatch with
++    // fewer takes as long as a whole round, and one with a round and a half as long as two. How many
++    // depends on the shader, by the shared memory a workgroup has: on an M1 Max a round of attention
++    // is 64 workgroups at two head sizes, and a shader with 24 KiB to a workgroup has rounds of 36 and
++    // 60. Measured once for a pipeline of attention, by ggml_vk_pace_probe_round; 0 while a round of
++    // it is too short to measure.
++    std::unordered_map<const vk_pipeline_struct *, uint32_t> round_wgs;
 +    uint32_t dispatch_ord {};
 +    float open_us {};     // estimated cost of the open command buffer
 +    std::vector<vk_pace_item> items;
@@ -530,7 +792,7 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggm
  struct ggml_backend_vk_context {
      std::string name;
  
-@@ -1421,6 +1510,8 @@
+@@ -1421,6 +1519,8 @@
      std::vector<int> query_node_idx;
      int32_t num_queries {};
      int32_t query_idx {};

@@ -5,7 +5,7 @@ Instruments and raw data behind `../DOSSIER.md`. Unprivileged; nothing here inst
 ## Build
 
 ```sh
-glslc burn.comp -o burn.spv
+glslc burn.comp -o burn.spv                    # run.py round builds round.comp itself
 gcc -O2 -o cpuprobe cpuprobe.c
 gcc -O2 -Iproto -o vkprobe vkprobe.c wlvsync.c proto/xdg-shell-protocol.c \
     proto/presentation-time-protocol.c -lvulkan -lwayland-client -lpthread -lm
@@ -67,23 +67,25 @@ cmake --build ../build-mvk --target test-backend-ops llama-server
 ```
 
 For changes to the pace patch, a server of its own, `llama-pace-dev` (`lib=llama-pace-dev` in a
-`bench.py tune` variant): `build-src` as `install.sh` leaves it with `pace/attention-rounds.patch`
-on top, built in `build-a3i-clang`, a directory configured as `install.sh` configures `build-a3i`
-with `-DLLAMA_BUILD_TESTS=ON`. `build-src` goes back to the shipped patches afterwards:
-`install.sh` builds from it.
+`bench.py tune` variant): `build-src` as `install.sh` leaves it with the change on top (a patch
+under `pace/`; none at present, attention in rounds shipped on 12-14), built in
+`build-a3i-clang`, a directory configured as `install.sh` configures `build-a3i` with
+`-DLLAMA_BUILD_TESTS=ON`. `build-src` goes back to the shipped patches afterwards: `install.sh`
+builds from it.
 
 ```sh
-(cd ../build-src && patch -p1 < ../lab/pace/attention-rounds.patch)
+(cd ../build-src && patch -p1 < ../lab/pace/<change>.patch)
 cmake --build ../build-a3i-clang --target llama-server test-backend-ops
 rsync -a --delete --exclude test-backend-ops ../build-a3i-clang/bin/ llama-pace-dev/bin/
-(cd ../build-src && patch -p1 -R < ../lab/pace/attention-rounds.patch)
-GGML_VK_PACE_BUDGET_US=50 GGML_VK_PACE_ALL=1 LD_LIBRARY_PATH=../build-a3i-clang/bin \
-    ../build-a3i-clang/bin/test-backend-ops test -o FLASH_ATTN_EXT -b Vulkan0   # every node paced and cut, against the CPU
+(cd ../build-src && patch -p1 -R < ../lab/pace/<change>.patch)
+GGML_VK_PACE_BUDGET_US=50 GGML_VK_PACE_ALL=1 GGML_VK_PACE_PROBE_MIN_US=0 LD_LIBRARY_PATH=../build-a3i-clang/bin \
+    ../build-a3i-clang/bin/test-backend-ops test -o FLASH_ATTN_EXT -b Vulkan0   # every node paced and cut, the round measured at each, against the CPU
 ```
 
-That build reads `GGML_VK_PACE_TRACE_US` (every paced submission of that length or more goes to
-the server's log with its pipeline, workgroups and cut) and `GGML_VK_PACE_ROUND_WGS` (the
-workgroups the GPU runs at a time, in place of the probe for it).
+`GGML_VK_PACE_ROUND_WGS=6` and `=100` in that last line put attention through rounds that no
+column is a share of, which is the cut in strips. The pace patch reads `GGML_VK_PACE_TRACE_US`
+(every paced submission of that length or more goes to the server's log with its pipeline,
+workgroups and cut); `../patch/README.md` has the three variables.
 
 `proto/` holds `xdg-shell.xml` and `presentation-time.xml` from wayland-protocols plus the
 `wayland-scanner` output. Needs `vulkan-loader-devel`, `wayland-devel`, `glslc`, `es2gears_wayland`;
@@ -100,6 +102,7 @@ and write access to `/dev/uinput`.
 | `vkprobe probe 120` | a second *compute* client | submit-to-fence latency of a trivial dispatch |
 | `vkprobe load …` | an inference engine | calibrated back-to-back submits, optional idle gap |
 | `vkprobe vsync …` | a vblank-aware engine | same load confined to a window inside each refresh |
+| `vkprobe round …` (via `run.py round`) | a shader with a local size and shared memory of its own | one dispatch of 1, 2, 3, … workgroups a submission, each the same work: where the time steps up, the GPU needed another round |
 | `cpuprobe run 120 <loops>` | a UI thread | wake latency, a 2 ms CPU slice, a 16 MiB memcpy |
 | `gate0/page.html` (via `gate0.py`) | Chrome in use: video, scrolling, WebGL | Chrome's own frames, late frames, longest frame gap |
 | `macos/frames` (via `parity.py`, macOS) | es2gears under macOS | presented frames of a Metal window at 120 Hz, longest gap between frames, thermal state |
@@ -117,6 +120,7 @@ python3 run.py synthetic        # job length, priority, queue depth, crude duty 
 python3 run.py gaps             # job length x idle gap
 python3 run.py vsync            # phase-locked windows
 python3 run.py clients          # extra render clients
+python3 run.py round            # the workgroups the GPU runs at a time, by local size and shared memory a workgroup
 python3 run.py infer small      # llama-server matrix, ~/models/gemma-4-E4B_q4_0-it.gguf
 python3 run.py infer mid vk-default vk-n1 vk-n4-ub256 cpu8
 python3 run.py ollama gemma4:12b
@@ -245,7 +249,9 @@ says where.
 | `results/bench/tune-<model>.json` (`thr-*`, `prof`) | 12-14 05:16–05:44 | `bench.py tune` on Qwen4 and Inkling, the desktop left alone: `-t 8` against `-t 6`, clean and with two cores taken (`BENCH_BLOCKS=clean,load`), `tune-threads.log`; then one request with `GGML_SCHED_DEBUG=2` and the pace counters read after it, `tune-prof.log` (`../DOSSIER.md` §4.27). Six threads generate 29% faster with the cores taken and no slower clean. `GGML_VK_PERF_LOGGER=1` aborted both servers at the first request (the end of `tune-threads.log`) |
 | `results/air/gate2-budgets.json` | 12-13 10:09–10:20 | `air.py budgets qwen`, the same setup: 3 ms and 8 ms held 59–60 FPS beside Chromium at the same prompt speed (`../DOSSIER.md` §4.19); no verdict; `gate2-budgets-governor.log`, server log beside it |
 | `results/bench/2026-12-14.json` | 12-14 09:19–09:37 | `bench.py run`, three minutes after a reboot, the desktop left alone for the run: the setup of 12-12 with `-t 6` for the two large models, shipped with it (`../DOSSIER.md` §4.28). Prompt and generation at 98–101% of 12-12's on the clean desktop at 118–120 FPS; the boot of 12-13 was what read slow that night. `2026-12-14-preconditions.txt`, `*.log` |
-| `results/bench/tune-<model>.json` (`trace-*`, `boot2-*`, `base-*`, `par-*`, `est-*`, `ctl-*`, `probe-*`, `rounds-*`) | 12-14 09:48–12:47 | `bench.py tune` at depth on the same boot, the desktop in use, one pass on a new server each (`../DOSSIER.md` §4.29): the shipped cut at 32,000 and 60,000 tokens with the trace (`trace-32k`, `boot2-*`) and beside Chrome (`base-32k-scroll`); the parity request beside Chrome, shipped against the build that cut attention by its estimate (`par-*`); that build and the one that steered a part's workgroups (`est-*`, `ctl-16k`; builds on the way, not kept); what a part takes by its size (`probe-*`); attention in rounds, `pace/attention-rounds.patch` (`rounds-*`). `tune-depth-trace.log`; the trace is in `gate1-<model>-tune-<name>.log`, and `gate1-small-tune-seed-60k.log` is the run that carried the number of parts over and was stopped |
+| `results/bench/tune-<model>.json` (`trace-*`, `boot2-*`, `base-*`, `par-*`, `est-*`, `ctl-*`, `probe-*`, `rounds-*`) | 12-14 09:48–12:47 | `bench.py tune` at depth on the same boot, the desktop in use, one pass on a new server each (`../DOSSIER.md` §4.29): the shipped cut at 32,000 and 60,000 tokens with the trace (`trace-32k`, `boot2-*`) and beside Chrome (`base-32k-scroll`); the parity request beside Chrome, shipped against the build that cut attention by its estimate (`par-*`); that build and the one that steered a part's workgroups (`est-*`, `ctl-16k`; builds on the way, not kept); what a part takes by its size (`probe-*`); attention in rounds, the lab patch `pace/attention-rounds.patch` of that commit (`rounds-*`). `tune-depth-trace.log`; the trace is in `gate1-<model>-tune-<name>.log`, and `gate1-small-tune-seed-60k.log` is the run that carried the number of parts over and was stopped |
+| `results/round.json` | 12-14 16:51–16:53 | `run.py round`: `vkprobe round` with `round.comp` at local sizes of 16 to 256 and 0 to 48 KiB of shared memory a workgroup, and 24 KiB in grids of 3, 8 and 24 rows (`../DOSSIER.md` §4.30); `round.log`. The workgroups the GPU runs at a time depend on the shader |
+| `results/bench/tune-<model>.json` (`cal-*`) | 12-14 16:15–17:06 | `bench.py tune` at depth on the pace patch as shipped that day, attention in rounds with the round measured on the same workgroups (`../DOSSIER.md` §4.30), built as `llama-pace-dev`; the desktop in use, a new server each, traced: gemma at 16,000 and 60,000 tokens, Inkling at 32,000, Qwen4 at 32,000 beside Chrome, then gemma at 32,000 with 8 ms and 16 ms taking turns over two rounds. `tune-rounds-cal.log` (the first run's last lines only, and not the Qwen4 run's output), `gate1-<model>-tune-cal-*.log`. `bench.py run` and gate 2 were not run with it |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and

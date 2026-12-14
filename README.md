@@ -145,6 +145,9 @@ What to expect:
   and 7.1–7.6 for the answer, at 8,192 tokens of context (`DOSSIER.md` §4.16, §4.18); a prompt
   under 512 tokens is read by the CPU. Smaller models are all on the GPU. A long first prompt,
   such as an agent's system prompt, takes minutes; later turns reuse it.
+- A long context keeps the desktop's frames too: 112–120 FPS in the worst 5 s at 16,000 to
+  60,000 tokens, read at 88–95% of the speed it had before 2026-12-14, when the two large models
+  dropped the desktop to 82–100 FPS there (`DOSSIER.md` §4.30).
 - Asking for another model unloads the loaded one, and its prompt cache with it.
 
 ```sh
