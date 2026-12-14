@@ -1,0 +1,186 @@
+{
+ "models": {
+  "small": {
+   "debug": {
+    "spec": {
+     "GGML_METAL_FUSION_DEBUG": "1",
+     "args": "-lv+5"
+    },
+    "rounds": [
+     {
+      "server_cpu_cores": 0.11,
+      "first_body_byte_s": 18.456,
+      "footprint_mb": 459,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 8830.706,
+       "prompt_per_token_ms": 1.3001628386336868,
+       "prompt_per_second": 769.1344270775179,
+       "predicted_n": 512,
+       "predicted_ms": 9605.049,
+       "predicted_per_token_ms": 18.79657338551859,
+       "predicted_per_second": 53.20118616781652
+      },
+      "prefill": {
+       "tok_s": 769.13,
+       "seconds": 8.83,
+       "gears_fps_windows": [
+        119.389
+       ],
+       "frames_max_gap_ms": 16.7,
+       "thermal_max": 0,
+       "gpu": {
+        "off": 0.0006,
+        "mhz_share": {
+         "388.8": 0.0,
+         "486": 0.0,
+         "648": 0.0,
+         "777.6": 0.0,
+         "972": 0.0,
+         "1296": 0.9993
+        },
+        "mean_mhz_on": 1296.0,
+        "gpu_w": 29.35,
+        "seconds": 8.62
+       }
+      },
+      "decode": {
+       "tok_s": 53.2,
+       "seconds": 9.63,
+       "gears_fps_windows": [
+        119.998
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 0,
+       "gpu": {
+        "off": 0.0002,
+        "mhz_share": {
+         "388.8": 0.0,
+         "486": 0.0,
+         "648": 0.0,
+         "777.6": 0.0,
+         "972": 0.3241,
+         "1296": 0.6757
+        },
+        "mean_mhz_on": 1190.9,
+        "gpu_w": 22.7,
+        "seconds": 9.14
+       }
+      }
+     }
+    ],
+    "footprint_loaded_mb": 459,
+    "backend_log": [
+     "ggml_metal_has_tensor: tensor API disabled for pre-M5 and pre-A19 devices",
+     "ggml_metal_device_init: GPU name:   MTL0 (Apple M1 Max)",
+     "ggml_metal_device_init: GPU family: MTLGPUFamilyApple7  (1007)",
+     "ggml_metal_device_init: GPU family: MTLGPUFamilyMetal4  (5002)",
+     "ggml_metal_device_init: simdgroup reduction   = true",
+     "ggml_metal_device_init: simdgroup matrix mul. = true",
+     "ggml_metal_device_init: has unified memory    = true",
+     "ggml_metal_device_init: has bfloat            = true",
+     "ggml_metal_device_init: has tensor            = false",
+     "ggml_metal_device_init: use residency sets    = true",
+     "ggml_metal_device_init: use shared buffers    = true",
+     "ggml_metal_device_init: recommendedMaxWorkingSetSize  = 55662.79 MB"
+    ]
+   }
+  },
+  "qwen4": {
+   "debug": {
+    "spec": {
+     "GGML_METAL_FUSION_DEBUG": "1",
+     "args": "-lv+5"
+    },
+    "rounds": [
+     {
+      "server_cpu_cores": 0.1,
+      "first_body_byte_s": 11.188,
+      "footprint_mb": 572,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3046,
+       "prompt_ms": 6099.405,
+       "prompt_per_token_ms": 2.002431057124097,
+       "prompt_per_second": 499.39297357693084,
+       "predicted_n": 192,
+       "predicted_ms": 5082.15,
+       "predicted_per_token_ms": 26.60811518324607,
+       "predicted_per_second": 37.58251920938973
+      },
+      "prefill": {
+       "tok_s": 499.39,
+       "seconds": 6.1,
+       "gears_fps_windows": [
+        120.0
+       ],
+       "frames_max_gap_ms": 8.3,
+       "thermal_max": 0,
+       "gpu": {
+        "off": 0.0015,
+        "mhz_share": {
+         "388.8": 0.0002,
+         "486": 0.0,
+         "648": 0.0,
+         "777.6": 0.0,
+         "972": 0.0,
+         "1296": 0.9983
+        },
+        "mean_mhz_on": 1295.8,
+        "gpu_w": 35.97,
+        "seconds": 5.75
+       }
+      },
+      "decode": {
+       "tok_s": 37.58,
+       "seconds": 5.09,
+       "gears_fps_windows": [],
+       "gpu": {
+        "off": 0.0072,
+        "mhz_share": {
+         "388.8": 0.002,
+         "486": 0.0,
+         "648": 0.0,
+         "777.6": 0.0,
+         "972": 0.0,
+         "1296": 0.9909
+        },
+        "mean_mhz_on": 1294.2,
+        "gpu_w": 23.97,
+        "seconds": 4.96
+       }
+      }
+     }
+    ],
+    "footprint_loaded_mb": 573,
+    "backend_log": [
+     "ggml_metal_has_tensor: tensor API disabled for pre-M5 and pre-A19 devices",
+     "ggml_metal_device_init: GPU name:   MTL0 (Apple M1 Max)",
+     "ggml_metal_device_init: GPU family: MTLGPUFamilyApple7  (1007)",
+     "ggml_metal_device_init: GPU family: MTLGPUFamilyMetal4  (5002)",
+     "ggml_metal_device_init: simdgroup reduction   = true",
+     "ggml_metal_device_init: simdgroup matrix mul. = true",
+     "ggml_metal_device_init: has unified memory    = true",
+     "ggml_metal_device_init: has bfloat            = true",
+     "ggml_metal_device_init: has tensor            = false",
+     "ggml_metal_device_init: use residency sets    = true",
+     "ggml_metal_device_init: use shared buffers    = true",
+     "ggml_metal_device_init: recommendedMaxWorkingSetSize  = 55662.79 MB"
+    ]
+   }
+  }
+ },
+ "machine": {
+  "chrome_version": "Google Chrome 158.0.8127.37",
+  "os": "27.2.1",
+  "hw_model": "MacBookPro18,4",
+  "power": "AC Power",
+  "llama_server_metal": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "splash_version": "Splash 1.8.0-m1",
+  "load_average": 5.16,
+  "llama_server_mvk": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "moltenvk": "1.4.2"
+ },
+ "rounds": 1
+}

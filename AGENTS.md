@@ -33,8 +33,8 @@ Wayland ext-idle-notify-v1 ──▶ governor (idle / in use)
 | `governor/` | Rust crate `a3i-governor` (edition 2024, `Cargo.lock` committed). One file: `src/main.rs`, plus `src/chat.html` built in with `include_str!` and served at `/a3i/chat`. |
 | `patch/` | `ggml-vulkan-pace.patch` (apply first), `ggml-vulkan-low-priority.patch`, `ggml-vulkan-honeykrisp-tiles.patch` (last). Target llama.cpp `b13019`. |
 | `systemd/` | `a3i-llama.service`, `a3i-governor.service`; hardcode `%h/a3i`. |
-|`lab/`|Python gate scripts, C/Vulkan probes, `macos/` (`frames.swift`, the macOS frame counter, and `corpus.txt`, gate 2's frozen prompt corpus), `results/` (JSON + logs; subdirs are superseded runs, except `air/`: the MacBook Air's, from `air.py`, and `parity/`: the M1 Max under Asahi and macOS, from `parity.py`).|
-| Gitignored build dirs | `build-src/` (llama.cpp source), `build-a3i/` (cmake), `deps/prefix` (SPIRV-Headers), `lab/llama-paced/bin/` (patched `llama-server`), `governor/target/`, `src/` (personal Ollama experiments — not part of the project). |
+|`lab/`|Python gate scripts, C/Vulkan probes, `macos/` (`frames.swift`, the macOS frame counter; `burn.swift` and `gpufreq.swift`, the Metal twin of `vkprobe load` and the GPU's clock from IOReport; `corpus.txt`, gate 2's frozen prompt corpus, and `corpus-long.txt` for the context ladder), `results/` (JSON + logs; subdirs are superseded runs, except `air/`: the MacBook Air's, from `air.py`, `parity/`: the M1 Max under Asahi and macOS, from `parity.py`, and `metal/`: its second macOS boot, from `metal.py`).|
+| Gitignored build dirs | `build-src/` (llama.cpp source), `build-a3i/` (cmake), `deps/prefix` (SPIRV-Headers), `lab/llama-paced/bin/` (patched `llama-server`), `governor/target/`, `build-metal/`, `build-mvk-src/` and `build-mvk/` (macOS: b13019 on Metal, and its Vulkan backend with `tiles-env.patch`), `src/` (personal Ollama experiments — not part of the project). |
 
 ## Development Commands
 
@@ -105,7 +105,7 @@ Note: README "Build" mirrors `install.sh`; change both together. `patch/README.m
 - `systemd/a3i-llama.service` — router mode: `--models-dir %h/models --models-preset %t/a3i-models.ini --models-max 1 -c ${A3I_CTX} --parallel 1 --flash-attn on --port 8080`, pace env vars, `GGML_OP_OFFLOAD_MIN_BATCH=512`, `A3I_HYBRID_MIN_GB=12`. No `-ngl` on the command line: it would overrule the preset file. `A3I_CTX=65536` in the unit; `install.sh` writes `~/.config/systemd/user/a3i-llama.service.d/a3i-context.conf` (32768 under 28 GB RAM, 16384 under 12 GB, plus `HK_SYSMEM` = ¾ of RAM: Honeykrisp caps a process's GPU allocations at a half-of-RAM heap), `uninstall.sh` removes it.
 - `systemd/a3i-governor.service` — passes only `--ctl %t/a3i-pace`; defaults apply.
 - `install.sh` / `uninstall.sh` — canonical build and install path.
-- `DOSSIER.md` — design rationale; §4 measurements, §8 gate plan, §9 recommended setup, §10 unknowns, §11 the plan for the next macOS boot (cut down once it has been run).
+- `DOSSIER.md` — design rationale; §4 measurements, §8 gate plan, §9 recommended setup, §10 unknowns, §11 the plan from Metal to Vulkan: what the second macOS boot answered (§4.20–§4.23) and the Asahi work left.
 - `lab/README.md` — instruments, run log, Results table.
 
 ## Runtime/Tooling Preferences
@@ -128,6 +128,8 @@ Note: README "Build" mirrors `install.sh`; change both together. `patch/README.m
   - `python3 parity.py [small|mid|qwen4] | table` — the same models under Asahi and macOS; no verdict.
   - `python3 bench.py run <label> | tune <model> <variant>… | table` — the parity request against the shipped setup (`SETUP`, `BUDGET_US` mirror `systemd/`; change together), and against variants of it; no verdict. Results in `lab/results/bench/`.
   - `python3 tiles.py <name>[:ENV=v …] | table` — matmul ops of the parity prompt graphs under other tile settings (`build-stock` with `perop/tiles-env.patch`); seconds to minutes per setting.
+  - `python3 perop.py [depth] [small|mid|qwen4] | table` — every op of the parity graphs alone on the GPU backend, and attention with a longer cache; under macOS `PEROP_BACKEND=mvk|kk` takes the Vulkan backend on MoltenVK or KosmicKrisp (`build-mvk`), for `tiles.py` too.
+  - `python3 metal.py clock | ablate | depth | mvk | run <file> <model> <variant>…` — macOS only: the parity request against the Metal, MoltenVK and KosmicKrisp servers, with `macos/frames` and the GPU's performance states (`macos/gpufreq`) beside it; no verdict. Results in `lab/results/metal/`. A second Vulkan driver installed under macOS changes the loader's first device, so the driver is always named (`perop.ICD`).
 - Results: `lab/results/<name>.json` (`indent=1`, top level `{"models": …, "verdict": {"pass","bars","cases"}}`) plus `*.log`. Every new measurement goes into `lab/README.md` (Runs/Results) and the matching `DOSSIER.md` §4.x / §8; update §9 if the recommended setup changes.
 - For code changes without hardware: `cargo check`/`clippy`, `bash -n`/`shellcheck`, `install.sh --check`. State clearly that hardware gates were not run.
 

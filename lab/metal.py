@@ -12,25 +12,33 @@ macOS, one entry per name, each with its environment and arguments. Clean deskto
 (2), macos/frames beside it for the frame rate and macos/gpufreq for the GPU's performance states and
 power. Variants that start the same server share it and take turns. Keys of a variant:
 
-    bin=metal|mvk        ../build-metal (the default), or ../build-mvk: the Vulkan backend on MoltenVK
+    bin=metal|mvk|kk     ../build-metal (the default), or ../build-mvk: the Vulkan backend on MoltenVK,
+                         or on KosmicKrisp (perop.ICD)
     c=<n>                the context, instead of 8192
     tokens=<n>           a prompt of exactly n tokens from the start of macos/corpus-long.txt, in place of
-                         the parity prompt; streamed, so the first byte of the answer is the first token
+                         the parity prompt, sent as token ids and streamed
     n=<tokens>           tokens to generate, instead of parity's
     args=<a>+<b>...      further llama-server arguments as they are, joined by +
     UPPER_CASE=<v>       an environment variable for the server
 
-`clock` (section 11.3, M2) asks at which clock the GPU runs a compute load. macos/burn, the Metal twin
+`clock` (section 4.20) asks at which clock the GPU runs a compute load. macos/burn, the Metal twin
 of burn.comp, is calibrated as run.calibrate does it for vkprobe. Then it runs back to back, and in the
 jobs and gaps of `run.py gaps`, once alone and once with macos/frames beside it, as es2gears was beside
 vkprobe. Then the Metal server answers the parity request, gemma and Qwen4.
-`ablate` (M4) is Metal as it is and with one mechanism off at a time.
-`depth` (M5, M6) is a context of 65,536 with prompts of LADDER tokens and 64 generated, on an f16 and
-on a q8_0 cache: speed, time to the first token and the server's memory (`footprint`).
-`mvk` (M3) is the one server row on MoltenVK, beside Metal's.
+METAL_POWERMETRICS=<file> names the output of a `sudo powermetrics --samplers gpu_power -i 500 -o <file>`
+that is running beside it: every reading of gpufreq then gets powermetrics' own for the same span
+beside it, and `clock` writes clock-powermetrics.json.
+`ablate` (section 4.22) is Metal as it is and with one mechanism off at a time.
+`depth` (section 4.23) is a context of 65,536 with prompts of LADDER tokens and 64 generated, on an f16 and
+on a q8_0 cache: speed, time to the first token and the server's memory (`footprint`). The time to
+the first token is the server's own prompt time: a stream's first byte is no measure of it, because
+the server pings a stream that has been silent for 30 s (`sse_ping_interval`).
+`mvk` (section 4.21) is the one server row on MoltenVK, beside Metal's; `run mvk <model> kk:bin=kk`
+adds KosmicKrisp's to the same file.
 
 No pass bar. Quit Tern, Ollama and other apps first (section 4.15, To repeat the macOS side).
 """
+import datetime
 import json
 import os
 import re
@@ -43,10 +51,11 @@ import time
 import gate1
 import gate2
 import parity
+import perop
 import run
 
 RES = run.LAB / "results/metal"
-BIN = {"metal": "build-metal", "mvk": "build-mvk"}
+BIN = {"metal": "build-metal", "mvk": "build-mvk", "kk": "build-mvk"}
 ROUNDS = int(os.environ.get("METAL_ROUNDS", "2"))
 LONG = run.LAB / "macos/corpus-long.txt"
 BURN = run.LAB / "macos/burn"
@@ -60,6 +69,9 @@ ABLATE = ["metal", "no-fusion:GGML_METAL_FUSION_DISABLE=1", "no-concurrency:GGML
 GAPS_US = (150, 500, 1000, 2000, 4000)  # run.gap_sweep's
 JOBS_MS = (0.5, 1, 2)
 FREQ = None
+POWERMETRICS = os.environ.get("METAL_POWERMETRICS")
+WALL = time.time() - time.monotonic()
+PENDING = []  # (a reading of gpufreq, its span): powermetrics' reading is added once the run is over
 
 
 class GpuFreq:
@@ -88,9 +100,40 @@ class GpuFreq:
         mhz = self.table["mhz"]
         at = [share[f"P{i + 1}"] for i in range(len(mhz))]
         on = sum(at)
-        return {"off": round(share["OFF"], 4), "mhz_share": {f"{f:g}": round(a, 4) for f, a in zip(mhz, at)},
-                "mean_mhz_on": round(sum(f * a for f, a in zip(mhz, at)) / on, 1) if on > 0 else None,
-                "gpu_w": round(sum(secs * w for secs, _, w in inside) / total, 2), "seconds": round(total, 2)}
+        out = {"off": round(share["OFF"], 4), "mhz_share": {f"{f:g}": round(a, 4) for f, a in zip(mhz, at)},
+               "mean_mhz_on": round(sum(f * a for f, a in zip(mhz, at)) / on, 1) if on > 0 else None,
+               "gpu_w": round(sum(secs * w for secs, _, w in inside) / total, 2), "seconds": round(total, 2)}
+        if POWERMETRICS:
+            PENDING.append((out, t0, t1))
+        return out
+
+
+def powermetrics():
+    """Adds powermetrics' reading to each of gpufreq's. A sample's header gives the second it ended in,
+    so a sample counts when it lies in the span whichever part of that second it ended in."""
+    time.sleep(3)  # its last samples reach the file
+    samples = []   # (the second it ended in, seconds, share idle, [share per clock], watts)
+    for block in open(POWERMETRICS).read().split("*** Sampled system activity (")[1:]:
+        head = re.match(r"(.+?)\) \(([\d.]+)ms elapsed\)", block)
+        active = re.search(r"GPU HW active residency:\s*[\d.]+% \((.*?)\)", block)
+        idle = re.search(r"GPU idle residency:\s*([\d.]+)%", block)
+        power = re.search(r"GPU Power: (\d+) mW", block)
+        if head and active and idle and power:
+            end = datetime.datetime.strptime(head[1], "%a %b %d %H:%M:%S %Y %z").timestamp()
+            at = [float(p) / 100 for p in re.findall(r"MHz:\s*([\d.]+)%", active[1])]
+            samples.append((end, float(head[2]) / 1e3, float(idle[1]) / 100, at, int(power[1]) / 1e3))
+    mhz = FREQ.table["mhz"]
+    for out, t0, t1 in PENDING:
+        inside = [s for s in samples if s[0] - s[1] >= t0 + WALL and s[0] + 1 <= t1 + WALL]
+        if not inside:
+            continue
+        total = sum(s[1] for s in inside)
+        at = [sum(s[1] * s[3][i] for s in inside) / total for i in range(len(mhz))]
+        on = sum(at)
+        out["powermetrics"] = {"off": round(sum(s[1] * s[2] for s in inside) / total, 4),
+                               "mhz_share": {f"{f:g}": round(a, 4) for f, a in zip(mhz, at)},
+                               "mean_mhz_on": round(sum(f * a for f, a in zip(mhz, at)) / on, 1) if on > 0 else None,
+                               "gpu_w": round(sum(s[1] * s[4] for s in inside) / total, 2), "seconds": round(total, 2)}
 
 
 def footprint_mb(pid):
@@ -110,11 +153,17 @@ def server_key(v):
     return tuple(sorted((k, val) for k, val in v.items() if k not in ("tokens", "n")))
 
 
+def environment(v):
+    """The variant's variables, and for a Vulkan build the driver the loader is to take."""
+    return {**({"VK_DRIVER_FILES": perop.ICD[v["bin"]]} if v.get("bin") in perop.ICD else {}),
+            **{k: val for k, val in v.items() if k.isupper()}}
+
+
 def server(model_key, name, v):
     run.LLAMA_SERVER = run.LAB.parent / BIN[v.get("bin", "metal")] / "bin/llama-server"
     args = ["-c", v["c"]] if "c" in v else []
     args += [a for a in v.get("args", "").split("+") if a]
-    return gate1.server(model_key, name, {k: val for k, val in v.items() if k.isupper()}, paced=False, extra_args=args)
+    return gate1.server(model_key, name, environment(v), paced=False, extra_args=args)
 
 
 TOKENS = {}
@@ -160,16 +209,17 @@ def line(name, m):
                      + (f" {statistics.median(mhz):.0f} MHz" if mhz else ""))
     r = rounds[-1]
     return (f"{name:22s} {r['timings']['prompt_n']:6d} tokens | " + " | ".join(cells)
-            + f" | first {statistics.median(x['first_body_byte_s'] for x in rounds):.1f} s | {r['footprint_mb']} MB")
+            + f" | first token {statistics.median(x['timings']['prompt_ms'] for x in rounds) / 1e3:.1f} s"
+            + f" | {r['footprint_mb']} MB")
 
 
 def backend_log(v):
     """What the backend says of the device under the variant's environment. The server does not log it,
     so this is the same build's test-backend-ops starting up."""
     kind = v.get("bin", "metal")
-    argv = [str(run.LAB.parent / BIN[kind] / "bin/test-backend-ops"), "perf", "-b", "Vulkan0" if kind == "mvk" else "MTL0",
+    argv = [str(run.LAB.parent / BIN[kind] / "bin/test-backend-ops"), "perf", "-b", "MTL0" if kind == "metal" else "Vulkan0",
             "-o", "ADD"]
-    text = parity.output(argv, dict(os.environ, **{k: val for k, val in v.items() if k.isupper()}))
+    text = parity.output(argv, dict(os.environ, **environment(v)))
     return [s for s in text.splitlines() if s.startswith(("ggml_metal_device_init:", "ggml_metal_has", "ggml_vulkan: 0 ="))]
 
 
@@ -243,7 +293,7 @@ def clock_block(out):
               f"| {' '.join(f'{f}:{a:.0%}' for f, a in g.get('mhz_share', {}).items() if a >= 0.005)}", flush=True)
 
 
-def clock(out):
+def clock(out, save_as):
     out["operating_points"] = FREQ.table
     t0 = time.monotonic()
     time.sleep(12)
@@ -256,16 +306,17 @@ def clock(out):
             with gate1.desktop(None):
                 t0 = time.monotonic()
                 time.sleep(12)
-                b["idle"] = {**FREQ.within(t0, time.monotonic()), "frames_fps_windows": run.GEARS.within(t0, time.monotonic())}
+                b["idle"] = FREQ.within(t0, time.monotonic())
+                b["idle"]["frames_fps_windows"] = run.GEARS.within(t0, time.monotonic())
                 print(f"  frames alone: {b['idle']}", flush=True)
                 clock_block(b)
         else:
             clock_block(b)
-        run.save("clock", out)
+        run.save(save_as, out)
     print("== the Metal server", flush=True)
     for model_key in ("small", "qwen4"):
         parity.check_files(model_key)
-        run_variants(out, "clock", model_key, ["metal"])
+        run_variants(out, save_as, model_key, ["metal"])
         for r in out["models"][model_key]["metal"]["rounds"]:
             for phase in ("prefill", "decode"):
                 g = r[phase]["gpu"]
@@ -296,7 +347,7 @@ def main():
         if not tool.exists():
             sys.exit(f"metal.py: {tool}: missing; its build line is at the top of {tool.name}.swift")
     mode = args[0]
-    save_as = args[1] if mode == "run" else mode
+    save_as = args[1] if mode == "run" else "clock-powermetrics" if mode == "clock" and POWERMETRICS else mode
     models = [args[2]] if mode == "run" else args[1:] or modes[mode]
     unknown = [m for m in models if m not in parity.FILES]
     if unknown:
@@ -309,7 +360,7 @@ def main():
     FREQ = GpuFreq()
     try:
         if mode == "clock":
-            clock(out)
+            clock(out, save_as)
         for model_key in models:
             parity.check_files(model_key)
             if mode == "depth":
@@ -318,6 +369,8 @@ def main():
             else:
                 specs = {"ablate": ABLATE, "mvk": ["metal", "mvk:bin=mvk"]}.get(mode) or args[3:]
             run_variants(out, save_as, model_key, specs)
+        if POWERMETRICS:
+            powermetrics()
         run.save(save_as, out)
     finally:
         FREQ.proc.terminate()

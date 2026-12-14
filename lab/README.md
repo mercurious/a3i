@@ -49,6 +49,23 @@ cmake -S ../build-src -B ../build-metal -DLLAMA_BUILD_TESTS=ON
 cmake --build ../build-metal --target test-backend-ops
 ```
 
+For `metal.py`, and for `perop.py` and `tiles.py` with `PEROP_BACKEND=mvk` or `kk`: the two probes,
+and the Vulkan backend of b13019 built under macOS, with `tiles-env.patch`. Homebrew's `mesa` is
+KosmicKrisp. Once it is installed the Vulkan loader lists KosmicKrisp before MoltenVK and
+`llama-server` spreads a model over both, so the scripts name the driver (`perop.ICD`).
+
+```sh
+swiftc -O -swift-version 5 -o macos/burn macos/burn.swift
+swiftc -O -swift-version 5 -o macos/gpufreq macos/gpufreq.swift -lIOReport
+brew install molten-vk vulkan-loader vulkan-headers vulkan-tools shaderc spirv-headers mesa
+git clone --depth 1 --branch b13019 https://github.com/ggml-org/llama.cpp ../build-mvk-src
+(cd ../build-mvk-src && patch -p1 < ../lab/perop/tiles-env.patch)
+cmake -S ../build-mvk-src -B ../build-mvk -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DGGML_METAL=OFF \
+    -DBUILD_SHARED_LIBS=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF \
+    -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF -DLLAMA_BUILD_TESTS=ON
+cmake --build ../build-mvk --target test-backend-ops llama-server
+```
+
 `proto/` holds `xdg-shell.xml` and `presentation-time.xml` from wayland-protocols plus the
 `wayland-scanner` output. Needs `vulkan-loader-devel`, `wayland-devel`, `glslc`, `es2gears_wayland`;
 `gate0.py` also needs `google-chrome` (or, without it, `chromium-browser`) and `ffmpeg` (it generates `gate0/clip.webm` on first use).
@@ -68,6 +85,8 @@ and write access to `/dev/uinput`.
 | `gate0/page.html` (via `gate0.py`) | Chrome in use: video, scrolling, WebGL | Chrome's own frames, late frames, longest frame gap |
 | `macos/frames` (via `parity.py`, macOS) | es2gears under macOS | presented frames of a Metal window at 120 Hz, longest gap between frames, thermal state |
 | `test-backend-ops perf` (via `perop.py`) | one op of a model's graph | time per run of the op alone on the GPU backend, random data |
+| `macos/burn` (via `metal.py clock`, macOS) | `vkprobe load` under macOS | the same calibrated jobs on Metal, optional idle gap; also the time the GPU itself reports for a job |
+| `macos/gpufreq` (via `metal.py`, macOS) | `powermetrics --samplers gpu_power`, without root | share of the time in each of the GPU's performance states, and its power, from IOReport |
 
 `cpuprobe calib 2` prints `<loops>` for the machine; `run.py` has the M1 Max value hard-coded.
 
@@ -104,6 +123,13 @@ python3 bench.py run <label> [small|mid|qwen4]  # the parity request against the
 python3 bench.py tune <model> <name>:<key=value,...> ...  # variants of that setup side by side: budget, arguments, environment
 python3 bench.py table          # every label of `run`: results/bench/table.md
 python3 tiles.py <name>:"<ENV=value ...>" ...  # the prompt graphs' matrix products under other tile settings; table: python3 tiles.py table
+python3 perop.py depth [small|mid|qwen4]  # attention alone with 8,192 to 65,536 cells of cache
+PEROP_BACKEND=mvk python3 perop.py   # macOS: the same op lists on MoltenVK (kk: KosmicKrisp); tiles.py and `depth` take it too
+python3 metal.py clock          # macOS: burn calibrated, back to back and with gaps, and the Metal server, with the GPU's clock beside
+python3 metal.py ablate         # macOS: the parity request on Metal with one mechanism off at a time
+python3 metal.py depth          # macOS: a context of 65,536 with prompts of 8k to 60k tokens, f16 and q8_0 cache
+python3 metal.py mvk [small|mid|qwen4]  # macOS: Metal and MoltenVK on the parity request
+python3 metal.py run <file> <model> <name>:<key=value,...> ...  # macOS: variants of your own, into results/metal/<file>.json
 ```
 
 `llama-paced-clang`, for `parity.py hybrid-clang` only: the patched tree built as the Unsloth bundle
@@ -176,6 +202,16 @@ says where.
 | `results/air/2026-12-12-warm/gate2.json` | 12-12 23:12–23:43 | MacBook Air, `air.py` with the setup of 12-12 (tile patch, 8 ms), begun 30 minutes after an earlier run, still warm; fail, 12 of 16 cells; not the quoted run (`../DOSSIER.md` §4.19) |
 | `results/air/gate2.json` | 12-13 00:43–01:13 | the same, begun after an hour's rest: the run README.md and CHANGELOG.md quote; fail on gemma's generation in 4 of 16 cells (`../DOSSIER.md` §4.19); `gate2-governor.log`, server logs beside it |
 | `results/air/gate2-decode-turns.json` | 12-13 01:13–01:30 | `air.py turns small`, the same setup; no instruments, no verdict |
+| `results/metal/clock.json` | 12-13 16:31–16:39 | the M1 Max under macOS 27.2.1, 24 minutes after boot, Safari open (`macos-preconditions.txt`, `macos-sgx-ioreg.txt`): `metal.py clock`, `burn` alone and beside `frames`, then the Metal server, with `gpufreq` beside all of it (`../DOSSIER.md` §4.20); `clock.log` |
+| `results/perop/macos-mvk.json` | 12-13 16:40–16:58 | `PEROP_BACKEND=mvk perop.py`: the op lists on llama.cpp's Vulkan backend through MoltenVK 1.4.2 (`../DOSSIER.md` §4.21); `macos-mvk-run.log`, `macos-mvk-<model>.log`; `table.md` now has up to four columns |
+| `results/perop/tiles-mvk.json` | 12-13 16:58–17:07 | `tiles.py` on MoltenVK: `base` and `m256c` on every matmul op of 1% or more, `q-base`, `q-bs64`, `q-m512`, `q-m256c`, `q-wmiter1` on those of 10% or more, with the environments of `tiles.json`; `tiles-mvk.md`, `tiles-mvk.log` |
+| `results/metal/mvk.json` | 12-13 17:08–17:19, 20:05–20:18 | `metal.py mvk`: the parity request on Metal and on MoltenVK, three models; then `run mvk <model> kk:bin=kk`, the same on KosmicKrisp (Mesa 26.3.2); `mvk.log`, `kk.log`, server logs |
+| `results/metal/ablate.json` | 12-13 17:19–17:55 | `metal.py ablate`: Metal with one switch at a time, three models (`../DOSSIER.md` §4.22); `ablate.log`, server logs. `fusion.json` and `fusion-stats.txt` (17:55–17:57) are one round with `GGML_METAL_FUSION_DEBUG=1` |
+| `results/metal/depth.json` | 12-13 17:57–18:26, 19:45–20:05 | `metal.py depth`: `-c 65536`, prompts of 8,000 to 60,000 tokens of `macos/corpus-long.txt`, f16 and `q8_0` cache, gemma and Qwen4; then the 8,000 and 32,000 rungs on MoltenVK as `mvk-8k`, `mvk-32k` (`../DOSSIER.md` §4.23); `depth.log`, `depth-mvk.log` |
+| `results/perop/depth-macos.json`, `depth-macos-mvk.json` | 12-13 18:27–18:46 | `perop.py depth` on Metal and on MoltenVK: attention alone with 8,192 to 65,536 cells; `depth.md`, `depth-run.log`, `depth-<column>-<model>.log` |
+| `results/metal/ctx.json` | 12-13 19:24–19:44 | the parity request on Metal at `-c 65536`. The rows taken with it, and a first pass of the MoltenVK depth rungs (18:48–19:24), ran with Homebrew's mesa newly installed and no driver named: the server spread the model over KosmicKrisp and MoltenVK, and they were discarded |
+| `results/perop/macos-kk.json` | 12-13 20:21–21:00 | `PEROP_BACKEND=kk perop.py`: the op lists on KosmicKrisp; `macos-kk-run.log`, `macos-kk-<model>.log`. `tiles.py` on it was stopped unfinished and left no file |
+| `results/metal/clock-powermetrics.json` | 12-13 21:05–21:13 | `metal.py clock` again with `sudo powermetrics --samplers gpu_power -i 500` beside it (`powermetrics-clock.txt`): each of `gpufreq`'s readings has powermetrics' for the same span. Begun 2 s after another job was killed; its `alone` calibration is off and those job times are not used (`../DOSSIER.md` §4.20) |
 | `results/air/gate2-budgets.json` | 12-13 10:09–10:20 | `air.py budgets qwen`, the same setup: 3 ms and 8 ms held 59–60 FPS beside Chromium at the same prompt speed (`../DOSSIER.md` §4.19); no verdict; `gate2-budgets-governor.log`, server log beside it |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor

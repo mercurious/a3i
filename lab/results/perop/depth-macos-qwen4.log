@@ -1,0 +1,88 @@
+ggml_metal_has_tensor: tensor API disabled for pre-M5 and pre-A19 devices
+ggml_metal_library_init: using embedded metal library
+ggml_metal_library_compile_all: compiled 'fa_aux' library in 0.002 sec
+ggml_metal_library_compile_all: compiled 'fa_f16' library in 0.003 sec
+ggml_metal_library_compile_all: compiled 'fa_f32' library in 0.004 sec
+ggml_metal_library_compile_all: compiled 'fa_q4_0' library in 0.026 sec
+ggml_metal_library_compile_all: compiled 'fa_q4_1' library in 0.026 sec
+ggml_metal_library_compile_all: compiled 'fa_q5_0' library in 0.030 sec
+ggml_metal_library_compile_all: compiled 'fa_q5_1' library in 0.004 sec
+ggml_metal_library_compile_all: compiled 'fa_q8_0' library in 0.004 sec
+ggml_metal_library_compile_all: compiled 'fa_tensor' library in 0.005 sec
+ggml_metal_library_compile_all: compiled 'fa_vec_f16' library in 0.029 sec
+ggml_metal_library_compile_all: compiled 'fa_vec_f32' library in 0.010 sec
+ggml_metal_library_compile_all: compiled 'fa_vec_q4_0' library in 0.013 sec
+ggml_metal_library_compile_all: compiled 'fa_vec_q4_1' library in 0.021 sec
+ggml_metal_library_compile_all: compiled 'fa_vec_q5_0' library in 0.019 sec
+ggml_metal_library_compile_all: compiled 'fa_vec_q5_1' library in 0.017 sec
+ggml_metal_library_compile_all: compiled 'fa_vec_q8_0' library in 0.015 sec
+ggml_metal_library_compile_all: compiled 'mul_mv' library in 0.009 sec
+ggml_metal_library_compile_all: compiled 'mul_mv_mma' library in 0.007 sec
+ggml_metal_library_compile_all: compiled 'mul_mm' library in 0.024 sec
+ggml_metal_library_compile_all: compiled 'mul_mm_tensor' library in 0.004 sec
+ggml_metal_library_compile_all: compiled 'quantize' library in 0.013 sec
+ggml_metal_library_compile_all: compiled 'softmax' library in 0.009 sec
+ggml_metal_library_compile_all: compiled 'norm' library in 0.002 sec
+ggml_metal_library_compile_all: compiled 'unary' library in 0.002 sec
+ggml_metal_library_compile_all: compiled 'binbcast' library in 0.006 sec
+ggml_metal_library_compile_all: compiled 'reduce' library in 0.006 sec
+ggml_metal_library_compile_all: compiled 'tri' library in 0.011 sec
+ggml_metal_library_compile_all: compiled 'ssm' library in 0.006 sec
+ggml_metal_library_compile_all: compiled 'wkv' library in 0.023 sec
+ggml_metal_library_compile_all: compiled 'gated_delta_net' library in 0.023 sec
+ggml_metal_library_compile_all: compiled 'solve_tri' library in 0.006 sec
+ggml_metal_library_compile_all: compiled 'rope' library in 0.006 sec
+ggml_metal_library_compile_all: compiled 'conv' library in 0.023 sec
+ggml_metal_library_compile_all: compiled 'upscale' library in 0.027 sec
+ggml_metal_library_compile_all: compiled 'argsort' library in 0.000 sec
+ggml_metal_library_compile_all: compiled 'pool' library in 0.023 sec
+ggml_metal_library_compile_all: compiled 'misc' library in 0.002 sec
+ggml_metal_library_compile_all: loaded 37 libraries from embedded data in 0.030 sec (max single = 0.030 sec)
+ggml_metal_rsets_init: creating a residency set collection (keep_alive = 180 s)
+ggml_metal_device_init: GPU name:   MTL0 (Apple M1 Max)
+ggml_metal_device_init: GPU family: MTLGPUFamilyApple7  (1007)
+ggml_metal_device_init: GPU family: MTLGPUFamilyMetal4  (5002)
+ggml_metal_device_init: simdgroup reduction   = true
+ggml_metal_device_init: simdgroup matrix mul. = true
+ggml_metal_device_init: has unified memory    = true
+ggml_metal_device_init: has bfloat            = true
+ggml_metal_device_init: has tensor            = false
+ggml_metal_device_init: use residency sets    = true
+ggml_metal_device_init: use shared buffers    = true
+ggml_metal_device_init: recommendedMaxWorkingSetSize  = 55662.79 MB
+ggml_metal_init: allocating
+ggml_metal_init: found device: Apple M1 Max
+ggml_metal_init: picking default device: Apple M1 Max
+ggml_metal_init: use fusion         = true
+ggml_metal_init: use concurrency    = true
+ggml_metal_init: use graph optimize = true
+ggml_metal_library_compile_pipeline: compiling pipeline: base = 'kernel_flash_attn_ext_vec_idx', name = 'kernel_flash_attn_ext_vec_idx'
+ggml_metal_library_compile_pipeline: loaded kernel_flash_attn_ext_vec_idx                 0x105208690 | th_max = 1024 | th_width =   32
+ggml_metal_library_compile_pipeline: compiling pipeline: base = 'kernel_flash_attn_ext_vec_f16_dk256_dv256', name = 'kernel_flash_attn_ext_vec_f16_dk256_dv256_mask=1_sink=0_bias=0_scap=0_kvpad=0_sparse=1_rows=0_ns10=512_ns20=512_nsg=4_nwg=1'
+ggml_metal_library_compile_pipeline: loaded kernel_flash_attn_ext_vec_f16_dk256_dv256_mask=1_sink=0_bias=0_scap=0_kvpad=0_sparse=1_rows=0_ns10=512_ns20=512_nsg=4_nwg=1      0x1052091d0 | th_max =  832 | th_width =   32
+Testing 3 devices
+
+Backend 1/3: MTL0
+  Device description: Apple M1 Max
+  Device memory: 53084 MB (53083 MB free)
+
+  FLASH_ATTN_EXT(name=node_528#0,type=f32,ne=[256,16,512,1],op_params=[0:1031798784,3:10,4:2051],sources=f32[256,512,16,1]nb[4,16384,1024,8388608],f16[256,8192,2,1]nb[2,1024,512,8388608],f16[256,8192,2,1]nb[2,1024,512,8388608],f16[8192,512,1,1]):                   820 runs - 21715.99 us/run -    40960 kB/run - [1;34m   1.80 GB/s[0m
+  FLASH_ATTN_EXT(name=node_528#1,type=f32,ne=[256,16,512,1],op_params=[0:1031798784,3:10,4:2051],sources=f32[256,512,16,1]nb[4,16384,1024,8388608],f16[256,16384,2,1]nb[2,1024,512,16777216],f16[256,16384,2,1]nb[2,1024,512,16777216],f16[16384,512,1,1]):                      513 runs - 22638.13 us/run -    65536 kB/run - [1;34m   2.76 GB/s[0m
+  FLASH_ATTN_EXT(name=node_528#2,type=f32,ne=[256,16,512,1],op_params=[0:1031798784,3:10,4:2051],sources=f32[256,512,16,1]nb[4,16384,1024,8388608],f16[256,32768,2,1]nb[2,1024,512,33554432],f16[256,32768,2,1]nb[2,1024,512,33554432],f16[32768,512,1,1]):                      293 runs - 22892.31 us/run -   114688 kB/run - [1;34m   4.78 GB/s[0m
+  FLASH_ATTN_EXT(name=node_528#3,type=f32,ne=[256,16,512,1],op_params=[0:1031798784,3:10,4:2051],sources=f32[256,512,16,1]nb[4,16384,1024,8388608],f16[256,65536,2,1]nb[2,1024,512,67108864],f16[256,65536,2,1]nb[2,1024,512,67108864],f16[65536,512,1,1]):                      158 runs - 24257.08 us/run -   212992 kB/run - [1;34m   8.37 GB/s[0m
+ggml_metal_library_compile_pipeline: compiling pipeline: base = 'kernel_flash_attn_ext_vec_f16_dk256_dv256', name = 'kernel_flash_attn_ext_vec_f16_dk256_dv256_mask=1_sink=0_bias=0_scap=0_kvpad=0_sparse=1_rows=0_ns10=512_ns20=512_nsg=2_nwg=32'
+ggml_metal_library_compile_pipeline: loaded kernel_flash_attn_ext_vec_f16_dk256_dv256_mask=1_sink=0_bias=0_scap=0_kvpad=0_sparse=1_rows=0_ns10=512_ns20=512_nsg=2_nwg=32      0x105204b50 | th_max =  832 | th_width =   32
+ggml_metal_library_compile_pipeline: compiling pipeline: base = 'kernel_flash_attn_ext_vec_reduce', name = 'kernel_flash_attn_ext_vec_reduce_dv=256_nwg=32'
+ggml_metal_library_compile_pipeline: loaded kernel_flash_attn_ext_vec_reduce_dv=256_nwg=32      0x105205e90 | th_max = 1024 | th_width =   32
+  FLASH_ATTN_EXT(name=node_528#4,type=f32,ne=[256,16,1,1],op_params=[0:1031798784,3:10,4:2051],sources=f32[256,1,16,1]nb[4,16384,1024,16384],f16[256,8192,2,1]nb[2,1024,512,8388608],f16[256,8192,2,1]nb[2,1024,512,8388608],f16[8192,1,1,1]):                 12258 runs -    91.57 us/run -    16432 kB/run - [1;34m 171.14 GB/s[0m
+  FLASH_ATTN_EXT(name=node_528#5,type=f32,ne=[256,16,1,1],op_params=[0:1031798784,3:10,4:2051],sources=f32[256,1,16,1]nb[4,16384,1024,16384],f16[256,16384,2,1]nb[2,1024,512,16777216],f16[256,16384,2,1]nb[2,1024,512,16777216],f16[16384,1,1,1]):                     9207 runs -   111.74 us/run -    32832 kB/run - [1;34m 280.20 GB/s[0m
+  FLASH_ATTN_EXT(name=node_528#6,type=f32,ne=[256,16,1,1],op_params=[0:1031798784,3:10,4:2051],sources=f32[256,1,16,1]nb[4,16384,1024,16384],f16[256,32768,2,1]nb[2,1024,512,33554432],f16[256,32768,2,1]nb[2,1024,512,33554432],f16[32768,1,1,1]):                     7168 runs -   140.16 us/run -    65632 kB/run - [1;34m 446.57 GB/s[0m
+  FLASH_ATTN_EXT(name=node_528#7,type=f32,ne=[256,16,1,1],op_params=[0:1031798784,3:10,4:2051],sources=f32[256,1,16,1]nb[4,16384,1024,16384],f16[256,65536,2,1]nb[2,1024,512,67108864],f16[256,65536,2,1]nb[2,1024,512,67108864],f16[65536,1,1,1]):                     5376 runs -   194.70 us/run -   131232 kB/run - [1;34m 642.79 GB/s[0m
+ggml_metal_free: deallocating
+  Backend MTL0: [1;32mOK[0m
+Backend 2/3: BLAS
+  Skipping
+Backend 3/3: CPU
+  Skipping
+3/3 backends passed
+[1;32mOK[0m

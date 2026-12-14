@@ -1,0 +1,21 @@
+Fusions the Metal backend counted with GGML_METAL_FUSION_DEBUG=1 (server at -lv 5, `metal.py run fusion
+<model> debug:GGML_METAL_FUSION_DEBUG=1,args=-lv+5`, one round; the rounds are in fusion.json). A count
+is over the session: the warm-up (the parity prompt, one token) and one parity request. The debug logs
+themselves (0.5 and 0.9 MB) were not kept.
+
+== small: 2 x 14 prompt batches of up to 512 tokens, 512 generated tokens
+RMS_NORM+MUL: 80996
+RMS_NORM+MUL+ADD: 66906
+
+== qwen4: 2 x 6 prompt batches, 192 generated tokens
+RMS_NORM+MUL: 31854
+RMS_NORM+SCALE: 12420
+ADD+ADD+ADD: 2265
+GATED_DELTA_NET+CPY: 6210
+SOFT_MAX+ARGSORT+GET_ROWS+SUM_ROWS+CLAMP+DIV: 8268
+MUL+ADD+ADD+ADD+ADD+ADD+ADD+ADD: 16536
+SSM_CONV+UNARY: 6210
+
+Qwen4's graph has 30 GATED_DELTA_NET nodes, so 6210 is 207 graphs; per graph that is 154 RMS_NORM+MUL,
+60 RMS_NORM+SCALE, 11 ADD x 3, 30 GATED_DELTA_NET+CPY, 40 MoE reductions, 80 MUL+ADD x 7 and 30
+SSM_CONV+UNARY.

@@ -18,6 +18,8 @@ and sets the sums beside the speeds parity.py measured.
     macos      ../build-metal: llama.cpp b13019 on Metal (MTL0)
     macos-mvk  ../build-mvk: the Vulkan backend of b13019 on MoltenVK (Vulkan0), with PEROP_BACKEND=mvk
                under macOS: Asahi's shaders through SPIRV-Cross, Apple's compiler and Apple's driver
+    macos-kk   the same build on KosmicKrisp, Mesa's Vulkan driver for Metal (Homebrew's mesa), with
+               PEROP_BACKEND=kk: Mesa's front end, as under Asahi, with Apple's back end
 
 `depth` takes the FLASH_ATTN_EXT lines of the same lists and times them with DEPTHS cells of cache
 in place of the exported context, so with K, V and the mask that long. Lines with a shorter cache
@@ -47,23 +49,30 @@ import parity
 import run
 
 SIDE = parity.SIDE
-MVK = os.environ.get("PEROP_BACKEND") == "mvk"
-if os.environ.get("PEROP_BACKEND") and (not MVK or SIDE != "macos"):
-    sys.exit("perop.py: PEROP_BACKEND is mvk, under macOS, or unset")
-KEY = "macos-mvk" if MVK else SIDE  # the column this run fills
+VULKAN = os.environ.get("PEROP_BACKEND")  # under macOS: the Vulkan driver in place of Metal
+if VULKAN and (VULKAN not in ("mvk", "kk") or SIDE != "macos"):
+    sys.exit("perop.py: PEROP_BACKEND is mvk or kk, under macOS, or unset")
+KEY = f"macos-{VULKAN}" if VULKAN else SIDE  # the column this run fills
+# Homebrew's drivers. The loader's first device is whichever it lists first, and that changed from
+# MoltenVK to KosmicKrisp the moment mesa was installed, so the driver is always named.
+ICD = {"mvk": "/opt/homebrew/etc/vulkan/icd.d/MoltenVK_icd.json",
+       "kk": "/opt/homebrew/share/vulkan/icd.d/kosmickrisp_mesa_icd.aarch64.json"}
+if VULKAN:
+    os.environ["VK_DRIVER_FILES"] = ICD[VULKAN]
 OPS = run.LAB / "perop"
 RES = run.LAB / "results/perop"
 PARITY_RES = run.LAB / "results/parity"
 METAL_RES = run.LAB / "results/metal"
-BUILD = {"asahi": "build-stock", "macos": "build-metal", "macos-mvk": "build-mvk"}
-SOURCE = {"asahi": "build-stock-src", "macos": "build-src", "macos-mvk": "build-mvk-src"}
+BUILD = {"asahi": "build-stock", "macos": "build-metal", "macos-mvk": "build-mvk", "macos-kk": "build-mvk"}
+SOURCE = {"asahi": "build-stock-src", "macos": "build-src", "macos-mvk": "build-mvk-src", "macos-kk": "build-mvk-src"}
 BIN = run.LAB.parent / BUILD[KEY] / "bin"
-BACKEND = {"asahi": "Vulkan0", "macos": "MTL0", "macos-mvk": "Vulkan0"}
-LABEL = {"asahi": "Vulkan0", "macos": "MTL0", "macos-mvk": "MoltenVK"}
+BACKEND = {"asahi": "Vulkan0", "macos": "MTL0", "macos-mvk": "Vulkan0", "macos-kk": "Vulkan0"}
+LABEL = {"asahi": "Vulkan0", "macos": "MTL0", "macos-mvk": "MoltenVK", "macos-kk": "KosmicKrisp"}
 PARITY_ROW = {"asahi": "stock", "macos": "metal"}
 # (column, column, heading) of the ratios the table shows where it has both
 RATIOS = [("asahi", "macos", "Vulkan / Metal"), ("macos-mvk", "macos", "MoltenVK / Metal"),
-          ("asahi", "macos-mvk", "Vulkan / MoltenVK")]
+          ("macos-kk", "macos", "KosmicKrisp / Metal"), ("asahi", "macos-mvk", "Vulkan / MoltenVK"),
+          ("asahi", "macos-kk", "Vulkan / KosmicKrisp")]
 DEPTHS = [8192, 16384, 32768, 65536]  # cells of cache
 UBATCH = 512  # llama-server's default, which parity.py's servers ran with
 PHASES = [("prompt", "prefill", f"a batch of {UBATCH} tokens"), ("generation", "decode", "a token")]
@@ -199,12 +208,12 @@ def profile(model_key):
 # ---------------------------------------------------------------- depth
 
 def at_depth(spec, n_kv, cells):
-    """A FLASH_ATTN_EXT line with `cells` of cache in place of `n_kv`. Its sources are Q, K, V and the
-    mask. K and V are [head size, cells, heads], permuted views whose last stride is their size; the
-    mask is [cells, batch]."""
+    """A FLASH_ATTN_EXT line with `cells` of cache in place of `n_kv`. Its first sources are Q, K, V and
+    the mask. K and V are [head size, cells, heads], permuted views whose last stride is their size; the
+    mask is [cells, batch]. Inkling's fifth is one value a head."""
     t = spec.split()
     i = 7 + int(t[6])
-    assert int(t[i]) == 4, spec
+    assert int(t[i]) >= 4, spec
     q, k, v, mask = (i + 1 + 9 * j for j in range(4))  # each: type, ne[4], nb[4]
     for s in (k, v):
         assert int(t[s + 2]) == n_kv, spec
@@ -297,13 +306,14 @@ def sums(rows, nodes):
 
 
 def measured(side, model_key, phase):
-    """The server's speed on the parity request, clean desktop: parity.py's rows, and for MoltenVK
-    metal.py's `mvk` row."""
-    path = METAL_RES / "mvk.json" if side == "macos-mvk" else PARITY_RES / f"{side}.json"
+    """The server's speed on the parity request, clean desktop: parity.py's rows, and for MoltenVK and
+    KosmicKrisp metal.py's `mvk` and `kk` rows."""
+    row = side.partition("-")[2]
+    path = METAL_RES / "mvk.json" if row else PARITY_RES / f"{side}.json"
     if not path.exists():
         return None
     m = json.loads(path.read_text())["models"].get(model_key, {})
-    rounds = m.get("mvk", {}).get("rounds") if side == "macos-mvk" else m.get("clean", {}).get(PARITY_ROW[side])
+    rounds = m.get(row, {}).get("rounds") if row else m.get("clean", {}).get(PARITY_ROW[side])
     return statistics.median(r[phase]["tok_s"] for r in rounds) if rounds else None
 
 
@@ -368,8 +378,9 @@ def table():
     lines += ["ms: an op's time per run alone on the backend, times the nodes of that op in the graph; the share of "
               "the column's sum in brackets. Sum as t/s: the tokens of the graph over the sum. Measured: the server "
               "on the parity request, clean desktop, median of the rounds: parity.py's stock and metal rows, "
-              "metal.py's mvk row. Share of the difference: of Vulkan's sum minus Metal's. MoltenVK: llama.cpp's "
-              "Vulkan backend under macOS, so Asahi's shaders on Apple's compiler and driver."]
+              "metal.py's mvk and kk rows. Share of the difference: of Vulkan's sum minus Metal's. MoltenVK and "
+              "KosmicKrisp: llama.cpp's Vulkan backend under macOS, so Asahi's shaders on Apple's compiler and "
+              "driver, through SPIRV-Cross or through Mesa."]
     text = "\n".join(lines) + "\n"
     (RES / "table.md").write_text(text)
     print(text, end="")

@@ -18,8 +18,8 @@ The variables are read by ../build-stock with perop/tiles-env.patch applied (REA
                                              leading constants of that warptile, as in ggml_vk_load_shaders:
                                              BLOCK_SIZE,BM,BN,BK,WM,WN,WMITER,TM,TN,TK,WARP
 
-With PEROP_BACKEND=mvk under macOS the same ops run on ../build-mvk (perop.py), and the files are
-results/perop/tiles-mvk.json and tiles-mvk.md.
+With PEROP_BACKEND=mvk or kk under macOS the same ops run on ../build-mvk (perop.py), and the files
+are results/perop/tiles-mvk.json and tiles-mvk.md, or tiles-kk.
 
 No pass bar. Stop a3i-llama first.
 """
@@ -32,7 +32,7 @@ import tempfile
 import perop
 
 MIN_SHARE = float(os.environ.get("TILES_MIN_SHARE", "0.01"))
-PATH = perop.RES / ("tiles-mvk.json" if perop.MVK else "tiles.json")
+PATH = perop.RES / (f"tiles-{perop.VULKAN}.json" if perop.VULKAN else "tiles.json")
 MATMUL = os.environ.get("TILES_OPS", "MUL_MAT,MUL_MAT_ID").split(",")
 
 

@@ -1,7 +1,7 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 2026-12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16) and 12-13 (§4.19; §11, a plan that has not been run). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
-Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS.
+2026-12-06, updated 2026-12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16) and 12-13 (§4.19; §4.20–§4.23, a second macOS boot; §11, the Asahi work it leaves, not run). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
 
 ## 1. Verdict
 
@@ -1466,6 +1466,309 @@ passed; the four gemma generation cells failed on speed, at 85–89% of the off 
 
 Not run on the Air: the tile patch alone, `idle.py`.
 
+### 4.20 The second macOS boot: the GPU's clock
+
+2026-12-13, 16:31–21:14, the M1 Max under macOS 27.2.1 on AC power: the boot §11 planned, to find
+out why Metal is still 1.4–2.6× as fast on the prompt. This section is the clock (`lab/metal.py
+clock`, 16:31–16:39); §4.21 the Vulkan backend on Apple's drivers, §4.22 Metal's mechanisms, §4.23
+context depth.
+
+- **The boot.** 24 minutes after start, load average 3.2, media indexing at 10–12% of a core.
+  Terminal, Finder and Safari had windows; Safari was not quit. Tern ran its daemon and tray
+  without a window. Idle `frames` read 120.0 FPS with a largest gap of 8.3 ms in two windows of
+  three (`results/metal/macos-preconditions.txt`). The model files were downloaded again and
+  checked against `parity.FILES`.
+- **Instruments.** `lab/macos/burn` is the Metal twin of `burn.comp` and `vkprobe load`: the same
+  loop, 64 threads a group, 4,096 groups, a job committed and waited for. `lab/macos/gpufreq`
+  reads IOReport without root: the share of the time in each performance state and the GPU's
+  power, every 250 ms. `sudo powermetrics --samplers gpu_power -i 500`, which the plan named, ran
+  beside a second pass at 21:05 (`clock-powermetrics.json`, `powermetrics-clock.txt`). Over 46
+  spans the two agree: the mean clock within 4.8% (median 0.0%), the power within 0.9 W (median
+  0.01 W), the share of time off within 0.005. That pass began 2 s after another job was killed
+  and its first calibration is off (0.48 ms fixed), so its job times without `frames` are not used.
+- **macOS runs the GPU from the same table as Asahi.** The `sgx` node lists 388.8, 486, 648,
+  777.6, 972 and 1,296 MHz at 625–900 mV, with `gpu-perf-tgt-utilization` 85,
+  `gpu-perf-base-pstate` 1 and `gpu-perf-boost-min-util` 90: the values the Asahi device tree
+  has as `apple,perf-tgt-utilization`, `apple,perf-base-pstate` and `apple,perf-boost-min-util`.
+  The rest of the controller's constants are in `macos-sgx-ioreg.txt`.
+
+`burn`, calibrated as `run.calibrate` does it, alone / with `frames` beside it as es2gears was
+beside vkprobe:
+
+| | macOS | Asahi, four calibrations of 12-06 and 12-07 |
+|---|---|---|
+| µs an iteration | 0.649 / 0.662 | 0.74–0.80 |
+| Fixed ms of a job, wall | 0.228 / 0.202 | 0.12–0.37 |
+| The same by the GPU's own times (`gpuEndTime − gpuStartTime`) | 0.639 / 0.641 µs, 0.010 / 0.008 ms | – |
+| A submission with nothing in it, p50 / p99 | 0.014 / 0.033 ms | – |
+
+Jobs back to back, 10 s each, `frames` beside them: 0.5 ms, 2 ms and 8 ms jobs held 1,296 MHz for
+99–100% of the time, at 16.9, 26.1 and 28.0 W of GPU power. The idle desktop was off for 88% of the
+time and at 388.8 MHz for 11%, 0.07 W.
+
+Jobs with an idle gap after each, 6 s a cell, `frames` beside them. Asahi's column is
+`results/gaps.json` (12-06, before preemption, es2gears beside it). p50 of a job in ms:
+
+| Job | Gap, ms | Asahi | macOS | macOS: mean clock while on, MHz | GPU power, W |
+|---|---|---|---|---|---|
+| 0.5 ms | 0.15 / 0.5 / 1 / 2 / 4 | 0.49 / 0.65 / 1.19 / 0.82 / 0.92 | 1.33 / 1.34 / 1.34 / 1.56 / 1.59 | 389 in every cell | 2.8 / 2.2 / 1.8 / 1.2 / 0.8 |
+| 1 ms | 0.15 / 0.5 / 1 / 2 / 4 | 1.00 / 0.99 / 1.08 / 1.37 / 1.70 | 2.32 / 3.00 / 3.01 / 3.23 / 3.21 | 552 / 389 / 389 / 389 / 391 | 4.7 / 2.9 / 2.5 / 1.9 / 1.4 |
+| 2 ms | 0.15 / 0.5 / 1 / 2 / 4 | 2.01 / 2.01 / 1.99 / 2.07 / 2.64 | 2.41 / 3.92 / 6.47 / 6.27 / 5.80 | 1,093 / 650 / 439 / 485 / 520 | 15.9 / 5.4 / 3.5 / 3.2 / 2.6 |
+
+The Metal server on the parity request, clean desktop, two rounds:
+
+| Model | Phase | t/s | Share of the time at 1,296 MHz | GPU power, W |
+|---|---|---|---|---|
+| gemma | prompt | 875.5 / 877.6 | 100% / 100% | 31.3 / 33.0 |
+| gemma | generation | 57.4 / 55.5 | 97% / 80%, the rest at 972 | 26.3 / 24.8 |
+| Qwen4 | prompt | 500.4 / 495.0 | 100% / 97% | 36.5 / 36.3 |
+| Qwen4 | generation | 39.3 / 39.0 | 100% / 100% | 25.6 / 25.7 |
+
+- **macOS reads a prompt and generates at the top clock.** That is the ceiling for any work on
+  the operating point under Asahi (A1 of §11).
+- **A calibrated job takes 12–23% longer under Asahi**, back to back, where both systems hold
+  their clock: 0.74–0.80 against 0.649–0.662 µs an iteration. Under the 1.3× that §11 set for
+  taking the clock first. `[INFERENCE]` At 972 MHz the job would take 33% longer, so Asahi's
+  sustained clock is the top one or close to it, and the rest is the compiler; Asahi's clock
+  itself was still not read.
+- **With any gap between jobs macOS drops to the lowest clock.** A 0.5 ms job takes 1.3–1.6 ms
+  from a gap of 0.15 ms on, with the GPU at 388.8 MHz; a 2 ms job takes 2.4–6.5 ms. Asahi on 12-06
+  lost less to the same gaps: at most 2.4× on the 0.5 ms job, 1.7× on 1 ms and 1.3× on 2 ms,
+  where macOS lost up to 3.1×, 3.2× and 3.3×. A load that waits between submissions pays more
+  under macOS than it did under Asahi. `[INFERENCE]` The two systems hand the firmware's
+  controller the same three values and do not get the same behaviour from it; why was not looked
+  at, and Asahi's column is from before preemption.
+- **Power tells the clock.** Back to back at 1,296 MHz the GPU draws 17–28 W, a prompt 31–37 W;
+  at 388.8–650 MHz it draws 1–5 W. Under Asahi, where the frequency cannot be read,
+  `macsmc_hwmon`'s system power during a prompt and during generation separates the two by a
+  factor of five.
+- **The fixed cost of a job is not the submission.** An empty command buffer takes 0.014 ms and
+  the GPU's own time for a job has 0.01 ms fixed; the 0.20–0.23 ms of wall time is the round
+  trip to a GPU that has work. Asahi's 0.12–0.37 ms is the same size (Q6).
+- A GPU that waits for the CPU is clocked down as well: Metal leaves Inkling's attention to the
+  CPU (§4.17), and its generation ran the GPU at a mean of 398–448 MHz (§4.22).
+
+### 4.21 The Vulkan backend on Apple's drivers: MoltenVK and KosmicKrisp
+
+2026-12-13, 16:40–21:05, the boot of §4.20. llama.cpp b13019 (7f6ead1) built under macOS with its
+Vulkan backend and `lab/perop/tiles-env.patch` (`build-mvk`): the GLSL that runs under Asahi, on
+two other drivers for the same GPU.
+
+- **MoltenVK** 1.4.2 (Homebrew): SPIR-V through SPIRV-Cross to Metal's shading language, then
+  Apple's compiler and driver.
+- **KosmicKrisp** (Homebrew's Mesa 26.3.2): Mesa's Vulkan front end and NIR, as in Honeykrisp,
+  with Metal as its back end.
+- The backend reports the same of both: subgroup size 32, fp16, no bf16, no integer dot
+  product, no cooperative matrix. It gives `VK_VENDOR_ID_APPLE` the medium matmul tile
+  only, as it does Honeykrisp; the tile patch and upstream's loop roll are keyed to Honeykrisp
+  and do not apply.
+- Per op as §4.17 (`PEROP_BACKEND=mvk` or `kk`, `results/perop/macos-mvk.json`, `macos-kk.json`;
+  `table.md` has the four columns). Server rows as §4.15's request, clean desktop, two rounds
+  (`lab/metal.py mvk`, `results/metal/mvk.json`).
+- Installing Mesa put KosmicKrisp before MoltenVK in the Vulkan loader's list, and `llama-server`
+  then spread a model over both devices. The runs made that way (19:24–19:44 and a first pass of
+  the depth rungs) were discarded; the scripts now name the driver (`perop.ICD`).
+
+The server on the parity request, prompt t/s / generation t/s. Asahi's columns are §4.15's stock
+row and the bench of 12-12 (§4.18); Metal is this boot's row beside MoltenVK's:
+
+| Model | Asahi, stock | Asahi, a3i as shipped | MoltenVK | KosmicKrisp | Metal |
+|---|---|---|---|---|---|
+| gemma | 268.3 / 19.4 | 331.2 / 20.2 | 489.4 / 19.7 | 119.2 / 32.4 | 878.8 / 54.2 |
+| Inkling | 72.6 / 7.3 | 110.3 / 7.6 | 91.8 / 6.7 | 20.1 / 11.5 | 155.8 / 6.2 |
+| Qwen4 | 132.0 / 17.1 | 213.9 / 16.0 | 191.7 / 14.1 | 57.8 / 22.1 | 497.3 / 39.2 |
+
+- Rounds agreed within 2.5%. The GPU was at 1,296 MHz for the whole of every prompt and every
+  generation on both Vulkan drivers.
+- Worst `frames` window during the prompt: MoltenVK 108 FPS on gemma (largest gap 41.7 ms) and 120
+  on the other two; KosmicKrisp 92, 103 and 104 FPS; Metal 120.
+- `footprint` of the server: 6,095, 18,432 and 34,816 MB on MoltenVK against 459, 1,267 and 580 MB
+  on Metal. The Vulkan backend copies the weights into buffers of its own; Metal maps the file.
+
+Sum of the ops alone, ms a batch of 512 tokens / ms a token (Honeykrisp and Metal from §4.17):
+
+| Model | Honeykrisp | MoltenVK | KosmicKrisp | Metal |
+|---|---|---|---|---|
+| gemma | 1,973.2 / 49.8 | 1,143.2 / 73.0 | 4,264.1 / 29.2 | 617.4 / 16.2 |
+| Inkling | 5,244.1 / 138.5 | 3,920.7 / 236.6 | 17,488.9 / 83.3 | 2,114.4 / 48.5 |
+| Qwen4 | 2,703.6 / 65.8 | 1,834.3 / 127.8 | 5,581.6 / 46.5 | 940.0 / 34.3 |
+
+The ops that carry a prompt batch, ms (in brackets, against Metal):
+
+| Model, op | Honeykrisp | MoltenVK | KosmicKrisp | Metal |
+|---|---|---|---|---|
+| gemma, MUL_MAT q4_0 | 1,343.2 (3.3) | 723.1 (1.8) | 3,335.8 (8.3) | 404.2 |
+| gemma, FLASH_ATTN_EXT | 558.6 (3.0) | 317.2 (1.7) | 709.5 (3.8) | 186.7 |
+| Inkling, MUL_MAT_ID nvfp4 | 1,596.7 (2.2) | 1,062.0 (1.5) | 5,588.9 (7.7) | 728.7 |
+| Inkling, MUL_MAT f32 | 1,058.4 (2.0) | 968.4 (1.8) | 7,485.1 (13.9) | 539.5 |
+| Inkling, MUL_MAT q8_0 | 900.9 (4.0) | 436.4 (2.0) | 1,999.5 (9.0) | 222.5 |
+| Inkling, FLASH_ATTN_EXT | 928.4 (6.7) | 363.8 (2.6) | 1,209.5 (8.8) | 137.8 |
+| Qwen4, MUL_MAT q8_0 | 1,341.6 (3.9) | 657.1 (1.9) | 3,106.1 (9.0) | 343.9 |
+| Qwen4, MUL_MAT_ID q4_K, q5_K, q6_K | 572.2 (2.4) | 366.3 (1.5) | 1,385.0 (5.7) | 242.9 |
+| Qwen4, FLASH_ATTN_EXT | 298.0 (1.7) | 143.3 (0.8) | 458.2 (2.6) | 174.0 |
+| Qwen4, GATED_DELTA_NET | 212.0 (3.4) | 282.1 (4.5) | 159.9 (2.5) | 62.8 |
+
+The matrix products under other tile shapes (`tiles.py`, the ops and settings of §4.18), ms a batch;
+in brackets against the first row of its pair:
+
+| Setting | Honeykrisp: gemma / Inkling / Qwen4 | MoltenVK |
+|---|---|---|
+| As it is, every op of 1% or more | 1,319.1 / 3,659.3 / 1,952.3 | 701.3 / 2,482.2 / 1,044.0 |
+| The shipped shape: eight warps, 16 sums a thread | 883.7 (67%) / 2,962.0 (81%) / 1,469.8 (75%) | 594.1 (85%) / 1,789.1 (72%) / 887.7 (85%) |
+| As it is, the ops of 10% or more | 1,031.6 / 2,046.5 / 1,179.5 | 571.0 / 1,273.1 / 618.3 |
+| Two warps, 64 sums | 1,833.9 / 3,195.6 / 2,068.9 | 645.6 (113%) / 7,595.5 (597%) / 733.8 (119%) |
+| Four warps, `WMITER` 1 | 1,340.4 / 2,426.4 / 1,484.5 | 658.8 (115%) / 1,450.7 (114%) / 748.8 (121%) |
+| The shipped shape | 695.4 (67%) / 1,751.6 (86%) / 866.6 (73%) | 479.3 (84%) / 1,049.1 (82%) / 516.6 (84%) |
+| Sixteen warps, 8 sums | 1,197.9 / 2,563.1 / 1,075.2 | 548.8 (96%) / 1,115.7 (88%) / 580.4 (94%) |
+
+- **The prompt's gap is in the shaders and in the driver, in about equal parts (Q2).** On
+  Apple's compiler and driver the Vulkan shaders read the prompt at 1.3–1.8× Asahi stock's speed
+  and at 39–59% of Metal's. Op by op, MoltenVK takes 1.5–2.0× Metal's time in the matrix
+  products and 1.7–2.6× in gemma's and Inkling's attention. Honeykrisp takes 1.5–2.1× MoltenVK's
+  time in the matrix products (1.1× in Inkling's f32 product) and 1.8–2.6× in attention. The plan
+  had two readings, MoltenVK within 1.3× of Metal or within 1.3× of Honeykrisp, and it is within
+  1.3× of neither. A2 and A3 of §11 both stand, each bounded by about 1.5–2×.
+- **Sixteen sums a thread is the fastest shape under Apple's compiler as well**, by 15–28% on
+  every op and 16–18% on the largest. It is not a Honeykrisp quirk; upstream gives MoltenVK the
+  same medium tile, so the shape is a change for both drivers. With it on both, Honeykrisp takes
+  1.5–1.7× MoltenVK's time in the matrix products (883.7 against 594.1, 2,962.0 against 1,789.1,
+  1,469.8 against 887.7 ms): that is what is left to the driver, the compiler and the clock, and
+  §4.20 puts 1.12–1.23× of it on a loop that leaves a compiler nothing to do.
+- **On Qwen4's attention the Vulkan shader is already faster than Metal's kernel** (143.3 against
+  174.0 ms on MoltenVK), and Honeykrisp is 2.1× behind MoltenVK there.
+- **Generation's gap is not in the shaders alone: the driver decides it.** With the same shaders,
+  the same GPU and the same clock, MoltenVK generates at 19.7, 6.7 and 14.1 t/s, KosmicKrisp at
+  32.4, 11.5 and 22.1, and Honeykrisp at 19.4, 7.3 and 17.1. KosmicKrisp's token is 29.2, 83.3 and
+  46.5 ms of ops where Honeykrisp's is 49.8, 138.5 and 65.8: Mesa's own front end, on Apple's back
+  end, runs a token's ops in 0.59–0.71× Honeykrisp's time (gemma's 302 RMS_NORM in 1.9 against
+  5.5 ms, its 363 MUL in 1.6 against 3.0 ms, its attention in 3.5 against 12.2 ms). Metal
+  is another 1.4–1.8× ahead of KosmicKrisp. `[INFERENCE]` Which of Honeykrisp's back end, the
+  kernel's submission path and the clock under a load of small submissions holds that 1.4–1.7×
+  was not separated; §4.20's power reading is the way to rule the clock in or out (A0).
+- **MoltenVK is no measure of a small op.** Alone, an op of a few microseconds costs it 3–9× what
+  it costs Honeykrisp (gemma's MUL 10.6 against 3.0 ms a token), so its token sums overstate the
+  server (73.0 ms against the 50.8 ms measured). On the prompt its sum is the server's within 9%
+  on gemma.
+- **KosmicKrisp is no measure of a large one.** Its matrix products take 3.8–7.7× MoltenVK's time
+  and its prompt is the slowest row on every model, at 92–104 FPS. Its sums are the server on
+  gemma: 120.1 against 119.2 t/s and 34.2 against 32.4. `tiles.py` on it was stopped unfinished.
+- Inkling generates fastest on KosmicKrisp of every row here and in §4.15 but Splash's: 11.5 t/s,
+  against Metal's 6.2 with its attention on the CPU.
+- One run of each. The Honeykrisp columns are Asahi's of 12-11 and 12-12.
+
+### 4.22 Metal with one mechanism off at a time
+
+2026-12-13, 17:19–17:57, the boot of §4.20 (`lab/metal.py ablate`, `results/metal/ablate.json`).
+The parity request on `build-metal`, clean desktop, two rounds a cell, each switch of the backend
+in a server of its own. The backend's defaults on this GPU: simdgroup reduction and matrix
+multiply on, bfloat on, shared buffers and residency sets on, the tensor API off ("disabled for
+pre-M5 and pre-A19 devices"). Prompt t/s / generation t/s, with the share of the first row:
+
+| Switch | gemma | Inkling | Qwen4 |
+|---|---|---|---|
+| As it is | 874.1 / 55.5 | 156.9 / 6.3 | 496.1 / 38.7 |
+| `GGML_METAL_FUSION_DISABLE` | 869.9 (100%) / 53.6 (96%) | 155.1 (99%) / 6.0 (95%) | 485.5 (98%) / 32.5 (84%) |
+| `GGML_METAL_CONCURRENCY_DISABLE` | 872.2 (100%) / 53.2 (96%) | 156.0 (99%) / 6.2 (98%) | 491.2 (99%) / 35.6 (92%) |
+| `GGML_METAL_GRAPH_OPTIMIZE_DISABLE` | 774.5 (89%) / 46.3 (83%) | 157.0 (100%) / 6.2 (98%) | 492.6 (99%) / 37.2 (96%) |
+| `GGML_METAL_TENSOR_ENABLE` | 734.1 (84%) / 53.7 (97%) | 122.4 (78%) / 6.3 (100%) | 386.5 (78%) / 39.1 (101%) |
+| `GGML_METAL_BF16_DISABLE` | 870.9 (100%) / 54.3 (98%) | 155.8 (99%) / 5.1 (81%) | 477.4 (96%) / 18.6 (48%) |
+| `GGML_METAL_SHARED_BUFFERS_DISABLE` | 844.0 (97%) / 47.4 (85%) | 152.3 (97%) / 4.2 (66%) | 496.3 (100%) / 34.4 (89%) |
+| `GGML_METAL_NO_RESIDENCY` | 861.3 (99%) / 55.3 (100%) | 155.1 (99%) / 6.2 (98%) | 478.3 (96%) / 39.0 (101%) |
+
+- Rounds agreed within 2%, except gemma's prompt without shared buffers (820.0 and 868.0) and its
+  generation, which spread by up to 13% (50.1–57.2 with the tensor API). `frames` held 118–120 FPS
+  in every cell.
+- **No mechanism carries Metal's prompt (Q3).** Fusion, concurrent encoding, bfloat, shared
+  buffers and residency sets each cost it 0–4% when off. Graph optimisation is worth 11% on gemma
+  and nothing on the other two. So Metal's prompt speed is its kernels, and §4.21 says how much
+  of it they are. The tensor API, off by default here, costs 16–22% when on.
+- **Generation has four mechanisms worth 4–17% each**: graph optimisation on gemma (17%), fusion
+  on Qwen4 (16%), shared buffers (11–15%, 34% on Inkling), concurrent encoding (4–8%). Together
+  they are well short of Metal's 2.3–2.9× over Vulkan on a token.
+- With graph optimisation off the GPU's mean clock on gemma fell to 1,145 MHz through the prompt
+  and 999 MHz through generation, from 1,296 and 1,235: the order of the nodes left it waiting,
+  and §4.20's controller took the clock down.
+- Without bfloat Qwen4 generated at 48% with 4.1 cores of CPU busy and the GPU at 725 MHz.
+  `[INFERENCE]` Its bf16 products fall to the CPU; not looked at.
+- **Fusions that fire** (`GGML_METAL_FUSION_DEBUG=1`, one request, `fusion-stats.txt`): on gemma
+  only RMS_NORM+MUL and RMS_NORM+MUL+ADD. On Qwen4, per graph: 154 RMS_NORM+MUL, 60 RMS_NORM+SCALE,
+  80 MUL with seven ADDs, 40 MoE output reductions (SOFT_MAX to DIV in one kernel), 30
+  GATED_DELTA_NET+CPY, 30 SSM_CONV with its activation, 11 triple ADDs.
+- Inkling's generation is its attention on the CPU (5.3 cores, §4.17) and moves with nothing but
+  the two switches that add CPU work.
+
+### 4.23 Context depth on Metal, and on its Vulkan backend
+
+2026-12-13, 17:57–20:05, the boot of §4.20. Every row before this one was at 8,192 tokens of
+context. Here the server has `-c 65536` and one slot; the prompt is the first 8,000, 16,000, 32,000
+or 60,000 tokens of `lab/macos/corpus-long.txt`, sent as token ids with the prompt cache off, and
+64 tokens are generated (`lab/metal.py depth`, `results/metal/depth.json`). gemma and Qwen4;
+Inkling's attention is on the CPU under Metal. Clean desktop, two rounds, which agreed within 3.3%.
+
+- The corpus is `corpus.txt` followed by the tracked `*.md` of this repository at 9fb98f2, 241,571
+  bytes, frozen so that Asahi reads the same tokens.
+- A context of 65,536 alone costs Metal nothing: the parity request read 873.4 / 55.4 t/s there
+  against 874.1 / 55.5 at 8,192 (`ctx.json`).
+- Time to the first token is the server's prompt time. A stream's first byte is not: the server
+  pings a silent stream after 30 s.
+
+| Model | Prompt tokens | Metal, f16 cache: prompt t/s | generation t/s | first token, s | worst FPS, largest gap | Metal, `q8_0` cache: prompt / generation t/s | MoltenVK, f16: prompt / generation t/s | worst FPS, largest gap |
+|---|---|---|---|---|---|---|---|---|
+| gemma | 8,000 | 840.7 | 56.7 | 9.5 | 119, 17 ms | 838.3 / 41.0 | 478.0 / 19.6 | 105, 50 ms |
+| | 16,000 | 650.0 | 52.5 | 24.6 | 118, 29 ms | | | |
+| | 32,000 | 445.1 | 46.8 | 71.9 | 115, 58 ms | 443.4 / 28.7 | 283.3 / 17.9 | 77, 142 ms |
+| | 60,000 | 286.5 | 38.4 | 209.5 | 109, 100 ms | | | |
+| Qwen4 | 8,000 | 452.9 | 38.9 | 17.7 | 120, 8 ms | 433.0 / 38.5 | 175.9 / 13.8 | 119, 17 ms |
+| | 16,000 | 427.2 | 38.2 | 37.5 | 120, 8 ms | | | |
+| | 32,000 | 411.6 | 36.9 | 77.7 | 120, 8 ms | 400.3 / 37.0 | 136.1 / 13.4 | 112, 33 ms |
+| | 60,000 | 404.1 | 35.0 | 148.5 | 120, 17 ms | | | |
+
+Attention alone with a longer cache (`perop.py depth`: §4.17's FLASH_ATTN_EXT ops with 8,192 to
+65,536 cells, windowed layers left at their window; `results/perop/depth.md`), ms a batch of 512
+tokens / ms a token:
+
+| Model | Backend | 8,192 cells | 16,384 | 32,768 | 65,536 |
+|---|---|---|---|---|---|
+| gemma | Metal | 349.0 / 2.2 | 670.4 / 3.7 | 1,312.6 / 6.4 | 2,593.8 / 11.8 |
+| | MoltenVK | 577.1 / 4.3 | 1,059.7 / 6.1 | 2,051.6 / 9.3 | 4,034.8 / 15.7 |
+| Inkling | Metal | 230.0 / 2.3 | 363.3 / 3.5 | 639.6 / 5.9 | 1,216.9 / 10.4 |
+| | MoltenVK | 587.6 / 6.8 | 917.7 / 9.0 | 1,573.1 / 13.2 | 2,947.1 / 21.5 |
+| Qwen4 | Metal | 217.2 / 0.9 | 226.4 / 1.1 | 228.9 / 1.4 | 242.6 / 1.9 |
+| | MoltenVK | 674.4 / 2.3 | 1,378.6 / 2.4 | 2,764.5 / 2.5 | 5,705.8 / 2.7 |
+
+- **On gemma the prompt at depth is attention (Q4).** From 8,000 to 60,000 tokens Metal's prompt
+  falls to 34% and its generation to 68%. Attention alone is 349 ms a batch at 8,192 cells and
+  2,594 ms at 65,536, where the whole batch of §4.17 was 617 ms at 3,840, 404 ms of it matrix
+  products. Past about 10,000 cells attention is the first op class of gemma's batch, and A3's
+  order follows the context a model is used at.
+- **Qwen4 hardly slows**: 89% of the prompt speed and 90% of the generation speed at 60,000
+  tokens. Its attention carries a sparse hint (`n_kv_max` 2,051: no query looks at more cells),
+  and Metal's kernel gathers only those, at any batch width (`ggml-metal-ops.cpp`). The Vulkan
+  backend has a sparse path too, from twice the hint's cells on (`ggml-vulkan.cpp`). Alone, with
+  `test-backend-ops`' random mask, its batch time grew in step with the cache (674 to 5,706 ms)
+  where its token time and Metal's stayed flat. The server, with real masks, lost 23% of its
+  prompt speed from 8,000 to 32,000 tokens on MoltenVK where Metal lost 9%. `[INFERENCE]` The
+  Vulkan path gathers less well on a batch; what it does with a real mask at depth was not taken
+  apart.
+- **The Vulkan backend holds its share of Metal's speed at depth, and costs the desktop frames
+  there even under macOS.** MoltenVK read 57% and 64% of Metal's prompt speed on gemma at 8,000
+  and 32,000 tokens, 39% and 33% on Qwen4. Its worst `frames` window on gemma was 105 FPS at 8,000
+  tokens and 77 FPS at 32,000, with a largest gap of 142 ms between frames: one attention
+  dispatch over 32,768 cells is long enough to hold up Apple's compositor. Metal itself fell to
+  109 FPS and gaps of 100 ms at 60,000. Under Asahi this is what the pace patch cuts up (§4.8);
+  whether its cut holds at this depth is A0's ladder.
+- **A `q8_0` cache costs gemma's generation 28–39% on Metal and Qwen4's nothing (Q5).** The
+  prompt is unchanged on gemma and 3–4% slower on Qwen4.
+  `footprint` of the server after load: 841 against 1,360 MB on gemma and 1,244 against 1,989 MB
+  on Qwen4; the highest reading over the ladder was 1,197 against 2,486 MB and 1,854 against
+  3,700 MB, with the `q8_0` ladder ending at 32,000 tokens. At 8,192 the same servers read 462
+  and 580 MB. By §11's bar of 95% of the speed it passes on Qwen4 and fails on gemma, on Metal's
+  kernels, and the memory it saves is 0.5–1.8 GB of a 64 GB machine. The Vulkan backend's own
+  `q8_0` attention was not run.
+- GPU power through the prompt fell with depth on gemma, 32.4 W at 8,000 tokens to 21.2 W at
+  60,000, at 1,296 MHz throughout.
+- Not run: Splash at depth; KosmicKrisp at depth; MoltenVK at 16,000 and 60,000 tokens.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -1563,8 +1866,9 @@ for 13–20 GB models.
 Whatever happens, `lab/` is worth publishing: the per-submission, priority and gap results are not
 in the public threads above.
 
-The next round is planned in §11: a second macOS boot that asks why Metal is still 1.4–2.6× as
-fast on the prompt, and the Asahi work each answer leads to. Not run yet.
+The next round is §11. Its macOS half was run on 12-13 (§4.20–§4.23): why Metal is still 1.4–2.6×
+as fast on the prompt is split between the shaders and the driver, and generation's gap is the
+driver's first. The Asahi work each answer leads to has not been run.
 
 ## 9. What works tonight
 
@@ -1649,16 +1953,23 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
   in one gate run on the Air when 3 ms and 8 ms taking turns held 59–60 (§4.19). Other tile shapes
   on the Air's GPU, and any Mesa other than 26.2.8.
 - Which operating point the GPU runs a compute load at under Asahi. The device tree lists six,
-  from 388.8 to 1,296 MHz, and a controller in the firmware picks one. In `results/gaps.json`
-  (12-06) the same calibrated job took up to 1.8× as long with 4 ms of idle between jobs as with
-  0.15 ms. Neither was looked at before 12-13 (§11.1).
+  from 388.8 to 1,296 MHz, and a controller in the firmware picks one. macOS runs a prompt and a
+  token at 1,296 MHz, and a calibrated job back to back takes 12–23% longer under Asahi (§4.20);
+  the clock under Asahi during generation, which is small submissions with the CPU between them,
+  has not been read by power or any other way. Why the same gaps between jobs cost macOS up to
+  3.3× a job's time and cost Asahi 1.3–2.4× on 12-06, before preemption.
+- Where Honeykrisp loses a token to KosmicKrisp: the same shaders through the same Mesa front end
+  generate 1.4–1.7× faster on Apple's back end (§4.21). Why KosmicKrisp's matrix products take
+  3.8–7.7× MoltenVK's time. What the Vulkan backend's sparse attention does with a real mask at
+  depth, and its `q8_0` attention at all (§4.23).
 - Why 16 sums a thread is the matmul shader's optimum on this driver, and whether a shape per
   weight type, or the large tile for the routed experts, does better than one shape for all
   (§4.18). Attention, 11–28% of the prompt at 1.7–3.0× Metal's time, was not touched.
 - Why the hybrid setup's CPU generation is 24% slower with the GPU device present than with
   `--device none` at the same context (9.7 against 12.8 t/s, §4.18). `--no-host` gets 8–9% of it
   back and costs the prompt 19–47%.
-- Behaviour at long context (≥32k) and with several slots; all runs used 8,192 and one slot.
+- Behaviour at long context (≥32k) under Asahi, and with several slots anywhere; every Asahi run
+  used 8,192 and one slot. Under macOS the ladder to 60,000 tokens is §4.23.
 - Why short prompts are slow, and cost frames on the 17.6 GB model whether paced or not (§4.11).
 - Why the compute probe's latency has two modes that change from one probe process to the next
   (§4.11).
@@ -1683,25 +1994,27 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
   prompt's gain, and Inkling's 8.2 against 12.0 t/s is the context length and the GPU device
   being present.
 
-## 11. Plan: a second macOS boot, from Metal to Vulkan
+## 11. Plan: from Metal to Vulkan, the Asahi half
 
-2026-12-13. **A plan: nothing in this section has been run.** One more boot of the M1 Max into
-macOS, to find out why Metal is still 1.4–2.6× as fast on the prompt, and the Asahi work each
-answer leads to. Speed comes first, context length second. The results go into §4 as new
-sections, and this section is then cut down to what is left open, as the parity plan was (§4.15).
+2026-12-13. The second macOS boot this section planned was run the same day: §4.20–§4.23. What
+is left is its answers (§11.2) and the work under Asahi they lead to (§11.3), **none of which
+has been run.** Speed comes first, context length second.
 
 ### 11.1 Where the gap stands
 
-Clean desktop. a3i is the installed setup of 12-12 (§4.18), Metal the row of §4.15:
+Clean desktop. a3i is the installed setup of 12-12 (§4.18), Metal the row of §4.15. Between them
+is llama.cpp's own Vulkan backend on Apple's side of the same machine (§4.21): MoltenVK for the
+prompt, KosmicKrisp for generation, each the faster of the two there.
 
-| Model | Prompt t/s, a3i | Metal | a3i / Metal | Generation t/s, a3i | Metal | a3i / Metal |
-|---|---|---|---|---|---|---|
-| gemma | 331.2 | 875.0 | 38% | 20.2 | 56.2 | 36% |
-| Inkling | 110.3 | 156.1 | 71% | 7.6 | 6.2 | 123% |
-| Qwen4 | 213.9 | 495.2 | 43% | 16.0 | 39.0 | 41% |
+| Model | Prompt t/s, a3i | Vulkan on MoltenVK | Metal | a3i / Metal | Generation t/s, a3i | Vulkan on KosmicKrisp | Metal | a3i / Metal |
+|---|---|---|---|---|---|---|---|---|
+| gemma | 331.2 | 489.4 | 875.0 | 38% | 20.2 | 32.4 | 56.2 | 36% |
+| Inkling | 110.3 | 91.8 | 156.1 | 71% | 7.6 | 11.5 | 6.2 | 123% |
+| Qwen4 | 213.9 | 191.7 | 495.2 | 43% | 16.0 | 22.1 | 39.0 | 41% |
 
 Inkling's Metal row has its attention on the CPU. Its op sums put a Metal that kept it on the GPU
-at 242 t/s and 20.6 t/s (§4.17).
+at 242 t/s and 20.6 t/s (§4.17). Inkling and Qwen4 ship hybrid (§4.16), which is how a3i's prompt
+is ahead of MoltenVK's on them.
 
 What a batch of 512 tokens is made of since the tile patch. `[INFERENCE]` These are §4.17's
 Vulkan sums with §4.18's matmul times for the shipped shape put in; no profile was taken after
@@ -1721,26 +2034,6 @@ if that one op class took Metal's time and nothing else changed:
 - Attention is as long as the context, and these shares are at 1,792–3,840 cells. The unit serves
   65,536. At depth attention is more of the batch than here; nothing was measured past 8,192
   (§10).
-
-Three things neither the first boot nor §4.18 looked at:
-
-1. **The operating point.** The GPU's device-tree node lists six: 388.8, 486, 648, 777.6, 972 and
-   1,296 MHz, a factor of 3.3 from the lowest to the highest. A controller in the firmware picks
-   one from the load (`apple,perf-tgt-utilization` 85, `apple,perf-base-pstate` 1,
-   `apple,perf-boost-min-util` 90). Which one a compute load runs at under Asahi was never read.
-   Two observations fit a GPU that is not at the top:
-   - Vulkan is slower than Metal in ops as unlike as ADD (2.7–3.1×), RMS_NORM (4.6–6.2×) and the
-     dense products (3.3–4.0× before the tile patch, §4.17).
-   - In `results/gaps.json` (12-06, before preemption, es2gears beside it) the same calibrated job
-     took longer the longer the GPU idled between jobs. From a gap of 0.15 ms to one of 4 ms: 0.53
-     to 0.96 ms, 1.03 to 1.73 ms and 2.03 to 2.69 ms.
-
-   `[INFERENCE]` Both fit other causes as well: a compiler that is weaker across the board, and a
-   GPU that powers down between jobs and takes time to wake. Nothing here separates them.
-2. **The shader or what runs it.** §4.15 and §4.17 set llama.cpp's Metal kernels on Apple's
-   driver against its Vulkan shaders on Honeykrisp. That changes the source and the compiler at
-   once. The Vulkan shaders through Apple's compiler were never run.
-3. **Context depth.** Every row in this dossier is at 8,192 tokens of context and one slot.
 
 What Metal's backend does, from the b13019 source (`ggml-metal/kernels/mul_mm.metal`,
 `ggml-metal-ops.cpp`, `ggml-metal-fusion.cpp`), next to Vulkan's (`ggml-vulkan.cpp`):
@@ -1765,132 +2058,40 @@ What Metal's backend does, from the b13019 source (`ggml-metal/kernels/mul_mm.me
   nothing, which does not rule out the same under another. Metal encodes independent nodes to
   run side by side (`GGML_METAL_CONCURRENCY_DISABLE` turns that off).
 
-### 11.2 The questions
+### 11.2 What the macOS boot answered
 
-| | Question | Measured in | Decides |
+| | Question | Answer | In |
 |---|---|---|---|
-| Q1 | Does the GPU run a compute load at the same clock under both systems? | M2, A0 | A1 |
-| Q2 | How fast are llama.cpp's Vulkan shaders through Apple's compiler and driver? | M3 | A2 against A3 |
-| Q3 | Which of Metal's mechanisms carry its speed: fusion, concurrency, graph order, tensors, buffers? | M4 | A3, A4 |
-| Q4 | How do prompt speed, generation speed and memory move from 8k to 60k tokens of context? | M5, M7, A0 | A5, and the weight of attention in A3 |
-| Q5 | What does a `q8_0` KV cache cost and save? | M6 | A5 |
-| Q6 | What does one submission cost with nothing in it? | M2 | A4 |
+| Q1 | Does the GPU run a compute load at the same clock under both systems? | macOS reads a prompt and generates at 1,296 MHz. A calibrated job back to back takes 12–23% longer under Asahi, under the 1.3× set for taking the clock first. Asahi's clock itself is still unread; GPU power now tells it (17–37 W at the top, 1–5 W at the bottom). With gaps between jobs macOS falls to 388.8 MHz and Asahi lost less. | §4.20 |
+| Q2 | How fast are llama.cpp's Vulkan shaders through Apple's compiler and driver? | Prompt: 1.3–1.8× Asahi stock, 39–59% of Metal. The gap is split: shaders 1.5–2.0×, driver 1.5–2.1× in the matrix products. Generation: no faster on MoltenVK than on Honeykrisp, 1.4–1.7× faster on KosmicKrisp, so the driver decides it. | §4.21 |
+| Q3 | Which of Metal's mechanisms carry its speed? | None on the prompt (0–4% each; graph optimisation 11% on gemma). On generation four are worth 4–17% each. | §4.22 |
+| Q4 | How do speed and memory move from 8k to 60k tokens of context? | Metal's gemma: prompt to 34%, generation to 68%; attention is the first op class past about 10,000 cells. Qwen4 hardly moves, by a sparse attention Metal gathers at any batch width. The Vulkan backend keeps its share of Metal's speed at depth and costs frames there even under macOS. | §4.23 |
+| Q5 | What does a `q8_0` KV cache cost and save? | On Metal: nothing on Qwen4, 28–39% of gemma's generation, for 0.5–1.8 GB. | §4.23 |
+| Q6 | What does one submission cost with nothing in it? | 0.014 ms. A job's fixed 0.20–0.23 ms is the round trip to a GPU with work, and Asahi's is the same size. | §4.20 |
 
-Q1 and Q2 come first because they say where the work is. If the clock is lower under Asahi, no
-shader makes up for it. If Apple's stack runs the same shaders at Metal's speed, the work is in
-the driver and the kernel. If it runs them at Honeykrisp's speed, the work is in the shaders.
+Not run on that boot: KosmicKrisp under other tile shapes and at depth, MoltenVK at 16,000 and
+60,000 tokens, Splash at depth.
 
-### 11.3 The macOS boot
+### 11.3 Back under Asahi
 
-Preconditions as in §4.15, *To repeat the macOS side*: Tern, Ollama and other apps quit, indexing
-finished, ProMotion on, AC power, `caffeinate -di`, idle `frames` near 120 FPS. The M1 Max, not
-the Air. The model files and their sha256 are `parity.FILES`. Qwen4 runs with
-`-ot per_layer_token_embd=CPU` as in every llama.cpp row. About 4.5 hours; M1 to M3 take two of
-them and answer Q1 and Q2 if the boot is cut short.
+**A0 comes first** and is the other half of Q1 and Q4:
 
-**M0. Tools, written and committed before anything is measured** (60–90 min):
-
-- `lab/macos/burn.swift`: the Metal twin of `lab/burn.comp`. The same loop, 64 threads a group,
-  4,096 groups, calibrated as `run.calibrate` does it: µs an iteration and the fixed ms of a
-  submission. A sustained mode (back to back for 10 s) and a duty mode (job, then sleep) with
-  the jobs and gaps of `run.py gaps`.
-- `lab/perop.py`: a third backend beside `asahi` and `macos`. `PEROP_BACKEND=mvk` takes
-  `../build-mvk/bin` and `Vulkan0` and writes `results/perop/macos-mvk.json`; `table` gets the
-  column. A `depth` mode times the FLASH_ATTN_EXT lines of `perop/*.ops` with the cache length set
-  to 8,192, 16,384, 32,768 and 65,536 cells. `lab/tiles.py` follows `perop.BIN`.
-- `lab/metal.py` (new, macOS; what `bench.py tune` is under Asahi): the parity request against
-  `build-metal`'s server, one entry per name, each with its environment and server arguments.
-  Clean desktop, two rounds, `frames` beside it. `results/metal/<name>.json`.
-- `lab/macos/corpus-long.txt`: `corpus.txt`, then the tracked `*.md` of this repository at 9fb98f2
-  in `git ls-files` order (about 240 kB together), repeated from the start where a rung needs more.
-  Frozen and committed, so Asahi reads the same bytes.
-
-| Step | What | Output | Minutes |
-|---|---|---|---|
-| M1 | The state of the boot | `results/metal/macos-preconditions.txt` | 5 |
-| M2 | The clock, and the cost of a submission | `results/metal/clock.json` | 20 |
-| M3 | Vulkan through MoltenVK: per op, tile shapes, one server row | `results/perop/macos-mvk.json`, `tiles-mvk.json` | 60 |
-| M4 | Metal with one mechanism off at a time | `results/metal/ablate.json` | 45 |
-| M5 | The context ladder on Metal | `results/metal/depth.json` | 35 |
-| M6 | A `q8_0` KV cache on Metal | `results/metal/depth.json` | 15 |
-| M7 | Attention alone at depth, Metal and MoltenVK | `results/perop/depth-*.json` | 15 |
-
-- **M1.** As `macos-preconditions.txt` of §4.15, plus the GPU's own properties:
-  `ioreg -r -c AGXAccelerator -l` and the `sgx` node of `ioreg -p IODeviceTree`, for the
-  performance states and controller values macOS runs with, to set beside the Asahi device tree
-  of §11.1. `[INFERENCE]` The node and property names are from memory; look before relying on
-  them.
-- **M2.** `sudo powermetrics --samplers gpu_power -i 500` (the one privileged command) beside:
-  an idle desktop; `burn` sustained; `burn` in 0.5, 1 and 2 ms jobs with 4 ms gaps; the Metal
-  server reading the parity prompt and generating, gemma and Qwen4. It gives the share of time at
-  each frequency and the GPU's power. `burn` gives µs an iteration and the fixed cost.
-  - Against Asahi: 0.74–0.80 µs an iteration and 0.12–0.37 ms fixed, four calibrations of 12-06
-    and 12-07 (`results/synthetic.json`, `preempt/synthetic.json`, `gaps.json`, `gate0.json`).
-  - Within 15%: the clock under a sustained load is level and Q1 is closed for speed. The duty
-    rows still say what a gap costs, for pacing.
-  - Asahi 1.3× slower or more: A1 is the first work under Asahi.
-  - If macOS itself reads a prompt below 1,296 MHz, that is recorded: it bounds what A1 can give.
-  - `[INFERENCE]` The two `burn` shaders go through two compilers, but a loop of a multiply, an
-    add, a `fract` and a conversion leaves a compiler little to choose.
-- **M3.** llama.cpp's Vulkan backend on MoltenVK: the same GLSL as under Asahi, through
-  SPIRV-Cross, Apple's compiler and Apple's driver. The source knows MoltenVK (it carries
-  workarounds for it in `ggml-vulkan.cpp`) and gives `VK_VENDOR_ID_APPLE` the medium tile only,
-  as it does Honeykrisp. The BK-loop roll and the tile patch are keyed to Honeykrisp and do not
-  apply there.
-
-  ```sh
-  # Vulkan headers, loader, MoltenVK, glslc and SPIRV-Headers from Homebrew or the LunarG SDK;
-  # which of them is on the machine was not recorded. [INFERENCE] The cmake line is untested.
-  git clone --depth 1 --branch b13019 https://github.com/ggml-org/llama.cpp ../build-mvk-src
-  (cd ../build-mvk-src && patch -p1 < ../lab/perop/tiles-env.patch)
-  cmake -S ../build-mvk-src -B ../build-mvk -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DGGML_METAL=OFF \
-      -DBUILD_SHARED_LIBS=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF \
-      -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF -DLLAMA_BUILD_TESTS=ON
-  cmake --build ../build-mvk --target test-backend-ops llama-server
-  ```
-
-  - `PEROP_BACKEND=mvk python3 perop.py`: the three op lists, a third column beside §4.17's two.
-    Record what the backend logs about the device: subgroup size, fp16, integer dot product.
-  - `tiles.py` on it: `base`; the shipped shape (the environment of `m256c` in
-    `results/perop/tiles.json`); two warps (`q-bs64`); sixteen (`q-m512`). Does 16 sums a thread
-    win under Apple's compiler too?
-  - One server row on the parity request, gemma, clean desktop. Inkling and Qwen4 if they load.
-  - Reading, per op class. MoltenVK within 1.3× of Metal: the shaders are not the gap, Honeykrisp
-    and the kernel are (A1, A2). MoltenVK within 1.3× of Honeykrisp: the shaders are the gap (A3).
-    Between: the split is the result, op by op. The ops where Honeykrisp is furthest behind
-    MoltenVK are the compiler's weak spots and the first shapes to try in A2.
-  - If the SDK on the machine ships KosmicKrisp, the same three commands on it: Mesa's front end
-    with Apple's back end, a second point between the two drivers. `[INFERENCE]` Availability not
-    checked.
-- **M4.** `metal.py`, the parity request, three models: as it is; `GGML_METAL_FUSION_DISABLE`;
-  `GGML_METAL_CONCURRENCY_DISABLE`; `GGML_METAL_GRAPH_OPTIMIZE_DISABLE`; `GGML_METAL_TENSOR_ENABLE`
-  or `_DISABLE`, whichever is not the default (the backend logs `has tensor`);
-  `GGML_METAL_BF16_DISABLE`; `GGML_METAL_SHARED_BUFFERS_DISABLE`; `GGML_METAL_NO_RESIDENCY`. Once
-  a model with `GGML_METAL_FUSION_DEBUG`, for which fusions fire and how often. A switch that
-  costs Metal 5% or more names a mechanism worth having under Vulkan; one that costs nothing
-  closes that line. There is no switch for the simdgroup matrices; M3 covers them from the other
-  side.
-- **M5.** `metal.py` with `-c 65536` and prompts of about 8k, 16k, 32k and 60k tokens from
-  `corpus-long.txt`, cache off, 64 tokens generated after each. gemma and Qwen4; not Inkling,
-  whose attention Metal leaves to the CPU. A rung records the tokens it reached, prompt and
-  generation t/s, time to the first token, the server's memory (`footprint`) and the `frames`
-  windows.
-- **M6.** The 8k and 32k rungs again with `-ctk q8_0 -ctv q8_0`: speed and memory against f16.
-- **M7.** `perop.py depth` on `MTL0` and on MoltenVK: attention alone at the four depths.
-- If time is left: Splash on Qwen4 at the 32k rung, as a reference for an int8 KV cache at depth
-  (§4.15). Not part of the comparison.
-
-### 11.4 Back under Asahi
-
-**A0 needs nothing from macOS** and is the other half of Q1 and Q4:
-
-- **Clock.** A fresh `run.py` calibration and the duty rows of M2 with `vkprobe load`, with
-  `macsmc_hwmon`'s `Total System Power` and `AC Input Power` sampled beside them. Whether a job
-  still takes longer after a gap with preemption on. No way to read the GPU's frequency under
-  Asahi is known; the time of a calibrated job and the power drawn stand in for it.
-- **Depth.** The ladder of M5 on the installed setup (`bench.py` with the long corpus), three
-  models, clean desktop and beside Chrome, es2gears beside it. Server memory, the GPU heap
-  (`GGML_VK_MEMORY_LOGGER`), GPU timeouts and OOM in the kernel log. This closes §10's "≥32k".
+- **Clock.** A fresh `run.py` calibration and the duty rows of §4.20 with `vkprobe load`, with
+  `macsmc_hwmon`'s `Total System Power` and `AC Input Power` sampled beside them, and the same
+  two readings through a prompt and through generation on the installed setup, gemma and Qwen4.
+  Against §4.20's scale, 17–37 W of GPU power at 1,296 MHz and 1–5 W at 388.8–650 MHz, the
+  difference from the idle desktop says which clock each phase runs at. Generation is the phase
+  to watch: its GPU work is thousands of small submissions with the CPU between them, and
+  KosmicKrisp runs the same token in 0.59–0.71× Honeykrisp's time (§4.21). Whether a job still
+  takes longer after a gap with preemption on.
+- **Depth.** The ladder of §4.23 on the installed setup (`bench.py` with `corpus-long.txt`, the
+  same token counts), three models, clean desktop and beside Chrome, es2gears beside it. The
+  first rung is the parity request at `-c 65536` against `-c 8192`: the unit serves 65,536 and
+  every bench was at 8,192. Server memory, the GPU heap (`GGML_VK_MEMORY_LOGGER`), GPU timeouts
+  and OOM in the kernel log. On gemma, whether the pace patch still holds the frame rate when one
+  attention dispatch runs over 32,768 cells: on MoltenVK that dispatch cost `frames` 142 ms. On
+  Qwen4, what the Vulkan backend's sparse attention does with a real mask. This closes §10's
+  "≥32k".
 - **The hybrid batch from inside.** `GGML_VK_PERF_LOGGER=1` and `GGML_SCHED_DEBUG=2` on the
   shipped setting, Inkling and Qwen4: the GPU's op time against the wall time of a 4,096-token
   batch, and the splits between CPU and GPU. §4.17 profiled all-GPU graphs at 512.
@@ -1904,19 +2105,20 @@ them and answer Q1 and Q2 if the boot is cut short.
   warps on a fixed 64 × 64 block, so this is not one of its shapes.
 - **Switches of b13019 not tried here**, by `bench.py tune`: `-ngl -1 --cpu-moe`, alone and with
   `--moe-cache-mib`, against `-ngl 0` for Inkling and Qwen4; `GGML_VK_DISABLE_FUSION` and
-  `GGML_VK_DISABLE_GRAPH_OPTIMIZE` as the twins of M4.
+  `GGML_VK_DISABLE_GRAPH_OPTIMIZE` as the twins of §4.22, on generation, where Metal's own were
+  worth 16–17%.
 
 Then, by the answers:
 
-| | When | Work | Bound |
+| | Standing | Work | Bound |
 |---|---|---|---|
-| A1. Operating point | Q1: Asahi's calibrated job 1.3× slower or more | Read what `drivers/gpu/drm/asahi` hands the firmware's controller and set it beside M1's values. Then one change at a time, measured by `burn`, the bench, gate 2, power and temperature. A change to the device tree, the kernel or the boot chain is asked for first. | The ratio M2 measured |
-| A2. Driver and compiler | Q2: MoltenVK near Metal, and Q1 level | `AGX_MESA_DEBUG=shaders` (in Mesa 26.2.8's `libvulkan_asahi.so`) on the matmul shader per tile shape: instructions and spills in the inner loop, which is §10's question about 16 sums. Mesa main, and the cooperative-matrix branch of §5, built into a private prefix and used through `VK_DRIVER_FILES` by `test-backend-ops` only: `perop.py`, `tiles.py`, `test -o`. The per-op table goes upstream. | M3's MoltenVK column |
-| A3. Shaders | Q2: MoltenVK near Honeykrisp | Honeykrisp variants on the lines of Metal's kernels, in the order of §11.1's table: the dense product, attention, then RMS_NORM. Each checked by `test-backend-ops test -o`, timed by `tiles.py`, then benched. | §4.17's Metal column |
-| A4. Generation on the GPU | Q3 or Q6 names a mechanism worth 10% of a token | gemma, and Qwen4, whose GPU generated 17.1 t/s on the stock server (§4.15) where its CPU now generates 16.0. A model that generates on the CPU gains nothing from it. | Metal's token |
-| A5. Context | Q4 and Q5 | `q8_0` KV if it keeps 95% of the speed at half the memory: `test-backend-ops test -o FLASH_ATTN_EXT`, `llama-perplexity` against f16, frames. Then `A3I_CTX` and its thresholds in `install.sh` from the ladder, not from RAM alone. | The ladder |
+| A1. Operating point | Not first on the prompt: the sustained job is 1.12–1.23× macOS's. Open for generation until A0's power reading. | If a phase draws the power of a low clock: read what `drivers/gpu/drm/asahi` hands the firmware's controller and set it beside `results/metal/macos-sgx-ioreg.txt`. Then one change at a time, measured by `burn`, the bench, gate 2, power and temperature. A change to the device tree, the kernel or the boot chain is asked for first. | 1,296 MHz, where macOS runs both phases |
+| A2. Driver and compiler | Stands: Honeykrisp takes 1.5–2.1× MoltenVK's time in the matrix products with the same shader, 1.5–1.7× with the shipped tile on both, and 1.4–1.7× KosmicKrisp's time on a token. | `AGX_MESA_DEBUG=shaders` (in Mesa 26.2.8's `libvulkan_asahi.so`) on the matmul shader per tile shape: instructions and spills in the inner loop, which is §10's question about 16 sums. For the token: where a small op's time goes between the driver and the kernel, against KosmicKrisp's 4–6 µs an op. Mesa main, and the cooperative-matrix branch of §5, built into a private prefix and used through `VK_DRIVER_FILES` by `test-backend-ops` only: `perop.py`, `tiles.py`, `test -o`. The per-op table goes upstream, with the tile shape for MoltenVK. | §4.21's MoltenVK column on the prompt, its KosmicKrisp column on a token |
+| A3. Shaders | Stands: MoltenVK takes 1.5–2.0× Metal's time in the matrix products and 1.7–2.6× in attention. | Honeykrisp variants on the lines of Metal's kernels: the dense product first, attention first for a model used past 10,000 cells of context (§4.23), then RMS_NORM. Each checked by `test-backend-ops test -o`, timed by `tiles.py`, then benched. The same variant timed on MoltenVK on a later macOS boot says what the shader gained apart from the driver. | §4.17's Metal column |
+| A4. Generation on the GPU | Stands, behind A0: no mechanism of Metal's is worth more than 17% of a token (§4.22), and the driver is worth 1.4–1.7× (§4.21). | gemma, and Qwen4, whose GPU generated 17.1 t/s on the stock server (§4.15) where its CPU now generates 16.0. The Vulkan twins of fusion and graph optimisation first; then whether the MoE output reduction and GATED_DELTA_NET with its copy are fused under Vulkan. A model that generates on the CPU gains nothing from it. | KosmicKrisp's token: 32.4 and 22.1 t/s |
+| A5. Context | Stands, after A0's ladder. | `q8_0` KV only where Vulkan's attention keeps 95% of the speed with it, which Metal's did on Qwen4 and not on gemma: `test-backend-ops test -o FLASH_ATTN_EXT`, `llama-perplexity` against f16, frames. Then `A3I_CTX` and its thresholds in `install.sh` from the ladder, not from RAM alone. | The ladder |
 
-### 11.5 Rules
+### 11.4 Rules
 
 - **Nothing ships from a per-op number.** A change reaches `patch/` or `systemd/` through
   `lab/bench.py run <date>`, at the frames of 12-12 (es2gears 118–120 FPS in the worst window,

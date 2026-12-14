@@ -1,0 +1,113 @@
+ggml_vulkan: Found 1 Vulkan devices:
+ggml_vulkan: 0 = Apple M1 Max (KosmicKrisp) | uma: 1 | rebar: 1 | fp16: 1 | bf16: 0 | fp4: 0 | warp size: 32 | shared memory: 32768 | int dot: 0 | matrix cores: none
+Testing 3 devices
+
+Backend 1/3: Vulkan0
+  Device description: Apple M1 Max
+  Device memory: 53084 MB (47455 MB free)
+
+  DUP(name=node_3,type=f32,ne=[2560,512,1,1],op_params=[],sources=f32[2560,512,1,1]):                  52432 runs -    19.08 us/run -    10240 kB/run - [1;34m 511.88 GB/s[0m
+  ADD(name=inp_per_layer,type=f32,ne=[256,42,512,1],op_params=[],sources=f32[256,42,512,1],f32[256,42,512,1]):                  3647 runs -   311.09 us/run -    64512 kB/run - [1;34m 197.77 GB/s[0m
+  ADD(name=attn_out-24,type=f32,ne=[2560,1,1,1],op_params=[],sources=f32[2560,1,1,1],f32[2560,1,1,1]):                237568 runs -     4.28 us/run -       30 kB/run - [1;34m   6.69 GB/s[0m
+  ADD(name=attn_out-0,type=f32,ne=[2560,512,1,1],op_params=[],sources=f32[2560,512,1,1],f32[2560,512,1,1]):                    13110 runs -    78.02 us/run -    15360 kB/run - [1;34m 187.74 GB/s[0m
+  MUL(name=node_1227,type=f32,ne=[256,1,1,1],op_params=[],sources=f32[256,1,1,1],f32[256,1,1,1]):             278528 runs -     3.64 us/run -        3 kB/run - [1;34m   0.79 GB/s[0m
+  MUL(name=Kcur_normed-0,type=f32,ne=[256,2,512,1],op_params=[],sources=f32[256,2,512,1],f32[256,1,1,1]):              32768 runs -    34.40 us/run -     2049 kB/run - [1;34m  56.81 GB/s[0m
+  MUL(name=Qcur_normed-24,type=f32,ne=[256,8,1,1],op_params=[],sources=f32[256,8,1,1],f32[256,1,1,1]):                212992 runs -     4.88 us/run -       17 kB/run - [1;34m   3.32 GB/s[0m
+  MUL(name=Qcur_normed-0,type=f32,ne=[256,8,512,1],op_params=[],sources=f32[256,8,512,1],f32[256,1,1,1]):              12288 runs -   119.59 us/run -     8193 kB/run - [1;34m  65.34 GB/s[0m
+  MUL(name=per_layer_proj,type=f32,ne=[256,42,512,1],op_params=[],sources=f32[256,42,512,1],f32[256,1,1,1]):                    2343 runs -   595.94 us/run -    43009 kB/run - [1;34m  68.83 GB/s[0m
+  MUL(name=node_58,type=f32,ne=[256,512,1,1],op_params=[],sources=f32[256,512,1,1],f32[256,512,1,1]nb[4,43008,22020096,22020096]):             79129 runs -    12.82 us/run -    22487 kB/run - [1;34m1673.22 GB/s[0m
+  MUL(name=Kcur_normed-5,type=f32,ne=[512,2,512,1],op_params=[],sources=f32[512,2,512,1],f32[512,1,1,1]):              16378 runs -    62.91 us/run -     4098 kB/run - [1;34m  62.12 GB/s[0m
+  MUL(name=Qcur_normed-29,type=f32,ne=[512,8,1,1],op_params=[],sources=f32[512,8,1,1],f32[512,1,1,1]):                172032 runs -     6.10 us/run -       34 kB/run - [1;34m   5.32 GB/s[0m
+  MUL(name=Qcur_normed-5,type=f32,ne=[512,8,512,1],op_params=[],sources=f32[512,8,512,1],f32[512,1,1,1]):               6144 runs -   231.02 us/run -    16386 kB/run - [1;34m  67.64 GB/s[0m
+  MUL(name=l_out-24,type=f32,ne=[2560,1,1,1],op_params=[],sources=f32[2560,1,1,1],f32[1,1,1,1]):              221184 runs -     4.65 us/run -       20 kB/run - [1;34m   4.10 GB/s[0m
+  MUL(name=attn_norm-24,type=f32,ne=[2560,1,1,1],op_params=[],sources=f32[2560,1,1,1],f32[2560,1,1,1]):               245760 runs -     4.21 us/run -       30 kB/run - [1;34m   6.80 GB/s[0m
+  MUL(name=l_out-0,type=f32,ne=[2560,512,1,1],op_params=[],sources=f32[2560,512,1,1],f32[1,1,1,1]):                     9831 runs -   146.83 us/run -    10240 kB/run - [1;34m  66.51 GB/s[0m
+  MUL(name=inp_scaled,type=f32,ne=[2560,512,1,1],op_params=[],sources=f32[2560,512,1,1],f32[1,512,1,1]):                9831 runs -   146.96 us/run -    10242 kB/run - [1;34m  66.46 GB/s[0m
+  MUL(name=attn_norm-0,type=f32,ne=[2560,512,1,1],op_params=[],sources=f32[2560,512,1,1],f32[2560,1,1,1]):              9822 runs -   146.80 us/run -    10250 kB/run - [1;34m  66.59 GB/s[0m
+  RMS_NORM(name=norm-0,type=f32,ne=[256,2,512,1],op_params=[0:897988541],sources=f32[256,2,512,1]):                    24576 runs -    43.48 us/run -     2048 kB/run - [1;34m  44.92 GB/s[0m
+  RMS_NORM(name=norm-24,type=f32,ne=[256,8,1,1],op_params=[0:897988541],sources=f32[256,8,1,1]):              188416 runs -     5.34 us/run -       16 kB/run - [1;34m   2.86 GB/s[0m
+  RMS_NORM(name=norm-0,type=f32,ne=[256,8,512,1],op_params=[0:897988541],sources=f32[256,8,512,1]):                     8194 runs -   146.55 us/run -     8192 kB/run - [1;34m  53.31 GB/s[0m
+  RMS_NORM(name=node_51,type=f32,ne=[256,42,512,1],op_params=[0:992462252],sources=f32[256,42,512,1]):                  1562 runs -   745.05 us/run -    43008 kB/run - [1;34m  55.05 GB/s[0m
+  RMS_NORM(name=norm-5,type=f32,ne=[512,2,512,1],op_params=[0:897988541],sources=f32[512,2,512,1]):                    16384 runs -   116.58 us/run -     4096 kB/run - [1;34m  33.51 GB/s[0m
+  RMS_NORM(name=norm-29,type=f32,ne=[512,8,1,1],op_params=[0:897988541],sources=f32[512,8,1,1]):              122880 runs -     8.45 us/run -       32 kB/run - [1;34m   3.61 GB/s[0m
+  RMS_NORM(name=norm-5,type=f32,ne=[512,8,512,1],op_params=[0:897988541],sources=f32[512,8,512,1]):                     4098 runs -   440.38 us/run -    16384 kB/run - [1;34m  35.48 GB/s[0m
+  RMS_NORM(name=norm-24,type=f32,ne=[2560,1,1,1],op_params=[0:897988541],sources=f32[2560,1,1,1]):            155648 runs -     6.73 us/run -       20 kB/run - [1;34m   2.83 GB/s[0m
+  RMS_NORM(name=norm-0,type=f32,ne=[2560,512,1,1],op_params=[0:897988541],sources=f32[2560,512,1,1]):                  13108 runs -    85.20 us/run -    10240 kB/run - [1;34m 114.61 GB/s[0m
+  MUL_MAT(name=node_1223,type=f32,ne=[256,1,1,1],op_params=[],sources=q4_0[2560,256,1,1],f32[2560,1,1,1]):             90112 runs -    12.13 us/run -      371 kB/run - [1;34m  29.16 GB/s[0m
+  MUL_MAT(name=node_47,type=f32,ne=[256,512,1,1],op_params=[],sources=q4_0[2560,256,1,1],f32[2560,512,1,1]):                    5600 runs -  2878.33 us/run -     5992 kB/run - [1;34m   1.99 GB/s[0m
+  MUL_MAT(name=Kcur-0,type=f32,ne=[512,512,1,1],op_params=[],sources=q4_0[2560,512,1,1],f32[2560,512,1,1]):                     4889 runs -  3087.00 us/run -     6864 kB/run - [1;34m   2.12 GB/s[0m
+  MUL_MAT(name=Kcur-5,type=f32,ne=[1024,512,1,1],op_params=[],sources=q4_0[2560,1024,1,1],f32[2560,512,1,1]):                   3899 runs -  3589.84 us/run -     8608 kB/run - [1;34m   2.29 GB/s[0m
+  MUL_MAT(name=Qcur-24,type=f32,ne=[2048,1,1,1],op_params=[],sources=q4_0[2560,2048,1,1],f32[2560,1,1,1]):             40960 runs -    28.73 us/run -     2898 kB/run - [1;34m  96.20 GB/s[0m
+  MUL_MAT(name=Qcur-0,type=f32,ne=[2048,512,1,1],op_params=[],sources=q4_0[2560,2048,1,1],f32[2560,512,1,1]):                   2775 runs -  7129.84 us/run -    12096 kB/run - [1;34m   1.62 GB/s[0m
+  MUL_MAT(name=node_1228,type=f32,ne=[2560,1,1,1],op_params=[],sources=q4_0[256,2560,1,1],f32[256,1,1,1]):             90112 runs -    11.97 us/run -      371 kB/run - [1;34m  29.55 GB/s[0m
+  MUL_MAT(name=node_1210,type=f32,ne=[2560,1,1,1],op_params=[],sources=q4_0[2048,2560,1,1],f32[2048,1,1,1]):                   40960 runs -    27.35 us/run -     2898 kB/run - [1;34m 101.03 GB/s[0m
+  MUL_MAT(name=node_1400,type=f32,ne=[2560,1,1,1],op_params=[],sources=q4_0[4096,2560,1,1],f32[4096,1,1,1]):                   23200 runs -    44.57 us/run -     5786 kB/run - [1;34m 123.79 GB/s[0m
+  MUL_MAT(name=ffn_out-24,type=f32,ne=[2560,1,1,1],op_params=[],sources=q4_0[10240,2560,1,1],f32[10240,1,1,1]):                11615 runs -   101.63 us/run -    14450 kB/run - [1;34m 135.59 GB/s[0m
+  MUL_MAT(name=node_59,type=f32,ne=[2560,512,1,1],op_params=[],sources=q4_0[256,2560,1,1],f32[256,512,1,1]):                    5600 runs -  1078.13 us/run -     5992 kB/run - [1;34m   5.30 GB/s[0m
+  MUL_MAT(name=node_34,type=f32,ne=[2560,512,1,1],op_params=[],sources=q4_0[2048,2560,1,1],f32[2048,512,1,1]):                  2775 runs -  8334.28 us/run -    12096 kB/run - [1;34m   1.38 GB/s[0m
+  MUL_MAT(name=node_287,type=f32,ne=[2560,512,1,1],op_params=[],sources=q4_0[4096,2560,1,1],f32[4096,512,1,1]):                 1760 runs - 16513.68 us/run -    19072 kB/run - [1;34m   1.10 GB/s[0m
+  MUL_MAT(name=ffn_out-0,type=f32,ne=[2560,512,1,1],op_params=[],sources=q4_0[10240,2560,1,1],f32[10240,512,1,1]):               839 runs - 41343.50 us/run -    40000 kB/run - [1;34m   0.92 GB/s[0m
+  MUL_MAT(name=Qcur-29,type=f32,ne=[4096,1,1,1],op_params=[],sources=q4_0[2560,4096,1,1],f32[2560,1,1,1]):             23200 runs -    45.79 us/run -     5786 kB/run - [1;34m 120.51 GB/s[0m
+  MUL_MAT(name=Qcur-5,type=f32,ne=[4096,512,1,1],op_params=[],sources=q4_0[2560,4096,1,1],f32[2560,512,1,1]):                   1760 runs - 14308.44 us/run -    19072 kB/run - [1;34m   1.27 GB/s[0m
+  MUL_MAT(name=ffn_gate-24,type=f32,ne=[10240,1,1,1],op_params=[],sources=q4_0[2560,10240,1,1],f32[2560,1,1,1]):               11615 runs -   100.07 us/run -    14450 kB/run - [1;34m 137.71 GB/s[0m
+  MUL_MAT(name=ffn_gate-0,type=f32,ne=[10240,512,1,1],op_params=[],sources=q4_0[2560,10240,1,1],f32[2560,512,1,1]):                      839 runs - 34518.16 us/run -    40000 kB/run - [1;34m   1.11 GB/s[0m
+  MUL_MAT(name=node_49,type=f32,ne=[10752,512,1,1],op_params=[],sources=f16[2560,10752,1,1],f32[2560,512,1,1]):                  418 runs - 154037.60 us/run -    80384 kB/run - [1;34m   0.50 GB/s[0m
+  MUL_MAT(name=node_1882,type=f32,ne=[262144,1,1,1],op_params=[],sources=q6_K[2560,262144,1,1],f32[2560,1,1,1]):                 315 runs -  3485.68 us/run -   538634 kB/run - [1;34m 147.37 GB/s[0m
+  SCALE(name=node_6,type=f32,ne=[256,1,1,1],op_params=[0:1060439283],sources=f32[256,1,1,1]):                 237568 runs -     4.36 us/run -        2 kB/run - [1;34m   0.44 GB/s[0m
+  SCALE(name=node_53,type=f32,ne=[10752,512,1,1],op_params=[0:1093993715],sources=f32[10752,512,1,1]):                  5467 runs -   202.14 us/run -    43008 kB/run - [1;34m 202.91 GB/s[0m
+  SCALE(name=node_1883,type=f32,ne=[262144,1,1,1],op_params=[0:1023969417],sources=f32[262144,1,1,1]):                 73728 runs -    14.84 us/run -     2048 kB/run - [1;34m 131.65 GB/s[0m
+  SCALE(name=result_output,type=f32,ne=[262144,1,1,1],op_params=[0:1106247680],sources=f32[262144,1,1,1]):             73728 runs -    14.95 us/run -     2048 kB/run - [1;34m 130.66 GB/s[0m
+  GET_ROWS(name=node_1226,type=f32,ne=[256,1,1,1],op_params=[],sources=f32[256,512,1,1]nb[4,43008,22020096,22020096],i32[1,1,1,1]):                   206448 runs -     4.85 us/run -    21464 kB/run - [1;34m4220.27 GB/s[0m
+  GET_ROWS(name=node_1879,type=f32,ne=[2560,1,1,1],op_params=[],sources=f32[2560,1,1,1],i32[1,1,1,1]):                237568 runs -     4.24 us/run -       20 kB/run - [1;34m   4.50 GB/s[0m
+  GET_ROWS(name=node_1191,type=f32,ne=[2560,1,1,1],op_params=[],sources=f32[2560,512,1,1],i32[1,1,1,1]):              235476 runs -     4.29 us/run -     5130 kB/run - [1;34m1139.25 GB/s[0m
+  GET_ROWS(name=node_1,type=f32,ne=[2560,512,1,1],op_params=[],sources=q6_K[2560,262144,1,1],i32[512,1,1,1]):                  15996 runs -    62.60 us/run -   542722 kB/run - [1;34m8267.86 GB/s[0m
+  GET_ROWS(name=inp_per_layer_selected,type=f32,ne=[10752,512,1,1],op_params=[],sources=q6_K[10752,262144,1,1],i32[512,1,1,1]):                 4410 runs -   227.41 us/run -  2279426 kB/run - [1;34m9558.98 GB/s[0m
+  GET_ROWS(name=node_1199,type=i32,ne=[1,1,1,1],op_params=[],sources=i32[1,512,1,1],i32[1,1,1,1]):            253952 runs -     4.06 us/run -        2 kB/run - [1;34m   0.47 GB/s[0m
+  SET_ROWS(name=(view),type=f32,ne=[2560,512,1,1],op_params=[],sources=f32[2560,512,1,1],i64[512,1,1,1],f32[2560,512,1,1]):                    10920 runs -   110.36 us/run -    15364 kB/run - [1;34m 132.77 GB/s[0m
+  SET_ROWS(name=cache_k_l0_(view),type=f16,ne=[512,1024,1,1],op_params=[],sources=f32[512,512,1,1],i64[512,1,1,1],f16[512,1024,1,1]):                  40960 runs -    26.46 us/run -     3076 kB/run - [1;34m 110.87 GB/s[0m
+  SET_ROWS(name=cache_k_l5_(view),type=f16,ne=[1024,3840,1,1],op_params=[],sources=f32[1024,512,1,1],i64[512,1,1,1],f16[1024,3840,1,1]):               21208 runs -    48.48 us/run -    17412 kB/run - [1;34m 342.54 GB/s[0m
+  ROPE(name=Kcur_pos-0,type=f32,ne=[256,2,512,1],op_params=[1:256,2:2,4:131072,5:1176256512,6:1065353216,8:1065353216,9:1107296256,10:1065353216],sources=f32[256,2,512,1],i32[512,1,1,1]):                    73728 runs -    14.89 us/run -     2050 kB/run - [1;34m 131.34 GB/s[0m
+  ROPE(name=Qcur_pos-24,type=f32,ne=[256,8,1,1],op_params=[1:256,2:2,4:131072,5:1176256512,6:1065353216,8:1065353216,9:1107296256,10:1065353216],sources=f32[256,8,1,1],i32[1,1,1,1]):                229376 runs -     4.46 us/run -       16 kB/run - [1;34m   3.42 GB/s[0m
+  ROPE(name=Qcur_pos-0,type=f32,ne=[256,8,512,1],op_params=[1:256,2:2,4:131072,5:1176256512,6:1065353216,8:1065353216,9:1107296256,10:1065353216],sources=f32[256,8,512,1],i32[512,1,1,1]):                    24576 runs -    41.82 us/run -     8194 kB/run - [1;34m 186.86 GB/s[0m
+  ROPE(name=Kcur_pos-5,type=f32,ne=[512,2,512,1],op_params=[1:512,2:2,4:131072,5:1232348160,6:1065353216,8:1065353216,9:1107296256,10:1065353216],sources=f32[512,2,512,1],i32[512,1,1,1],f32[256,1,1,1]):             49122 runs -    23.45 us/run -     4099 kB/run - [1;34m 166.67 GB/s[0m
+  ROPE(name=Qcur_pos-29,type=f32,ne=[512,8,1,1],op_params=[1:512,2:2,4:131072,5:1232348160,6:1065353216,8:1065353216,9:1107296256,10:1065353216],sources=f32[512,8,1,1],i32[1,1,1,1],f32[256,1,1,1]):                 221184 runs -     4.67 us/run -       33 kB/run - [1;34m   6.74 GB/s[0m
+  ROPE(name=Qcur_pos-5,type=f32,ne=[512,8,512,1],op_params=[1:512,2:2,4:131072,5:1232348160,6:1065353216,8:1065353216,9:1107296256,10:1065353216],sources=f32[512,8,512,1],i32[512,1,1,1],f32[256,1,1,1]):             14336 runs -    75.94 us/run -    16387 kB/run - [1;34m 205.78 GB/s[0m
+  FLASH_ATTN_EXT(name=node_1208,type=f32,ne=[256,8,1,1],op_params=[0:1065353216,3:10],sources=f32[256,1,8,1]nb[4,8192,1024,8192],f16[256,1024,2,1]nb[2,1024,512,1048576],f16[256,1024,2,1]nb[2,1024,512,1048576],f16[1024,1,1,1]):             24567 runs -    42.65 us/run -     2066 kB/run - [1;34m  46.20 GB/s[0m
+  FLASH_ATTN_EXT(name=node_32,type=f32,ne=[256,8,512,1],op_params=[0:1065353216,3:10],sources=f32[256,512,8,1]nb[4,8192,1024,4194304],f16[256,1024,2,1]nb[2,1024,512,1048576],f16[256,1024,2,1]nb[2,1024,512,1048576],f16[1024,512,1,1]):               2979 runs - 12592.35 us/run -    11264 kB/run - [1;34m   0.85 GB/s[0m
+  FLASH_ATTN_EXT(name=node_1398,type=f32,ne=[512,8,1,1],op_params=[0:1065353216,3:10],sources=f32[512,1,8,1]nb[4,16384,2048,16384],f16[512,3840,2,1]nb[2,2048,1024,7864320],f16[512,3840,2,1]nb[2,2048,1024,7864320],f16[3840,1,1,1]):                  6537 runs -   157.36 us/run -    15399 kB/run - [1;34m  93.33 GB/s[0m
+  FLASH_ATTN_EXT(name=node_285,type=f32,ne=[512,8,512,1],op_params=[0:1065353216,3:10],sources=f32[512,512,8,1]nb[4,16384,2048,8388608],f16[512,3840,2,1]nb[2,2048,1024,7864320],f16[512,3840,2,1]nb[2,2048,1024,7864320],f16[3840,512,1,1]):                    943 runs - 114127.06 us/run -    35584 kB/run - [1;34m   0.30 GB/s[0m
+  GELU(name=node_1224,type=f32,ne=[256,1,1,1],op_params=[0:8],sources=f32[256,1,1,1]):                270336 runs -     3.72 us/run -        2 kB/run - [1;34m   0.51 GB/s[0m
+  GELU(name=node_48,type=f32,ne=[256,512,1,1],op_params=[0:8],sources=f32[256,512,1,1]):              106496 runs -     9.91 us/run -     1024 kB/run - [1;34m  98.55 GB/s[0m
+  TANH(name=node_1884,type=f32,ne=[262144,1,1,1],op_params=[0:4],sources=f32[262144,1,1,1]):                   65536 runs -    15.83 us/run -     2048 kB/run - [1;34m 123.42 GB/s[0m
+  GEGLU(name=ffn_geglu-24,type=f32,ne=[10240,1,1,1],op_params=[0:1],sources=f32[10240,1,1,1],f32[10240,1,1,1]):               253952 runs -     4.04 us/run -      120 kB/run - [1;34m  28.29 GB/s[0m
+  GEGLU(name=ffn_geglu-0,type=f32,ne=[10240,512,1,1],op_params=[0:1],sources=f32[10240,512,1,1],f32[10240,512,1,1]):                    5470 runs -   195.83 us/run -    61440 kB/run - [1;34m 299.21 GB/s[0m
+  DUP(name=node_3,type=f32,ne=[2560,1,1,1],op_params=[],sources=f32[2560,1,1,1]):             237568 runs -     4.35 us/run -       20 kB/run - [1;34m   4.38 GB/s[0m
+  ADD(name=inp_per_layer,type=f32,ne=[256,42,1,1],op_params=[],sources=f32[256,42,1,1],f32[256,42,1,1]):              204800 runs -     4.89 us/run -      126 kB/run - [1;34m  24.56 GB/s[0m
+  MUL(name=node_58,type=f32,ne=[256,1,1,1],op_params=[],sources=f32[256,1,1,1],f32[256,1,1,1]nb[4,43008,43008,43008]):                270303 runs -     3.72 us/run -        3 kB/run - [1;34m   0.77 GB/s[0m
+  MUL(name=Kcur_normed-0,type=f32,ne=[256,2,1,1],op_params=[],sources=f32[256,2,1,1],f32[256,1,1,1]):                 204800 runs -     5.07 us/run -        5 kB/run - [1;34m   0.94 GB/s[0m
+  MUL(name=per_layer_proj,type=f32,ne=[256,42,1,1],op_params=[],sources=f32[256,42,1,1],f32[256,1,1,1]):              163840 runs -     6.24 us/run -       85 kB/run - [1;34m  12.99 GB/s[0m
+  MUL(name=Kcur_normed-5,type=f32,ne=[512,2,1,1],op_params=[],sources=f32[512,2,1,1],f32[512,1,1,1]):                 196608 runs -     5.12 us/run -       10 kB/run - [1;34m   1.86 GB/s[0m
+  RMS_NORM(name=norm-0,type=f32,ne=[256,2,1,1],op_params=[0:897988541],sources=f32[256,2,1,1]):               188416 runs -     5.53 us/run -        4 kB/run - [1;34m   0.69 GB/s[0m
+  RMS_NORM(name=node_51,type=f32,ne=[256,42,1,1],op_params=[0:992462252],sources=f32[256,42,1,1]):            180224 runs -     5.75 us/run -       84 kB/run - [1;34m  13.94 GB/s[0m
+  RMS_NORM(name=norm-5,type=f32,ne=[512,2,1,1],op_params=[0:897988541],sources=f32[512,2,1,1]):               172032 runs -     5.86 us/run -        8 kB/run - [1;34m   1.30 GB/s[0m
+  MUL_MAT(name=Kcur-0,type=f32,ne=[512,1,1,1],op_params=[],sources=q4_0[2560,512,1,1],f32[2560,1,1,1]):                81920 runs -    12.93 us/run -      732 kB/run - [1;34m  53.98 GB/s[0m
+  MUL_MAT(name=Kcur-5,type=f32,ne=[1024,1,1,1],op_params=[],sources=q4_0[2560,1024,1,1],f32[2560,1,1,1]):              73728 runs -    15.26 us/run -     1454 kB/run - [1;34m  90.88 GB/s[0m
+  MUL_MAT(name=node_49,type=f32,ne=[10752,1,1,1],op_params=[],sources=f16[2560,10752,1,1],f32[2560,1,1,1]):                     4992 runs -   201.58 us/run -    53812 kB/run - [1;34m 254.58 GB/s[0m
+  SCALE(name=node_53,type=f32,ne=[10752,1,1,1],op_params=[0:1093993715],sources=f32[10752,1,1,1]):            188416 runs -     5.44 us/run -       84 kB/run - [1;34m  14.72 GB/s[0m
+  GET_ROWS(name=node_1226,type=f32,ne=[256,1,1,1],op_params=[],sources=f32[256,1,1,1]nb[4,43008,43008,43008],i32[1,1,1,1]):                   245730 runs -     4.16 us/run -        2 kB/run - [1;34m   0.46 GB/s[0m
+  GET_ROWS(name=node_1,type=f32,ne=[2560,1,1,1],op_params=[],sources=q6_K[2560,262144,1,1],i32[1,1,1,1]):              69426 runs -    14.41 us/run -   537610 kB/run - [1;34m35573.42 GB/s[0m
+  GET_ROWS(name=inp_per_layer_selected,type=f32,ne=[10752,1,1,1],op_params=[],sources=q6_K[10752,262144,1,1],i32[1,1,1,1]):                    22425 runs -    44.62 us/run -  2257962 kB/run - [1;34m48263.91 GB/s[0m
+  GET_ROWS(name=node_1199,type=i32,ne=[1,1,1,1],op_params=[],sources=i32[1,1,1,1],i32[1,1,1,1]):              270336 runs -     3.73 us/run -        0 kB/run - [1;34m   0.00 GB/s[0m
+  SET_ROWS(name=(view),type=f32,ne=[2560,1,1,1],op_params=[],sources=f32[2560,1,1,1],i64[1,1,1,1],f32[2560,1,1,1]):                   229376 runs -     4.46 us/run -       30 kB/run - [1;34m   6.42 GB/s[0m
+  SET_ROWS(name=cache_k_l0_(view),type=f16,ne=[512,1024,1,1],op_params=[],sources=f32[512,1,1,1],i64[1,1,1,1],f16[512,1024,1,1]):             229376 runs -     4.50 us/run -     2050 kB/run - [1;34m 434.80 GB/s[0m
+  SET_ROWS(name=cache_k_l5_(view),type=f16,ne=[1024,7168,1,1],op_params=[],sources=f32[1024,1,1,1],i64[1,1,1,1],f16[1024,7168,1,1]):                  187360 runs -     5.35 us/run -    28676 kB/run - [1;34m5114.28 GB/s[0m
+  ROPE(name=Kcur_pos-0,type=f32,ne=[256,2,1,1],op_params=[1:256,2:2,4:131072,5:1176256512,6:1065353216,8:1065353216,9:1107296256,10:1065353216],sources=f32[256,2,1,1],i32[1,1,1,1]):                 229376 runs -     4.48 us/run -        4 kB/run - [1;34m   0.85 GB/s[0m
+  ROPE(name=Kcur_pos-5,type=f32,ne=[512,2,1,1],op_params=[1:512,2:2,4:131072,5:1232348160,6:1065353216,8:1065353216,9:1107296256,10:1065353216],sources=f32[512,2,1,1],i32[1,1,1,1],f32[256,1,1,1]):                  221184 runs -     4.55 us/run -        9 kB/run - [1;34m   1.89 GB/s[0m
+  FLASH_ATTN_EXT(name=node_1398,type=f32,ne=[512,8,1,1],op_params=[0:1065353216,3:10],sources=f32[512,1,8,1]nb[4,16384,2048,16384],f16[512,7168,2,1]nb[2,2048,1024,14680064],f16[512,7168,2,1]nb[2,2048,1024,14680064],f16[7168,1,1,1]):                3507 runs -   285.66 us/run -    28718 kB/run - [1;34m  95.88 GB/s[0m
+  Backend Vulkan0: [1;32mOK[0m
+Backend 2/3: BLAS
+  Skipping
+Backend 3/3: CPU
+  Skipping
+3/3 backends passed
+[1;32mOK[0m
