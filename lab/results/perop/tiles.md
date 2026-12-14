@@ -35,5 +35,11 @@
 | fa-forceflip | `GGML_VK_FORCE_FA_FLIP=1` | 542.0 (100%) | 898.7 (98%) | 302.4 (100%) |
 | fa-nofold | `GGML_VK_FA_QTOK_FOLD_DISABLE=1` | 541.8 (100%) | 895.8 (97%) | 302.7 (100%) |
 | fa-nosparse | `GGML_VK_FA_SPARSE_DISABLE=1` | 547.3 (101%) | 929.7 (101%) | 300.5 (100%) |
+| a0-base | – | 1091.0 | 2215.9 | 1279.7 |
+| a0-m256c | `GGML_VK_WT_M_MMQ=256,64,64,32,16,32,1,4,4,1,32` `GGML_VK_WT_M_MMQ_INT=256,64,64,32,16,32,1,4,4,1,32` `GGML_VK_WT_M_MMQ_INT_K=256,64,64,32,16,32,1,4,4,1,32` `GGML_VK_WT_M_MMQID=256,64,64,32,16,32,1,4,4,1,32` `GGML_VK_WT_M_MMQID_INT=256,64,64,32,16,32,1,4,4,1,32` `GGML_VK_WT_M_MMQID_INT_K=256,64,64,32,16,32,1,4,4,1,32` `GGML_VK_WT_M_F=256,64,64,16,16,32,1,4,4,1,32` `GGML_VK_WT_M_ID=256,64,64,16,16,32,1,4,4,1,32` | 783.3 (72%) | 1944.3 (88%) | 961.2 (75%) |
+| a0-metal | `GGML_VK_WT_M_MMQ=128,64,32,32,32,16,1,4,4,1,32` `GGML_VK_WT_M_MMQ_INT=128,64,32,32,32,16,1,4,4,1,32` `GGML_VK_WT_M_MMQ_INT_K=128,64,32,32,32,16,1,4,4,1,32` `GGML_VK_WT_M_MMQID=128,64,32,32,32,16,1,4,4,1,32` `GGML_VK_WT_M_MMQID_INT=128,64,32,32,32,16,1,4,4,1,32` `GGML_VK_WT_M_MMQID_INT_K=128,64,32,32,32,16,1,4,4,1,32` `GGML_VK_WT_M_F=128,64,32,16,32,16,1,4,4,1,32` `GGML_VK_WT_M_ID=128,64,32,16,32,16,1,4,4,1,32` | 974.3 (89%) | 2370.9 (107%) | 1071.7 (84%) |
+| a0-base2 | – | 1108.8 (102%) | 2217.2 (100%) | 1277.7 (100%) |
+| fa0-base | – | 560.5 | 940.4 | 314.2 |
+| fa0-br16 | `GGML_VK_FA_BLOCK_ROWS=16` | 570.8 (102%) | 974.9 (104%) | 315.2 (100%) |
 
-The timed ops of one prompt batch of 512 tokens, summed over the nodes. In brackets, against the base of the same run: `base` is every matmul op of 1% or more, `q-base` those of 10% or more, `fa-base` attention.
+The timed ops of one prompt batch of 512 tokens, summed over the nodes. In brackets, against the base of the same run: `base` is every matmul op of 1% or more, `q-base` those of 10% or more, `fa-base` attention; `a0-base` and `fa0-base` are the last two again on 12-13, with the desktop in use.

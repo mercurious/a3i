@@ -1769,6 +1769,170 @@ tokens / ms a token:
   60,000, at 1,296 MHz throughout.
 - Not run: Splash at depth; KosmicKrisp at depth; MoltenVK at 16,000 and 60,000 tokens.
 
+### 4.24 Back under Asahi: the GPU's clock by power, with the desktop in use
+
+2026-12-13, 21:46–22:16, the M1 Max under Asahi (kernel `7.3.4-dpalt6`, Mesa 26.2.8, preemption on),
+AC power, battery at 80% and not charging, 23 minutes after boot. A0's first item of §11.3:
+`lab/bench.py clock`, which is `metal.py clock` (§4.20) with `vkprobe load` for `burn` and the
+machine's power for the clock it cannot read.
+
+- **The instrument.** `run.Power` samples `macsmc_hwmon`'s four power readings every 250 ms; the SMC
+  renews them about once a second. `Total System Power` is the machine, display included.
+  `[INFERENCE]` `Heatpipe Power` is what the SoC puts into the heatpipe, CPU and GPU together: it
+  moved by the same watts as the total under every load here, from a base of 16–24 W. The tables
+  give it above its idle reading of the same block.
+- **The desktop was in use throughout**, by its owner: Firefox, a terminal, a second agent session
+  from 21:59. That is what a3i is for, so the run was not put off. `bench.py` now writes the cores
+  at work beside the load into every row: 0.2–0.8 here. The idle heatpipe reading moved between
+  16.1 and 24.1 W from block to block with nothing of the lab's running, so a difference from idle
+  carries about ±4 W.
+- Two passes. The first (21:46–22:01, `results/bench/clock-first-pass/`) was made before the cores
+  were recorded; its vkprobe rows agree with the second's (22:03–22:16), which the tables quote.
+
+`vkprobe load`, calibrated as `run.calibrate` does it, alone / with es2gears beside it. macOS is §4.20:
+
+| | Asahi, 12-13 | macOS |
+|---|---|---|
+| µs an iteration | 0.778 / 0.823 (first pass 0.810 / 0.827) | 0.649 / 0.662 |
+| Fixed ms of a job, wall | 0.133 / 0.159 (0.207 / 0.108) | 0.228 / 0.202 |
+| Jobs of 0.5, 2 and 8 ms back to back: power above idle, W | heatpipe 24.1, 26.7, 29.4 / 21.0, 27.7, 28.8 | GPU 16.9, 26.1, 28.0, at 1,296 MHz |
+
+Jobs with an idle gap after each, 10 s a cell, alone. p50 of a job in ms, and the power above idle:
+
+| Job | Gap, ms | Asahi 12-13, preemption on | Asahi 12-06 | macOS | Asahi: heatpipe above idle, W | macOS: GPU, W |
+|---|---|---|---|---|---|---|
+| 0.5 ms | 0.15 / 0.5 / 1 / 2 / 4 | 0.53 / 0.63 / 0.72 / 0.89 / 0.91 | 0.49 / 0.65 / 1.19 / 0.82 / 0.92 | 1.33 / 1.34 / 1.34 / 1.56 / 1.59 | 17.8 / 11.4 / 7.7 / 4.5 / 3.8 | 2.8 / 2.2 / 1.8 / 1.2 / 0.8 |
+| 1 ms | 0.15 / 0.5 / 1 / 2 / 4 | 1.06 / 1.07 / 1.23 / 1.37 / 1.48 | 1.00 / 0.99 / 1.08 / 1.37 / 1.70 | 2.32 / 3.00 / 3.01 / 3.23 / 3.21 | 23.6 / 19.7 / 15.4 / 9.7 / 9.4 | 4.7 / 2.9 / 2.5 / 1.9 / 1.4 |
+| 2 ms | 0.15 / 0.5 / 1 / 2 / 4 | 2.20 / 2.19 / 2.11 / 2.23 / 2.35 | 2.01 / 2.01 / 1.99 / 2.07 / 2.64 | 2.41 / 3.92 / 6.47 / 6.27 / 5.80 | 28.4 / 27.9 / 22.2 / 20.2 / 14.1 | 15.9 / 5.4 / 3.5 / 3.2 / 2.6 |
+
+The installed setup on the parity request (`results/bench/clock-<model>.json`, the control block
+written directly at 8 ms, two rounds, which agreed within 0.3% on the prompt):
+
+| Model | Phase | t/s | Share of the bench of 12-12 | Worst FPS | Heatpipe above the loaded server's idle, W | macOS on Metal: GPU, W |
+|---|---|---|---|---|---|---|
+| gemma | prompt | 284.4 / 284.7 | 86% | 113 | 33.1 / 30.7 | 31.3 / 33.0 |
+| gemma | generation | 16.7 / 16.7 | 83% | 119 | 24.7 / 25.4 | 26.3 / 24.8 |
+| Qwen4, hybrid | prompt | 192.1 / 192.6 | 90% | 109 | 39.7 / 40.8, four batch threads with it | 36.5 / 36.3 |
+| Qwen4, hybrid | generation, on the CPU | 16.1 / 14.8 | 97% | 110 | 30.9 / 30.6 | – |
+
+- **Under Asahi the GPU reads a prompt and generates at the top clock, or close to it (Q1, A1).**
+  gemma's prompt puts 31–33 W into the heatpipe above idle and its generation 25 W, with 0.6 of a
+  core of CPU in it; under macOS the GPU alone draws 31–33 W and 25–26 W for the same two phases
+  at 1,296 MHz, and 1–5 W at 388.8–650 MHz. Back-to-back jobs draw 24–29 W where macOS's draw
+  17–28 W. Generation's thousands of small submissions do not let the clock fall. A1 is closed
+  for both phases: there is no operating point to win, and the token Honeykrisp loses to
+  KosmicKrisp (§4.21) is the driver's and the kernel's, not the clock's.
+- **Asahi keeps the clock up through a gap, and pays for it in watts.** A 2 ms job with 4 ms idle
+  after it takes 2.35 ms and 14.1 W above idle; under macOS it takes 5.80 ms at 2.6 W. With
+  preemption on, a job loses what it lost on 12-06: at most 1.8× on the 0.5 ms job, 1.5× on 1 ms
+  and 1.2× on 2 ms, against 3.1–3.3× under macOS. A paced load is faster for it. `[INFERENCE]`
+  On battery the same load costs three to four times macOS's energy a job (93 against 26 mJ for
+  that cell, the CPU's share in Asahi's reading); no run was made on battery.
+- A calibrated job takes 18–27% longer than under macOS, 0.778–0.827 against 0.649–0.662 µs an
+  iteration, as on 12-06 and 12-07 (0.74–0.80). At the same clock, that is the compiler and the
+  driver (A2).
+- **With the owner at work on the desktop the installed setup read gemma at 86% of its prompt speed
+  and 83% of its generation speed**, against the quiet desktop of 12-12 (331.2 and 20.2 t/s), at
+  113 FPS in the worst window of the prompt where 12-12 had 120; Qwen4 at 90% and 97%, at
+  109–110 FPS. The server's own CPU share fell with it (gemma 0.62 of a core against 0.73) and
+  0.4–0.5 of a core was at work beside it, so the CPU was not what it waited for. `[INFERENCE]`
+  The desktop's own clients took GPU time from a LOW queue, as the two WebGPU pages of §4.12 did.
+- **In the first pass Qwen4's generation, which is on the CPU, fell to 2.5 and 4.7 t/s** (16.0 on
+  12-12), with 4.3 and 3.6 cores in the server instead of 5.1, and its prompt to 153.7 and 102.1
+  t/s at 88–109 FPS; gemma read 281.6 and 263.3 t/s, then 16.5 and 12.8. A terminal, browser tabs
+  and the second agent session were started in those minutes. What took the cores was not
+  recorded; that pass is why the cores are recorded now. Eight threads on eight performance
+  cores leave none for the desktop, and the hybrid setup's generation is the phase that showed it.
+- es2gears beside back-to-back jobs on vkprobe's MEDIUM queue: 120 FPS at 0.5 ms, 106–108 at 2 ms,
+  69 at 8 ms, one window each; §4.5's finding, with the owner's clients on screen as well.
+- No GPU timeout in the kernel log. One run of each pass; the first pass's Qwen4 rows differ by
+  up to 1.9× between rounds.
+
+### 4.25 Switches of b13019 not tried before, two shapes, and a hung dispatch
+
+2026-12-13, 22:16–23:30, the boot of §4.24, the owner at work on the desktop for most of it.
+`lab/bench.py tune` with the setup as shipped and one change at a time (`a0-*` in
+`results/bench/tune-<model>.json`, `tune-a0.log`): two rounds, the control block written directly
+at 8 ms, the shipped setup run first and last for each model. Prompt t/s / generation t/s:
+
+| Variant | gemma | Qwen4 | Inkling |
+|---|---|---|---|
+| As shipped, first / last | 329.3 / 20.0, 323.8 / 19.9 | 183.2 / 11.0, 175.6 / 14.5 | 91.7 / 5.5, 97.6 / 6.4 |
+| `GGML_VK_DISABLE_FUSION` | 324.3 / 18.6 | 171.8 / 14.6 | 80.1 / 5.5 |
+| `GGML_VK_DISABLE_GRAPH_OPTIMIZE` | 329.6 / 19.8 | 170.9 / 14.2 | 77.6 / 5.0 |
+| `-ngl -1 --cpu-moe -t 8` | – | 111.8 / 7.2 | 60.1 / 3.4 |
+| the same with `--moe-cache-mib 8192` | – | 108.4 / 9.4 | did not load |
+| the same with `-b 4096 -ub 4096 -tb 4` and batches of 512 or more on the GPU | – | 177.9 / 8.3 | 97.5 / 4.5 |
+| `-ngl -1`, all on the GPU | – | 105.9 / 10.8 | – |
+| all on the GPU, `GGML_VK_DISABLE_FUSION` | – | 107.9 / 10.1 | – |
+| all on the GPU, `GGML_VK_DISABLE_GRAPH_OPTIMIZE` | – | 109.7 / 11.1 | – |
+
+- **gemma's rows were taken on a quiet desktop and are the bench of 12-12 again**: 329.3 and
+  323.8 t/s against 331.2, 20.0 and 19.9 against 20.2, 120 FPS in every window, 0.3–0.7 cores at
+  work beside the server, 14–16 W in the heatpipe before a request. Qwen4's and Inkling's were
+  taken with the owner at work: 18–35 W before a request, 104–120 FPS, and the shipped setup
+  itself between 175.6 and 183.2 t/s on Qwen4's prompt (213.9 on 12-12) and between 11.0 and
+  14.5 on its generation; on Inkling between 91.7 and 97.6, and 5.5 and 6.4. On those two models
+  a difference under 6% of the prompt or 25% of the generation is inside what the desktop did to
+  the control.
+- **Nothing here is faster than the setup as shipped.** `--cpu-moe` generates at 50–65% of the
+  hybrid setup's last control on Qwen4 in each of its three forms, and at 53–82% on Inkling. It
+  reads the prompt at about 60–65% unless the batches go to the GPU as they do in the hybrid
+  setup, where it is level. With the cache Inkling's server asked for a compute buffer of 7.1 GB
+  and Honeykrisp's heap had none (the lab's servers run without the unit's `HK_SYSMEM`).
+- **The Vulkan backend's fusion is worth 7% of gemma's generation; its graph optimisation is
+  worth nothing that shows.** gemma's prompt without either lies between the two controls. On
+  Qwen4 all on the GPU, fusion is 6% of the generation and graph optimisation nothing. Metal's
+  own were worth 4% and 17% of gemma's generation and 16% and 4% of Qwen4's (§4.22).
+  `[INFERENCE]` What Metal's graph optimisation does for gemma, 17% of its token and 11% of its
+  prompt, the Vulkan backend's does not do; that is the one lead A4 has from these rows.
+  Inkling's prompt without either switch read 80.1 and 77.6 t/s against 91.7–97.6, with the
+  desktop in use and two GPU timeouts in the second.
+- **With the desktop in use Qwen4 generates faster on the CPU than on the GPU**: 14.5 t/s hybrid
+  against 10.8 all on the GPU in the same hour. On the quiet desktop of §4.15 the paced server
+  on the GPU generated 16.7 t/s, and 16.5 beside the scripted Chrome; the hybrid setup 16.0 on
+  12-12. `[INFERENCE]` The owner's own use cost the GPU's generation a third where the scripted
+  Chrome cost it 1%; the two rows are days and budgets apart. gemma's GPU generation read 83% of
+  its quiet speed beside the same use (§4.24). The hybrid setup's CPU generation fell further
+  only where cores were taken from it: 9.1 t/s in the one round with 1.6 cores at work beside
+  the server, 2.5–4.7 in §4.24's first pass.
+- **Three GPU timeouts as a server ended**: one at 22:53:32 and two at 23:01:13, each within two
+  seconds of an Inkling hybrid server's last log line, in 21 server lifetimes. The last round
+  before the two read 93 FPS in both phases. §10 has the kill in the middle of a dispatch as a
+  reported cause; these servers had answered their last request.
+
+Then two shapes with the new overrides of `lab/perop/tiles-env.patch` (`tiles.py`, the ops of 10% or
+more, `results/perop/tiles.json`, `tiles-a0.log`; 23:15), each checked against the CPU backend
+first (`tiles.py test`). ms a batch of 512 tokens, in brackets against the base of the same run:
+
+| Setting | gemma | Inkling | Qwen4 |
+|---|---|---|---|
+| As it is, before / after | 1,091.0 / 1,108.8 | 2,215.9 / 2,217.2 | 1,279.7 / 1,277.7 |
+| The shipped shape: eight warps of 16 × 32 on a 64 × 64 block | 783.3 (72%) | 1,944.3 (88%) | 961.2 (75%) |
+| Metal's shape: four warps of 32 × 16 on a 64 × 32 block, 16 sums a thread | 974.3 (89%) | 2,370.9 (107%) | 1,071.7 (84%) |
+| Attention as it is | 560.5 | 940.4 | 314.2 |
+| Attention, 16 rows a block | 570.8 (102%) | 974.9 (104%) | 315.2 (100%) |
+
+- **Metal's block is slower than the shipped shape on every model**, by 11–24%. Sixteen sums a
+  thread is not the whole of it: eight warps on the square block do better than four on the
+  half block. The bases read 6–9% over 12-12's (1,031.6, 2,046.5, 1,179.5), with the desktop in
+  use.
+- **A third attention shape did not come back.** `GGML_VK_FA_ROW_SPLIT=4` with
+  `GGML_VK_FA_BLOCK_ROWS=16`, timed without the test that the two rows above had, gave no answer
+  from about 23:17 until the shell's limit killed it at 23:30:00. The kernel then logged 1,147 GPU
+  halts and recoveries within two seconds. KWin, plasmashell and Firefox kept running; es2gears
+  read 112 FPS and a vkprobe job 0.90 ms afterwards. The owner was at the machine. Whether the
+  shader was hung or very slow was not found out, and what the desktop was like in those 13
+  minutes was not measured. `tiles.py` now stops a setting that has not answered in 300 s and
+  does not try it on the next model; a new attention shape goes through `test` first, one
+  variable at a time.
+- The ladder's first rung, as a trial of `bench.py`'s depth mode (23:34, `depth-8k` in
+  `tune-small.json`): gemma as shipped at a context of 65,536 read a prompt of 8,000 tokens at
+  270.3 t/s (262.1 and 278.6) and generated at 16.8, with 110 FPS in the worst window of the
+  prompt, 29.6 s to the first token and the desktop in use. Metal's rung is 840.7 and 56.7,
+  MoltenVK's 478.0 and 19.6 (§4.23). The ladder itself has not been run.
+- One run of each row.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -1952,12 +2116,18 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
   the graph goes unpaced (§4.18). Why Qwen3.5-4B's paced prompt beside Chromium fell to 54–56 FPS
   in one gate run on the Air when 3 ms and 8 ms taking turns held 59–60 (§4.19). Other tile shapes
   on the Air's GPU, and any Mesa other than 26.2.8.
-- Which operating point the GPU runs a compute load at under Asahi. The device tree lists six,
-  from 388.8 to 1,296 MHz, and a controller in the firmware picks one. macOS runs a prompt and a
-  token at 1,296 MHz, and a calibrated job back to back takes 12–23% longer under Asahi (§4.20);
-  the clock under Asahi during generation, which is small submissions with the CPU between them,
-  has not been read by power or any other way. Why the same gaps between jobs cost macOS up to
-  3.3× a job's time and cost Asahi 1.3–2.4× on 12-06, before preemption.
+- The GPU's operating point under Asahi has been read only by power: a prompt and a token draw
+  what macOS's GPU draws at 1,296 MHz (§4.24), which does not tell 1,296 from 972 MHz. Why the
+  same gaps between jobs cost macOS up to 3.3× a job's time and Asahi 1.2–1.8×, with preemption
+  on as without, and what Asahi's held clock costs on battery.
+- What the desktop in use costs, apart: gemma read 83–86% of its quiet speed and Qwen4's GPU
+  generation 63% beside the owner's own work, and the hybrid setup's CPU generation fell to
+  2.5–9.1 t/s when cores were taken from its eight threads (§4.24, §4.25). Which clients took
+  the GPU's time, how many threads the hybrid setup should leave to the desktop, and whether a
+  frame was late for the owner: none was recorded. Every Asahi row before 12-13 was taken on a
+  desktop left alone or beside a scripted Chrome.
+- Why a GPU timeout follows the end of an Inkling hybrid server in two of four cases, and what
+  1,147 halts in two seconds do to the other clients (§4.25).
 - Where Honeykrisp loses a token to KosmicKrisp: the same shaders through the same Mesa front end
   generate 1.4–1.7× faster on Apple's back end (§4.21). Why KosmicKrisp's matrix products take
   3.8–7.7× MoltenVK's time. What the Vulkan backend's sparse attention does with a real mask at
@@ -1997,8 +2167,9 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
 ## 11. Plan: from Metal to Vulkan, the Asahi half
 
 2026-12-13. The second macOS boot this section planned was run the same day: §4.20–§4.23. What
-is left is its answers (§11.2) and the work under Asahi they lead to (§11.3), **none of which
-has been run.** Speed comes first, context length second.
+is left is its answers (§11.2) and the work under Asahi they lead to (§11.3), of which the
+clock, the switches and Metal's matmul shape were run that night (§4.24, §4.25). Speed comes
+first, context length second.
 
 ### 11.1 Where the gap stands
 
@@ -2074,6 +2245,12 @@ Not run on that boot: KosmicKrisp under other tile shapes and at depth, MoltenVK
 
 ### 11.3 Back under Asahi
 
+Done on 12-13, with the desktop in use (§4.24, §4.25): the clock, the switches of b13019, and
+Metal's matmul shape. The clock is the top one in both phases, so A1 is closed. No switch and
+neither shape beat the setup as shipped. Still to run: the depth ladder (`bench.py depth`), the
+hybrid batch from inside, and attention's shapes past the one tried, each through `tiles.py test`
+first.
+
 **A0 comes first** and is the other half of Q1 and Q4:
 
 - **Clock.** A fresh `run.py` calibration and the duty rows of §4.20 with `vkprobe load`, with
@@ -2112,7 +2289,7 @@ Then, by the answers:
 
 | | Standing | Work | Bound |
 |---|---|---|---|
-| A1. Operating point | Not first on the prompt: the sustained job is 1.12–1.23× macOS's. Open for generation until A0's power reading. | If a phase draws the power of a low clock: read what `drivers/gpu/drm/asahi` hands the firmware's controller and set it beside `results/metal/macos-sgx-ioreg.txt`. Then one change at a time, measured by `burn`, the bench, gate 2, power and temperature. A change to the device tree, the kernel or the boot chain is asked for first. | 1,296 MHz, where macOS runs both phases |
+| A1. Operating point | Closed (§4.24): a prompt and a token draw what macOS's GPU draws at 1,296 MHz. Was: not first on the prompt, the sustained job being 1.12–1.23× macOS's; open for generation until A0's power reading. | If a phase draws the power of a low clock: read what `drivers/gpu/drm/asahi` hands the firmware's controller and set it beside `results/metal/macos-sgx-ioreg.txt`. Then one change at a time, measured by `burn`, the bench, gate 2, power and temperature. A change to the device tree, the kernel or the boot chain is asked for first. | 1,296 MHz, where macOS runs both phases |
 | A2. Driver and compiler | Stands: Honeykrisp takes 1.5–2.1× MoltenVK's time in the matrix products with the same shader, 1.5–1.7× with the shipped tile on both, and 1.4–1.7× KosmicKrisp's time on a token. | `AGX_MESA_DEBUG=shaders` (in Mesa 26.2.8's `libvulkan_asahi.so`) on the matmul shader per tile shape: instructions and spills in the inner loop, which is §10's question about 16 sums. For the token: where a small op's time goes between the driver and the kernel, against KosmicKrisp's 4–6 µs an op. Mesa main, and the cooperative-matrix branch of §5, built into a private prefix and used through `VK_DRIVER_FILES` by `test-backend-ops` only: `perop.py`, `tiles.py`, `test -o`. The per-op table goes upstream, with the tile shape for MoltenVK. | §4.21's MoltenVK column on the prompt, its KosmicKrisp column on a token |
 | A3. Shaders | Stands: MoltenVK takes 1.5–2.0× Metal's time in the matrix products and 1.7–2.6× in attention. | Honeykrisp variants on the lines of Metal's kernels: the dense product first, attention first for a model used past 10,000 cells of context (§4.23), then RMS_NORM. Each checked by `test-backend-ops test -o`, timed by `tiles.py`, then benched. The same variant timed on MoltenVK on a later macOS boot says what the shader gained apart from the driver. | §4.17's Metal column |
 | A4. Generation on the GPU | Stands, behind A0: no mechanism of Metal's is worth more than 17% of a token (§4.22), and the driver is worth 1.4–1.7× (§4.21). | gemma, and Qwen4, whose GPU generated 17.1 t/s on the stock server (§4.15) where its CPU now generates 16.0. The Vulkan twins of fusion and graph optimisation first; then whether the MoE output reduction and GATED_DELTA_NET with its copy are fused under Vulkan. A model that generates on the CPU gains nothing from it. | KosmicKrisp's token: 32.4 and 22.1 t/s |
@@ -2130,3 +2307,7 @@ Then, by the answers:
   one run.
 - Not in this plan: anything on the rejected list (`AGENTS.md`); whether a3i does anything on
   macOS, which §4.15 left open; the MacBook Air.
+- The machine is its owner's daily laptop and is in use during the runs. A row taken beside that
+  use is a row; it says what was at work beside the server. A shape or switch that has not been
+  tried before is tried small and tested first (§4.25): the lab shares the GPU with the desktop
+  it is there to protect.

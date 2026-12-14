@@ -87,6 +87,7 @@ and write access to `/dev/uinput`.
 | `test-backend-ops perf` (via `perop.py`) | one op of a model's graph | time per run of the op alone on the GPU backend, random data |
 | `macos/burn` (via `metal.py clock`, macOS) | `vkprobe load` under macOS | the same calibrated jobs on Metal, optional idle gap; also the time the GPU itself reports for a job |
 | `macos/gpufreq` (via `metal.py`, macOS) | `powermetrics --samplers gpu_power`, without root | share of the time in each of the GPU's performance states, and its power, from IOReport |
+| `run.Power` (via `bench.py`) | `macos/gpufreq` under Asahi, where the GPU's clock cannot be read | `macsmc_hwmon`'s four power readings every 250 ms (the SMC renews them about once a second): the whole system, the AC input, the 3.8 V rail and the heatpipe |
 
 `cpuprobe calib 2` prints `<loops>` for the machine; `run.py` has the M1 Max value hard-coded.
 
@@ -122,7 +123,11 @@ python3 perop.py export [small|mid|qwen4]  # Asahi: rewrites perop/<model>.ops, 
 python3 bench.py run <label> [small|mid|qwen4]  # the parity request against the setup the services run; CHANGELOG.md's numbers
 python3 bench.py tune <model> <name>:<key=value,...> ...  # variants of that setup side by side: budget, arguments, environment
 python3 bench.py table          # every label of `run`: results/bench/table.md
+python3 bench.py clock [small|mid|qwen4]  # vkprobe calibrated, back to back and with gaps, then the shipped setup, with the machine's power beside
+python3 bench.py depth [small|mid|qwen4]  # the shipped setup at a context of 65,536 with prompts of 8k to 60k tokens, clean and scrolling
 python3 tiles.py <name>:"<ENV=value ...>" ...  # the prompt graphs' matrix products under other tile settings; table: python3 tiles.py table
+python3 tiles.py test <name>:"<ENV=value ...>" ...  # the same ops under a setting against the CPU backend's results, before it is timed
+TILES_OPS=FLASH_ATTN_EXT TILES_CELLS=32768 python3 tiles.py <name>:"GGML_VK_FA_BLOCK_ROWS=16 ..."  # attention's shape, at a depth
 python3 perop.py depth [small|mid|qwen4]  # attention alone with 8,192 to 65,536 cells of cache
 PEROP_BACKEND=mvk python3 perop.py   # macOS: the same op lists on MoltenVK (kk: KosmicKrisp); tiles.py and `depth` take it too
 python3 metal.py clock          # macOS: burn calibrated, back to back and with gaps, and the Metal server, with the GPU's clock beside
@@ -212,6 +217,9 @@ says where.
 | `results/metal/ctx.json` | 12-13 19:24–19:44 | the parity request on Metal at `-c 65536`. The rows taken with it, and a first pass of the MoltenVK depth rungs (18:48–19:24), ran with Homebrew's mesa newly installed and no driver named: the server spread the model over KosmicKrisp and MoltenVK, and they were discarded |
 | `results/perop/macos-kk.json` | 12-13 20:21–21:00 | `PEROP_BACKEND=kk perop.py`: the op lists on KosmicKrisp; `macos-kk-run.log`, `macos-kk-<model>.log`. `tiles.py` on it was stopped unfinished and left no file |
 | `results/metal/clock-powermetrics.json` | 12-13 21:05–21:13 | `metal.py clock` again with `sudo powermetrics --samplers gpu_power -i 500` beside it (`powermetrics-clock.txt`): each of `gpufreq`'s readings has powermetrics' for the same span. Begun 2 s after another job was killed; its `alone` calibration is off and those job times are not used (`../DOSSIER.md` §4.20) |
+| `results/bench/clock.json`, `clock-<model>.json` | 12-13 22:03–22:16 | the M1 Max back under Asahi, the desktop in use by its owner: `bench.py clock`, vkprobe calibrated, back to back and with gaps, alone and beside es2gears, then the shipped setup on gemma and Qwen4, with `run.Power` beside all of it (`../DOSSIER.md` §4.24); `clock.log`, `clock-preconditions.txt`. `clock-first-pass/` is the same from 21:46–22:01, before the cores at work beside the load were recorded |
+| `results/bench/tune-<model>.json` (`a0-*`) | 12-13 22:16–23:13 | `bench.py tune`: the shipped setup first and last, `GGML_VK_DISABLE_FUSION`, `GGML_VK_DISABLE_GRAPH_OPTIMIZE`, and for Qwen4 and Inkling `--cpu-moe` alone, with `--moe-cache-mib 8192` and with large batches on the GPU; Qwen4 all on the GPU with the two switches (`../DOSSIER.md` §4.25); `tune-a0.log`. gemma's rows on a quiet desktop, the others with the owner at work. Three GPU timeouts as Inkling's servers ended. `depth-8k` in `tune-small.json` (23:34) is one rung of `bench.py depth`'s ladder, run to try the mode |
+| `results/perop/tiles.json` (`a0-*`, `fa0-*`) | 12-13 23:15–23:30 | `tiles.py` on the ops of 10% or more, the desktop in use: the base twice, the shipped shape, Metal's 64 × 32 block, and attention with 16 rows a block; `tiles-a0.log`. A third attention shape (`ROW_SPLIT` 4 with 16 rows) gave no answer for 13 minutes and left no entry; killing it cost 1,147 GPU halts (`../DOSSIER.md` §4.25) |
 | `results/air/gate2-budgets.json` | 12-13 10:09–10:20 | `air.py budgets qwen`, the same setup: 3 ms and 8 ms held 59–60 FPS beside Chromium at the same prompt speed (`../DOSSIER.md` §4.19); no verdict; `gate2-budgets-governor.log`, server log beside it |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
