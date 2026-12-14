@@ -2003,7 +2003,8 @@ and 6.8.
   Inkling where the bench of 12-12 has 213.9 and 110.3, gemma 303 for 331, and 3–13% of Chrome's
   frames were late at that request where 12-12 had 0.2–1.1%, on a desktop nobody was using. Not
   explained: the halts of 23:30 and five hours of load without a pause are both in this boot.
-  The rungs stand against each other, not against §4.18.
+  The rungs stand against each other, not against §4.18. The next boot read 12-12's speed again
+  (§4.28).
 - Two GPU timeouts at 02:52:53, as Inkling's first server ended (§4.25 has three such); none in
   the other five servers' lifetimes. es2gears gave 2 and 0 windows in gemma's second clean round
   at 32,000 and 60,000 tokens, so that round has no frame rate there. Power through the prompt
@@ -2036,10 +2037,10 @@ generation t/s:
   prompt is read, 104–118 in generation. The server used 4.7–5.1 cores through the request with
   eight threads and 3.8–4.0 with six.
 - **What to ship: a thread for each performance core less two for a hybrid model, `-tb` as it is.**
-  It is not shipped: §11.4 asks for `bench.py run` on a quiet desktop first, and this boot reads
-  under 12-12's level (§4.26). The owner's own use cost more than two spinning processes do: 2.5
-  to 9.1 t/s on Qwen4 (§4.24, §4.25) against 8.7 here. Fewer threads than six, and `--poll`, were
-  not tried.
+  Not shipped from this run: §11.4 asks for `bench.py run` on a quiet desktop first, and this boot
+  reads under 12-12's level (§4.26). §4.28 is that run, and it shipped. The owner's own use cost
+  more than two spinning processes do: 2.5 to 9.1 t/s on Qwen4 (§4.24, §4.25) against 8.7 here.
+  Fewer threads than six, and `--poll`, were not tried.
 - One run, two rounds.
 
 **The hybrid batch from inside** (05:38–05:44, `prof` in the same files, `tune-prof.log`).
@@ -2060,6 +2061,40 @@ submission, over the warm-up and one request, which read the same prompt.
   ops, the copies between the two and the waits, and was not split. `GGML_SCHED_DEBUG=2` printed
   no splits at the server's log level.
 - One request each.
+
+### 4.28 Six threads through the bench, on a fresh boot
+
+2026-12-14, 09:19–09:37, three minutes after a reboot (no GPU halt in the kernel log before the
+run or after it), AC power, the desktop left alone by its owner for the 17 minutes, the screen
+lock held off with `kde-inhibit` (`results/bench/2026-12-14-preconditions.txt`). `bench.py run
+2026-12-14`: the setup of 12-12 with `-t 6` in place of `-t 8` for the two hybrid models, gemma
+as shipped and so the boot's measure against 12-12. Three rounds; 0.15–0.45 cores at work beside
+the server. Prompt t/s / generation t/s, and their share of 12-12's (§4.18):
+
+| | Clean | Against 12-12 | Beside a scrolling Chrome | Against 12-12 | Worst FPS, clean / Chrome | Chrome's frames late, prompt / generation |
+|---|---|---|---|---|---|---|
+| gemma, as shipped | 329.8 / 20.1 | 100% / 100% | 309.0 / 18.9 | 98% / 97% | 120 / 120 | 0.3% / 0.0% |
+| Inkling, `-t 6` | 111.1 / 7.6 | 101% / 100% | 103.7 / 7.1 | 97% / 100% | 119 / 119 | 0.4% / 0.2% |
+| Qwen4, `-t 6` | 214.4 / 15.6 | 100% / 98% | 200.3 / 15.6 | 98% / 100% | 118 / 118 | 1.1% / 0.3% |
+
+- **Six threads cost nothing on a quiet desktop.** Both hybrid models read the prompt and
+  generate at 97–101% of what eight gave on 12-12, at the same frames. Beside Chrome the prompt
+  is 2–3% under 12-12 on all three models, gemma with them, whose setup did not change: that is
+  the day and not the threads.
+- Inkling's 7.0 against 7.9 t/s with six threads in §4.18's `tune` did not come back: three
+  rounds read 7.5–7.7 here, and 7.5–7.7 with eight on 12-12.
+- **The boot of 12-13 was what read slow in §4.26 and §4.27.** On a desktop left alone that boot
+  gave 303 t/s on gemma, 163–169 on Qwen4 and 101 on Inkling at this request; this one gives
+  329.8, 214.4 and 111.1, and Chrome's late frames are back at 0.3–1.1% from 3–13%. Which of that
+  boot's 1,147 halts (§4.25) and its hours of load did it was not separated. `[INFERENCE]` After a
+  storm of GPU halts a reboot is worth more than a run. The rows of §4.24–§4.27 stand against
+  each other within that boot.
+- **Shipped**: `systemd/a3i-presets` gives a hybrid model `-t` of the performance cores less two
+  where there are six or more, and `-tb` of half the performance cores as before: `-t 6 -tb 4`
+  here. What it gains is §4.27's, with cores taken: generation 29% faster, the prompt 2–6%; this
+  run has no such block. A machine with four performance cores keeps `-t 4`: `[INFERENCE]` two
+  threads would cost it more than they free, and none was measured.
+- One run, three rounds.
 
 ## 5. Prior art
 
@@ -2204,6 +2239,10 @@ Measured with compute preemption on (boot argument `asahi.debug_flags=2814749767
   Qwen4: 205–214 t/s at 118–119 FPS, generation 15.6–16.0. Clean desktop and beside a scrolling
   Chrome, 8,192 tokens of context. The budgets above this bullet are what was measured then;
   3 ms still works and costs 7–12% of the prompt.
+- **Since 12-14** (§4.27, §4.28): `-t 6` in place of `-t 8` for the models with their weights in
+  RAM, two performance cores left to the rest of the machine. The same speeds and frames on a
+  quiet desktop (prompt 111 and 214 t/s, generation 7.6 and 15.6); with two cores taken by other
+  programs, generation 29% faster than with eight threads.
 
 Measured without it (12-06):
 
@@ -2380,7 +2419,8 @@ Not run on that boot: KosmicKrisp under other tile shapes and at depth, MoltenVK
 Done on 12-13, with the desktop in use (§4.24, §4.25): the clock, the switches of b13019, and
 Metal's matmul shape. The clock is the top one in both phases, so A1 is closed. No switch and
 neither shape beat the setup as shipped. Done on 12-14, the desktop left alone: the depth ladder
-(§4.26) and the hybrid batch from inside (§4.27). The ladder puts the frame rate at depth before
+(§4.26) and the hybrid batch from inside (§4.27); six threads for a hybrid model went through
+the bench on a fresh boot and shipped (§4.28). The ladder puts the frame rate at depth before
 speed: gemma loses it past 16,000 tokens in every pass, the hybrid models the first time a server
 goes to a depth. Still to run: attention's shapes past the one tried, each through `tiles.py test`
 first.

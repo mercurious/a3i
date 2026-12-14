@@ -18,25 +18,25 @@ with a3i, and with stock llama.cpp on Metal under macOS on the same machine:
 | Model | Setup | Prompt t/s | Generation t/s | Worst FPS while the prompt is read |
 |---|---|---|---|---|
 | Gemma-4-E4B q4_0, 5.2 GB | Asahi, stock llama.cpp Vulkan | 268.3 | 19.4 | 110 |
-| | **Asahi, a3i** | **331.2** | **20.2** | **120** |
+| | **Asahi, a3i** | **329.8** | **20.1** | **120** |
 | | macOS, stock llama.cpp Metal | 875.0 | 56.2 | 119 |
 | Inkling-2-Mini UD-Q4_K_XL, 17.6 GB | Asahi, stock llama.cpp Vulkan | 72.6 | 7.3 | 72 |
-| | **Asahi, a3i** | **110.3** | **7.6** | **119** |
+| | **Asahi, a3i** | **111.1** | **7.6** | **119** |
 | | macOS, stock llama.cpp Metal | 156.1 | 6.2 | 120 |
 | Qwen4-35B-A3B UD-Q4_K_XL, 36.2 GB | Asahi, stock llama.cpp Vulkan | 132.0 | 17.1 | 64 |
-| | **Asahi, a3i** | **213.9** | **16.0** | **119** |
+| | **Asahi, a3i** | **214.4** | **15.6** | **118** |
 | | macOS, stock llama.cpp Metal | 495.2 | 39.0 | 120 |
 
 - **The desktop keeps its frames.** Stock Vulkan drops a 120 Hz desktop to 64–110 FPS while it
-  reads a prompt. a3i holds 119–120, and 118–120 beside a scrolling Chrome.
-- **The prompt is read faster than stock reads it**: 123%, 152% and 162% of stock Vulkan.
-  Generation is level with it, at 94–104%.
-- **Metal is still ahead**: a3i reads at 38%, 71% and 43% of its speed, and generates at 36–41%
+  reads a prompt. a3i holds 118–120, beside a scrolling Chrome too.
+- **The prompt is read faster than stock reads it**: 123%, 153% and 162% of stock Vulkan.
+  Generation is at 91–104% of it.
+- **Metal is still ahead**: a3i reads at 38%, 71% and 43% of its speed, and generates at 36–40%
   on Gemma and Qwen4. Inkling generates faster under a3i than on Metal.
 
 One request each, a prompt of 3,000 to 6,400 tokens and then the answer, on a clean desktop,
 median of three rounds; FPS is the lowest 5 s of es2gears. The a3i rows are the installed setup
-of 2026-12-12 (`DOSSIER.md` §4.18), the others were taken on 12-11 (§4.15, where the same request
+of 2026-12-14 (`DOSSIER.md` §4.28), the others were taken on 12-11 (§4.15, where the same request
 is also run beside Chrome, and against [Splash](https://github.com/paperniuk/splash) on macOS).
 [`CHANGELOG.md`](CHANGELOG.md) has what each release gained.
 

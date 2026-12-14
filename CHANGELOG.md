@@ -13,6 +13,7 @@ every a3i row.
 
 | Entry | Gemma-4-E4B, 5.2 GB | Inkling-2-Mini, 17.6 GB | Qwen4-35B-A3B, 36.2 GB |
 |---|---|---|---|
+| 2026-12-14 | 329.8 (100%) / 20.1 | 111.1 (101%) / 7.6 | 214.4 (100%) / 15.6 |
 | 2026-12-12 | 331.2 (141%) / 20.2 | 110.3 (128%) / 7.6 | 213.9 (135%) / 16.0 |
 | 2026-12-11 | 234.2 (113%) / 20.2 | 86.0 (159%) / 7.5 | 158.7 (152%) / 16.3 |
 | Before | 207.3 / 19.0 | 54.2 / 7.2 | 104.1 / 16.7 |
@@ -21,9 +22,9 @@ every a3i row.
 ```mermaid
 xychart-beta
     title "M1 Max: reading a prompt, tokens per second, by entry"
-    x-axis ["gemma before", "gemma 12-11", "gemma 12-12", "Inkling before", "Inkling 12-11", "Inkling 12-12", "Qwen4 before", "Qwen4 12-11", "Qwen4 12-12"]
+    x-axis ["gemma before", "gemma 12-11", "gemma 12-12", "gemma 12-14", "Inkling before", "Inkling 12-11", "Inkling 12-12", "Inkling 12-14", "Qwen4 before", "Qwen4 12-11", "Qwen4 12-12", "Qwen4 12-14"]
     y-axis "tokens per second" 0 --> 350
-    bar [207.3, 234.2, 331.2, 54.2, 86.0, 110.3, 104.1, 158.7, 213.9]
+    bar [207.3, 234.2, 331.2, 329.8, 54.2, 86.0, 110.3, 111.1, 104.1, 158.7, 213.9, 214.4]
 ```
 
 "Before" and the stock row are `DOSSIER.md` §4.15's `governor` and `stock` rows, taken with the
@@ -36,6 +37,29 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 |---|---|---|
 | 2026-12-12 | 109.1 (118%) / 10.4 | 60.1 (105%) / 9.1 |
 | Before | 92.8 / 12.0 | 57.4 / 9.5 |
+
+## 2026-12-14
+
+### Measured
+
+| Model | Prompt t/s | Against 12-12 | Generation t/s | Against 12-12 | Worst FPS, prompt / generation |
+|---|---|---|---|---|---|
+| Gemma-4-E4B q4_0 | 329.8 | 100% | 20.1 | 100% | 120 / 120 |
+| Inkling-2-Mini UD-Q4_K_XL | 111.1 | 101% | 7.6 | 100% | 119 / 120 |
+| Qwen4-35B-A3B UD-Q4_K_XL | 214.4 | 100% | 15.6 | 98% | 118 / 120 |
+
+A quiet desktop, three minutes after a reboot. Beside a scrolling Chrome: 309.0, 103.7 and 200.3
+t/s at 118–120 FPS, with 0.3–1.1% of Chrome's frames late while the prompt is read. On a quiet
+desktop this entry changes nothing; what it gains shows when other programs are at work
+(`DOSSIER.md` §4.28).
+
+### Changed
+
+- **A model with its weights in RAM leaves two performance cores to the rest of the machine**:
+  it writes with six threads on the M1 Max, from eight. With two cores taken by other programs
+  the answer came 29% faster on both large models (Qwen4 8.7 to 11.2 t/s, Inkling 3.5 to 4.5)
+  and the prompt was read 2–6% faster (`DOSSIER.md` §4.27). A machine with fewer than six
+  performance cores keeps a thread for each, as before.
 
 ## 2026-12-12
 
