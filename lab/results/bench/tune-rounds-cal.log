@@ -1,0 +1,18 @@
+== 2026-12-14 16:15 env BENCH_ROUNDS=1 python3 bench.py tune small cal-16k:c=65536,tokens=16000,n=64,lib=llama-pace-dev,GGML_VK_PACE_TRACE_US=16000   (the last lines; the rest was not kept)
+  clean, beside the loaded server: 26.04 W, 0.14 cores at work
+cal-16k                      clean  prompt  249.9 (249.9-249.9) t/s 120 FPS | gen  16.4 (16.4-16.4) t/s None FPS  62.2/55.6 W  others 0.17 cores  16000 tokens, first token 64.0 s, rss 2.43 GB, 51.02 GB left
+== 2026-12-14 16:17 env BENCH_ROUNDS=1 python3 bench.py tune mid cal-32k:c=65536,tokens=32000,n=64,lib=llama-pace-dev,GGML_VK_PACE_TRACE_US=16000
+  clean, beside the loaded server: 26.0 W, 0.16 cores at work
+cal-32k                      clean  prompt   75.6 (75.6-75.6) t/s 112 FPS | gen   3.3 (3.3-3.3) t/s 119 FPS  66.7/55.4 W  others 0.16 cores  32000 tokens, first token 423.2 s, rss 3.4 GB, 27.01 GB left
+== 2026-12-14 16:26:08 env BENCH_ROUNDS=1 BENCH_BLOCKS=scroll python3 -u bench.py tune qwen4 cal-32k-scroll:c=65536,n=64,tokens=32000,lib=llama-pace-dev,GGML_VK_PACE_TRACE_US=16000
+(the output of this run was not kept; its row is cal-32k-scroll in tune-qwen4.json: prompt 103.5 t/s, worst 113 FPS, 0 of 61 windows under 110, 2.6% of Chrome's frames late, 0.31 cores at work beside)
+== 2026-12-14 16:32:27 exit 0
+== 2026-12-14 16:32:50 env BENCH_ROUNDS=1 python3 -u bench.py tune small cal-60k:c=65536,n=64,tokens=60000,lib=llama-pace-dev,GGML_VK_PACE_TRACE_US=16000
+  clean, beside the loaded server: 25.01 W, 0.13 cores at work
+cal-60k                      clean  prompt  116.4 (116.4-116.4) t/s 117 FPS | gen   8.5 (8.5-8.5) t/s None FPS  49.9/44.5 W  others 0.14 cores  60000 tokens, first token 515.3 s, rss 2.43 GB, 51.2 GB left
+== 2026-12-14 16:42:19 exit 0
+== 2026-12-14 16:53:37 env BENCH_ROUNDS=2 python3 -u bench.py tune small cal-32k:c=65536,n=64,tokens=32000,lib=llama-pace-dev,GGML_VK_PACE_TRACE_US=16000 cal-32k-b16:c=65536,n=64,tokens=32000,budget=16000,lib=llama-pace-dev,GGML_VK_PACE_TRACE_US=16000
+  clean, beside the loaded server: 26.81 W, 0.22 cores at work
+cal-32k                      clean  prompt  176.5 (176.5-176.6) t/s 119 FPS | gen  12.3 (12.3-12.3) t/s 120 FPS  56.2/50.2 W  others 0.16 cores  32000 tokens, first token 181.3 s, rss 2.45 GB, 51.06 GB left
+cal-32k-b16                  clean  prompt  180.2 (179.9-180.5) t/s 116 FPS | gen  12.2 (12.2-12.3) t/s None FPS  56.3/48.6 W  others 0.2 cores  32000 tokens, first token 177.6 s, rss 2.45 GB, 50.97 GB left
+== 2026-12-14 17:06:46 exit 0
