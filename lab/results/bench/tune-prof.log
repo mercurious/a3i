@@ -1,0 +1,12 @@
+== 2026-12-14 05:40:50 the hybrid batch from inside: GGML_SCHED_DEBUG=2 and the pace counters (GGML_VK_PERF_LOGGER aborts the hybrid server: GGML_ASSERT(ctx->compute_ctx.expired()), ggml-vulkan.cpp:16577)
+== 05:40:55 qwen4
+  clean, beside the loaded server: 42.95 W, 0.34 cores at work
+prof                         clean  prompt  164.3 (164.3-164.3) t/s 107 FPS | gen  14.3 (14.3-14.3) t/s None FPS  78.2/80.9 W  others 0.4 cores
+pace counters, warm-up and one request (the same prompt twice):
+{'light_graphs': 1100, 'submits': 4279, 'busy_us': 27758104, 'idle_us': 0, 'hist': [257, 179, 89, 85, 192, 110, 143, 166, 327, 1252, 1148, 284, 29, 9, 7, 2]}
+== 05:42:10 mid
+  clean, beside the loaded server: 43.95 W, 0.35 cores at work
+prof                         clean  prompt   85.8 (85.8-85.8) t/s 108 FPS | gen   5.4 (5.4-5.4) t/s None FPS  81.1/84.3 W  others 0.37 cores
+pace counters, warm-up and one request (the same prompt twice):
+{'light_graphs': 2655, 'submits': 6801, 'busy_us': 56686923, 'idle_us': 0, 'hist': [363, 249, 88, 127, 149, 95, 114, 185, 597, 1345, 2482, 427, 431, 58, 84, 7]}
+== 05:44:01 done

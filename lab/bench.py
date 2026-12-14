@@ -14,7 +14,9 @@ rounds, blocks and FPS are parity.py's (DOSSIER.md section 4.15), so a row here 
 
 `tune` is for finding a setting, not for quoting one: the control block is written directly
 (budget, 0, HEAVY_GRAPHS; what the governor writes), BENCH_ROUNDS rounds (2) on the blocks of BENCH_BLOCKS
-(clean). Variants that start the same server share it and take turns. Keys of a variant:
+(clean). Variants that start the same server share it and take turns. A third block, `load`, is the
+clean desktop with BENCH_LOAD_CORES (2) processes spinning beside the server: cores taken from it, as a
+build or an agent's tools take them, the same in every round. Keys of a variant:
 
     setup=gpu|hybrid     start from that setup instead of the model's own
     budget=<us>          the pace budget; 0 is pacing off
@@ -72,6 +74,7 @@ HYBRID = {"ngl": "0", "b": "4096", "ub": "4096", "t": "8", "tb": "4", "min_batch
 SETUP = {"small": GPU, "mid": HYBRID, "qwen4": HYBRID}
 ARGS = ("ngl", "b", "ub", "t", "tb")
 LOW = {"GGML_VK_QUEUE_PRIORITY_LOW": "1"}
+BLOCKS = [*parity.BLOCKS, ("load", None)]
 
 
 def kernel_log():
@@ -175,7 +178,22 @@ def line(name, block, rounds):
 
 def blocks(default):
     wanted = os.environ.get("BENCH_BLOCKS", default).split(",")
-    return [(block, mode) for block, mode in parity.BLOCKS if block in wanted]
+    return [(block, mode) for block, mode in BLOCKS if block in wanted]
+
+
+@contextlib.contextmanager
+def cores_taken(block):
+    """In the `load` block, BENCH_LOAD_CORES processes that never sleep, at the priority of any other program.
+    Each ends when this script is gone, however it went."""
+    n = int(os.environ.get("BENCH_LOAD_CORES", "2")) if block == "load" else 0
+    spin = "import os\np = os.getppid()\nwhile os.getppid() == p:\n    for _ in range(1000000): pass"
+    spinners = [subprocess.Popen([sys.executable, "-c", spin]) for _ in range(n)]
+    try:
+        yield
+    finally:
+        for p in spinners:
+            p.kill()
+            p.wait()
 
 
 def idle_power(seconds=12):
@@ -202,7 +220,7 @@ def tune(model_key, specs, stem="tune", default_blocks="clean"):
                 gate1.pace_set(BUDGET_US, 0, gate1.PACE_HEAVY_GRAPHS)
                 parity.warm_up(model_key)
                 for block, mode in blocks(default_blocks):
-                    with gate1.desktop(mode):
+                    with gate1.desktop(mode), cores_taken(block):
                         idle = idle_power()
                         for name in names:
                             out[name]["idle_power"][block] = idle

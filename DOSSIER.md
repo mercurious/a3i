@@ -1933,6 +1933,134 @@ first (`tiles.py test`). ms a batch of 512 tokens, in brackets against the base 
   MoltenVK's 478.0 and 19.6 (§4.23). The ladder itself has not been run.
 - One run of each row.
 
+### 4.26 The depth ladder under Asahi: speed, frames and memory to 60,000 tokens
+
+2026-12-14, 00:00–05:15, the boot of §4.24 (2 h 37 min old at the start, with §4.25's 1,147 GPU
+halts behind it), AC power, the owner asleep and the desktop left alone, sleep and screen locking
+held off. A0's second item of §11.3: `lab/bench.py depth`, which is §4.23's ladder on the installed
+setup. A `tune` with the control block written directly at 8 ms: the parity request at a context
+of 8,192 and of 65,536, then prompts of 8,000 to 60,000 tokens of `corpus-long.txt` at 65,536 with
+64 tokens generated, the prompt cache off, two rounds, clean and beside the scrolling Chrome
+(`results/bench/depth-<model>.json`, `depth.log`). A model at a time, each under a cap: gemma
+00:00–01:16, Qwen4 01:16–02:46, Inkling 02:47–05:14. Qwen4's cap of 90 minutes stopped it in the
+last request of its Chrome block, whose 60,000 rung has one round.
+
+Clean / beside Chrome, the median of the rounds. The worst FPS is of the 5 s windows while the
+prompt is read, clean block, first round / second:
+
+| Model | Prompt tokens | Prompt t/s | Generation t/s | First token, s | Worst FPS, clean: first / second round | Worst FPS beside Chrome | Share of Metal's prompt, generation (§4.23) |
+|---|---|---|---|---|---|---|---|
+| gemma | 8,000 | 299.1 / 237.6 | 19.3 / 14.2 | 26.7 | 115 / 116 | 113 | 36%, 34% |
+| | 16,000 | 228.5 / 182.6 | 14.4 / 12.0 | 70.5 | 96 / 109 | 97 | 35%, 27% |
+| | 32,000 | 152.7 / 134.9 | 10.9 / 9.4 | 213.5 | 66 / – | 52 | 34%, 23% |
+| | 60,000 | 102.0 / 98.0 | 7.8 / 7.0 | 596.0 | 41 / – | 27 | 36%, 20% |
+| Qwen4, hybrid | 8,000 | 150.1 / 163.6 | 13.2 / 12.7 | 53.3 | 85 / 106 | 109 | 33%, 34% |
+| | 16,000 | 125.6 / 130.1 | 13.8 / 13.6 | 127.4 | 62 / 105 | 106 | 29%, 36% |
+| | 32,000 | 101.8 / 99.7 | 13.0 / 12.9 | 315.3 | 50 / 106 | 108 | 25%, 35% |
+| | 60,000 | 77.5 / 68.3 | 13.0 / 13.2 | 778.5 | 34 / 106 | 109 | 19%, 37% |
+| Inkling, hybrid | 8,000 | 93.6 / 90.9 | 5.1 / 5.0 | 85.5 | 103 / 112 | 112 | – |
+| | 16,000 | 84.0 / 79.7 | 4.5 / 4.2 | 190.6 | 86 / 112 | 111 | – |
+| | 32,000 | 70.6 / 65.0 | 3.5 / 3.3 | 454.0 | 37 / 109 | 109 | – |
+| | 60,000 | 54.3 / 46.4 | 2.3 / 2.3 | 1,108.9 | 12 / 85 | 100 | – |
+
+The parity request on the same servers, clean, at a context of 8,192 / 65,536: gemma 242.5 and
+14.3 / 303.1 and 19.8 t/s, Qwen4 163.4 and 13.5 / 168.9 and 14.8, Inkling 100.8 and 6.9 / 100.7
+and 6.8.
+
+- **A context of 65,536 costs nothing by itself.** The parity request read as fast at 65,536 as at
+  8,192 on Qwen4 and Inkling. gemma's row at 8,192 was the night's first and its slowest, 242.5
+  against 303.1 t/s, taken while a session was still at work on the desktop; the order and the
+  desktop were not separated.
+- **Every model slows with depth.** From 8,000 to 60,000 tokens gemma reads at 34% of its speed
+  and generates at 40%; Qwen4 at 52% and 98%; Inkling at 58% and 45%. gemma keeps 34–36% of
+  Metal's prompt speed at every rung and loses its generation's share, 34% to 20%. Qwen4 loses
+  the prompt's share, 33% to 19%, where Metal's sparse attention hardly slows (§4.23), and keeps
+  its generation. A first token after 60,000 tokens takes 10, 13 and 18.5 minutes.
+- **Inkling's generation on the CPU falls with the context**: 6.8 t/s after the parity prompt of
+  3,393 tokens, 5.1 after 8,000 and 2.3 after 60,000. Qwen4's, on the CPU as well, stays at
+  13 t/s. §4.18 had this at two depths, 9.7 and 7.4 t/s.
+- **gemma, all on the GPU, loses the frame rate at depth, in every pass**: 96–109 FPS in the worst
+  window at 16,000 tokens, 52–66 at 32,000 and 27–41 at 60,000, with 17.6% and 27.6% of Chrome's
+  frames late. At 60,000 tokens 88 of 105 clean windows were under 100 FPS. The budget is 8 ms
+  and the pace patch cuts a heavy dispatch by its flops (§7); `[INFERENCE]` attention over tens of
+  thousands of cells is not cut to it. MoltenVK held 77 FPS at 32,000 with one dispatch of 142 ms
+  (§4.23).
+- **The hybrid models lose it only the first time a server goes to a depth.** In the first clean
+  round Qwen4 read 85, 62, 50 and 34 FPS in the worst window and Inkling 103, 86, 37 and 12, with
+  about half the windows of a rung under 100 FPS (Qwen4 4 of 11, 14 of 24, 35 of 59, 74 of 143):
+  about the part of each prompt that lies deeper than any before it on that server. The second
+  round and both rounds beside Chrome held 100–113 FPS at every rung but Inkling's second at
+  60,000 (85, 10 of 235 windows under 100), and at 32,000 and 60,000 tokens read 6–20% slower
+  than the first. The server's
+  resident memory grew from pass to pass (Qwen4 12.7 to 15.3 GB, Inkling 3.4 to 8.2).
+  `[INFERENCE]` Memory touched or allocated for the first time, on the CPU side or in the driver,
+  holds the GPU's queue; what it is was not looked for. An agent's context grows past its own
+  depth in every turn, so this pass is the one its user sees.
+- **Memory is not the limit at 65,536.** gemma's server stayed under 4.3 GB resident with 40 GB
+  of the machine's memory available, Inkling's under 8.2 GB with 13.3 GB, Qwen4's under 15.3 GB
+  with 7.9 GB at the lowest, from 50 GB before each server. Nothing was killed for want of memory.
+- **The night's level is under 12-12's.** The parity request read 163–169 t/s on Qwen4 and 101 on
+  Inkling where the bench of 12-12 has 213.9 and 110.3, gemma 303 for 331, and 3–13% of Chrome's
+  frames were late at that request where 12-12 had 0.2–1.1%, on a desktop nobody was using. Not
+  explained: the halts of 23:30 and five hours of load without a pause are both in this boot.
+  The rungs stand against each other, not against §4.18.
+- Two GPU timeouts at 02:52:53, as Inkling's first server ended (§4.25 has three such); none in
+  the other five servers' lifetimes. es2gears gave 2 and 0 windows in gemma's second clean round
+  at 32,000 and 60,000 tokens, so that round has no frame rate there. Power through the prompt
+  fell with depth on gemma, 70 to 54 W for the machine, as its GPU's did under macOS.
+- One run; two rounds a cell but for the one named.
+
+### 4.27 Threads with cores taken, and the GPU's share of a hybrid prompt
+
+2026-12-14, 05:16–05:44, the same boot, straight after the ladder, the owner asleep. `bench.py
+tune` has a third block, `load`: the clean desktop with two processes spinning beside the server
+at the priority of any other program (`BENCH_BLOCKS=clean,load`; 2.4–2.5 cores at work beside the
+server in it, 0.4–0.5 in the clean block). The shipped setup, `-t 8 -tb 4`, against `-t 6 -tb 4`,
+two rounds (`thr-*` in `results/bench/tune-<model>.json`, `tune-threads.log`). Prompt t/s /
+generation t/s:
+
+| | Qwen4, clean | Qwen4, two cores taken | Inkling, clean | Inkling, two cores taken |
+|---|---|---|---|---|
+| `-t 8` (shipped) | 160.4 / 12.1 | 138.8 / 8.7 | 84.4 / 5.4 | 67.7 / 3.5 |
+| `-t 6` | 164.7 / 14.7 | 146.8 / 11.2 | 84.6 / 5.9 | 69.1 / 4.5 |
+| `-t 6` against `-t 8` | 103% / 121% | 106% / 129% | 100% / 109% | 102% / 129% |
+
+- **With two cores taken, six threads generate 29% faster than eight on both models**, and read
+  the prompt 2–6% faster. Eight threads lost 28% (Qwen4) and 35% (Inkling) of their clean
+  generation to the two processes; six lost 24%.
+- **On the clean desktop six threads cost nothing**: the prompt is level, and generation read 109%
+  and 121%. Qwen4's 12.1 t/s with eight was this server's first block; the same setup gave 13.5,
+  14.8 and 14.3 elsewhere in the night, so the clean gain on Qwen4 is inside the night's scatter.
+  On 12-12, on a quiet desktop, `-t 6` read 16.1 against 16.5 t/s and 7.0 against 7.9 (§4.18).
+- The frame rate was the same in both: 104–108 FPS clean and 94–103 with the cores taken while the
+  prompt is read, 104–118 in generation. The server used 4.7–5.1 cores through the request with
+  eight threads and 3.8–4.0 with six.
+- **What to ship: a thread for each performance core less two for a hybrid model, `-tb` as it is.**
+  It is not shipped: §11.4 asks for `bench.py run` on a quiet desktop first, and this boot reads
+  under 12-12's level (§4.26). The owner's own use cost more than two spinning processes do: 2.5
+  to 9.1 t/s on Qwen4 (§4.24, §4.25) against 8.7 here. Fewer threads than six, and `--poll`, were
+  not tried.
+- One run, two rounds.
+
+**The hybrid batch from inside** (05:38–05:44, `prof` in the same files, `tune-prof.log`).
+`GGML_VK_PERF_LOGGER=1` aborts the patched server in the hybrid setup at its first request:
+`GGML_ASSERT(ctx->compute_ctx.expired())` where the logger starts a graph (`ggml-vulkan.cpp:16577`);
+the unpatched build was not tried.
+The pace patch's own count stands in: `busy_us`, submission to completion of every paced
+submission, over the warm-up and one request, which read the same prompt.
+
+| | Prompt, s | GPU busy for one prompt, s | Share |
+|---|---|---|---|
+| Qwen4, 3,046 tokens in one batch | 18.5 | 13.9 | 75% |
+| Inkling, 3,393 tokens | 39.6 | 28.3 | 72% |
+
+- **The GPU is at work for about three quarters of a hybrid prompt.** `[INFERENCE]` Half of the
+  two prompts' count is taken for one. A matrix product or an attention made faster by a factor
+  moves these prompts by three quarters of what it moves gemma's; the other quarter is the CPU's
+  ops, the copies between the two and the waits, and was not split. `GGML_SCHED_DEBUG=2` printed
+  no splits at the server's log level.
+- One request each.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -2123,9 +2251,10 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
 - What the desktop in use costs, apart: gemma read 83–86% of its quiet speed and Qwen4's GPU
   generation 63% beside the owner's own work, and the hybrid setup's CPU generation fell to
   2.5–9.1 t/s when cores were taken from its eight threads (§4.24, §4.25). Which clients took
-  the GPU's time, how many threads the hybrid setup should leave to the desktop, and whether a
-  frame was late for the owner: none was recorded. Every Asahi row before 12-13 was taken on a
-  desktop left alone or beside a scripted Chrome.
+  the GPU's time and whether a frame was late for the owner: neither was recorded. With two
+  cores taken, six threads generate 29% faster than eight (§4.27); what the owner's own use
+  takes, which cost more than that, and fewer threads than six, were not measured. Every Asahi
+  row before 12-13 was taken on a desktop left alone or beside a scripted Chrome.
 - Why a GPU timeout follows the end of an Inkling hybrid server in two of four cases, and what
   1,147 halts in two seconds do to the other clients (§4.25).
 - Where Honeykrisp loses a token to KosmicKrisp: the same shaders through the same Mesa front end
@@ -2138,8 +2267,11 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
 - Why the hybrid setup's CPU generation is 24% slower with the GPU device present than with
   `--device none` at the same context (9.7 against 12.8 t/s, §4.18). `--no-host` gets 8–9% of it
   back and costs the prompt 19–47%.
-- Behaviour at long context (≥32k) under Asahi, and with several slots anywhere; every Asahi run
-  used 8,192 and one slot. Under macOS the ladder to 60,000 tokens is §4.23.
+- Long context under Asahi is §4.26. Open from it: what holds the GPU's queue the first time a
+  hybrid server goes to a depth, and whether touching that memory at start takes it away; why
+  the pace patch does not hold the frame rate for gemma past 16,000 tokens; why Inkling's CPU
+  generation falls with the context and Qwen4's does not; why that night read under 12-12's
+  level on a desktop left alone. Several slots: not run anywhere.
 - Why short prompts are slow, and cost frames on the 17.6 GB model whether paced or not (§4.11).
 - Why the compute probe's latency has two modes that change from one probe process to the next
   (§4.11).
@@ -2247,9 +2379,20 @@ Not run on that boot: KosmicKrisp under other tile shapes and at depth, MoltenVK
 
 Done on 12-13, with the desktop in use (§4.24, §4.25): the clock, the switches of b13019, and
 Metal's matmul shape. The clock is the top one in both phases, so A1 is closed. No switch and
-neither shape beat the setup as shipped. Still to run: the depth ladder (`bench.py depth`), the
-hybrid batch from inside, and attention's shapes past the one tried, each through `tiles.py test`
+neither shape beat the setup as shipped. Done on 12-14, the desktop left alone: the depth ladder
+(§4.26) and the hybrid batch from inside (§4.27). The ladder puts the frame rate at depth before
+speed: gemma loses it past 16,000 tokens in every pass, the hybrid models the first time a server
+goes to a depth. Still to run: attention's shapes past the one tried, each through `tiles.py test`
 first.
+
+Read on 12-14, from the source and a server's log, nothing run: Honeykrisp reports no accelerated
+integer dot product (`int dot: 0`), so quantised weights take the float shader, `mul_mm.comp`,
+with a loader that stages them in shared memory as half floats, and not `mul_mmq.comp`. That
+shader already walks k in steps of 32 with both operands staged, as Metal's kernel does, and
+upstream keeps its k loop rolled on Honeykrisp (`ggml_vk_roll_bk_loop`). `[INFERENCE]` What is
+left of Metal's dense product is `simdgroup_multiply_accumulate`, which under Vulkan is the
+shader's `COOPMAT` path and needs `VK_KHR_cooperative_matrix` of the driver (§5). The integer
+path forced on in the lab build has not been tried.
 
 **A0 comes first** and is the other half of Q1 and Q4:
 
