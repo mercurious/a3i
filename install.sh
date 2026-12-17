@@ -7,7 +7,7 @@
 # units look; put the asahi.debug_flags kernel argument on every boot entry; apply patch/ to
 # a pinned llama.cpp; build llama-server and the governor; enable both user services, with
 # less context on a Mac with less than 28 GB of RAM, and restart them; install the Plasma
-# panel widget. uninstall.sh takes it out again.
+# panel widget and the router configuration for omp and Pi. uninstall.sh takes it out again.
 #
 # Run it again to update an installation: it moves the checkout to the newest revision and
 # hands over to that revision's installer, which moves llama.cpp if the pin moved, applies
@@ -28,6 +28,8 @@ TOKEN=${A3I_TOKEN:-}
 RAW_URL=${A3I_RAW_URL:-https://raw.githubusercontent.com/${REPO#*://}/$REF/install.sh}
 
 DO_DEPS=1 DO_KERNEL=1 DO_BUILD=1 DO_SERVICES=1 DO_WIDGET=1 CHECK=0 YES=0
+DO_HARNESSES=${A3I_HARNESSES:-1}
+declare -A harness_sha=([omp]='' [pi]='')
 NEEDPKG=()          # packages missing now; those installed here are recorded for uninstall
 git_auth=()
 SUDO_ASKED=0
@@ -43,7 +45,7 @@ usage() {
     cat <<'EOF'
 usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
                   [--llama-src DIR] [--no-deps] [--no-kernel] [--no-build]
-                  [--no-services] [--no-widget] [--check] [-y]
+                  [--no-services] [--no-widget] [--no-harnesses] [--check] [-y]
 
   --ref REF        repository branch or tag to install     (default main)
   --dir DIR        where the repository goes          (default ~/a3i)
@@ -55,6 +57,7 @@ usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
   --no-build       install packages and the kernel argument only
   --no-services    do not enable or start the systemd user services
   --no-widget      do not install the Plasma panel widget
+  --no-harnesses   skip omp and Pi configuration (also A3I_HARNESSES=0)
   --check          say what is missing and what would be done, change nothing
   -y, --yes        do not ask
 EOF
@@ -135,6 +138,7 @@ while [ $# -gt 0 ]; do
         --no-build)    DO_BUILD=0; shift ;;
         --no-services) DO_SERVICES=0; shift ;;
         --no-widget)   DO_WIDGET=0; shift ;;
+        --no-harnesses) DO_HARNESSES=0; shift ;;
         --check)       CHECK=1; shift ;;
         -y|--yes)      YES=1; shift ;;
         -h|--help)     usage; exit 0 ;;
@@ -207,6 +211,9 @@ if [ -f "$STATE" ]; then
     say "earlier install recorded in $STATE"
     prev_kernel_state=$(sed -n 's/^kernel_arg=//p' "$STATE")
     prev_packages=$(sed -n 's/^packages=//p' "$STATE")
+    for agent in omp pi; do
+        harness_sha[$agent]=$(sed -n "s/^harness_$agent=//p" "$STATE")
+    done
 fi
 
 # The unit's 65,536 tokens of context assume RAM to spare. The GPU's heap is half of RAM: 3.7
@@ -286,6 +293,57 @@ if awk -v f="$free_gib" 'BEGIN { exit !(f < 6) }'; then
     warn "$free_gib GiB free on $HOME: the llama.cpp build wants about 6"
 fi
 
+# ---- harnesses ------------------------------------------------------------
+
+# Never link a file that may later contain credentials back into the checkout.
+# Install only a missing config: an existing file belongs to the user, even if
+# it contains no llama.cpp entry. omp also reads models.yaml and legacy JSON.
+install_harness() {
+    local agent=$1 name=$2 dir=$HOME/.$1/agent src=$DIR/harnesses/$1/$2 file
+    if [ ! -d "$dir" ] && ! have "$agent"; then
+        say "$agent not found; its configuration is in $src"
+        return
+    fi
+    local files=("$dir/$name")
+    if [ "$agent" = omp ]; then
+        files+=("$dir/models.yaml" "$dir/models.json")
+    fi
+    for file in "${files[@]}"; do
+        if [ -e "$file" ] || [ -L "$file" ]; then
+            say "$file left alone; see $src for the llama.cpp entry"
+            return
+        fi
+    done
+    if [ "$CHECK" = 1 ]; then
+        say "would install $src as $dir/$name"
+        return
+    fi
+    if [ ! -f "$src" ]; then
+        warn "no $src in this checkout: $agent configuration skipped"
+        return
+    fi
+    # Publish a complete, private copy without replacing a concurrent login.
+    (
+        umask 077
+        mkdir -p "$dir"
+        tmp=$(mktemp "$dir/.a3i.XXXXXXXX")
+        trap 'rm -f "$tmp"' EXIT
+        cat "$src" >"$tmp"
+        ln -T "$tmp" "$dir/$name"
+    )
+    harness_sha[$agent]=$(sha256sum <"$src" | cut -d' ' -f1)
+    say "installed $dir/$name"
+}
+
+install_harnesses() {
+    if [ "$DO_HARNESSES" = 1 ]; then
+        install_harness omp models.yml
+        install_harness pi auth.json
+    else
+        say "harness configuration skipped"
+    fi
+}
+
 # ---- what would happen ----------------------------------------------------
 
 if [ "$CHECK" = 1 ]; then
@@ -325,6 +383,7 @@ if [ "$CHECK" = 1 ]; then
     else
         say "widget skipped (--no-widget)"
     fi
+    install_harnesses
     exit 0
 fi
 
@@ -600,6 +659,9 @@ if [ "$DO_WIDGET" = 1 ]; then
     fi
 fi
 
+step "Harnesses"
+install_harnesses
+
 # ---- record ---------------------------------------------------------------
 
 # What uninstall.sh reads: what this put where, and whether the kernel argument came with it.
@@ -619,6 +681,9 @@ umask 077
     printf 'kernel_arg=%s\n'   "$kernel_state"
     printf 'services=%s\n'     "$services"
     printf 'widget=%s\n'       "$widget"
+    for agent in omp pi; do
+        printf 'harness_%s=%s\n' "$agent" "${harness_sha[$agent]}"
+    done
     printf 'unit_dir=%s\n'     "$UNIT_DIR"
     printf 'packages=%s\n'     "$packages"
 } >"$STATE"

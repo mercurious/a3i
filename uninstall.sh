@@ -5,8 +5,9 @@
 #
 # Stops and disables the two user services, unlinks their units from
 # ~/.config/systemd/user and removes the context drop-in install.sh wrote there, removes the
-# Plasma panel widget, what install.sh built (build-src, build-a3i, lab/llama-paced,
-# governor/target, deps), the lab's own build (build-a3i-clang, lab/llama-paced-clang), the
+# Plasma panel widget, unchanged harness configs created by install.sh, what install.sh
+# built (build-src, build-a3i, lab/llama-paced, governor/target, deps), the lab's own
+# build (build-a3i-clang, lab/llama-paced-clang), the
 # pace control block and the router's preset file, the kernel
 # argument if install.sh added it, and the packages install.sh installed. The checkout itself,
 # ~/models and the lab results are left: delete the checkout when you are done with it.
@@ -214,6 +215,31 @@ if have kpackagetool6 && kpackagetool6 --type Plasma/Applet --show "$WIDGET_ID" 
 else
     say "no a3i panel widget installed"
 fi
+
+# ---- harnesses ------------------------------------------------------------
+
+# A later login can add credentials to Pi's auth.json. Only remove a regular
+# file whose contents still match the template we actually installed.
+remove_harness() {
+    local path=$HOME/.$1/agent/$2 expected
+    [ -f "$STATE" ] && [ -e "$path" ] || return 0
+    expected=$(state_get "harness_$1")
+    [ -n "$expected" ] || return 0
+    # Check after the question: the harness can save a login while we wait.
+    if [ "$CHECK" = 0 ] && ! ask "remove $path if still unchanged?"; then
+        left=1
+    elif [ -L "$path" ] || [ ! -f "$path" ] || [ "$(sha256sum <"$path" | cut -d' ' -f1)" != "$expected" ]; then
+        say "$path changed since installation: left alone"
+    elif [ "$CHECK" = 1 ]; then
+        say "would remove $path"
+    else
+        rm -f "$path"
+        say "removed $path"
+    fi
+}
+
+remove_harness omp models.yml
+remove_harness pi auth.json
 
 # ---- the kernel argument --------------------------------------------------
 

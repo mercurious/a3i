@@ -77,10 +77,9 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
 - It does not start on a kernel without `asahi.debug_flags=281474976710656` on its command line
   (`ConditionKernelCommandLine`). Since 12-08 every boot entry and `/etc/kernel/cmdline` have
   the argument (`grubby --update-kernel=ALL --args=…`; `--remove-args=…` takes it out again).
-- omp reaches them as `llama.cpp/<name>`: `~/.omp/agent/models.yml` points the `llama.cpp`
-  provider at port 8088 and has the thinking settings of `Inkling-2-Mini-GGUF` and
-  `gemma-4-E4B_q4_0-it` under `modelOverrides`. Another model runs with omp's defaults for
-  llama.cpp until it has an entry there.
+- [omp and Pi](../README.md#omp-and-pi) reach them as `llama.cpp/<name>` through port 8088.
+  The kit has omp's discovery and thinking settings in `../harnesses/omp/models.yml` and
+  Pi's native router login in `../harnesses/pi/auth.json`. Pi discovers the models itself.
 
 ## What it does
 

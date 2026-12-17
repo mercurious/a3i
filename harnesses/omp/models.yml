@@ -1,0 +1,46 @@
+providers:
+  # The governor forwards discovery and chat to the llama.cpp router.
+  llama.cpp:
+    baseUrl: http://127.0.0.1:8088
+    api: openai-completions
+    auth: none
+    discovery:
+      type: llama.cpp
+    modelOverrides:
+      Inkling-2-Mini-GGUF:
+        name: Inkling 2 Mini (a3i, local GPU)
+        maxTokens: 8192
+        # The template treats "none" as the lowest effort, not off.
+        thinking:
+          mode: effort
+          efforts: [minimal, low, medium, high, max]
+          requiresEffort: false
+        compat: &llamaCompat
+          supportsReasoningEffort: true
+          thinkingFormat: openai
+          reasoningDisableMode: none-effort
+          # A long prompt can take minutes before the first token.
+          streamFirstEventTimeoutMs: 0
+      gemma-4-E4B_q4_0-it:
+        name: Gemma 4 E4B (a3i, local GPU)
+        maxTokens: 8192
+        # The template has only two states: "none" is off, any effort is on.
+        thinking:
+          mode: effort
+          efforts: [high]
+          requiresEffort: false
+        compat: *llamaCompat
+      Qwen4-35B-A3B-GGUF:
+        name: Qwen4 35B-A3B (a3i, local GPU)
+        maxTokens: 8192
+        # llama-server maps "none" to off. The template rejects other levels.
+        thinking: &qwen4Thinking
+          mode: effort
+          efforts: [low, high, xhigh]
+          requiresEffort: false
+        compat: *llamaCompat
+      "unsloth/Qwen4-35B-A3B-GGUF:IQ2_S":
+        name: Qwen4 35B-A3B IQ2_S (a3i, local GPU)
+        maxTokens: 8192
+        thinking: *qwen4Thinking
+        compat: *llamaCompat

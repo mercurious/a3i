@@ -38,6 +38,14 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 | 2026-12-12 | 109.1 (118%) / 10.4 | 60.1 (105%) / 9.1 |
 | Before | 92.8 / 12.0 | 57.4 / 9.5 |
 
+## 2026-12-16
+
+### Added
+
+- Router configs for omp and Pi. The installer connects each detected harness to the governor
+  on port 8088 if its config is missing. Existing files are left alone; see
+  [omp and Pi](README.md#omp-and-pi) to add the provider to one.
+
 ## 2026-12-14
 
 ### Measured

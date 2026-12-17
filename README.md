@@ -4,7 +4,7 @@ Local LLMs on the GPU of an Apple Silicon Mac under Asahi Linux, without freezin
 The GPU runs each job to its end before it draws a frame, so a3i throttles inference in
 slices of a few milliseconds while somebody is using the machine for light-to-medium tasks, and lets it rip when the desktop is idle.
 
-- Installs a patched llama.cpp, a Rust HTTP proxy governor, a plasmoid widget, and an [omp](https://omp.sh) harness config.
+- Installs a patched llama.cpp, a Rust HTTP proxy governor, a plasmoid widget, and router configs for [omp](https://omp.sh) and [Pi](https://pi.dev).
 - Use in a harness (`/model`), built-in local chat, or over local API
 - Built-in benchmark tool for read/write speeds in tok/sec
 
@@ -66,6 +66,7 @@ Air's RAM stays available and about 4 GiB of the rest of the desktop goes to swa
 | `governor/` | `a3i-governor`, a small Rust proxy in front of `llama-server` that sets the pace | `governor/README.md` |
 | `systemd/` | User units that run the server and the governor with the desktop session | `governor/README.md`, "As services" |
 | `plasmoid/` | A Plasma 6 panel widget: a3i's state, the models, load and eject, the services | `plasmoid/README.md` |
+| `harnesses/` | Router discovery through the governor | [omp models.yml](harnesses/omp/models.yml) · [Pi auth.json](harnesses/pi/auth.json) |
 | `lab/` | The instruments and raw results | `lab/README.md` |
 | `DOSSIER.md` | Why it is built this way, and every measurement | |
 | `CHANGELOG.md` | What changed for an installation, and what each change measured | |
@@ -85,10 +86,10 @@ One line, in a terminal on the Mac:
 curl -fsSL https://raw.githubusercontent.com/mercurious/a3i/main/install.sh | bash
 ```
 
-`install.sh` does the four steps below: it installs the build packages with `dnf`, clones this
-repository to `~/a3i`, asks before it touches the kernel command line, patches and builds
-`llama-server` and the governor, enables the two services, and installs the panel widget. It
-takes about 20 minutes on the first run, most of it compiling llama.cpp.
+`install.sh` installs the build packages with `dnf`, clones this repository to `~/a3i`, asks
+before it touches the kernel command line, patches and builds `llama-server` and the governor,
+enables the two services, installs the panel widget and configures detected harnesses. It takes
+about 20 minutes on the first run, most of it compiling llama.cpp.
 
 **To update, run the same line again**, or `~/a3i/install.sh`. It moves `~/a3i` to the newest
 revision and goes on with that revision's installer: llama.cpp moves if the pinned tag did,
@@ -99,6 +100,10 @@ built as it is.
 `install.sh --help` lists the options (`--check` shows what it would do without doing it),
 and `~/a3i/uninstall.sh` takes it out again.
 
+If `omp` or `pi` is on `PATH` or its agent directory exists, the installer copies the matching
+[router config](#omp-and-pi) only if the file is missing. It does not install either harness.
+`--no-harnesses` or `A3I_HARNESSES=0` skips both. Uninstall offers to remove only copies a3i
+created and you have not changed.
 
 1. **Kernel argument.** Compute preemption in the Asahi GPU driver is behind a debug flag
    (`DOSSIER.md` §4.9). Set it on every boot entry, reboot, and check:
@@ -130,9 +135,6 @@ curl -s http://127.0.0.1:8088/v1/models | jq -r '.data[] | "\(.id)  \(.status.va
 curl -s http://127.0.0.1:8088/v1/chat/completions -H 'content-type: application/json' \
     -d '{"model": "gemma-4-E4B_q4_0-it", "messages": [{"role": "user", "content": "hi"}]}'
 ```
-
-In omp the models are `llama.cpp/<name>`: pick one with `/model`, or start with
-`omp --model llama.cpp/Inkling-2-Mini-GGUF`.
 
 What to expect:
 
@@ -166,6 +168,23 @@ a model, open a chat with it, benchmark it, and stop, start or restart the servi
 
 ![The a3i panel widget's popup while a model writes](plasmoid/screenshots/popup-dark.png)
 
+### omp and Pi
+
+Both use the `llama.cpp` provider at `http://127.0.0.1:8088` (no `/v1` suffix and no key).
+Pick a model with `/model`, or start with `omp --model llama.cpp/Inkling-2-Mini-GGUF` or
+`pi --model llama.cpp/Qwen4-35B-A3B-GGUF`. Pi's `/llama` lists, loads and unloads router models.
+
+If you already have a config, or install the harness later:
+
+- **omp:** merge the `llama.cpp` entry from [models.yml](harnesses/omp/models.yml) under
+  `providers` in `~/.omp/agent/models.yml`. The installer also leaves an existing `models.yaml`
+  or legacy `models.json` in place. The overrides set thinking levels for Inkling, Gemma and
+  Qwen4 and allow a long wait for the first token. Other models are discovered automatically.
+- **Pi:** use `/login llama.cpp`, enter the governor URL above and leave the API key blank.
+  This is the entry in [auth.json](harnesses/pi/auth.json). A previous login to `:8080` goes
+  straight to the server; log in again to use the governor. Never link `~/.pi/agent/auth.json`
+  into the checkout or replace it with the example: it can hold other providers' credentials.
+
 ## Configure
 
 | To change | Where |
@@ -179,6 +198,7 @@ a model, open a chat with it, benchmark it, and stop, start or restart the servi
 | When the desktop counts as idle (10 s), and the budget then (16 ms; 0 is full speed) | `--idle-s` and `--idle-budget-us`, same place |
 | Ports (8080 the server, 8088 the governor) | `--port` in `a3i-llama.service`; `--listen` and `--upstream` on the governor |
 | How omp names a model and asks it to think | `modelOverrides` of the `llama.cpp` provider in `~/.omp/agent/models.yml` |
+| Pi router connection | `/login llama.cpp` in Pi; `LLAMA_BASE_URL` under `llama.cpp.env` in `~/.pi/agent/auth.json` |
 
 The units are linked, not copied: edit them here, then
 `systemctl --user daemon-reload && systemctl --user restart a3i-llama a3i-governor`. The
