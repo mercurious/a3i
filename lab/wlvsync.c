@@ -4,6 +4,7 @@
 // unprivileged source of display timing is wp_presentation feedback. This maps a
 // small window, recommits it every frame, and publishes the timestamp and period
 // of the latest presentation.
+// With -DWLV_TRACE: print one row per presentation until EOF on stdin.
 #define _GNU_SOURCE
 #include "wlvsync.h"
 
@@ -44,6 +45,10 @@ static void fb_presented(void *d, struct wp_presentation_feedback *fb, uint32_t 
     atomic_store(&g_last_ns, (((uint64_t)sec_hi << 32) | sec_lo) * 1000000000ull + nsec);
     if (refresh) atomic_store(&g_refresh_ns, refresh);
     atomic_fetch_add(&g_frames, 1);
+#ifdef WLV_TRACE
+    printf("%llu %u %llu %u\n", (unsigned long long)atomic_load(&g_last_ns), refresh,
+           ((unsigned long long)seq_hi << 32) | seq_lo, flags);
+#endif
     wp_presentation_feedback_destroy(fb);
 }
 static void fb_discarded(void *d, struct wp_presentation_feedback *fb) {
@@ -166,3 +171,11 @@ void wlv_get(double *last_ms, double *refresh_ms) {
 }
 
 uint64_t wlv_frames(void) { return atomic_load(&g_frames); }
+
+#ifdef WLV_TRACE
+int main(void) {
+    if (wlv_start()) return 1;
+    while (getchar() != EOF) {}
+    return 0;
+}
+#endif

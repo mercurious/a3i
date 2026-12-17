@@ -2836,6 +2836,90 @@ server. Generation too short for a frame reading.
 Keep the eight-row wide head and the short-batch routed tile as separate candidates.
 No change to the installed driver, backend, governor or units. No `bench.py run` or gate 2.
 
+### 4.41 What Gemma's long waits drain, and what coincides with lost frames
+
+2026-12-17 15:56–16:04, `lab/results/waits/`. §4.40's eight-row wide head on
+Fedora's Mesa 26.3.2, LOW queue, 8 ms, no gap. `waits.py` ran the parity warm-up
+then two uncached 32,000-token prompts, 32 generated, context 65,536. Desktop in
+use, es2gears and a second Wayland surface, no Chrome workload, 0.28 / 0.27 other
+cores, 43.6 W beside the loaded server. Prompt 142.7 / 145.5 t/s, worst five-second
+es2gears window 72 / 68 FPS. Not a speed comparison with §4.40: both the trace
+and the second surface are new. No GPU timeout, fault or OOM kill logged.
+
+**The wait is for a batch of small submissions.** `lab/perop/waits.patch` logs
+each dispatch of a FINE node and the boundaries of the actual submissions, without
+adding GPU queries or waits. A `P` with no paced dispatch is §4.40's “wait for
+earlier submissions”. Its fence also covers any FINE dispatch still in the open
+command buffer. It is not a measure of one shader, of GPU idle time or of time a
+different scheduling policy would save.
+
+| Per pass | First | Second |
+|---|---:|---:|
+| Paced submissions, trace and control file agree | 37,825 | 37,580 |
+| Waits covering windowed attention | 1,242 | 1,243 |
+| Median such wait, ms | 15.87 | 15.58 |
+| Waits ≥16 ms, all covering windowed attention | 589 | 496 |
+| Their total, s | 11.79 | 9.30 |
+| Same eight unwaited submissions and one more dispatch in the fence | 572 | 478 |
+| Median from first unwaited submit to start of the long wait, µs | 138 | 137 |
+| Median time in the fenced submit call itself, µs | 10 | 10 |
+| Long waits during which the probe presented at least once | 584 | 487 |
+
+- In **1,050 of 1,085** long waits the same 17 dispatches: the preceding layer's
+  per-layer projections and normalisations, Q, K and V, normalisation and rotation,
+  the mask and **256-wide windowed attention** over 1,024 cells, the output
+  projection and normalisations. The last `rms_norm_mul` is in the fenced buffer.
+  At 512 tokens none of the six products or the attention reaches the heavy-node
+  threshold of 8 GFLOP; together they are **19.05 GFLOP** by `ggml_vk_get_node_flops`
+  (count the attention once, not once per dispatch). Two nodes per submission
+  does not bound the number of submissions outstanding.
+- A trace of just the outliers hides how regularly this happens. **All** the
+  windowed-attention waits took at least 8 ms. `[INFERENCE]` The same path explains
+  the 12.7 ms waits in §4.29; that run did not record their contents. The longest
+  here, 71.49 ms, included four presentations. No single dispatch time can be
+  recovered from it.
+
+**Put the fences beside actual presentations.** `waitstats.py` joins the Linux
+steady clock to `wlvsync.c`'s `wp_presentation` timestamps on `CLOCK_MONOTONIC`.
+From first to last paced graph: 63 graphs covering 31,996 tokens each pass, not
+the last four tokens or generation. The 96 × 96 probe is not es2gears or KWin's
+own render trace. Its reported period was 8.333 ms and its sequence number always
+zero. With the model idle it already presented at 93.7/s, with a second peak at
+20.8 ms. Do not round a gap to an integer count of missed refreshes.
+
+For each pair of presentations, take **one** expected refresh, the first timestamp
+plus the reported period. Which submit-to-fence interval contained it? Both passes
+pooled. Late: interval over 1½ periods. Long: over 2¾ (22.92 ms), between the 20.8
+and 25 ms peaks; only 1 of 1,030 idle intervals that long.
+
+| At the expected refresh | Intervals | Late | Long | Long per interval |
+|---|---:|---:|---:|---:|
+| Wait ≥16 ms | 2,006 | 428 | 11 | 0.55% |
+| Other wait without a paced dispatch | 2,265 | 513 | 0 | 0% |
+| Wide-head attention alone | 16,297 | 8,068 | 2,779 | 17.05% |
+| Other, mixed or outside a fenced submission | 13,842 | 2,759 | 10 | 0.07% |
+
+**Wide attention, not the longest waits, is where the large gaps cluster.**
+It covered 47.4% of expected refreshes but 99.3% of long gaps. Sample 4 ms or
+one refresh earlier instead: 2,780 or 2,763 of 2,800 still land there. A stricter
+test needs no predicted refresh: **2,697** long gaps had both actual presentations
+inside the same run of consecutive wide-head submissions, **1,665** with every
+intersecting submission under 8 ms. Only one gap was wholly inside waits.
+
+- Beyond 24,576 cells, each pass had 7,424 isolated wide-head submissions, all
+  single rounds. 679 / 670 took at least 8 ms, only 1 / 0 at least 16 ms. A run
+  of them lasted a median **872 / 860 ms**, 128 rounds with a median **2 µs**
+  between fence completion and the next submit. Of 786 / 729 long presentation
+  gaps there, 776 / 704 lay wholly within such runs, 464 / 423 with every
+  intersecting round under budget. Meanwhile the median windowed-attention wait
+  was 15.45 / 15.46 ms, no longer than in the first 8,192 cells (16.13 / 15.58 ms).
+- **Do not add fences to the FINE path on this evidence.** The association is with
+  sustained wide-head work even when individual rounds meet budget. This does not
+  show when the compositor wanted the GPU or whether compute was preempted.
+  The next frame experiment is a short gap **only between consecutive wide-head
+  rounds**, against zero gap with the same cut, measuring prompt time and both
+  frame signals. No scheduling change here; no change to the installed setup.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -2938,8 +3022,9 @@ The next round is §11. Its macOS half was run on 12-13 (§4.20–§4.23), the f
 12-13 and 12-14 (§4.24–§4.30). A6 ran on 12-16–17 (§4.31–§4.33): fewer passes, no general
 generation gain, a large gain on return from a saved slot. A2 ran on 12-17 (§4.34–§4.36):
 the eight-warp cooperative product reached the server on gemma only. A3 ran on the
-installed driver (§4.37–§4.40): faster short hybrid prompts and fewer lost frames
-on gemma at depth, neither through the frame bar. Both phases lab only.
+installed driver (§4.37–§4.41): faster short hybrid prompts and fewer lost frames
+on gemma at depth, neither through the frame bar. The longest presentation gaps
+clustered in runs of wide-head attention. Both phases lab only.
 
 ## 9. What works tonight
 
@@ -3024,9 +3109,10 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
 - LOW priority beside long synthetic jobs, and everything in §4.9 beside a GPU-heavy foreground.
 - The patch beside a GPU-heavy foreground, and on the mid model once nodes are classified by
   measured time and MUL_MAT_ID splits k.
-- Frame-time distribution rather than 5 s FPS averages; KWin's own render timing was not
-  instrumented. The 8 ms budget (§4.18) rests on those averages and on Chrome's share of late
-  frames; a single frame held up by an 8 ms slice would show in neither.
+- Frame-time distribution on the shipped setup, rather than 5 s FPS averages.
+  §4.41 measured presentations of a separate surface on an experimental build,
+  not KWin's own render timing. The 8 ms budget (§4.18) rests on the averages
+  and on Chrome's share of late frames.
 - The 8 ms budget on prompts of a few hundred tokens, where fewer nodes are heavy and more of
   the graph goes unpaced (§4.18). Why Qwen3.5-4B's paced prompt beside Chromium fell to 54–56 FPS
   in one gate run on the Air when 3 ms and 8 ms taking turns held 59–60 (§4.19). Other tile shapes
@@ -3063,8 +3149,8 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
   in rounds on a boot that loses frames to 0.6 s submissions, as §4.26's did, on the parity
   request, and on the hybrid models past 32,000 tokens; the groups of 6, 30, 30 and 30
   workgroups the GPU takes a dispatch in, and why 12 KiB of shared memory makes them wait for
-  each other (§4.30); the 12.7 ms waits for unwaited nodes between gemma's attention layers
-  (§4.29); why Inkling's CPU generation falls with the context and Qwen4's does not; why that
+  each other (§4.30); whether a gap between wide-head rounds buys frames (§4.41);
+  why Inkling's CPU generation falls with the context and Qwen4's does not; why that
   night read under 12-12's level on a desktop left alone.
 - Generation and agent sessions (§11.3, A6): whether the tokens accepted per pass pay for the
   draft and its verification on the hybrid setup; how much of a reply is read again after a
@@ -3255,12 +3341,14 @@ path forced on in the lab build has not been tried.
 
 #### A3. Shaders — first pass measured
 
-12-17, §4.37–§4.40. Use the recorded expert IDs, not the eight-expert synthetic case,
+12-17, §4.37–§4.41. Use the recorded expert IDs, not the eight-expert synthetic case,
 to choose the tile. The 128 × 32 tile helps short hybrid prompts, not the full parity
 prompt. Neither the unpadded nor paired dense kernel beat the shipped one. Subgroup
 RMS normalisation saved under half a millisecond of unfused ops per token on gemma.
 Eight query rows on the wide attention head improved frames at depth but did not keep
-them. Open: the crossover and frame tests of §4.39, the queue and frame trace of §4.40,
+them. The queue and frame trace (§4.41) separates the long waits for windowed
+attention and its neighbours from the presentation gaps during wide attention.
+Open: the crossover and frame tests of §4.39, a gap between wide-head rounds
 and the comparison on MoltenVK on a later macOS boot.
 
 #### A0. Original Asahi work from Q1 and Q4
@@ -3307,7 +3395,7 @@ remain open under A3.
 | A1. Operating point | Closed (§4.24): a prompt and a token draw what macOS's GPU draws at 1,296 MHz. Was: not first on the prompt, the sustained job being 1.12–1.23× macOS's; open for generation until A0's power reading. | If a phase draws the power of a low clock: read what `drivers/gpu/drm/asahi` hands the firmware's controller and set it beside `results/metal/macos-sgx-ioreg.txt`. Then one change at a time, measured by `burn`, the bench, gate 2, power and temperature. A change to the device tree, the kernel or the boot chain is asked for first. | 1,296 MHz, where macOS runs both phases |
 | A6. Speculative generation and agent sessions | Measured (§4.31–§4.33). No general win from drafting. Whole slots recovered the prefix. | Small CPU verification batches and their differing greedy outputs; slot persistence and two clients at the installed context. | Time to finish the same work, at §11.4's frames |
 | A2. Driver and compiler | Private driver measured (§4.34–§4.36). Eight warps help cooperative matrices too. The barrier word accounts for most of the small-op gain. | Compiler failure on attention; remaining cost of small ops between driver and kernel. Per-op comparison with the MoltenVK tile in `lab/results/mesa/products.csv`. | §4.21's MoltenVK column on the prompt, its KosmicKrisp column on a token |
-| A3. Shaders | Shipped dense tile stands. Routed products with recorded IDs, dense variants, attention and RMS_NORM measured (§4.37–§4.40). | Short hybrid requests and frames at depth. Test against the CPU before timing one change at a time. The same variant on MoltenVK on a later macOS boot separates shader gains from the driver. | §4.17's Metal column |
+| A3. Shaders | Shipped dense tile stands. Routed products with recorded IDs, dense variants, attention, RMS_NORM and frames measured (§4.37–§4.41). | Short hybrid requests and consecutive wide-head rounds at depth. Test against the CPU before timing one change at a time. The same variant on MoltenVK on a later macOS boot separates shader gains from the driver. | §4.17's Metal column |
 | A4. Generation on the GPU | Switches tried (§4.25): fusion worth 7% on gemma, 6% on all-GPU Qwen4; no clear gain from graph optimisation. | Compare Metal's graph optimisation on gemma (§4.22) with Vulkan's. Check whether Vulkan fuses the MoE output reduction and GATED_DELTA_NET with its cache copy. These changes target GPU generation, not the shipped hybrid models' CPU generation. | KosmicKrisp's token: 32.4 and 22.1 t/s |
 | A5. Context | Depth ladder run (§4.26–§4.30). Quantised KV tried on Metal only (§4.23), not a persistent prefix cache. | `q8_0` KV only where Vulkan's attention keeps 95% of the speed with it, which Metal's did on Qwen4 and not on gemma: `test-backend-ops test -o FLASH_ATTN_EXT`, `llama-perplexity` against f16, frames. Then `A3I_CTX` and its thresholds in `install.sh` from the ladder, not from RAM alone. | The ladder |
 

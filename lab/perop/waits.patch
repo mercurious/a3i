@@ -1,0 +1,134 @@
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -14986,6 +14986,14 @@
+     return true;
+ }
+ 
++extern FILE * vk_pace_queue;
++extern thread_local const ggml_tensor * vk_pace_fine;
++
++static long long queue_clock_us() {
++    using namespace std::chrono;
++    return duration_cast<microseconds>(steady_clock::now().time_since_epoch()).count();
++}
++
+ void ggml_vk_compute_forward(ggml_backend_vk_context * ctx, ggml_cgraph * cgraph, ggml_tensor * tensor, int tensor_idx, bool almost_ready) {
+     GGML_UNUSED(cgraph);
+     GGML_UNUSED(tensor);
+@@ -15009,6 +15017,7 @@
+             memset(mset.dst, mset.val, mset.n);
+         }
+ 
++        const auto start = vk_pace_queue && !ctx->pace.node_active && !ctx->pace.graph_stock ? queue_clock_us() : 0;
+         if (ctx->pace.node_active) {
+             // paced: it has run to completion when this returns, nothing is left pending
+             ggml_vk_pace_submit(ctx, subctx);
+@@ -15023,6 +15032,9 @@
+         if (!ctx->pace.node_active) {
+             ctx->submit_pending = true;
+         }
++        if (start) {
++            fprintf(vk_pace_queue, "S %lld %lld\n", start, queue_clock_us() - start);
++        }
+ 
+ #ifdef GGML_VULKAN_CHECK_RESULTS
+         ggml_vk_synchronize(ctx);
+@@ -16646,6 +16658,9 @@
+     };
+ 
+     ggml_vk_pace_begin_graph(ctx, cgraph);
++    if (vk_pace_queue) {
++        fprintf(vk_pace_queue, "G %lld\n", queue_clock_us());
++    }
+ 
+     for (int i = 0; i < cgraph->n_nodes; i++) {
+         if (first_node_in_batch) {
+@@ -16656,6 +16671,14 @@
+         // a paced node is submitted by time, from ggml_vk_pace_dispatch, not by flops and node count
+         const vk_pace_node pace_node = ggml_vk_pace_begin_node(ctx, cgraph->nodes[i], node_flops);
+         const bool paced = pace_node == VK_PACE_NODE_PACED;
++        if (vk_pace_queue) {
++            const ggml_tensor * n = cgraph->nodes[i];
++            vk_pace_fine = pace_node == VK_PACE_NODE_FINE ? n : nullptr;
++            if (n->op == GGML_OP_FLASH_ATTN_EXT) {
++                fprintf(vk_pace_queue, "A %lld %lld %lld\n", (long long) n->ne[0], (long long) n->ne[2],
++                        (long long) (n->src[5] ? n->src[5]->ne[0] : n->src[1]->ne[1]));
++            }
++        }
+ 
+         {
+             total_flops += node_flops;
+@@ -16985,6 +17008,11 @@
+         ctx->fused_ops_write_mask = 0;
+     }
+     ctx->pace.node_active = false;
++    if (vk_pace_queue) {
++        vk_pace_fine = nullptr;
++        fprintf(vk_pace_queue, "E %lld\n", queue_clock_us());
++        fflush(vk_pace_queue);
++    }
+ 
+     ctx->last_total_flops = total_flops;
+ 
+--- a/ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp
+@@ -38,10 +38,19 @@
+ static uint32_t vk_pace_round_wgs = 0;
+ static uint64_t vk_pace_trace_us = 0;
+ 
++// Single-device lab server. steady_clock on Linux and wp_presentation here
++// both use CLOCK_MONOTONIC. Do not add fences or timestamp queries.
++FILE * vk_pace_queue = nullptr;
++thread_local const ggml_tensor * vk_pace_fine = nullptr;
++
+ static vk_pace_control vk_pace_local {};
+ static vk_pace_control * vk_pace = &vk_pace_local;
+ 
+ void ggml_vk_pace_init() {
++    if (const char * path = getenv("A3I_QUEUE_TRACE")) {
++        vk_pace_queue = fopen(path, "wx");
++        GGML_ASSERT(vk_pace_queue);
++    }
+ #if !defined(_WIN32)
+     const char * path = getenv("GGML_VK_PACE_CTL");
+     if (path != nullptr && vk_pace == &vk_pace_local) {
+@@ -210,6 +219,7 @@
+     }
+ 
+     ggml_vk_submit(subctx, ctx->fence);
++    const auto submitted = std::chrono::steady_clock::now();
+     VK_CHECK(ctx->device->device.waitForFences({ ctx->fence }, true, UINT64_MAX), "paced submission", ctx->device);
+     ctx->device->device.resetFences({ ctx->fence });
+ 
+@@ -219,6 +229,18 @@
+     pace.unwaited = false;
+     pace.last_us = (float) us;
+ 
++    if (vk_pace_queue) {
++        using namespace std::chrono;
++        fprintf(vk_pace_queue, "P %lld %lld %lld", (long long) duration_cast<microseconds>(t0.time_since_epoch()).count(),
++                (long long) duration_cast<microseconds>(submitted - t0).count(), (long long) us);
++        for (const auto & item : pace.items) {
++            const auto it = pace.round_wgs.find(item.pipeline);
++            fprintf(vk_pace_queue, " %s:%.0f:%.0f:%u", item.pipeline->name.c_str(), item.frac * item.workgroups,
++                    item.workgroups, item.parts == 0 && it != pace.round_wgs.end() ? it->second : 0);
++        }
++        fputc('\n', vk_pace_queue);
++    }
++
+     // the work is done, so the command buffers can serve the next submission
+     for (vk_command_buffer * buffer : pace.cmd_buffers) {
+         buffer->in_use = false;
+@@ -518,6 +540,12 @@
+                            std::array<uint32_t, 3> wg, void (*bind)(void *), void * bind_arg) {
+     vk_pace_state & pace = ctx->pace;
+     if (!pace.node_active) {
++        if (vk_pace_fine) {
++            const auto * n = vk_pace_fine;
++            fprintf(vk_pace_queue, "F %s %s %lld %lld %lld %llu %s %u\n", n->name, ggml_op_name(n->op),
++                    (long long) n->ne[0], (long long) n->ne[1], (long long) (n->src[0] ? n->src[0]->ne[0] : 0),
++                    (unsigned long long) ggml_vk_get_node_flops(n), pipeline->name.c_str(), wg[0] * wg[1] * wg[2]);
++        }
+         return false;
+     }
+     const float budget = (float) vk_pace->budget_us.load(std::memory_order_relaxed);

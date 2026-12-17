@@ -161,6 +161,9 @@ a3_build rms replay-routes rms-subgroup
 a3_build narrow-server narrow-route export-test replay-routes
 a3_build partial-server partial-expert export-test replay-routes
 a3_build attention-server large-head export-test
+a3_build waits-server waits large-head
+gcc -O2 -DWLV_TRACE -Iproto -o ../deps/a3/waits-server/frames wlvsync.c \
+    proto/xdg-shell-protocol.c proto/presentation-time-protocol.c -lwayland-client -lpthread
 ```
 
 `capture-routes` sets an evaluation callback only with `A3I_CAPTURE_ROUTES` (a fresh
@@ -171,6 +174,18 @@ corpus. `replay-routes` on the test harness takes one packed ID file per exporte
 under `A3I_ROUTE_DIR`, retaining the stride of the view. `routes.py` writes these files
 temporarily. It uses the §4.18 tile environment in the per-op builds; `narrow` uses
 `control` with the other shape, `narrow-server` changes only routed quantised products.
+
+`waits-server` is the eight-row server with a queue trace, not a different cut.
+Use `A3I_QUEUE_TRACE` only with a new file, one device and one slot. `G` and `E`
+bound a graph. `A` gives the attention head width, queries and KV cells. Each `F`
+is a dispatch of a FINE node (tensor, op, output dimensions 0 and 1, input width,
+node FLOPs, pipeline, workgroups). `S` ends an unwaited submission: start and call
+duration. `P` ends a fenced submission: start, call duration, total duration, then
+each paced pipeline with its part, whole grid and measured round in workgroups
+(0 without a known round cut). `F` since the last `S` or `P` is in the same buffer,
+even if the paced list is empty. Times in µs on Linux's monotonic clock. `frames`
+writes `wp_presentation` time and refresh in ns, sequence and flags until stdin
+closes. It refuses a different clock. This is the 96 × 96 probe, **not** es2gears.
 
 Under macOS, in the `build-metal` made for `parity.py`:
 
@@ -347,6 +362,9 @@ for lib in capture attention-server; do
     spec="lib=../deps/a3/$lib,c=65536,n=32,GGML_VK_PACE_TRACE_US=16000"
     python3 bench.py tune small "$lib-8k:$spec,tokens=8000" "$lib-32k:$spec,tokens=32000"
 done
+# Gemma with eight rows: keep both small windows visible. Use a fresh name.
+python3 waits.py record repeat     # two 32,000-token requests; BENCH_ROUNDS and optional token count
+python3 waitstats.py repeat        # use eight instead to analyze the archived traces
 TILES_OPS=FLASH_ATTN_EXT TILES_CELLS=32768 python3 tiles.py <name>:"GGML_VK_FA_BLOCK_ROWS=16 ..."  # attention's shape, at a depth
 python3 perop.py depth [small|mid|qwen4]  # attention alone with 8,192 to 65,536 cells of cache
 PEROP_BACKEND=mvk python3 perop.py   # macOS: the same op lists on MoltenVK (kk: KosmicKrisp); tiles.py and `depth` take it too
@@ -458,6 +476,7 @@ says where.
 | `results/routes/dense.json`, `rms.json`, `attention.json`, `depth.json` | 12-17 14:57–15:04 | A3 (`../DOSSIER.md` §4.38). Dense 512-token products, then gemma's reductions and scalar attention. Two rounds per setting. `first-*.log` and the RMS and attention test logs include the shader compiler's counts |
 | `results/routes/widths-{qwen4,mid}.json` | 12-17 15:04–15:21 | A3 (`../DOSSIER.md` §4.39). Two rounds of `bench.tune`, 516 / 1,028 / parity prompt, 64 generated each. `paced-*.log`: routed products against the CPU on the paced builds. `widths.log`, server logs beside it |
 | `results/routes/heads-small.json` | 12-17 15:21–15:41 | A3 (`../DOSSIER.md` §4.40). `large-*.log`: paced CPU checks. Two rounds, 8k then 32k, trace at 16 ms. `gate1-small-heads-*-8k.log` includes both depths per server. `kernel.log` covers §4.37–§4.40 |
+| `results/waits/eight.json`, `eight-stats.json` | 12-17 15:56–16:04 | A3 (`../DOSSIER.md` §4.41). Eight-row Gemma, two uncached 32k prompts. `eight.queue.gz` and `eight.frames.gz`: all queue and presentation records, including warm-up on the queue. `waitstats.py` checks paced counts against the control file; `by_lead_us` samples before the predicted refresh. Build, server, kernel and run logs beside them |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and
