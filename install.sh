@@ -4,7 +4,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/mercurious/a3i/main/install.sh | bash
 #
 # In order: check the machine and the tools; clone the repository to ~/a3i, where the systemd
-# units look; put the asahi.debug_flags kernel argument on every boot entry; apply patch/ to
+# units look; fetch any selected models; put the kernel argument on every boot entry; apply patch/ to
 # a pinned llama.cpp; build llama-server and the governor; enable both user services, with
 # less context on a Mac with less than 28 GB of RAM, and restart them; install the Plasma
 # panel widget and the router configuration for omp and Pi. uninstall.sh takes it out again.
@@ -25,6 +25,7 @@ LLAMA_REPO=${A3I_LLAMA_REPO:-https://github.com/ggml-org/llama.cpp}
 LLAMA_REF=${A3I_LLAMA_REF:-b13019}   # the tag patch/ applies to
 LLAMA_SRC=${A3I_LLAMA_SRC:-}         # build from this llama.cpp tree instead of fetching one
 TOKEN=${A3I_TOKEN:-}
+MODELS=${A3I_MODELS:-}
 RAW_URL=${A3I_RAW_URL:-https://raw.githubusercontent.com/${REPO#*://}/$REF/install.sh}
 
 DO_DEPS=1 DO_KERNEL=1 DO_BUILD=1 DO_SERVICES=1 DO_WIDGET=1 CHECK=0 YES=0
@@ -44,7 +45,8 @@ have() { command -v "$1" >/dev/null 2>&1; }
 usage() {
     cat <<'EOF'
 usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
-                  [--llama-src DIR] [--no-deps] [--no-kernel] [--no-build]
+                  [--llama-src DIR] [--models LIST | --no-models]
+                  [--no-deps] [--no-kernel] [--no-build]
                   [--no-services] [--no-widget] [--no-harnesses] [--check] [-y]
 
   --ref REF        repository branch or tag to install     (default main)
@@ -52,14 +54,17 @@ usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
   --token TOKEN    GitHub token, for a private repository, or $A3I_TOKEN
   --llama-ref TAG  llama.cpp to patch                    (default b13019)
   --llama-src DIR  build from this llama.cpp tree instead of fetching one
+  --models LIST    download gemma,inkling,qwen4 (one or more, comma-separated;
+                   also A3I_MODELS). Only models offered for this RAM.
+  --no-models      skip model selection and downloads (also A3I_MODELS=none)
   --no-deps        do not install packages with dnf
   --no-kernel      do not touch the kernel command line
-  --no-build       install packages and the kernel argument only
+  --no-build       skip compilation and the automatic model prompt
   --no-services    do not enable or start the systemd user services
   --no-widget      do not install the Plasma panel widget
   --no-harnesses   skip omp and Pi configuration (also A3I_HARNESSES=0)
   --check          say what is missing and what would be done, change nothing
-  -y, --yes        do not ask
+  -y, --yes        do not ask; no model download unless explicitly selected
 EOF
 }
 
@@ -133,6 +138,9 @@ while [ $# -gt 0 ]; do
         --token)       TOKEN=$2; shift 2 ;;
         --llama-ref)   LLAMA_REF=$2; shift 2 ;;
         --llama-src)   LLAMA_SRC=$2; shift 2 ;;
+        --models)      [ -n "${2:-}" ] || die "--models needs a comma-separated list"
+                       MODELS=$2; shift 2 ;;
+        --no-models)   MODELS=none; shift ;;
         --no-deps)     DO_DEPS=0; shift ;;
         --no-kernel)   DO_KERNEL=0; shift ;;
         --no-build)    DO_BUILD=0; shift ;;
@@ -237,6 +245,207 @@ if [ -n "$CTX" ]; then
 else
     say "memory: $(( (mem_kib + 524288) / 1048576 )) GiB, so 65536 tokens of context per model"
 fi
+
+# ---- optional models ------------------------------------------------------
+
+# The text weights in lab/parity.py, at immutable Hugging Face revisions.
+# Each file is: bytes, SHA-256, router path relative to ~/models. MemTotal
+# excludes reserved memory (7.3 GiB on the 8 GB Air, DOSSIER.md 4.14).
+model_info() {
+    case "$1" in
+        gemma)
+            model_min=7
+            model_label='Gemma-4-E4B q4_0'
+            model_base=google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c
+            model_files=(
+                '5154941280 676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee gemma-4-E4B_q4_0-it.gguf'
+            ) ;;
+        inkling)
+            model_min=28
+            model_label='Inkling-2-Mini UD-Q4_K_XL'
+            model_base=unsloth/Inkling-2-Mini-GGUF/resolve/8078d149286eec7193795413b9e0643da6d11fa1
+            model_files=(
+                '17629760736 e64276656f072e9b2197a61723667cbdb71da66a716ffd966e572c21088f3cd3 Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf'
+            ) ;;
+        qwen4)
+            model_min=56
+            model_label='Qwen4-35B-A3B UD-Q4_K_XL (two files)'
+            model_base=unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-Q4_K_XL
+            model_files=(
+                '24719106144 df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6 Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf'
+                '11520258240 419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4 Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf'
+            ) ;;
+        *) die "unknown model '$1': use gemma, inkling, qwen4 or none" ;;
+    esac
+}
+
+gb() { LC_ALL=C awk -v bytes="$1" 'BEGIN { printf "%.1f GB", bytes / 1e9 }'; }
+
+choose_models() {
+    local id file total offered=0
+    step "Optional text models from Hugging Face for this Mac"
+    for id in gemma inkling qwen4; do
+        model_info "$id"
+        if (( mem_kib >= model_min * 1048576 )); then
+            total=0
+            for file in "${model_files[@]}"; do
+                total=$(( total + ${file%% *} ))
+            done
+            say "  $id: $model_label, $(gb "$total")"
+            offered=1
+        fi
+    done
+    if [ "$offered" = 0 ]; then
+        say "no recommended model for this much RAM"
+    elif [ "$CHECK" = 1 ]; then
+        say "no download by default; use --models LIST to check a selection"
+    else
+        printf 'a3i: names separated by commas, or Enter to skip [none]: '
+        read -r MODELS || MODELS=none
+    fi
+    MODELS=${MODELS:-none}
+}
+
+# Read from the terminal, never from the script piped into bash. An update,
+# --yes or a machine with GGUFs already in place needs an explicit selection.
+if [ -z "$MODELS" ]; then
+    MODELS=none
+    if [ "$CHECK" = 1 ]; then
+        choose_models
+    elif [ "$YES" = 0 ] && [ "$DO_BUILD" = 1 ] && [ ! -f "$STATE" ] \
+        && ! compgen -G "$HOME/models/*.gguf" >/dev/null \
+        && ! compgen -G "$HOME/models/*/*.gguf" >/dev/null \
+        && { exec 3</dev/tty; } 2>/dev/null; then
+        choose_models <&3
+        exec 3<&-
+    fi
+    export A3I_MODELS=$MODELS   # do not ask again after the updater hands over
+fi
+
+# One router directory names one model. Do not mix another quantisation
+# with its shards, but allow a vision projector beside the text weights.
+check_model_dir() {
+    local dir=$1 path file
+    for path in "$dir"/*.gguf; do
+        [ -e "$path" ] || continue
+        [[ "${path##*/}" = mmproj-*.gguf ]] && continue
+        for file in "${model_files[@]}"; do
+            [ "$path" != "$HOME/models/${file##* }" ] || continue 2
+        done
+        die "$dir already contains another model ($path); use a separate directory"
+    done
+}
+
+# --check must find the filesystem without creating either the model
+# directory or a new checkout. --dir need not be on the home filesystem.
+existing_directory() {
+    local path=$1
+    while [ ! -d "$path" ]; do
+        [ ! -e "$path" ] && [ ! -L "$path" ] || die "not a directory: $path"
+        path=${path%/*}
+        path=${path:-/}
+    done
+    printf '%s\n' "$path"
+}
+
+# Check the whole selection before fetching the first shard. A resumed
+# transfer needs only the missing bytes on its destination filesystem.
+downloads=()
+plan_models() {
+    local id file size rel dest part have_bytes dir dev avail reserve build_dev=''
+    local -a ids
+    local -A need=() dirs=() seen=()
+    [[ "$MODELS" =~ ^[a-z0-9]+(,[a-z0-9]+)*$ ]] || die "use --models gemma,inkling,qwen4 or --no-models"
+    IFS=, read -ra ids <<<"$MODELS"
+    for id in "${ids[@]}"; do
+        model_info "$id"
+        [ -z "${seen[$id]:-}" ] || continue
+        seen[$id]=1
+        if (( mem_kib < model_min * 1048576 )); then
+            die "$id needs at least $model_min GiB visible RAM; use a smaller model or --no-models"
+        fi
+        rel=${model_files[0]##* }
+        if [[ "$rel" = */* ]]; then
+            check_model_dir "$HOME/models/${rel%/*}"
+        fi
+        for file in "${model_files[@]}"; do
+            read -r size _ rel <<<"$file"
+            dest=$HOME/models/$rel
+            dir=${dest%/*}
+            part=$dir/.${dest##*/}.part
+            if [ -e "$dest" ] || [ -L "$dest" ]; then
+                if [ ! -f "$dest" ] || [ "$(stat -Lc %s "$dest")" != "$size" ]; then
+                    die "$dest exists but is not the expected size; move it aside or omit $id"
+                fi
+                say "$dest already present; left alone"
+                continue
+            fi
+            have_bytes=0
+            if [ -e "$part" ] || [ -L "$part" ]; then
+                [ -f "$part" ] && [ ! -L "$part" ] || die "not a regular download: $part"
+                have_bytes=$(stat -c %s "$part")
+                (( have_bytes <= size )) || die "$part is too large; move it aside to start over"
+            fi
+            say "$rel: $(gb "$size"), $(gb "$((size - have_bytes))") to download"
+            downloads+=("$model_base $file")
+            dir=$(existing_directory "$dir")
+            dev=$(stat -Lc %d "$dir")
+            dirs[$dev]=$dir
+            need[$dev]=$(( ${need[$dev]:-0} + size - have_bytes ))
+        done
+    done
+    if [ ${#downloads[@]} -gt 0 ] && [ "$DO_BUILD" = 1 ] && [ ! -d "$DIR/build-a3i" ]; then
+        dir=$(existing_directory "$DIR")
+        build_dev=$(stat -Lc %d "$dir")
+    fi
+    for dev in "${!need[@]}"; do
+        dir=${dirs[$dev]}
+        avail=$(df -PB1 "$dir" | awk 'NR==2 {print $4}')
+        reserve=0
+        if [ "$dev" = "$build_dev" ]; then
+            reserve=$((6 * 1073741824))
+        fi
+        say "$dir: $(gb "${need[$dev]}") for models, $(gb "$reserve") for build, $(gb "$avail") free"
+        if (( avail < need[$dev] + reserve )); then
+            die "not enough space on $dir; select fewer models or use --no-models"
+        fi
+    done
+}
+
+if [ "$MODELS" != none ]; then
+    plan_models
+fi
+
+# Leave interrupted downloads out of the router and keep them for curl -C -.
+# Publish only after every file verifies, with the first shard of a set last.
+fetch_models() {
+    local item base size sha rel dest part digest i
+    local -a ready=()
+    for item in "${downloads[@]}"; do
+        read -r base size sha rel <<<"$item"
+        dest=$HOME/models/$rel
+        part=${dest%/*}/.${dest##*/}.part
+        mkdir -p "${dest%/*}"
+        if [ ! -f "$part" ] || [ "$(stat -c %s "$part")" != "$size" ]; then
+            say "fetching $rel; to resume, rerun with --models $MODELS"
+            curl -q --fail --location --proto '=https' --progress-bar --continue-at - \
+                --max-filesize "$size" --output "$part" "https://huggingface.co/$base/${dest##*/}" \
+                || die "download failed; rerun with --models $MODELS to resume"
+        fi
+        [ "$(stat -c %s "$part")" = "$size" ] || die "short download: $part; rerun with --models $MODELS"
+        say "checking SHA-256 of $rel"
+        digest=$(sha256sum <"$part")
+        [ "${digest%% *}" = "$sha" ] || die "wrong SHA-256: move $part aside and retry"
+        ready+=("$dest")
+    done
+    for (( i=${#ready[@]}-1; i>=0; i-- )); do
+        dest=${ready[i]}
+        part=${dest%/*}/.${dest##*/}.part
+        mv -nT "$part" "$dest"
+        [ ! -e "$part" ] || die "not replacing $dest; verified download left at $part"
+        say "installed $dest"
+    done
+}
 
 # ---- dependencies ---------------------------------------------------------
 
@@ -428,6 +637,11 @@ for d in patch governor systemd; do
         die "$DIR has no $d/: is $REF an a3i ref?"
     fi
 done
+
+if [ ${#downloads[@]} -gt 0 ]; then
+    step "Model downloads"
+    fetch_models
+fi
 
 # ---- the kernel argument --------------------------------------------------
 

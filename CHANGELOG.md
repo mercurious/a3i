@@ -42,6 +42,8 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Added
 
+- Optional model downloads on first install. Choose Gemma, Inkling or Qwen4 according to
+  the Mac's RAM, or skip. `--models` also works on updates and resumes interrupted downloads.
 - Router configs for omp and Pi. The installer connects each detected harness to the governor
   on port 8088 if its config is missing. Existing files are left alone; see
   [omp and Pi](README.md#omp-and-pi) to add the provider to one.

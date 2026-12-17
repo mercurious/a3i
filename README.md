@@ -86,10 +86,11 @@ One line, in a terminal on the Mac:
 curl -fsSL https://raw.githubusercontent.com/mercurious/a3i/main/install.sh | bash
 ```
 
-`install.sh` installs the build packages with `dnf`, clones this repository to `~/a3i`, asks
-before it touches the kernel command line, patches and builds `llama-server` and the governor,
+`install.sh` offers [optional models](#model-downloads), installs the build packages with `dnf`,
+clones this repository to `~/a3i`, downloads the selected weights, asks before it touches the
+kernel command line, patches and builds `llama-server` and the governor,
 enables the two services, installs the panel widget and configures detected harnesses. It takes
-about 20 minutes on the first run, most of it compiling llama.cpp.
+about 20 minutes on the first run, most of it compiling llama.cpp, plus download time.
 
 **To update, run the same line again**, or `~/a3i/install.sh`. It moves `~/a3i` to the newest
 revision and goes on with that revision's installer: llama.cpp moves if the pinned tag did,
@@ -115,14 +116,51 @@ created and you have not changed.
 
 2. **Build** the patched `llama-server` and the governor ([Build](#build)).
 
-3. **Models.** Put GGUF files under `~/models`: a file, or a directory holding the model and its
-   `mmproj-*.gguf`. Models in the Hugging Face cache are offered too.
+3. **Models.** Choose a download below or put your own GGUF files under `~/models`: a single file,
+   or a directory holding the shards and any `mmproj-*.gguf`. The router also lists models
+   already in the Hugging Face cache.
 
 4. **Services.** Both start with the desktop login from then on:
 
    ```sh
    systemctl --user enable --now ~/a3i/systemd/a3i-llama.service ~/a3i/systemd/a3i-governor.service
    ```
+
+### Model downloads
+
+On a first install with no GGUFs under `~/models`, the installer lists the text models it
+recommends for this Mac. Type one or more names separated by commas, or **press Enter to skip**.
+The router loads one model at a time, so the downloads add up on disk, not in RAM.
+
+| Name | Model and source | Download | Mac RAM | Router ID |
+|---|---|---:|---:|---|
+| `gemma` | [Gemma-4-E4B q4_0](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) | 5.2 GB | 8 GB+ | `gemma-4-E4B_q4_0-it` |
+| `inkling` | [Inkling-2-Mini UD-Q4_K_XL](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF) | 17.6 GB | 32 GB+ | `Inkling-2-Mini-GGUF` |
+| `qwen4` | [Qwen4-35B-A3B UD-Q4_K_XL](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-Q4_K_XL) | 36.2 GB, two shards | 64 GB+ | `Qwen4-35B-A3B-GGUF` |
+
+The cutoffs use Linux's visible RAM (7, 28 and 56 GiB respectively), not current free memory.
+They are selection limits, not guarantees: the 8 GB Air used swap with Gemma, and the two
+larger models were measured on a 64 GB M1 Max. These are the benchmark weights only, without
+vision projectors or separate drafts.
+
+Updates, `--yes` and runs without a terminal skip the question. Use `--models` or `A3I_MODELS`
+to opt in explicitly, including on an existing installation. `--no-models` or `A3I_MODELS=none`
+skips both the question and downloads.
+
+```sh
+# First install, selecting a model without using the menu
+curl -fsSL https://raw.githubusercontent.com/mercurious/a3i/main/install.sh | bash -s -- --models gemma
+
+# Check the space needed without downloading, then install on a Mac with enough RAM
+~/a3i/install.sh --check --models gemma,inkling
+~/a3i/install.sh --models gemma,inkling
+```
+
+The installer checks free space for the whole selection before downloading, allowing about
+6 GiB for a fresh build on the same disk. It skips files of the expected size, refuses to mix
+different models in one router directory and checks the SHA-256 of each download before making
+it available. To resume an interrupted download, rerun the same `--models` selection.
+The hidden `.part` files and the finished models stay under `~/models` even after uninstall.
 
 ## Usage
 
