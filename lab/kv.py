@@ -64,7 +64,8 @@ def ppl(model):
         (RES / f'{name}.log').write_text(p.stdout)
         r = out[fmt] = dict(argv=cmd, files=files, exit=p.returncode, wall_s=round(end - start, 2),
                             other_cpu_cores=round(other, 2), power=run.POWER.within(start, end),
-                            gpu_timeouts=bench.gpu_timeouts() - faults, oom_kills=bench.oom_kills() - kills)
+                            gpu_timeouts=bench.gpu_timeouts() - faults, oom_kills=bench.oom_kills() - kills,
+                            machine=parity.machine())
         score = re.search(r'Final estimate: PPL = ([\d.]+) \+/- ([\d.]+)', p.stdout)
         if p.returncode or not score or f'K ({fmt})' not in p.stdout or f'V ({fmt})' not in p.stdout:
             r['error'] = f'expected {fmt} cache and PPL, see {name}.log'

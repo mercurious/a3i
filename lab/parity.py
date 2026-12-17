@@ -37,7 +37,6 @@ PSI, which macOS does not have. Every model file is checked against its sha256 f
 No pass bar: a side-by-side, DOSSIER.md section 4.15. Stop a3i-llama, Ollama and Unsloth Studio first.
 """
 import contextlib
-import hashlib
 import http.client
 import itertools
 import json
@@ -166,13 +165,19 @@ def machine():
     out = {"chrome_version": version([gate0.CHROME, "--version"])}
     if SIDE == "asahi":
         paced_env = dict(os.environ, LD_LIBRARY_PATH=str(gate1.PACED_DIR / "bin"))
-        summary = output(["vulkaninfo", "--summary"])
+        paced_lib = gate1.PACED_DIR / "bin/libggml-vulkan.so"
+        # The driver twice: as the loader finds it now, and as the package database has it, which answers
+        # when vulkaninfo does not (it gave nothing in results/spec/session-qwen4-*.json). The paced
+        # server's version line is the same across changes of patch/, so its backend is named by hash.
         out.update(kernel=output(["uname", "-r"]),
                    preemption=PREEMPTION in open("/proc/cmdline").read(),
-                   mesa=next((line.split("=", 1)[1].strip() for line in summary.splitlines()
-                              if "driverInfo" in line), None),
+                   mesa=run.driver().get("driverInfo"),
+                   mesa_rpm=output(["rpm", "-q", "mesa-vulkan-drivers"]),
+                   boot=run.boot_state(),
                    llama_server_stock=version([str(run.LLAMA_SERVER), "--version"]),
                    llama_server_paced=version([str(gate1.PACED_SERVER), "--version"], paced_env),
+                   paced_vulkan_sha256=run.sha256(paced_lib) if paced_lib.is_file() else None,
+                   a3i_commit=output(["git", "-C", str(run.LAB.parent), "log", "-1", "--format=%h"]),
                    governor_commit=output(["git", "-C", str(run.LAB.parent), "log", "-1", "--format=%h",
                                            "--", "governor"]))
     else:
@@ -192,12 +197,9 @@ def check_files(model_key):
         path = MODELS_DIR / name
         if not path.exists() or path.stat().st_size != size:
             sys.exit(f"parity.py: {path}: missing or not {size} bytes")
-        h = hashlib.sha256()
-        with open(path, "rb") as f:
-            for chunk in iter(lambda: f.read(1 << 24), b""):
-                h.update(chunk)
-        if h.hexdigest() != sha:
-            sys.exit(f"parity.py: {path}: sha256 {h.hexdigest()}, expected {sha}")
+        found = run.sha256(path)
+        if found != sha:
+            sys.exit(f"parity.py: {path}: sha256 {found}, expected {sha}")
         out[name] = sha
         print(f"{name}: sha256 ok", flush=True)
     return out

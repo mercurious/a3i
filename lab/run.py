@@ -19,6 +19,7 @@ a submission. A plateau is a run of dispatch sizes that took the same time withi
 
 Results land in results/<name>.json.
 """
+import hashlib
 import json
 import os
 import pathlib
@@ -182,6 +183,64 @@ def settle(result):
 def save(name, data):
     RES.mkdir(exist_ok=True)
     (RES / f"{name}.json").write_text(json.dumps(data, indent=1))
+
+
+# ---------------------------------------------------------------- conditions
+
+def kernel_log():
+    """This boot's kernel log, in lower case."""
+    log = subprocess.run(["journalctl", "-k", "-b", "--no-pager", "-o", "cat"], capture_output=True, text=True).stdout
+    return log.lower().splitlines()
+
+
+def boot_state():
+    """How old this boot is and what it has been through: seconds since it began (/proc/uptime's clock),
+    those of them spent suspended, the suspends, and the GPU halts the driver has counted. `uptime` and
+    `who -b` are not the instrument: they count from the clock the machine booted with, which was 42 days
+    behind on 2026-12-16 until the network set it (DOSSIER.md section 4.48)."""
+    log = kernel_log()
+    halts = [int(m[1]) for m in (re.search(r"halt count: (\d+)", line) for line in log if "asahi" in line) if m]
+    boot = time.clock_gettime(time.CLOCK_BOOTTIME)
+    return {"boot_s": round(boot), "suspended_s": round(boot - time.monotonic()),
+            "suspends": sum("pm: suspend entry" in line for line in log), "gpu_halts": max(halts, default=0)}
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 24), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def mapped(pid, names=("libggml-vulkan", "libvulkan_asahi")):
+    """{path: sha256} of the libraries a running process has loaded whose file names begin with `names`:
+    the Vulkan backend and the Honeykrisp driver a server really runs, whatever its version string or the
+    package database say. None for a file replaced on disk since it was loaded."""
+    out = {}
+    for line in pathlib.Path(f"/proc/{pid}/maps").read_text().splitlines():
+        path = line.split(None, 5)[5:]  # anonymous memory has none
+        if path and path[0] not in out and pathlib.PurePath(path[0]).name.startswith(names):
+            out[path[0]] = sha256(path[0]) if os.path.isfile(path[0]) else None
+    return out
+
+
+def driver(icd=None):
+    """What `vulkaninfo --summary` says of the first Vulkan device, or of the one behind the ICD file
+    given: {"driverName": "Honeykrisp", "driverInfo": "Mesa 26.3.2", ...}. Empty if it could not say."""
+    env = dict(os.environ, VK_DRIVER_FILES=str(icd)) if icd else None
+    try:
+        text = subprocess.run(["vulkaninfo", "--summary"], capture_output=True, text=True, env=env, timeout=60).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    out = {}
+    for line in text.splitlines():
+        key, eq, value = line.partition("=")
+        if eq and key.strip() in ("deviceName", "driverName", "driverInfo", "driverVersion"):
+            if key.strip() in out:  # the next device
+                break
+            out[key.strip()] = value.strip()
+    return out
 
 
 # ---------------------------------------------------------------- synthetic

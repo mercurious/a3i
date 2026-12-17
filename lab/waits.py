@@ -52,7 +52,7 @@ def record(name, tokens, trial=False):
     v = dict(lib=lib, c='65536', n='32', tokens=str(tokens), budget=str(bench.BUDGET_US),
              A3I_QUEUE_TRACE=str(queue), GGML_VK_PACE_TRACE_US='16000')
     run.POWER = run.Power()
-    out = dict(spec=v, rounds=[], mem_available_before_gb=bench.mem_available_gb())
+    out = dict(spec=v, rounds=[], mem_available_before_gb=bench.mem_available_gb(), machine=parity.machine())
     timeouts, kills = bench.gpu_timeouts(), bench.oom_kills()
     if trial:
         gaps = (0, 250, 250, 0)

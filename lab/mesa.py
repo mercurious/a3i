@@ -75,7 +75,8 @@ def cell(mode, rows, env, cores, log):
     other = (bench.busy_seconds() - busy - (cpu_time() - own)) / (end - start)
     r = dict(wall_s=round(end - start, 2), other_cpu_cores=round(other, 2),
              power=run.POWER.within(start, end), gpu_timeouts=bench.gpu_timeouts() - faults,
-             oom_kills=bench.oom_kills() - kills)
+             oom_kills=bench.oom_kills() - kills, boot=run.boot_state(),
+             driver=run.driver(env.get("VK_DRIVER_FILES")))
     if p is None:
         return dict(r, error=f"no answer in {tiles.TIMEOUT} s")
     log.write_text(p.stdout + p.stderr)

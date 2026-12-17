@@ -360,6 +360,7 @@ and write access to `/dev/uinput`.
 | `macos/burn` (via `metal.py clock`, macOS) | `vkprobe load` under macOS | the same calibrated jobs on Metal, optional idle gap; also the time the GPU itself reports for a job |
 | `macos/gpufreq` (via `metal.py`, macOS) | `powermetrics --samplers gpu_power`, without root | share of the time in each of the GPU's performance states, and its power, from IOReport |
 | `run.Power` (via `bench.py`) | `macos/gpufreq` under Asahi, where the GPU's clock cannot be read | `macsmc_hwmon`'s four power readings every 250 ms (the SMC renews them about once a second): the whole system, the AC input, the 3.8 V rail and the heatpipe |
+| `run.boot_state`, `run.mapped`, `run.driver` (via `parity.machine`, `bench.py`) | a `preconditions.txt` written by hand | the boot's age by the boot clock, its seconds suspended, its suspends and the GPU halts the driver has counted; the Vulkan backend and Honeykrisp library a server has loaded, by path and sha256; the driver's name and version through the loader or one ICD file. `uptime` and `who -b` count from the clock the machine booted with and were 42 days out on 12-16 (`../DOSSIER.md` §4.48) |
 
 `cpuprobe calib 2` prints `<loops>` for the machine; `run.py` has the M1 Max value hard-coded.
 
@@ -393,7 +394,9 @@ python3 parity.py hybrid [small|mid|qwen4]  # Asahi: adds rows with the weights 
 python3 parity.py hybrid-clang [small|mid|qwen4]  # the two paced hybrid rows on llama-paced-clang (below)
 python3 perop.py [small|mid|qwen4]   # both boots: each op of the parity models' graphs alone on the GPU; table: python3 perop.py table
 python3 perop.py export [small|mid|qwen4]  # Asahi: rewrites perop/<model>.ops, the op lists both boots time
-python3 bench.py run <label> [small|mid|qwen4]  # the parity request against the setup the services run; CHANGELOG.md's numbers
+python3 bench.py run <label> [small|mid|qwen4]  # the parity request against the setup the services run, at the unit's context, then through the installed units; CHANGELOG.md's numbers
+python3 bench.py installed <label> [small|mid|qwen4]  # that last block alone: the installed governor and router, units left as found; BENCH_ROUNDS
+BENCH_ICD=<prefix>/share/vulkan/icd.d/asahi_icd.aarch64.json python3 bench.py run <label>-<driver>  # the lab's servers on another Honeykrisp, the installed block left out (../DOSSIER.md §12.2)
 python3 bench.py tune <model> <name>:<key=value,...> ...  # variants of that setup side by side: budget, arguments, environment
 BENCH_BLOCKS=clean,load python3 bench.py tune <model> ...  # the same, clean and with BENCH_LOAD_CORES (2) processes spinning beside the server
 BENCH_ROUNDS=1 python3 bench.py tune <model> <name>:c=65536,tokens=32000,n=64,lib=llama-pace-dev,GGML_VK_PACE_TRACE_US=16000  # a first pass at a depth on the pace patch's lab build, traced
@@ -567,6 +570,7 @@ says where.
 | `results/kv/ops-<model>.json` | 12-17 16:46–16:49 | A5 (§4.45). CPU checks, two rounds in opposite order on the shipped Vulkan library. `counts` lists op, prompt and generation multiplicities; a windowed op is timed once per pass and reused at both depths. `ops-*.log` |
 | `results/kv/fit.log`, `fit-one.log` | 12-17 16:42, 16:57 | A5 (§4.46). Metadata-only projections for both cache types at all four capacities. The second matches the server's output limit. Not measurements on smaller Macs |
 | `results/kv/kv-<model>.json` | 12-17 16:49–17:12 | A5 (`../DOSSIER.md` §4.47). `paired.log` through f16 Qwen4; `qwen4-kernel.log`, `teardown.txt` and `recovery.log` for the timeout between arms. `hybrid.log` for the remaining cells: `kv.server('qwen4')` with `TYPES=('q8_0',)` only, then `kv.py server mid`. `gate1-*-kv-*.log`, `after.log` |
+| `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and

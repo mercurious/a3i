@@ -50,7 +50,8 @@ def capture(model):
         wall = time.monotonic() - start
         other = (bench.busy_seconds() - busy - run.cpu_seconds(srv.pid) + own) / wall
     r = dict(prompt_n=response['timings']['prompt_n'], spec=v, wall_s=round(wall, 2), other_cpu_cores=round(other, 2),
-             gpu_timeouts=bench.gpu_timeouts() - faults, oom_kills=bench.oom_kills() - kills)
+             gpu_timeouts=bench.gpu_timeouts() - faults, oom_kills=bench.oom_kills() - kills,
+             machine=parity.machine())
     run.save(f'capture-{model}', r)
     print(time.strftime('%T'), model, r, flush=True)
     if r['gpu_timeouts'] or r['oom_kills']:

@@ -340,7 +340,8 @@ def main():
     for name in sys.argv[2:]:
         kind = 'spec-' + name
         v = variant(model, name)
-        out = {'model': model, 'variant': name, 'spec': v, 'started': time.strftime('%F %T')}
+        out = {'model': model, 'variant': name, 'spec': v, 'started': time.strftime('%F %T'),
+               'machine': parity.machine()}
         def save():
             run.save(f'{model}-{name}', out)
         faults, kills = bench.gpu_timeouts(), bench.oom_kills()

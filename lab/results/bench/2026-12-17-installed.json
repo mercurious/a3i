@@ -1,0 +1,162 @@
+{
+ "models": {
+  "small": {
+   "blocks": {
+    "installed": [
+     {
+      "server_cpu_cores": 0.53,
+      "first_body_byte_s": 63.233,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 26830.045,
+       "prompt_per_token_ms": 3.950242196702002,
+       "prompt_per_second": 253.1490349718012,
+       "predicted_n": 512,
+       "predicted_ms": 36381.994,
+       "predicted_per_token_ms": 71.19763992172211,
+       "predicted_per_second": 14.045409385752743
+      },
+      "prefill": {
+       "tok_s": 253.15,
+       "seconds": 26.83,
+       "gears_fps_windows": [
+        115.3,
+        114.708,
+        113.351,
+        113.392,
+        109.534
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 77.71,
+        "AC Input Power": 77.16,
+        "3.8 V Rail Power": 14.32,
+        "Heatpipe Power": 58.77,
+        "samples": 107
+       }
+      },
+      "decode": {
+       "tok_s": 14.05,
+       "seconds": 36.4,
+       "gears_fps_windows": [
+        120.4,
+        119.904,
+        121.285,
+        119.808,
+        119.904,
+        120.208
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 76.48,
+        "AC Input Power": 75.34,
+        "3.8 V Rail Power": 18.78,
+        "Heatpipe Power": 55.76,
+        "samples": 145
+       }
+      },
+      "other_cpu_cores": 0.81,
+      "server_rss_gb": 2.4,
+      "mem_available_gb": 42.24,
+      "boot": {
+       "boot_s": 66118,
+       "suspended_s": 38884,
+       "suspends": 3,
+       "gpu_halts": 3
+      },
+      "governor": [
+       {
+        "desktop": "in use",
+        "pace_budget_us": 8000
+       },
+       {
+        "desktop": "in use",
+        "pace_budget_us": 8000
+       }
+      ]
+     }
+    ]
+   },
+   "installed": {
+    "model": "gemma-4-E4B_q4_0-it",
+    "environment": [
+     "GGML_VK_QUEUE_PRIORITY_LOW=1",
+     "GGML_VK_PACE_CTL=/run/user/1000/a3i-pace",
+     "GGML_VK_PACE_BUDGET_US=8000",
+     "GGML_VK_PACE_HEAVY_GRAPHS=1",
+     "A3I_CTX=65536",
+     "A3I_HYBRID_MIN_GB=12",
+     "GGML_OP_OFFLOAD_MIN_BATCH=512"
+    ],
+    "args": [
+     "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+     "--host",
+     "127.0.0.1",
+     "--log-colors",
+     "off",
+     "--port",
+     "43977",
+     "--alias",
+     "gemma-4-E4B_q4_0-it",
+     "--ctx-size",
+     "65536",
+     "--flash-attn",
+     "on",
+     "--fit",
+     "off",
+     "--model",
+     "/home/dave/models/gemma-4-E4B_q4_0-it.gguf",
+     "--n-gpu-layers",
+     "-1",
+     "--parallel",
+     "1"
+    ],
+    "server_libs": {
+     "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+     "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e"
+    },
+    "gpu_timeouts": 0
+   }
+  }
+ },
+ "label": "2026-12-17-installed",
+ "machine": {
+  "chrome_version": "Google Chrome 159.0.8154.107",
+  "kernel": "7.3.4-dpalt6.asahi.fc45.aarch64+16k",
+  "preemption": true,
+  "mesa": "Mesa 26.3.2",
+  "mesa_rpm": "mesa-vulkan-drivers-26.3.2-2.fc45.aarch64",
+  "boot": {
+   "boot_s": 66021,
+   "suspended_s": 38884,
+   "suspends": 3,
+   "gpu_halts": 3
+  },
+  "llama_server_stock": "version: 1.1.1-dev (build 13019, commit 2b6867fad)",
+  "llama_server_paced": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "paced_vulkan_sha256": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+  "a3i_commit": "fd6230b",
+  "governor_commit": "38f4faa"
+ },
+ "budget_us": 8000,
+ "rounds": 3,
+ "icd": null,
+ "driver": {
+  "driverVersion": "26.3.2",
+  "deviceName": "Apple M1 Max (G13C C0)",
+  "driverName": "Honeykrisp",
+  "driverInfo": "Mesa 26.3.2"
+ },
+ "llama_server": "version: 1.1.1-dev (build 1, commit 7f6ead1)"
+}
