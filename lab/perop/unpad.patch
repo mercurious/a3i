@@ -1,0 +1,15 @@
+--- a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mm.comp
++++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mm.comp
+@@ -205,7 +205,12 @@
+ layout(constant_id = 13) const bool APPLY_SLM_A_RESHAPE = false;
+ #endif
+ #else
++// Lab: align consecutive quantized K pairs to test shared vector loads.
++#if defined(MULMAT_QUANT) && defined(FLOAT16)
++const uint SHMEM_STRIDE_PAD = 0;
++#else
+ const uint SHMEM_STRIDE_PAD = 1;
++#endif
+ const bool APPLY_SLM_A_RESHAPE = false;
+ #endif
+ 

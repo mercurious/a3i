@@ -1,0 +1,17 @@
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -1371,6 +1371,14 @@
+         result.block_rows = std::min(result.block_rows, 8u);
+     }
+ 
++#if VK_HEADER_VERSION >= 287
++    // On Honeykrisp the 512-wide scalar kernel spills heavily with 16 rows.
++    // Eight rows bound the live output accumulators. Leave smaller heads alone.
++    if (device->driver_id == vk::DriverId::eMesaHoneykrisp && hsv >= 512) {
++        result.block_rows = std::min(result.block_rows, 8u);
++    }
++#endif
++
+     // On AMD RDNA, for small head sizes and big batch size the shader uses few registers, so too many subgroups get scheduled
+     // at once and end up thrashing the cache. Fix this by setting a large (unused) shmem buffer that reduces occupancy.
+     // This targets an occupancy of 4 subgroups per SIMD.

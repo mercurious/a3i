@@ -127,6 +127,51 @@ VK_DRIVER_FILES="$a2/pr6/$icd" GGML_VK_QUEUE_PRIORITY_LOW=1 GGML_VK_PACE_BUDGET_
     "$a2/server/bin/test-backend-ops-finite" test -b Vulkan0 -o MUL_MAT,FLASH_ATTN_EXT --test-file perop/small.ops
 ```
 
+For `routes.py` (A3) use Fedora's **installed** driver. No Mesa build or ICD override.
+Start from `build-stock-src` with `export-counts`, `tiles-env` and `export-test` as
+above, and `build-src` with just the shipped patches. Patches below are relative to
+those two trees. Build into separate `deps/a3/<name>/bin` directories; each command
+restores its source. Both build directories must have tests enabled.
+
+```bash
+a3_build() (
+    set -e
+    name=$1; shift
+    case $name in
+        capture|*-server) src=../build-src; build=../build-a3i-clang; targets=(llama-server test-backend-ops) ;;
+        *) src=../build-stock-src; build=../build-stock; targets=(test-backend-ops) ;;
+    esac
+    applied=()
+    trap 'for ((i=${#applied[@]}-1; i>=0; --i)); do patch -R -d "$src" -p1 <"perop/${applied[i]}.patch"; done' EXIT
+    for p in "$@"; do
+        patch -d "$src" -p1 <"perop/$p.patch"
+        applied+=("$p")
+    done
+    cmake --build "$build" --target "${targets[@]}"
+    mkdir -p "../deps/a3/$name/bin"
+    rsync -a "$build/bin/" "../deps/a3/$name/bin/"
+)
+a3_build capture capture-routes
+a3_build control replay-routes
+a3_build partial replay-routes partial-expert
+a3_build unpad replay-routes unpad
+a3_build pairs replay-routes k-pairs
+a3_build both replay-routes k-pairs unpad
+a3_build rms replay-routes rms-subgroup
+a3_build narrow-server narrow-route export-test replay-routes
+a3_build partial-server partial-expert export-test replay-routes
+a3_build attention-server large-head export-test
+```
+
+`capture-routes` sets an evaluation callback only with `A3I_CAPTURE_ROUTES` (a fresh
+file). For every down projection of a multi-token batch it writes a line: node, weight,
+weight type, experts, slots per token, tokens. Immediately following that newline are
+`slots × tokens` bytes, one expert ID per byte, token-major. Only use it with the frozen
+corpus. `replay-routes` on the test harness takes one packed ID file per exported op
+under `A3I_ROUTE_DIR`, retaining the stride of the view. `routes.py` writes these files
+temporarily. It uses the §4.18 tile environment in the per-op builds; `narrow` uses
+`control` with the other shape, `narrow-server` changes only routed quantised products.
+
 Under macOS, in the `build-metal` made for `parity.py`:
 
 ```sh
@@ -283,6 +328,25 @@ python3 mesa.py barrier --token coop always always-full full  # launch policy x 
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
     "a2-coop8:lib=../deps/a2/server,VK_DRIVER_FILES=$a2/pr6/$icd,MESA_SHADER_CACHE_DIR=$a2/cache"
+# A3: stop a3i-llama; the saved parity routes are enough for replay.
+python3 routes.py capture qwen4 mid  # refuses to overwrite results/routes/<model>.routes
+python3 routes.py stats
+python3 routes.py run replay control partial narrow
+python3 routes.py dense dense control unpad pairs both
+python3 routes.py rms
+python3 routes.py attention       # gemma prompt, default then 8 and 4 rows
+python3 routes.py depth           # same, full-context attention only at 32,768 cells
+# A3 servers: same arguments as the recordings in results/routes/ (CLI writes results/bench/).
+# The capture build with A3I_CAPTURE_ROUTES unset is the baseline.
+for pair in qwen4:capture qwen4:partial-server qwen4:narrow-server mid:narrow-server mid:capture; do
+    lib=${pair#*:}
+    python3 bench.py tune "${pair%:*}" "$lib-short:lib=../deps/a3/$lib,tokens=516,n=64" \
+        "$lib-one-k:lib=../deps/a3/$lib,tokens=1028,n=64" "$lib-full:lib=../deps/a3/$lib,n=64"
+done
+for lib in capture attention-server; do
+    spec="lib=../deps/a3/$lib,c=65536,n=32,GGML_VK_PACE_TRACE_US=16000"
+    python3 bench.py tune small "$lib-8k:$spec,tokens=8000" "$lib-32k:$spec,tokens=32000"
+done
 TILES_OPS=FLASH_ATTN_EXT TILES_CELLS=32768 python3 tiles.py <name>:"GGML_VK_FA_BLOCK_ROWS=16 ..."  # attention's shape, at a depth
 python3 perop.py depth [small|mid|qwen4]  # attention alone with 8,192 to 65,536 cells of cache
 PEROP_BACKEND=mvk python3 perop.py   # macOS: the same op lists on MoltenVK (kk: KosmicKrisp); tiles.py and `depth` take it too
@@ -390,6 +454,10 @@ says where.
 | `results/mesa/asm-*.log`, `asm-*.txt.gz` | 12-17 14:03–14:04 | Compiler statistics, CPU comparison and disassembled instructions on gemma's gate. `sixteen` failed and was not timed. `stock` is Fedora without the tile patch, `eight` is its shipped tile |
 | `results/mesa/token.json`, `barrier.json` | 12-17 13:48, 14:03–14:04 | `mesa.py --token` (`../DOSSIER.md` §4.35): two rounds per setting; `always` forces per-launch flushes, `full` restores the 20-bit barrier. `count-*.log` has the flush counts in two additional runs |
 | `results/mesa/attention-*.log`, `*-paced*.log`, `smoke-*.json`, `tune-small.json` | 12-17 14:04–14:18 | `../DOSSIER.md` §4.36: cooperative attention crash and backtrace; with scalar attention the two private drivers against the CPU; Fedora vs PR on a short greedy request and `bench.tune` (output directory here instead of `results/bench/`), two rounds without and with Chrome scrolling. `kernel.log` covers all A2 runs |
+| `results/routes/*.routes`, `occupancy.json`, `replay.json` | 12-17 14:42–14:55 | A3, Fedora 26.3.2 (`../DOSSIER.md` §4.37). One capture per hybrid model. `tail-*.log`: 65-token trials. `routes.py run`: CPU comparison then two rounds, the same selected expert IDs on each setting; all layers in `occupancy.json`. `preconditions.txt` includes the builds' hashes |
+| `results/routes/dense.json`, `rms.json`, `attention.json`, `depth.json` | 12-17 14:57–15:04 | A3 (`../DOSSIER.md` §4.38). Dense 512-token products, then gemma's reductions and scalar attention. Two rounds per setting. `first-*.log` and the RMS and attention test logs include the shader compiler's counts |
+| `results/routes/widths-{qwen4,mid}.json` | 12-17 15:04–15:21 | A3 (`../DOSSIER.md` §4.39). Two rounds of `bench.tune`, 516 / 1,028 / parity prompt, 64 generated each. `paced-*.log`: routed products against the CPU on the paced builds. `widths.log`, server logs beside it |
+| `results/routes/heads-small.json` | 12-17 15:21–15:41 | A3 (`../DOSSIER.md` §4.40). `large-*.log`: paced CPU checks. Two rounds, 8k then 32k, trace at 16 ms. `gate1-small-heads-*-8k.log` includes both depths per server. `kernel.log` covers §4.37–§4.40 |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and

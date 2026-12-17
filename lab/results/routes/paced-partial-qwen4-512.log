@@ -1,0 +1,25 @@
+Testing 2 devices
+
+Backend 1/2: Vulkan0
+  Device description: Apple M1 Max (G13C C0)
+  Device memory: 32077 MB (32077 MB free)
+
+  MUL_MAT_ID(name=ffn_moe_gate-0#71,type=f32,ne=[512,8,512,1],op_params=[],sources=q4_K[2048,512,256,1],f32[2048,1,512,1],i32[8,512,1,1]nb[4,1024,524288,524288]): [1;32mOK[0m
+  MUL_MAT_ID(name=ffn_moe_gate-24#72,type=f32,ne=[512,8,512,1],op_params=[],sources=q5_K[2048,512,256,1],f32[2048,1,512,1],i32[8,512,1,1]nb[4,1024,524288,524288]): [1;32mOK[0m
+  MUL_MAT_ID(name=ffn_moe_down-0#74,type=f32,ne=[2048,8,512,1],op_params=[],sources=q5_K[512,2048,256,1],f32[512,8,512,1],i32[8,512,1,1]nb[4,1024,524288,524288]): [1;32mOK[0m
+  MUL_MAT_ID(name=ffn_moe_down-16#75,type=f32,ne=[2048,8,512,1],op_params=[],sources=q6_K[512,2048,256,1],f32[512,8,512,1],i32[8,512,1,1]nb[4,1024,524288,524288]): [1;32mOK[0m
+  4/4 tests passed
+  Backend Vulkan0: [1;32mOK[0m
+Backend 2/2: CPU
+  Skipping
+2/2 backends passed
+[1;32mOK[0m
+ggml_vulkan: Found 1 Vulkan devices:
+ggml_vulkan: 0 = Apple M1 Max (G13C C0) (Honeykrisp) | uma: 1 | rebar: 1 | fp16: 1 | bf16: 0 | fp4: 0 | warp size: 32 | shared memory: 32768 | int dot: 0 | matrix cores: none
+load_backend: loaded Vulkan backend from /home/dave/a3i/deps/a3/partial-server/bin/libggml-vulkan.so
+load_backend: loaded CPU backend from /home/dave/a3i/deps/a3/partial-server/bin/libggml-cpu-armv8.2_2.so
+ggml_vulkan: queue global priority LOW
+ggml_vulkan: pace: 11923 us at budget 8000, estimated 4290: 1 dispatch(es), matmul_id_subgroup_quant_f32_f16acc_aligned_0, 1272 of 2552 workgroups, 2 part(s) of at most 2, run 0 time(s)
+ggml_vulkan: pace: 17772 us at budget 8000, estimated 4290: 1 dispatch(es), matmul_id_subgroup_quant_f32_f16acc_aligned_0, 1272 of 2552 workgroups, 2 part(s) of at most 2, run 0 time(s)
+ggml_vulkan: pace: 16914 us at budget 8000, estimated 45812: 1 dispatch(es), matmul_id_subgroup_quant_f32_f16acc_aligned_0, 5088 of 10208 workgroups, 2 part(s) of at most 2, run 0 time(s)
+ggml_vulkan: pace: 16679 us at budget 8000, estimated 4287: 1 dispatch(es), matmul_id_subgroup_quant_f32_f16acc_aligned_0, 5088 of 10208 workgroups, 2 part(s) of at most 2, run 0 time(s)

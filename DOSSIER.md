@@ -1,6 +1,6 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34 onwards). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37 onwards). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
 
 ## 1. Verdict
@@ -2652,6 +2652,190 @@ attention test. No `bench.py run` or gate 2. The immediate upstream cases are th
 crash, the effect of the G13X barrier word on small ops, and the tile comparison, not a
 request to install a different driver. The two hybrid models have no server result here.
 
+### 4.37 Which experts get the prompt
+
+2026-12-17 14:42–14:55. A3 on Fedora's Mesa 26.3.2, **not** the driver of §4.34.
+The `MUL_MAT_ID` test supplied with b13019 shuffles 0–7 for *every token* of an exported
+product. So all 4,096 assignments in a batch of 512 fall on eight experts, 512 each, a
+multiple of the tile size. Not one partial tile. The models have 128 and 256 experts.
+
+`lab/routes.py capture` on the hybrid setup, a single uncached parity prompt and one token
+each. The scheduler callback reads back the eight selected IDs per token in slot order
+at each down projection. It synchronises the graph: **not a timing run**. The requests
+of 3,046 / 3,393 tokens had one large graph of 3,042 / 3,389 and a four-token tail.
+Take the large graph alone, 39 layers of Qwen4 (the last layer sees the output token
+only), 48 of Inkling. The 512 rows below are prefixes of that graph, not another request.
+
+`count_experts.comp` groups each expert's rows in tiles. Fill is assignments divided by
+the total capacity of those tiles, *not* GPU occupancy. Active is the mean number of
+distinct experts per layer. Empty halves: of the 32-row halves of all 64-row tiles,
+the share with no rows at all.
+
+| Model | Tokens | Active | Hottest single expert, tokens | Fill, 64 rows | Fill, 32 rows | Empty halves |
+|---|---|---|---|---|---|---|
+| Qwen4 | 512 | 171 / 256 | 457 | 33% | 53% | 37% |
+| Qwen4 | 3,042 | 234 / 256 | 2,383 | 72% | 85% | 15% |
+| Inkling | 512 | 111 / 128 | 512 | 46% | 66% | 30% |
+| Inkling | 3,389 | 125 / 128 | 3,389 | 87% | 93% | 7% |
+
+**Replay.** `lab/results/routes/replay.json`. Same four exported products per model as
+§4.34, also resized to the large graph. For each shape use a layer of that format
+nearest the median number of 64-row tiles. Same actual IDs for all arms, synthetic
+weights and activations, original strides, time times node count. A sample of layers,
+not the sum of 39 or 48 individual timings. Two rounds in opposite order on a desktop
+with 0.26–0.39 other cores at work. First a 65-token CPU check on one product of each
+model, then every product on the CPU against Vulkan on each setting, 48/48 passed.
+At most four copies of the op per graph, at least a second per op. No frame probe.
+
+- `control`: shipped 64 × 64, eight warps of 16 × 32.
+- `partial`: same tile. In `mul_mm.comp` skip the scalar multiply loop for a warp
+  covering no rows. All threads still stage weights and cross both workgroup barriers.
+  Check each activation load against the valid rows: the original guard checks only
+  the first load by a lane, not the next at a stride further into the tile.
+- `narrow`: 128 × 32 on the original shader. Same block area, warp shape and sums per
+  thread, but all eight warps work on the same 32 rows of an expert. The map and grid
+  follow the new width.
+
+| Model, tokens | Control, ms | Partial, ms | Narrow, ms | Faster arm vs control, ratio of means |
+|---|---|---|---|---|
+| Qwen4, 512 | 1,594 / 1,593 | 1,406 / 1,402 | 1,278 / 1,281 | Narrow 1.25× |
+| Qwen4, 3,042 | 4,449 / 4,489 | 4,253 / 4,236 | 4,561 / 4,558 | Partial 1.05× |
+| Inkling, 512 | 3,312 / 3,308 | 2,963 / 2,991 | 2,696 / 2,729 | Narrow 1.22× |
+| Inkling, 3,389 | 12,540 / 12,679 | 12,381 / 12,357 | 13,095 / 12,783 | Partial 1.02× |
+
+The 512-token controls cost 2.67× and 1.94× §4.34's 597 and 1,702 ms of routed products
+on Fedora. The graph repeat limit also differed there. **Do not project the 512-token
+gain onto the hybrid prompt.** The narrow tile *loses* 2–3% there; skipping empty warp
+columns saved only 225 / 240 ms of the products. `[INFERENCE]` The narrow tile gets
+less reuse of each loaded weight when a full 64 rows would have used it. The short
+request is a separate server question.
+
+### 4.38 A3: dense products, normalisation and attention
+
+2026-12-17 14:57–15:04, Fedora driver, `lab/results/routes/`. As §4.37, two rounds
+reversing the order, CPU checks before timing; no server or frame probe in these rows.
+
+**Dense products.** §4.34 counted 129 integer adds between barriers on the shipped
+q4_0 tile. Try aligning the shared arrays by removing the pad of one pair per row,
+and loading two adjacent pairs per k step instead of one (keeping the order of the
+fused multiply-adds). Scalar fp16 `MULMAT_QUANT` only. All 22 dense q4_0 and q8_0
+shapes at 512, 88/88 CPU checks. 0.25–0.41 other cores. ms a batch, sum over the nodes:
+
+| Setting | gemma q4_0 | Inkling q8_0 | Qwen4 q8_0 |
+|---|---|---|---|
+| Shipped | 1,022 / 1,040 | 735 / 755 | 1,038 / 1,065 |
+| No pad | 1,176 / 1,159 | 814 / 817 | 1,120 / 1,129 |
+| Two pairs | 1,066 / 1,092 | 765 / 739 | 1,054 / 1,045 |
+| Both | 1,141 / 1,136 | 811 / 802 | 1,102 / 1,107 |
+
+Neither helped. On gemma's `node_47` the compiler still reports 1,398 instructions
+and no spills on all four; 63 / 67 / 69 / 71 registers respectively. Keep the pad.
+
+**RMS_NORM.** b13019 has a subgroup reduction but selects it only on Intel, NVIDIA
+and AMD. Enable it on Honeykrisp where subgroup arithmetic and full subgroups are
+supported. 121/121 native tests, 30/30 exported cases counting the two settings.
+Gemma, 0.24–0.35 other cores: 302 nodes of the prompt graph in 23.54 / 23.47 ms
+from 28.48 / 28.04; 302 of a token in 5.88 / 5.88 from 6.47 / 6.23. These are
+repeated unfused ops, up to 512 per graph. Even the whole 0.47 ms difference
+is under 1% of §4.36's token. Not a server candidate on its own.
+
+**Attention.** Gemma has both 256-wide windowed heads and 512-wide full-context
+heads. Change only the number of query rows per workgroup in the scalar shader.
+CPU check at the exported sizes before 32,768 cells, then against the CPU there
+too (9/9). One op per graph, random mask, 0.13–0.26 other cores. ms **per op**
+of 512 queries. Spills:fills from `AGX_MESA_DEBUG=shaderdb` for the wide head:
+
+| Rows | Windowed, 1,024 cells | Full, 3,840 cells | Full, 32,768 cells | Spills:fills |
+|---|---|---|---|---|
+| Default (16) | 9.39 / 9.66 | 94.1 / 99.2 | 1,048 / 1,084 | 965:1,068 |
+| 8 | 10.37 / 10.56 | 87.2 / 84.1 | 744 / 842 | 10:10 |
+| 4 | 10.46 / 10.49 | 102.9 / 101.5 | 1,013 / 1,223 | 0:0 |
+
+**Eight rows on the wide head only.** Unlike the product of §4.34, this shader
+spills heavily. The eight-row version cuts the time of the full-context op by
+26% at depth but costs 10% on the windowed op. Four rows remove all spilling
+and lose the gain. The 16-row override of §4.25 was not a test of either reduction.
+
+### 4.39 Routed products through the hybrid server, by prompt width
+
+2026-12-17 15:04–15:21, `lab/results/routes/widths-*.json`. The narrow tile lost on
+the large batches in §4.37, but won on both 512-token replays. Test that width as a
+request in its own right. Also take `partial` through the server on Qwen4 where it
+gained 5.3% on the large replay. Pacing at 8 ms on the LOW queue, hybrid as shipped,
+no draft, one server per setting. All 24 replayed shapes on the changed paced backends
+passed the CPU check before the servers ran.
+
+`bench.tune`, two rounds per server: 516 and 1,028 tokens from the start of the long
+corpus, then the parity prompt, all uncached, 64 generated, 8,192 context. The servers'
+logs show 512 and 1,024 tokens before the four-token tail. Qwen4 baseline first and
+narrow last, Inkling the reverse. 0.41–0.63 other cores, 42.7–44.1 W beside the loaded
+server, es2gears, no Chrome workload. Prompt t/s in the two rounds:
+
+| Model | Tokens | Baseline | Partial | Narrow | Narrow gain |
+|---|---|---|---|---|---|
+| Qwen4 | 516 | 108.2 / 101.1 | 115.0 / 119.2 | 122.8 / 123.4 | +17.6% |
+| Qwen4 | 1,028 | 144.0 / 134.1 | 148.5 / 148.1 | 148.6 / 147.8 | +6.6% |
+| Qwen4 | 3,046 | 159.0 / 163.3 | 167.2 / 166.1 | 164.2 / 163.6 | +1.7% |
+| Inkling | 516 | 63.2 / 64.1 | – | 68.0 / 70.6 | +8.8% |
+| Inkling | 1,028 | 75.8 / 71.9 | – | 81.0 / 78.1 | +7.7% |
+| Inkling | 3,393 | 83.6 / 82.2 | – | 83.5 / 81.5 | −0.4% |
+
+- **A short prompt, not a long one.** Narrow saved 0.75 and 0.66 s respectively at 516
+  and 0.46 and 1.01 s at 1,028 (mean prompt time). `partial` gained 11.9%, 6.7% and
+  3.4% on Qwen4. Neither cleared 5% on either parity prompt. These are cold requests,
+  not an agent turn with 512 tokens in its prefix. Below 512 new tokens the hybrid
+  offload threshold rules out both changes.
+- **The frame bar was missed.** Worst five-second prompt window at 1,028 and at
+  parity: Qwen4 113 and 106 FPS baseline, 113 and 107 partial, 114 and 110 narrow.
+  Inkling 109 and 106 baseline, 113 and 111 narrow. At 516, no eligible window on
+  either Qwen4 candidate; Inkling narrow 115. No conclusion about generation: on
+  these models it runs on the CPU, and on Qwen4 the 64 tokens were often too short
+  for even one FPS reading.
+- No change to the unit or shipped tile. A width-dependent choice would need frame
+  measurements on consecutive short requests and the crossover between 1,024 and
+  the large batch. The 128 × 32 experiment is a change to quantised `MUL_MAT_ID`
+  only, **not** a proposal to narrow the dense tile.
+
+### 4.40 Gemma at depth with eight rows on the wide head
+
+2026-12-17 15:21–15:41. `lab/perop/large-head.patch` caps the scalar shader at eight
+query rows on Honeykrisp for value heads of width 512 or more. No change to pacing,
+the 256-wide windowed heads or single-row generation. The paced build against the CPU:
+528/528 native `FLASH_ATTN_EXT` cases with `hsv=512`, all five exported gemma shapes,
+then the full-context product at 32,768 cells. The last measured 64 workgroups a round.
+
+`bench.tune`, `lab/results/routes/heads-small.json`. As shipped first, eight rows second,
+one server per arm. Prompt of 8,000 and then 32,000 tokens, twice, no prompt cache,
+32 generated, 65,536 context. LOW queue, 8 ms active budget, trace from 16 ms. With
+es2gears, no Chrome workload, 0.24–0.42 other cores; 42.3–42.8 W beside the loaded
+server. Generation too short for a frame reading.
+
+| Prompt | Wide head | Prompt t/s | First token, s | Worst FPS per pass |
+|---|---|---|---|---|
+| 8,000 | 16 | 236.4 / 247.6 | 33.8 / 32.3 | 108 / 109 |
+| 8,000 | 8 | 257.7 / 258.0 | 31.0 / 31.0 | 109 / 110 |
+| 32,000 | 16 | 147.3 / 147.4 | 217.3 / 217.1 | 57 / 59 |
+| 32,000 | 8 | 146.9 / 150.8 | 217.9 / 212.2 | 81 / 80 |
+
+- **At 32k the gain is in frames, not speed.** +1.0% prompt speed, against +6.6%
+  at 8k. The 26% reduction in one isolated op's time (§4.38) is not the speedup
+  of a paced, causal prompt. This boot again loses frames at depth (§4.26); even
+  eight rows fall far short of §11.4. No GPU timeout, fault or OOM kill logged in A3.
+- **One round is shorter.** At 32k the trace names `flash_attn` in 164 / 156
+  submissions of at least 16 ms with 16 rows, longest 28.6 / 30.1 ms. With eight
+  rows: **2 / 0**, longest 16.3 ms. All are single rounds of 64 workgroups. The
+  grid of the wide head doubles from 4,096 to 8,192 workgroups. The trace says
+  nothing about how many rounds still exceed 8 ms but finish in under 16.
+- The other long entries on eight rows: 12 / 4 matrix products and **446 / 359 waits
+  for earlier submissions**, those waits totalling 8.38 / 6.63 s. The baseline had
+  468 / 474 such waits. These are waits, not measured lengths of individual dispatches;
+  they do not prove which work cost a frame. Correlate those waits and the shorter
+  attention rounds with presentation timestamps before changing the pacer.
+
+**A3 stays in the lab.** No setting has both the server and frame result to ship.
+Keep the eight-row wide head and the short-batch routed tile as separate candidates.
+No change to the installed driver, backend, governor or units. No `bench.py run` or gate 2.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -2753,8 +2937,9 @@ in the public threads above.
 The next round is §11. Its macOS half was run on 12-13 (§4.20–§4.23), the first Asahi work on
 12-13 and 12-14 (§4.24–§4.30). A6 ran on 12-16–17 (§4.31–§4.33): fewer passes, no general
 generation gain, a large gain on return from a saved slot. A2 ran on 12-17 (§4.34–§4.36):
-the eight-warp cooperative product reached the server on gemma only. Faster, below the
-frame bar, lab only.
+the eight-warp cooperative product reached the server on gemma only. A3 ran on the
+installed driver (§4.37–§4.40): faster short hybrid prompts and fewer lost frames
+on gemma at depth, neither through the frame bar. Both phases lab only.
 
 ## 9. What works tonight
 
@@ -2864,10 +3049,10 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
   3.8–7.7× MoltenVK's time. What the Vulkan backend's sparse attention does with a real mask at
   depth, and its `q8_0` attention at all (§4.23).
 - Why 16 sums a thread is the matmul shader's optimum: the four- and eight-warp q4_0
-  shaders both ran without spilling (§4.34). Whether a shape per weight type or the large
-  tile for routed experts beats one for all (§4.18). Why the private Mesa compiler crashes
-  on cooperative attention (§4.36). Which attention shapes beat the default: 16 rows did
-  not (§4.25). Cutting attention in rounds (§4.30) changed how it is submitted, not the shader.
+  shaders both ran without spilling (§4.34). Where to switch from 32 to 64 rows per
+  expert (§4.39). Why the private Mesa compiler crashes on cooperative attention (§4.36).
+  Why gemma still loses frames at depth on this boot when hardly any attention submission
+  exceeds 16 ms (§4.40).
 - Why the hybrid setup's CPU generation is 24% slower with the GPU device present than with
   `--device none` at the same context (9.7 against 12.8 t/s, §4.18). `--no-host` gets 8–9% of it
   back and costs the prompt 19–47%.
@@ -3068,6 +3253,16 @@ left of Metal's dense product is `simdgroup_multiply_accumulate`, which under Vu
 shader's `COOPMAT` path and needs `VK_KHR_cooperative_matrix` of the driver (§5). The integer
 path forced on in the lab build has not been tried.
 
+#### A3. Shaders — first pass measured
+
+12-17, §4.37–§4.40. Use the recorded expert IDs, not the eight-expert synthetic case,
+to choose the tile. The 128 × 32 tile helps short hybrid prompts, not the full parity
+prompt. Neither the unpadded nor paired dense kernel beat the shipped one. Subgroup
+RMS normalisation saved under half a millisecond of unfused ops per token on gemma.
+Eight query rows on the wide attention head improved frames at depth but did not keep
+them. Open: the crossover and frame tests of §4.39, the queue and frame trace of §4.40,
+and the comparison on MoltenVK on a later macOS boot.
+
 #### A0. Original Asahi work from Q1 and Q4
 
 The original questions follow. Results are in §4.24–§4.30; attention shapes beyond §4.25
@@ -3112,7 +3307,7 @@ remain open under A3.
 | A1. Operating point | Closed (§4.24): a prompt and a token draw what macOS's GPU draws at 1,296 MHz. Was: not first on the prompt, the sustained job being 1.12–1.23× macOS's; open for generation until A0's power reading. | If a phase draws the power of a low clock: read what `drivers/gpu/drm/asahi` hands the firmware's controller and set it beside `results/metal/macos-sgx-ioreg.txt`. Then one change at a time, measured by `burn`, the bench, gate 2, power and temperature. A change to the device tree, the kernel or the boot chain is asked for first. | 1,296 MHz, where macOS runs both phases |
 | A6. Speculative generation and agent sessions | Measured (§4.31–§4.33). No general win from drafting. Whole slots recovered the prefix. | Small CPU verification batches and their differing greedy outputs; slot persistence and two clients at the installed context. | Time to finish the same work, at §11.4's frames |
 | A2. Driver and compiler | Private driver measured (§4.34–§4.36). Eight warps help cooperative matrices too. The barrier word accounts for most of the small-op gain. | Compiler failure on attention; remaining cost of small ops between driver and kernel. Per-op comparison with the MoltenVK tile in `lab/results/mesa/products.csv`. | §4.21's MoltenVK column on the prompt, its KosmicKrisp column on a token |
-| A3. Shaders | The Honeykrisp matmul tile shipped (§4.18). Metal's block was slower; 16 rows in attention did not beat the default (§4.25). MoltenVK still takes 1.5–2.0× Metal's time in matrix products and 1.7–2.6× in attention. | GPU-specific kernels for the dense product first, attention first for a model used past 10,000 cells (§4.23), then RMS_NORM. Check each variant against the CPU with `test-backend-ops test -o` before timing it with `tiles.py`; one shape change at a time (§4.25). The same variant on MoltenVK on a later macOS boot separates shader gains from the driver. | §4.17's Metal column |
+| A3. Shaders | Shipped dense tile stands. Routed products with recorded IDs, dense variants, attention and RMS_NORM measured (§4.37–§4.40). | Short hybrid requests and frames at depth. Test against the CPU before timing one change at a time. The same variant on MoltenVK on a later macOS boot separates shader gains from the driver. | §4.17's Metal column |
 | A4. Generation on the GPU | Switches tried (§4.25): fusion worth 7% on gemma, 6% on all-GPU Qwen4; no clear gain from graph optimisation. | Compare Metal's graph optimisation on gemma (§4.22) with Vulkan's. Check whether Vulkan fuses the MoE output reduction and GATED_DELTA_NET with its cache copy. These changes target GPU generation, not the shipped hybrid models' CPU generation. | KosmicKrisp's token: 32.4 and 22.1 t/s |
 | A5. Context | Depth ladder run (§4.26–§4.30). Quantised KV tried on Metal only (§4.23), not a persistent prefix cache. | `q8_0` KV only where Vulkan's attention keeps 95% of the speed with it, which Metal's did on Qwen4 and not on gemma: `test-backend-ops test -o FLASH_ATTN_EXT`, `llama-perplexity` against f16, frames. Then `A3I_CTX` and its thresholds in `install.sh` from the ladder, not from RAM alone. | The ladder |
 

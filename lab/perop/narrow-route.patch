@@ -1,0 +1,26 @@
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -2362,7 +2362,9 @@
+         if (device->driver_id == vk::DriverId::eMesaHoneykrisp && device->subgroup_size == 32 && !device->coopmat_support) {
+             m_warptile = m_warptile_id = { 256, 64, 64, 16, 16, 32, 1, 4, 4, 1, 32 };
+             m_warptile_mmq = m_warptile_mmq_int = m_warptile_mmq_int_k =
+-                m_warptile_mmqid = m_warptile_mmqid_int = m_warptile_mmqid_int_k = { 256, 64, 64, 32, 16, 32, 1, 4, 4, 1, 32 };
++                m_warptile_mmqid_int = m_warptile_mmqid_int_k = { 256, 64, 64, 32, 16, 32, 1, 4, 4, 1, 32 };
++            // A3 lab: keep 16 sums per thread, but group only 32 rows per expert.
++            m_warptile_mmqid = { 256, 128, 32, 32, 16, 32, 1, 4, 4, 1, 32 };
+         }
+ #endif
+ 
+@@ -3262,7 +3264,11 @@
+ #endif
+ 
+         std::vector<vk_tile_config> tc_id = {{s_warptile_id, s_wg_denoms, s_align}, {m_warptile_id, m_wg_denoms, m_align}, {l_warptile_id, l_wg_denoms, l_align}};
+-        std::vector<vk_tile_config> tc_mmqid = {{s_warptile_mmqid, s_mmq_wg_denoms, s_align}, {m_warptile_mmqid, m_mmq_wg_denoms, m_align}, {l_warptile_mmqid, l_mmq_wg_denoms, l_align}};
++        std::vector<vk_tile_config> tc_mmqid = {
++            {s_warptile_mmqid, s_mmq_wg_denoms, s_align},
++            {m_warptile_mmqid, {m_warptile_mmqid[1], m_warptile_mmqid[2], 1}, m_align},
++            {l_warptile_mmqid, l_mmq_wg_denoms, l_align},
++        };
+ 
+         if (device->fp16) {
+             // FP16 subgroup path - with dot2 runtime selection

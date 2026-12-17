@@ -1,0 +1,52 @@
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -17,6 +17,8 @@
+ #include <algorithm>
+ #include <cinttypes>
+ #include <cmath>
++#include <cstdio>
++#include <cstdlib>
+ #include <cstring>
+ #include <limits>
+ #include <stdexcept>
+@@ -232,6 +234,40 @@
+     cparams.cb_eval           = params.cb_eval;
+     cparams.cb_eval_user_data = params.cb_eval_user_data;
+ 
++    // Lab only: the down projection has one input per selected expert.
++    // Read the strided IDs after the scheduler synchronizes this node.
++    if (getenv("A3I_CAPTURE_ROUTES")) {
++        GGML_ASSERT(!cparams.cb_eval);
++        cparams.cb_eval = [](ggml_tensor * t, bool ask, void *) {
++            if (ask) {
++                return t->op == GGML_OP_MUL_MAT_ID && t->src[1]->ne[1] > 1 && t->src[2]->ne[1] > 1;
++            }
++
++            const ggml_tensor * w = t->src[0];
++            const ggml_tensor * ids = t->src[2];
++            GGML_ASSERT(ids->type == GGML_TYPE_I32 && ids->nb[0] == sizeof(int32_t) && w->ne[2] <= 256);
++            std::vector<int32_t> data(ggml_nbytes(ids) / sizeof(int32_t));
++            ggml_backend_tensor_get(ids, data.data(), 0, ggml_nbytes(ids));
++            std::vector<uint8_t> packed;
++            packed.reserve(ggml_nelements(ids));
++            for (int64_t row = 0; row < ids->ne[1]; ++row) {
++                for (int64_t i = 0; i < ids->ne[0]; ++i) {
++                    const int32_t id = data[row * ids->nb[1] / sizeof(int32_t) + i];
++                    GGML_ASSERT(id >= 0 && id < w->ne[2]);
++                    packed.push_back(uint8_t(id));
++                }
++            }
++            FILE * f = fopen(getenv("A3I_CAPTURE_ROUTES"), "ab");
++            GGML_ASSERT(f);
++            fprintf(f, "%s %s %s %" PRId64 " %" PRId64 " %" PRId64 "\n",
++                    t->name, w->name, ggml_type_name(w->type), w->ne[2], ids->ne[0], ids->ne[1]);
++            GGML_ASSERT(fwrite(packed.data(), 1, packed.size(), f) == packed.size());
++            GGML_ASSERT(fclose(f) == 0);
++            return true;
++        };
++        cparams.cb_eval_user_data = nullptr;
++    }
++
+     cparams.ctx_other = nullptr;
+ 
+     // TODO: more generic

@@ -1,0 +1,66 @@
+--- a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mm.comp
++++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mm.comp
+@@ -345,7 +345,6 @@
+ 
+ #ifdef MUL_MAT_ID
+     load_row_ids(row_begin);
+-    uint required_work_items = _ne1 * BK / LOAD_VEC_B_EFF / LOAD_VEC_BATCH_B;
+     uint required_warp_c = (_ne1 + WN - 1) / WN;
+ #endif
+ 
+@@ -404,29 +403,27 @@
+         [[unroll]] for (uint l = 0; l < BM; l += loadstride_a) {
+             load_a_to_shmem(pos_a, loadr_a, loadc_a + l, ir * BM + loadc_a + l, block, end_k);
+         }
+-        #ifdef MUL_MAT_ID
+-        if (gl_LocalInvocationID.x < required_work_items) {
+-        #endif
+         [[unroll]] for (uint l = 0; l < BN; l += loadstride_b) {
+ #if !defined(MUL_MAT_ID)
+             load_b_to_shmem(pos_b, loadr_b, loadc_b + l, ic * BN + loadc_b + l, block, end_k);
+ #else
+-            load_b_to_shmem(pos_b, loadr_b, loadc_b + l, ic, _ne1, block, end_k);
++            // A later load by the same lane may fall outside this expert's last tile.
++            if (loadc_b + l < _ne1) {
++                load_b_to_shmem(pos_b, loadr_b, loadc_b + l, ic, _ne1, block, end_k);
++            }
+ #endif
+         }
+-        #ifdef MUL_MAT_ID
+-        }
+-        #endif
+ 
+         barrier();
+ 
+         pos_a += BK / LOAD_VEC_A_EFF;
+         pos_b += BK / LOAD_VEC_B_EFF;
+ 
+-#ifdef COOPMAT
+ #ifdef MUL_MAT_ID
++        // Empty warp columns still stage A and cross both workgroup barriers.
+         if (warp_c < required_warp_c) {
+ #endif
++#ifdef COOPMAT
+         [[unroll]] for (uint i = 0; i < BK; i += TK) {
+             [[unroll]] for (uint cm_row = 0; cm_row < cms_per_row; cm_row++) {
+                 // Load from shared into cache
+@@ -439,9 +436,6 @@
+                 }
+             }
+         }
+-#ifdef MUL_MAT_ID
+-        }
+-#endif
+ #else
+         [[unroll]] for (uint i = 0; i < BK / BK_STEP; i++) {
+             // Load from shared into cache
+@@ -478,6 +472,9 @@
+         }
+ #endif
+ 
++        #ifdef MUL_MAT_ID
++        }
++        #endif
+         barrier();
+     }
+ 

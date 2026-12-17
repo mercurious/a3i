@@ -1,0 +1,24 @@
+Testing 2 devices
+
+Backend 1/2: Vulkan0
+  Device description: Apple M1 Max (G13C C0)
+  Device memory: 32077 MB (32077 MB free)
+
+  MUL_MAT(name=beta_alpha-0#50,type=f32,ne=[64,512,1,1],op_params=[],sources=q8_0[2048,64,1,1],f32[2048,512,1,1]): [1;32mOK[0m
+  MUL_MAT(name=node_12#56,type=f32,ne=[260,512,1,1],op_params=[],sources=q8_0[8192,260,1,1],f32[8192,512,1,1]): [1;32mOK[0m
+  MUL_MAT(name=ffn_gate-0#58,type=f32,ne=[512,512,1,1],op_params=[],sources=q8_0[2048,512,1,1],f32[2048,512,1,1]): [1;32mOK[0m
+  MUL_MAT(name=ffn_shexp-0#61,type=f32,ne=[2048,512,1,1],op_params=[],sources=q8_0[512,2048,1,1],f32[512,512,1,1]): [1;32mOK[0m
+  MUL_MAT(name=linear_attn_out-0#62,type=f32,ne=[2048,512,1,1],op_params=[],sources=q8_0[4096,2048,1,1],f32[4096,512,1,1]): [1;32mOK[0m
+  MUL_MAT(name=hc_gate-0#65,type=f32,ne=[8192,512,1,1],op_params=[],sources=q8_0[256,8192,1,1],f32[256,512,1,1]): [1;32mOK[0m
+  MUL_MAT(name=Qcur_full-3#66,type=f32,ne=[8192,512,1,1],op_params=[],sources=q8_0[2048,8192,1,1],f32[2048,512,1,1]): [1;32mOK[0m
+  MUL_MAT(name=linear_attn_qkvz-0#68,type=f32,ne=[12288,512,1,1],op_params=[],sources=q8_0[2048,12288,1,1],f32[2048,512,1,1]): [1;32mOK[0m
+  8/8 tests passed
+  Backend Vulkan0: [1;32mOK[0m
+Backend 2/2: CPU
+  Skipping
+2/2 backends passed
+[1;32mOK[0m
+ggml_vulkan: Found 1 Vulkan devices:
+ggml_vulkan: 0 = Apple M1 Max (G13C C0) (Honeykrisp) | uma: 1 | rebar: 1 | fp16: 1 | bf16: 0 | fp4: 0 | warp size: 32 | shared memory: 32768 | int dot: 0 | matrix cores: none
+load_backend: loaded Vulkan backend from /home/dave/a3i/deps/a3/both/bin/libggml-vulkan.so
+load_backend: loaded CPU backend from /home/dave/a3i/deps/a3/both/bin/libggml-cpu-armv8.2_2.so
