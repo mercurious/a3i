@@ -2936,6 +2936,24 @@ measured prompts at most, no retries or other settings. Missing windows or
 an incomplete pair cannot pass. Presentation gaps are diagnostic, not an
 alternate pass bar. Passing makes this a candidate, not a release (§11.4).
 
+**Failed the first pair. Stopped.** 16:14–16:23, 507.56 s of 1,200 including
+warm-up and shutdown (`lab/results/waits/gap250.json`). Desktop in use, 0.27
+other cores in each arm, 42.8 W beside the loaded server, no Chrome workload.
+
+| Wide-head gap | Median observed, µs | Prompt t/s | Prompt, s | Worst FPS | Probe gaps over 22.92 ms / intervals |
+|---|---:|---:|---:|---:|---:|
+| None | 2 | 143.45 | 223.08 | 67.6 | 1,475 / 17,175 |
+| 250 µs | 303 | 141.60 | 225.99 | 81.4 | 822 / 18,883 |
+
+The gap kept **98.7%** of prompt speed and the probe's long intervals fell
+from 8.6% to 4.4%. The worst es2gears window was still **24 FPS short**.
+Past 24,576 cells the wide head took 7,424 single rounds in each arm, with
+no round ≥16 ms. Its median run of 128 rounds grew from 866 to 906 ms.
+The control file counted 5.84 s spent waiting for the gap; the difference
+of the prompts was 2.91 s. One pair in fixed order, not an estimate of the
+cost apart from effects of order. No GPU timeout, fault or OOM kill logged.
+No reverse pair, no other gap, no change to the shipped backend.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -3038,9 +3056,9 @@ The next round is §11. Its macOS half was run on 12-13 (§4.20–§4.23), the f
 12-13 and 12-14 (§4.24–§4.30). A6 ran on 12-16–17 (§4.31–§4.33): fewer passes, no general
 generation gain, a large gain on return from a saved slot. A2 ran on 12-17 (§4.34–§4.36):
 the eight-warp cooperative product reached the server on gemma only. A3 ran on the
-installed driver (§4.37–§4.41): faster short hybrid prompts and fewer lost frames
-on gemma at depth, neither through the frame bar. The longest presentation gaps
-clustered in runs of wide-head attention. Both phases lab only.
+installed driver (§4.37–§4.42): faster short hybrid prompts and fewer lost frames
+on gemma at depth, neither through the frame bar. A gap within wide-head
+attention missed its 105 FPS bar. Both phases lab only.
 
 ## 9. What works tonight
 
@@ -3165,7 +3183,7 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
   in rounds on a boot that loses frames to 0.6 s submissions, as §4.26's did, on the parity
   request, and on the hybrid models past 32,000 tokens; the groups of 6, 30, 30 and 30
   workgroups the GPU takes a dispatch in, and why 12 KiB of shared memory makes them wait for
-  each other (§4.30); whether a gap between wide-head rounds buys frames (§4.41);
+  each other (§4.30); why frames fall even with short, spaced rounds (§4.41–§4.42);
   why Inkling's CPU generation falls with the context and Qwen4's does not; why that
   night read under 12-12's level on a desktop left alone.
 - Generation and agent sessions (§11.3, A6): whether the tokens accepted per pass pay for the
@@ -3357,15 +3375,16 @@ path forced on in the lab build has not been tried.
 
 #### A3. Shaders — first pass measured
 
-12-17, §4.37–§4.41. Use the recorded expert IDs, not the eight-expert synthetic case,
+12-17, §4.37–§4.42. Use the recorded expert IDs, not the eight-expert synthetic case,
 to choose the tile. The 128 × 32 tile helps short hybrid prompts, not the full parity
 prompt. Neither the unpadded nor paired dense kernel beat the shipped one. Subgroup
 RMS normalisation saved under half a millisecond of unfused ops per token on gemma.
 Eight query rows on the wide attention head improved frames at depth but did not keep
 them. The queue and frame trace (§4.41) separates the long waits for windowed
 attention and its neighbours from the presentation gaps during wide attention.
-Open: the crossover and frame tests of §4.39, a gap between wide-head rounds
-and the comparison on MoltenVK on a later macOS boot.
+The 250 µs gap between wide-head rounds missed the frame bar; stop there.
+Open: the crossover and frame tests of §4.39 and the comparison on MoltenVK
+on a later macOS boot.
 
 #### A0. Original Asahi work from Q1 and Q4
 
@@ -3411,7 +3430,7 @@ remain open under A3.
 | A1. Operating point | Closed (§4.24): a prompt and a token draw what macOS's GPU draws at 1,296 MHz. Was: not first on the prompt, the sustained job being 1.12–1.23× macOS's; open for generation until A0's power reading. | If a phase draws the power of a low clock: read what `drivers/gpu/drm/asahi` hands the firmware's controller and set it beside `results/metal/macos-sgx-ioreg.txt`. Then one change at a time, measured by `burn`, the bench, gate 2, power and temperature. A change to the device tree, the kernel or the boot chain is asked for first. | 1,296 MHz, where macOS runs both phases |
 | A6. Speculative generation and agent sessions | Measured (§4.31–§4.33). No general win from drafting. Whole slots recovered the prefix. | Small CPU verification batches and their differing greedy outputs; slot persistence and two clients at the installed context. | Time to finish the same work, at §11.4's frames |
 | A2. Driver and compiler | Private driver measured (§4.34–§4.36). Eight warps help cooperative matrices too. The barrier word accounts for most of the small-op gain. | Compiler failure on attention; remaining cost of small ops between driver and kernel. Per-op comparison with the MoltenVK tile in `lab/results/mesa/products.csv`. | §4.21's MoltenVK column on the prompt, its KosmicKrisp column on a token |
-| A3. Shaders | Shipped dense tile stands. Routed products with recorded IDs, dense variants, attention, RMS_NORM and frames measured (§4.37–§4.41). | Short hybrid requests and consecutive wide-head rounds at depth. Test against the CPU before timing one change at a time. The same variant on MoltenVK on a later macOS boot separates shader gains from the driver. | §4.17's Metal column |
+| A3. Shaders | Shipped dense tile stands. Routed products with recorded IDs, dense variants, attention, RMS_NORM and frames measured (§4.37–§4.42). Stop the gap experiment. | Short hybrid requests. Test against the CPU before timing one change at a time. The same variant on MoltenVK on a later macOS boot separates shader gains from the driver. | §4.17's Metal column |
 | A4. Generation on the GPU | Switches tried (§4.25): fusion worth 7% on gemma, 6% on all-GPU Qwen4; no clear gain from graph optimisation. | Compare Metal's graph optimisation on gemma (§4.22) with Vulkan's. Check whether Vulkan fuses the MoE output reduction and GATED_DELTA_NET with its cache copy. These changes target GPU generation, not the shipped hybrid models' CPU generation. | KosmicKrisp's token: 32.4 and 22.1 t/s |
 | A5. Context | Depth ladder run (§4.26–§4.30). Quantised KV tried on Metal only (§4.23), not a persistent prefix cache. | `q8_0` KV only where Vulkan's attention keeps 95% of the speed with it, which Metal's did on Qwen4 and not on gemma: `test-backend-ops test -o FLASH_ATTN_EXT`, `llama-perplexity` against f16, frames. Then `A3I_CTX` and its thresholds in `install.sh` from the ladder, not from RAM alone. | The ladder |
 

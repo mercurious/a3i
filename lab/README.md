@@ -162,6 +162,7 @@ a3_build narrow-server narrow-route export-test replay-routes
 a3_build partial-server partial-expert export-test replay-routes
 a3_build attention-server large-head export-test
 a3_build waits-server waits large-head
+a3_build gap-server waits wide-gap large-head
 gcc -O2 -DWLV_TRACE -Iproto -o ../deps/a3/waits-server/frames wlvsync.c \
     proto/xdg-shell-protocol.c proto/presentation-time-protocol.c -lwayland-client -lpthread
 ```
@@ -186,6 +187,14 @@ each paced pipeline with its part, whole grid and measured round in workgroups
 even if the paced list is empty. Times in µs on Linux's monotonic clock. `frames`
 writes `wp_presentation` time and refresh in ns, sequence and flags until stdin
 closes. It refuses a different clock. This is the 96 × 96 probe, **not** es2gears.
+
+`gap-server` alone interprets `gap_us` as a minimum interval **only** from the
+fence of a part of 512-wide attention to the next part of that dispatch. No
+change to the grid or to the round probe. It uses the same `frames` binary.
+`waits.py gap` caps the server run at 20 minutes including warm-up (40 s
+reserved for shutdown). First pair 0 then 250 µs, second pair in reverse
+only if the first holds 105 FPS in the worst 5 s prompt window and 95% of
+control prompt speed. No `BENCH_ROUNDS` override for this experiment.
 
 Under macOS, in the `build-metal` made for `parity.py`:
 
@@ -365,6 +374,8 @@ done
 # Gemma with eight rows: keep both small windows visible. Use a fresh name.
 python3 waits.py record repeat     # two 32,000-token requests; BENCH_ROUNDS and optional token count
 python3 waitstats.py repeat        # use eight instead to analyze the archived traces
+python3 waits.py gap gap-repeat    # registered pair and stopping rule, ../DOSSIER.md §4.42
+python3 waitstats.py gap-repeat    # gap250 for the archived experiment
 TILES_OPS=FLASH_ATTN_EXT TILES_CELLS=32768 python3 tiles.py <name>:"GGML_VK_FA_BLOCK_ROWS=16 ..."  # attention's shape, at a depth
 python3 perop.py depth [small|mid|qwen4]  # attention alone with 8,192 to 65,536 cells of cache
 PEROP_BACKEND=mvk python3 perop.py   # macOS: the same op lists on MoltenVK (kk: KosmicKrisp); tiles.py and `depth` take it too
@@ -477,6 +488,7 @@ says where.
 | `results/routes/widths-{qwen4,mid}.json` | 12-17 15:04–15:21 | A3 (`../DOSSIER.md` §4.39). Two rounds of `bench.tune`, 516 / 1,028 / parity prompt, 64 generated each. `paced-*.log`: routed products against the CPU on the paced builds. `widths.log`, server logs beside it |
 | `results/routes/heads-small.json` | 12-17 15:21–15:41 | A3 (`../DOSSIER.md` §4.40). `large-*.log`: paced CPU checks. Two rounds, 8k then 32k, trace at 16 ms. `gate1-small-heads-*-8k.log` includes both depths per server. `kernel.log` covers §4.37–§4.40 |
 | `results/waits/eight.json`, `eight-stats.json` | 12-17 15:56–16:04 | A3 (`../DOSSIER.md` §4.41). Eight-row Gemma, two uncached 32k prompts. `eight.queue.gz` and `eight.frames.gz`: all queue and presentation records, including warm-up on the queue. `waitstats.py` checks paced counts against the control file; `by_lead_us` samples before the predicted refresh. Build, server, kernel and run logs beside them |
+| `results/waits/gap250.json`, `gap250-stats.json` | 12-17 16:14–16:23 | A3 (`../DOSSIER.md` §4.42). Same traces with `wide-gap.patch` after `waits.patch`. Control then 250 µs between wide-head parts. Stopped after the first pair: 81.4 FPS at 98.7% of control speed. Budget and verdict in `gap250.json` |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and

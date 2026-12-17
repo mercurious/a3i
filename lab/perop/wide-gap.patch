@@ -1,0 +1,42 @@
+--- a/ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp
+@@ -42,6 +42,7 @@
+ // both use CLOCK_MONOTONIC. Do not add fences or timestamp queries.
+ FILE * vk_pace_queue = nullptr;
+ thread_local const ggml_tensor * vk_pace_fine = nullptr;
++static thread_local bool vk_pace_wide;
+ 
+ static vk_pace_control vk_pace_local {};
+ static vk_pace_control * vk_pace = &vk_pace_local;
+@@ -176,6 +177,7 @@
+     }
+     pace.node_key = h;
+     pace.node_attn = node->op == GGML_OP_FLASH_ATTN_EXT;
++    vk_pace_wide = pace.node_attn && node->ne[0] == 512;
+     pace.node_flops = flops;
+     // a heavy node also has its inner dimension split, see vk_pace_state
+     pace.node_ksplit = heavy ? vk_pace_max_ksplit : 1;
+@@ -225,7 +227,8 @@
+ 
+     const auto t1 = std::chrono::steady_clock::now();
+     const uint64_t us = std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count();
+-    pace.next_submit = t1 + std::chrono::microseconds(vk_pace->gap_us.load(std::memory_order_relaxed));
++    // In this lab build gap_us applies only between wide attention parts.
++    pace.next_submit = t1;
+     pace.unwaited = false;
+     pace.last_us = (float) us;
+ 
+@@ -527,7 +530,12 @@
+                 cols = (uint32_t) std::min<uint64_t>((uint64_t) units * unit, cols);
+             }
+             done += cols;
+-            unit_us = cut.part(done - cols, cols, strip * rows, rows, strip + 1 == strips && done == wg[d]) * unit / cols;
++            const bool last = strip + 1 == strips && done == wg[d];
++            unit_us = cut.part(done - cols, cols, strip * rows, rows, last) * unit / cols;
++            if (vk_pace_wide && !last) {
++                // Start at the fence, not after logging, and leave probe scans alone.
++                pace.next_submit += std::chrono::microseconds(vk_pace->gap_us.load(std::memory_order_relaxed));
++            }
+         }
+     }
+     return true;
