@@ -16,6 +16,7 @@ SOFT_MAX+ARGSORT+GET_ROWS+SUM_ROWS+CLAMP+DIV: 8268
 MUL+ADD+ADD+ADD+ADD+ADD+ADD+ADD: 16536
 SSM_CONV+UNARY: 6210
 
-Qwen4's graph has 30 GATED_DELTA_NET nodes, so 6210 is 207 graphs; per graph that is 154 RMS_NORM+MUL,
-60 RMS_NORM+SCALE, 11 ADD x 3, 30 GATED_DELTA_NET+CPY, 40 MoE reductions, 80 MUL+ADD x 7 and 30
-SSM_CONV+UNARY.
+Qwen4's graph has 30 GATED_DELTA_NET nodes, so 6210 is 207 graphs; per graph that is about 154 RMS_NORM+MUL,
+60 RMS_NORM+SCALE, 11 ADD x 3, 30 GATED_DELTA_NET+CPY, 40 router selections, 40 MoE output reductions
+and 30 SSM_CONV+UNARY. Correction (DOSSIER.md §4.44): ggml_metal_op_bin and ggml_metal_op_moe_reduce
+both count the same MUL+ADD x 7 dispatch, so 16536 counts are 8268 reductions.

@@ -1,6 +1,6 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37 onwards). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
 
 ## 1. Verdict
@@ -1686,14 +1686,15 @@ pre-M5 and pre-A19 devices"). Prompt t/s / generation t/s, with the share of the
   on Qwen4 (16%), shared buffers (11–15%, 34% on Inkling), concurrent encoding (4–8%). Together
   they are well short of Metal's 2.3–2.9× over Vulkan on a token.
 - With graph optimisation off the GPU's mean clock on gemma fell to 1,145 MHz through the prompt
-  and 999 MHz through generation, from 1,296 and 1,235: the order of the nodes left it waiting,
-  and §4.20's controller took the clock down.
+  and 999 MHz through generation, from 1,296 and 1,235. The ablation does not separate the
+  change in clock from the change in order (§4.43).
 - Without bfloat Qwen4 generated at 48% with 4.1 cores of CPU busy and the GPU at 725 MHz.
   `[INFERENCE]` Its bf16 products fall to the CPU; not looked at.
 - **Fusions that fire** (`GGML_METAL_FUSION_DEBUG=1`, one request, `fusion-stats.txt`): on gemma
   only RMS_NORM+MUL and RMS_NORM+MUL+ADD. On Qwen4, per graph: 154 RMS_NORM+MUL, 60 RMS_NORM+SCALE,
-  80 MUL with seven ADDs, 40 MoE output reductions (SOFT_MAX to DIV in one kernel), 30
-  GATED_DELTA_NET+CPY, 30 SSM_CONV with its activation, 11 triple ADDs.
+  about 40 router selections (SOFT_MAX to DIV) and 40 MoE output reductions (MUL with
+  seven ADDs, counted twice in the log, §4.44), 30 GATED_DELTA_NET+CPY, 30 SSM_CONV with
+  its activation, 11 triple ADDs.
 - Inkling's generation is its attention on the CPU (5.3 cores, §4.17) and moves with nothing but
   the two switches that add CPU work.
 
@@ -1884,8 +1885,7 @@ at 8 ms, the shipped setup run first and last for each model. Prompt t/s / gener
   worth nothing that shows.** gemma's prompt without either lies between the two controls. On
   Qwen4 all on the GPU, fusion is 6% of the generation and graph optimisation nothing. Metal's
   own were worth 4% and 17% of gemma's generation and 16% and 4% of Qwen4's (§4.22).
-  `[INFERENCE]` What Metal's graph optimisation does for gemma, 17% of its token and 11% of its
-  prompt, the Vulkan backend's does not do; that is the one lead A4 has from these rows.
+  §4.43 compares the two orders directly: Vulkan already groups the independent projections.
   Inkling's prompt without either switch read 80.1 and 77.6 t/s against 91.7–97.6, with the
   desktop in use and two GPU timeouts in the second.
 - **With the desktop in use Qwen4 generates faster on the CPU than on the GPU**: 14.5 t/s hybrid
@@ -2954,6 +2954,97 @@ of the prompts was 2.91 s. One pair in fixed order, not an estimate of the
 cost apart from effects of order. No GPU timeout, fault or OOM kill logged.
 No reverse pair, no other gap, no change to the shipped backend.
 
+### 4.43 A4: would Metal's order help Gemma on Vulkan?
+
+12-17, 16:27. `lab/order.py`, `lab/results/order/`. Run the **ordering code** of
+both b13019 backends under Linux on the same reserved one-token graph. No Metal
+device, Vulkan device or inference. Only the CPU backend loaded, GGUF metadata,
+flash attention on, one output, §4.17's contexts. Both orders are permutations;
+the non-view op counts by type match the archived exports. One graph before
+device splits and buffer placement, not the graphs a running server necessarily
+hands each backend. Numbers below are structural matches, **not** dispatch counts.
+
+`ggml-metal-common.cpp:564` packs potential fusions first. At a memory conflict
+it looks ahead up to 63 further groups, moving work that conflicts neither
+with the current group nor with the nodes crossed. Then it unpacks. In
+`ggml-vulkan.cpp:17043` Vulkan builds sets in a window of 20 raw nodes. It checks
+sources and their base tensors, protects specific patterns, pulls consumers such
+as RoPE next to their producers and picks up views in a second pass. Both run
+before allocation (`ggml-backend.cpp:1935`); their patterns need not be the same.
+
+Gemma, 7,168 cells, 1,886 nodes, 1,407 non-view ops:
+
+| One token | Original | Vulkan order | Metal order |
+|---|---:|---:|---:|
+| Adjacent products sharing their input, ignoring views | 42 | 90 | 90 |
+| `RMS_NORM → MUL → ROPE` chains | 65 | 66 | 18 |
+| `RMS_NORM → MUL → ADD → MUL` chains | 42 | 42 | 42 |
+| Conflicts in one common scan, before fusion | 1,266 | 1,239 | 1,215 |
+
+- **Both put the same products together.** 42 gate/up pairs already together,
+  plus Q/K and K/V in each of the 24 layers that write KV. Metal then groups
+  the normalisations ahead of the rotations. Vulkan keeps each rotation beside
+  its normalisation. On the real server, the last token in §4.17's
+  `asahi-small-perf-logger.log` has **42** `RMS_NORM_MUL_ROPE` and **24**
+  `RMS_NORM_MUL_ROPE_VIEW_SET_ROWS`. A straight transplant breaks 48 of those
+  66 opportunities on the reserved graph. The conflict row resets the set on
+  a failed `ggml_mem_ranges_check`, ignoring views as ops. It is not a count
+  of GPU barriers or a saving of 24 launches.
+- **The 17% is not a portable scheduling gain.** In §4.22's `ablate.json`
+  divide mean MHz while on × fraction on by t/s. Millions of GPU clock ticks
+  per generated token: 22.39 / 22.06 as shipped on Metal, **21.49 / 21.66**
+  without graph optimisation. Per prompt token: 1.482 / 1.479 and 1.484 / 1.467.
+  These are phase averages, not cycles of work. The slower arm ran at a lower
+  clock; this gives no evidence that its token took more ticks. No clock was
+  held fixed. §4.25 saw 20.0 / 19.9 t/s against 19.8 on Vulkan.
+- **Do not port the order wholesale.** It trades away fusions the Vulkan
+  server actually uses. These counts do not measure the speed of either order.
+
+### 4.44 A4: which Qwen4 fusions are missing?
+
+The same replay, Qwen4, 3,328 cells, 5,390 nodes, 3,204 non-view ops. Apply
+Metal's structural matcher to **all three** orders for the first two rows,
+and ggml's chain check for the last two. Full execution checks, including
+address alignment, device limits and overlapping buffers, are not run.
+
+| One token | Original | Vulkan order | Metal order |
+|---|---:|---:|---:|
+| Expert weight `MUL`, eight views, seven `ADD`s | 40 | 0 | 40 |
+| `GATED_DELTA_NET` with its state `CPY`, ignoring views | 30 | 0 | 30 |
+| `MUL_MAT_ID → MUL` | 40 | 40 | 1 |
+| Seven chained `ADD`s starting with two expert views | 40 | 40 | 40 |
+
+**Router selection is not output reduction.** Correction to §4.22: the
+`SOFT_MAX` through `DIV` counter is the router. The output reduction is the
+`MUL` with seven `ADD`s. Metal counts it once in `ggml_metal_op_bin` and
+again in `ggml_metal_op_moe_reduce` for the same dispatch
+(`ggml-metal-ops.cpp:4521,6357`). The archived **16,536** counts mean 8,268
+reductions in the session, about 40 per graph, not 80. The raw counts stand.
+
+- **Vulkan can fuse the pieces, not the whole reduction.** In a single-token
+  mat-vec it can fold the weight into the routed down projection, and
+  `ggml_vk_fuse_multi_add` can combine up to nine adds of equal shape if the
+  device and alignment permit. All 40 chains survived reordering. Between the
+  weight and the expert views Vulkan placed a GLU 39 times and a FILL once.
+  A Metal-style matcher added only at dispatch time would miss all 40 on this
+  graph. The replay does not say how many partial fusions executed.
+- **Vulkan does not write the GDN result straight to cache.** `delta-net-base.cpp:287`
+  copies a view of the state tail. Vulkan's `gated_delta_net.comp` writes both
+  scores and snapshots to binding 6 at different offsets; `ggml_vk_gated_delta_net`
+  binds no separate cache destination. In all 30 cases a SCALE came between GDN
+  and the copy in Vulkan's order, ignoring views. Metal binds the destination
+  itself and skips the copy (`ggml-metal-ops.cpp:2104`). A port would need to
+  preserve the pair during ordering, the score consumer, the tail offset and
+  cache strides, not redirect the whole output.
+- **Scale of the opportunity, not a speed prediction.** From `perop/qwen4.ops`
+  and `results/perop/asahi-qwen4.log`: 40 × (10.16 + 7.68 + 6 × 7.66) µs =
+  **2.55 ms** for the unfused reduction. The 30 `copy_of_new_state` copies of
+  128 × 128 × 32 floats move 60 MiB of payload and took **0.66 ms** alone
+  (30 × 21.87 µs). Do not count the separate incoming state copy. Even counting
+  every unfused op, 3.21 ms is 4.9% of §4.17's 65.8 ms op sum. A reduction
+  still has to run. Neither GPU fusion speeds the shipped hybrid CPU decode.
+  No new shader or hardware run justified on those numbers.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -3058,7 +3149,8 @@ generation gain, a large gain on return from a saved slot. A2 ran on 12-17 (§4.
 the eight-warp cooperative product reached the server on gemma only. A3 ran on the
 installed driver (§4.37–§4.42): faster short hybrid prompts and fewer lost frames
 on gemma at depth, neither through the frame bar. A gap within wide-head
-attention missed its 105 FPS bar. Both phases lab only.
+attention missed its 105 FPS bar. A4 compared the generation orders on CPU
+metadata (§4.43–§4.44), not another GPU benchmark. No release from these runs.
 
 ## 9. What works tonight
 
@@ -3276,9 +3368,9 @@ What Metal's backend does, from the b13019 source (`ggml-metal/kernels/mul_mm.me
   (`get_fa_tuning_params_scalar`); AMD, Intel, NVIDIA and Qualcomm have branches of their own
   there. Metal's attention kernels were not read for this plan.
 - **Between ops** both backends fuse neighbours. Metal's table also has the MoE output reduction
-  and GATED_DELTA_NET with its cache copy; a search of the Vulkan source for either name finds
-  nothing, which does not rule out the same under another. Metal encodes independent nodes to
-  run side by side (`GGML_METAL_CONCURRENCY_DISABLE` turns that off).
+  and GATED_DELTA_NET with its cache copy. Vulkan has parts of the former but not the latter
+  (§4.44). Metal encodes independent nodes to run side by side
+  (`GGML_METAL_CONCURRENCY_DISABLE` turns that off).
 
 ### 11.2 What the macOS boot answered
 
@@ -3386,6 +3478,14 @@ The 250 µs gap between wide-head rounds missed the frame bar; stop there.
 Open: the crossover and frame tests of §4.39 and the comparison on MoltenVK
 on a later macOS boot.
 
+#### A4. Generation on the GPU — order and fusion questions answered
+
+12-17, §4.43–§4.44. Keep Vulkan's order on Gemma. Qwen4 lacks both complete
+fusions but already has paths for parts of the reduction. Neither justifies
+a new GPU experiment for the shipped setup. The larger gap to KosmicKrisp
+remains; the change of barrier word in §4.35 moved small ops without a new
+graph order. No end-to-end gain inferred.
+
 #### A0. Original Asahi work from Q1 and Q4
 
 The original questions follow. Results are in §4.24–§4.30; attention shapes beyond §4.25
@@ -3431,7 +3531,7 @@ remain open under A3.
 | A6. Speculative generation and agent sessions | Measured (§4.31–§4.33). No general win from drafting. Whole slots recovered the prefix. | Small CPU verification batches and their differing greedy outputs; slot persistence and two clients at the installed context. | Time to finish the same work, at §11.4's frames |
 | A2. Driver and compiler | Private driver measured (§4.34–§4.36). Eight warps help cooperative matrices too. The barrier word accounts for most of the small-op gain. | Compiler failure on attention; remaining cost of small ops between driver and kernel. Per-op comparison with the MoltenVK tile in `lab/results/mesa/products.csv`. | §4.21's MoltenVK column on the prompt, its KosmicKrisp column on a token |
 | A3. Shaders | Shipped dense tile stands. Routed products with recorded IDs, dense variants, attention, RMS_NORM and frames measured (§4.37–§4.42). Stop the gap experiment. | Short hybrid requests. Test against the CPU before timing one change at a time. The same variant on MoltenVK on a later macOS boot separates shader gains from the driver. | §4.17's Metal column |
-| A4. Generation on the GPU | Switches tried (§4.25): fusion worth 7% on gemma, 6% on all-GPU Qwen4; no clear gain from graph optimisation. | Compare Metal's graph optimisation on gemma (§4.22) with Vulkan's. Check whether Vulkan fuses the MoE output reduction and GATED_DELTA_NET with its cache copy. These changes target GPU generation, not the shipped hybrid models' CPU generation. | KosmicKrisp's token: 32.4 and 22.1 t/s |
+| A4. Generation on the GPU | Orders replayed, two fusion paths traced (§4.43–§4.44). | Keep Vulkan's Gemma order. No port of the two Qwen4 fusions for CPU generation. | KosmicKrisp's token: 32.4 and 22.1 t/s |
 | A5. Context | Depth ladder run (§4.26–§4.30). Quantised KV tried on Metal only (§4.23), not a persistent prefix cache. | `q8_0` KV only where Vulkan's attention keeps 95% of the speed with it, which Metal's did on Qwen4 and not on gemma: `test-backend-ops test -o FLASH_ATTN_EXT`, `llama-perplexity` against f16, frames. Then `A3I_CTX` and its thresholds in `install.sh` from the ladder, not from RAM alone. | The ladder |
 
 ### 11.4 Rules

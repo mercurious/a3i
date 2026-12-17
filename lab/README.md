@@ -196,6 +196,17 @@ reserved for shutdown). First pair 0 then 250 µs, second pair in reverse
 only if the first holds 105 FPS in the worst 5 s prompt window and 95% of
 control prompt speed. No `BENCH_ROUNDS` override for this experiment.
 
+`order.py` (A4) builds a temporary C++ program against b13019 in `build-src`
+and `build-a3i-clang`, with `deps/prefix` for SPIR-V. The Metal reorder and
+structural matcher compile on Linux. The Metal buffer lookup used only after
+allocation is a weak import. From `ggml-vulkan.cpp` take the reorder body after
+the device switch and its three device-independent helpers. No source tree
+changes. Load **only** the CPU backend, in `no_alloc` mode. Both orders start
+with the same one-token graph reserved as for `perop.py`, not device splits.
+The script checks both permutations and the histogram of non-view ops against
+`perop/*.ops`. No inference or desktop probes. The Clang format warnings are
+from the upstream Metal memory-range debug logger.
+
 Under macOS, in the `build-metal` made for `parity.py`:
 
 ```sh
@@ -360,6 +371,7 @@ python3 routes.py dense dense control unpad pairs both
 python3 routes.py rms
 python3 routes.py attention       # gemma prompt, default then 8 and 4 rows
 python3 routes.py depth           # same, full-context attention only at 32,768 cells
+python3 order.py                  # A4: CPU-only generation graph order and structural fusions, Gemma and Qwen4
 # A3 servers: same arguments as the recordings in results/routes/ (CLI writes results/bench/).
 # The capture build with A3I_CAPTURE_ROUTES unset is the baseline.
 for pair in qwen4:capture qwen4:partial-server qwen4:narrow-server mid:narrow-server mid:capture; do
@@ -489,6 +501,7 @@ says where.
 | `results/routes/heads-small.json` | 12-17 15:21–15:41 | A3 (`../DOSSIER.md` §4.40). `large-*.log`: paced CPU checks. Two rounds, 8k then 32k, trace at 16 ms. `gate1-small-heads-*-8k.log` includes both depths per server. `kernel.log` covers §4.37–§4.40 |
 | `results/waits/eight.json`, `eight-stats.json` | 12-17 15:56–16:04 | A3 (`../DOSSIER.md` §4.41). Eight-row Gemma, two uncached 32k prompts. `eight.queue.gz` and `eight.frames.gz`: all queue and presentation records, including warm-up on the queue. `waitstats.py` checks paced counts against the control file; `by_lead_us` samples before the predicted refresh. Build, server, kernel and run logs beside them |
 | `results/waits/gap250.json`, `gap250-stats.json` | 12-17 16:14–16:23 | A3 (`../DOSSIER.md` §4.42). Same traces with `wide-gap.patch` after `waits.patch`. Control then 250 µs between wide-head parts. Stopped after the first pair: 81.4 FPS at 98.7% of control speed. Budget and verdict in `gap250.json` |
+| `results/order/order.json`, `{small,qwen4}.tsv.gz` | 12-17 16:27 | A4 (`../DOSSIER.md` §4.43–§4.44). Columns 1–3: node IDs in original, Vulkan and Metal order. Remaining columns describe the original node (−1: absent or external input). `conflicts` uses Metal's range check without fusion, `alloc_deps` counts distinct lifetime edges requested. Structural counts are not runtime fusion counters. Model and build logs beside them |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and
