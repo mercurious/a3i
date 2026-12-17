@@ -42,11 +42,26 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Added
 
-- Optional model downloads on first install. Choose Gemma, Inkling or Qwen4 according to
-  the Mac's RAM, or skip. `--models` also works on updates and resumes interrupted downloads.
-- Router configs for omp and Pi. The installer connects each detected harness to the governor
-  on port 8088 if its config is missing. Existing files are left alone; see
-  [omp and Pi](README.md#omp-and-pi) to add the provider to one.
+- [Optional model downloads](README.md#model-downloads) on first install: Gemma from 8 GB of
+  RAM, Inkling from 32 GB and Qwen4 from 64 GB. Choose one or more, press Enter to skip, or
+  use `--no-models`; updates and unattended installs download only with an explicit selection.
+- `--models gemma,inkling` selects models by name and resumes interrupted downloads. The
+  installer shows download sizes, checks free space for the whole selection, preserves existing
+  weights and verifies every new file, including both Qwen4 shards, before offering it to the router.
+- Pi's native `llama.cpp` login points to the governor on port 8088. Use `/llama` to manage
+  router models and `/model` to select one.
+
+### Fixed
+
+- The installer now supplies the advertised omp config, including discovery and thinking levels
+  for Gemma, Inkling and Qwen4. Both harnesses keep existing configs; `--no-harnesses` skips
+  setup and uninstall removes only unchanged copies created by a3i.
+
+### Updating from before this entry
+
+If Pi already connects directly to port 8080, use `/login llama.cpp`, enter
+`http://127.0.0.1:8088` and leave the key blank. For an existing omp config, see
+[omp and Pi](README.md#omp-and-pi).
 
 ## 2026-12-14
 
