@@ -1,0 +1,30 @@
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -1753,6 +1753,14 @@
+             n_runs = (int)std::min<int64_t>(ggml_graph_size(gf) - ggml_graph_n_nodes(gf), target_size / op_size(out)) + 1;
+         }
+ 
++        // Bound one graph, not the time spent measuring the op. The timed loop
++        // below still repeats complete graphs for at least a second.
++        if (const char * limit = getenv("A3I_TEST_MAX_REPEATS")) {
++            const int repeats = std::stoi(limit);
++            GGML_ASSERT(repeats > 0);
++            n_runs = std::min(n_runs, repeats);
++        }
++
+         // duplicate the op
+         for (int i = 1; i < n_runs; i++) {
+             ggml_graph_add_node(gf, out);
+@@ -11775,6 +11783,12 @@
+     void initialize_tensors(ggml_context * ctx) override {
+         ggml_tensor * out = ggml_get_tensor(ctx, "out");
+ 
++        // The comparison checks the guard tensors for NaNs as well as byte changes.
++        // They are not sources of the exported op.
++        for (ggml_tensor * sentinel : sentinels) {
++            init_tensor_uniform(sentinel);
++        }
++
+         std::random_device rd;
+         std::default_random_engine rng(rd());
+ 

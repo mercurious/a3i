@@ -1,0 +1,263 @@
+{
+ "phase": "generation",
+ "env": {
+  "coop": {
+   "VK_DRIVER_FILES": "/home/dave/a3i/deps/a2/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+   "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/a2/cache"
+  },
+  "always": {
+   "HK_PERFTEST": "alwayscdmbarrier",
+   "VK_DRIVER_FILES": "/home/dave/a3i/deps/a2/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+   "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/a2/cache"
+  },
+  "always-full": {
+   "HK_PERFTEST": "alwayscdmbarrier",
+   "HK_CDM_BARRIER_MASK": "1048575",
+   "VK_DRIVER_FILES": "/home/dave/a3i/deps/a2/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+   "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/a2/cache"
+  },
+  "full": {
+   "HK_CDM_BARRIER_MASK": "1048575",
+   "VK_DRIVER_FILES": "/home/dave/a3i/deps/a2/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+   "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/a2/cache"
+  }
+ },
+ "nodes": {
+  "small": {
+   "attn_out-24#2": 126,
+   "attn_norm-24#14": 211,
+   "norm-24#25": 211,
+   "ffn_geglu-24#73": 42
+  }
+ },
+ "runs": [
+  {
+   "phase": "test",
+   "variant": "coop",
+   "model": "small",
+   "wall_s": 0.01,
+   "other_cpu_cores": 1.07,
+   "power": {},
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "passed": 4
+  },
+  {
+   "phase": "test",
+   "variant": "always",
+   "model": "small",
+   "wall_s": 0.01,
+   "other_cpu_cores": 0.18,
+   "power": {},
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "passed": 4
+  },
+  {
+   "phase": "test",
+   "variant": "always-full",
+   "model": "small",
+   "wall_s": 0.01,
+   "other_cpu_cores": 0.15,
+   "power": {},
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "passed": 4
+  },
+  {
+   "phase": "test",
+   "variant": "full",
+   "model": "small",
+   "wall_s": 0.01,
+   "other_cpu_cores": 0.26,
+   "power": {},
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "passed": 4
+  },
+  {
+   "phase": "perf1",
+   "variant": "coop",
+   "model": "small",
+   "wall_s": 4.07,
+   "other_cpu_cores": 0.31,
+   "power": {
+    "Total System Power": 42.72,
+    "AC Input Power": 44.67,
+    "3.8 V Rail Power": 10.03,
+    "Heatpipe Power": 31.93,
+    "samples": 16
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "us": {
+    "attn_out-24#2": 6.27,
+    "attn_norm-24#14": 6.13,
+    "norm-24#25": 11.32,
+    "ffn_geglu-24#73": 5.56
+   },
+   "ms": 4.71
+  },
+  {
+   "phase": "perf1",
+   "variant": "always",
+   "model": "small",
+   "wall_s": 4.25,
+   "other_cpu_cores": 0.29,
+   "power": {
+    "Total System Power": 43.87,
+    "AC Input Power": 43.66,
+    "3.8 V Rail Power": 9.8,
+    "Heatpipe Power": 34.93,
+    "samples": 17
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "us": {
+    "attn_out-24#2": 6.93,
+    "attn_norm-24#14": 6.43,
+    "norm-24#25": 11.6,
+    "ffn_geglu-24#73": 5.83
+   },
+   "ms": 4.92
+  },
+  {
+   "phase": "perf1",
+   "variant": "always-full",
+   "model": "small",
+   "wall_s": 4.26,
+   "other_cpu_cores": 0.35,
+   "power": {
+    "Total System Power": 43.54,
+    "AC Input Power": 45.01,
+    "3.8 V Rail Power": 10.09,
+    "Heatpipe Power": 30.99,
+    "samples": 17
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "us": {
+    "attn_out-24#2": 9.75,
+    "attn_norm-24#14": 9.17,
+    "norm-24#25": 21.39,
+    "ffn_geglu-24#73": 7.81
+   },
+   "ms": 8.0
+  },
+  {
+   "phase": "perf1",
+   "variant": "full",
+   "model": "small",
+   "wall_s": 4.16,
+   "other_cpu_cores": 0.24,
+   "power": {
+    "Total System Power": 45.53,
+    "AC Input Power": 43.97,
+    "3.8 V Rail Power": 9.98,
+    "Heatpipe Power": 32.87,
+    "samples": 17
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "us": {
+    "attn_out-24#2": 8.55,
+    "attn_norm-24#14": 8.72,
+    "norm-24#25": 18.68,
+    "ffn_geglu-24#73": 7.33
+   },
+   "ms": 7.17
+  },
+  {
+   "phase": "perf2",
+   "variant": "full",
+   "model": "small",
+   "wall_s": 4.26,
+   "other_cpu_cores": 0.28,
+   "power": {
+    "Total System Power": 42.39,
+    "AC Input Power": 42.26,
+    "3.8 V Rail Power": 9.68,
+    "Heatpipe Power": 31.88,
+    "samples": 17
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "us": {
+    "attn_out-24#2": 8.56,
+    "attn_norm-24#14": 8.62,
+    "norm-24#25": 19.24,
+    "ffn_geglu-24#73": 7.4
+   },
+   "ms": 7.27
+  },
+  {
+   "phase": "perf2",
+   "variant": "always-full",
+   "model": "small",
+   "wall_s": 4.29,
+   "other_cpu_cores": 0.32,
+   "power": {
+    "Total System Power": 42.5,
+    "AC Input Power": 43.08,
+    "3.8 V Rail Power": 9.73,
+    "Heatpipe Power": 34.33,
+    "samples": 17
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "us": {
+    "attn_out-24#2": 9.75,
+    "attn_norm-24#14": 9.02,
+    "norm-24#25": 19.56,
+    "ffn_geglu-24#73": 7.75
+   },
+   "ms": 7.58
+  },
+  {
+   "phase": "perf2",
+   "variant": "always",
+   "model": "small",
+   "wall_s": 4.18,
+   "other_cpu_cores": 0.31,
+   "power": {
+    "Total System Power": 43.63,
+    "AC Input Power": 43.47,
+    "3.8 V Rail Power": 9.83,
+    "Heatpipe Power": 32.71,
+    "samples": 16
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "us": {
+    "attn_out-24#2": 7.2,
+    "attn_norm-24#14": 6.4,
+    "norm-24#25": 11.6,
+    "ffn_geglu-24#73": 6.11
+   },
+   "ms": 4.96
+  },
+  {
+   "phase": "perf2",
+   "variant": "coop",
+   "model": "small",
+   "wall_s": 4.16,
+   "other_cpu_cores": 0.29,
+   "power": {
+    "Total System Power": 44.14,
+    "AC Input Power": 43.86,
+    "3.8 V Rail Power": 9.79,
+    "Heatpipe Power": 32.79,
+    "samples": 17
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "us": {
+    "attn_out-24#2": 6.09,
+    "attn_norm-24#14": 6.09,
+    "norm-24#25": 11.24,
+    "ffn_geglu-24#73": 5.52
+   },
+   "ms": 4.66
+  }
+ ]
+}

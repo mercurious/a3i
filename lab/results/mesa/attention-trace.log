@@ -1,0 +1,35 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <ima:enforcing>
+  <https://debuginfod.fedoraproject.org/>
+  <ima:ignore>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib64/libthread_db.so.1".
+ggml_vulkan: Found 1 Vulkan devices:
+ggml_vulkan: 0 = Apple M1 Max (G13C C0) (Honeykrisp) | uma: 1 | rebar: 1 | fp16: 1 | bf16: 1 | fp4: 0 | warp size: 32 | shared memory: 32768 | int dot: 0 | matrix cores: KHR_coopmat
+load_backend: loaded Vulkan backend from /home/dave/a3i/build-stock/bin/libggml-vulkan.so
+load_backend: loaded CPU backend from /home/dave/a3i/build-stock/bin/libggml-cpu-armv8.2_2.so
+
+Thread 1 "test-backend-op" received signal SIGSEGV, Segmentation fault.
+0x0000fffff432f454 in _mesa_set_search () from /home/dave/a3i/deps/a2/pr6/lib/libvulkan_asahi.so
+#0  0x0000fffff432f454 in _mesa_set_search () from /home/dave/a3i/deps/a2/pr6/lib/libvulkan_asahi.so
+#1  0x0000fffff43c58e4 in lower_copies_to_load_store () from /home/dave/a3i/deps/a2/pr6/lib/libvulkan_asahi.so
+#2  0x0000fffff43c40bc in nir_lower_vars_to_ssa () from /home/dave/a3i/deps/a2/pr6/lib/libvulkan_asahi.so
+#3  0x0000fffff44608d0 in agx_preprocess_nir () from /home/dave/a3i/deps/a2/pr6/lib/libvulkan_asahi.so
+#4  0x0000fffff4299904 in hk_preprocess_nir_internal () from /home/dave/a3i/deps/a2/pr6/lib/libvulkan_asahi.so
+#5  0x0000fffff429b86c in hk_preprocess_nir () from /home/dave/a3i/deps/a2/pr6/lib/libvulkan_asahi.so
+#6  0x0000fffff425a7a4 in vk_pipeline_precompile_shader () from /home/dave/a3i/deps/a2/pr6/lib/libvulkan_asahi.so
+#7  0x0000fffff4254f84 in vk_common_CreateComputePipelines () from /home/dave/a3i/deps/a2/pr6/lib/libvulkan_asahi.so
+#8  0x0000fffff4fe6fd4 in ggml_vk_create_pipeline_func(std::shared_ptr<vk_device_struct>&, std::shared_ptr<vk_pipeline_struct>&, unsigned long, void const*, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, unsigned int, std::array<unsigned int, 3ul>, std::vector<unsigned int, std::allocator<unsigned int> >, bool, bool, unsigned int) () from /home/dave/a3i/build-stock/bin/libggml-vulkan.so
+#9  0x0000fffff4fd2aec in ggml_vk_load_shaders(std::shared_ptr<vk_device_struct>&, std::shared_ptr<vk_pipeline_struct>) () from /home/dave/a3i/build-stock/bin/libggml-vulkan.so
+#10 0x0000fffff4f90ac0 in ggml_pipeline_request_descriptor_sets(ggml_backend_vk_context*, std::shared_ptr<vk_pipeline_struct>&, unsigned int) () from /home/dave/a3i/build-stock/bin/libggml-vulkan.so
+#11 0x0000fffff50172dc in ggml_vk_flash_attn(ggml_backend_vk_context*, std::shared_ptr<vk_context_struct>&, ggml_tensor const*, ggml_tensor const*, ggml_tensor const*, ggml_tensor const*, ggml_tensor const*, ggml_tensor*) () from /home/dave/a3i/build-stock/bin/libggml-vulkan.so
+#12 0x0000fffff50452ac in ggml_vk_build_graph(ggml_backend_vk_context*, ggml_cgraph*, int, ggml_tensor*, int, bool, bool, bool) () from /home/dave/a3i/build-stock/bin/libggml-vulkan.so
+#13 0x0000fffff5067d24 in ggml_backend_vk_graph_compute(ggml_backend*, ggml_cgraph*) () from /home/dave/a3i/build-stock/bin/libggml-vulkan.so
+#14 0x0000fffff7ea80e4 in ggml_backend_compare_graph_backend () from /home/dave/a3i/build-stock/bin/libggml-base.so.1
+#15 0x0000000000586f54 in test_case::eval(ggml_backend*, ggml_backend*, char const*, printer*) ()
+#16 0x00000000004976d4 in test_backend(ggml_backend*, ggml_backend_device*, test_mode, char const*, char const*, printer*, char const*, int, bool)::$_2::operator()(ggml_backend*, ggml_backend*) const ()
+#17 0x000000000040a204 in main ()

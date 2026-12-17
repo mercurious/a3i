@@ -1,6 +1,6 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30) and 12-16–17 (A6, §4.31 onwards). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34 onwards). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
 
 ## 1. Verdict
@@ -2501,6 +2501,157 @@ whole pair including the prompts. 0.73–1.03 other cores. Worst window rounded 
   Two slots are a latency trade, not a general speed setting. At the unit's 65,536 tokens
   per slot neither the memory cost nor the frame rate was measured.
 
+### 4.34 Cooperative matrices on the M1 Max: the tile still matters
+
+2026-12-17 13:29–14:04. [omacom/mesa #6](https://github.com/omacom/mesa/pull/6),
+head `f852e0958e` against its target `7cda7850ed`, both Mesa 26.3.0-devel, Clang 23.1.6,
+Asahi Vulkan only, in private prefixes. The PR is **not ready to merge** by its author's
+account. Its wide differential was on a different head, `9323171c`, with other changes in
+both arms. Here the two builds are the PR and its base alone. The installed driver is now
+Fedora's 26.3.2, not §4.18's 26.2.8. No change to the desktop's driver.
+
+- `VK_DRIVER_FILES` on `test-backend-ops` alone. Loader log and hashes in
+  `lab/results/mesa/`. `test -o MUL_MAT` on the head: 3/3 small products, then 1,541/1,541
+  supported cases, 242 unsupported (formats and size limits in `lab/README.md`, not the
+  multi-GiB allocation tests). Backend reports `KHR_coopmat`, bf16, no integer dot.
+- `mesa.py products`: the 9 / 19 / 13 products of §4.18 at 1% or more, 97–98% of the
+  original product time. All 41 against the CPU on **each** setting before timing. Two
+  rounds in opposite order, 0.20–0.31 other cores at work. No frame probe. The same b13019
+  binary throughout, `tiles.py`'s environment for the shipped tile (`m256c`). `scalar` is
+  the PR with `GGML_VK_DISABLE_COOPMAT=1`, not a different driver build.
+- First CPU check, installed driver: Inkling failed on matching NaNs in `[NONE]`, not in
+  `MUL_MAT_ID`. The exported-op test initialised its sources but not its guard tensors;
+  the comparison checks those for NaNs too. `lab/perop/export-test.patch` fills the guards
+  before the comparison. No tolerance or check changed. The same failure on gemma in a
+  second, unpatched test executable; both logs in `uninitialized/`.
+- `perf` duplicates an exported product up to 32 GiB of work before checking whether
+  a second has passed: 839 repeats and 9.2 s on gemma's gate. Stopped between graphs
+  after both controls and one scalar row (`long-graphs/`). Bound each graph to 32 repeats
+  and ran **all** settings that way, still at least a second per op. The first seven
+  matched times were within 5% of the long graphs. The sums below are ms of products in
+  a 512-token batch, not a server's prompt time. Each op in `products.csv`.
+
+| Driver and medium tile | gemma | Inkling | Qwen4 |
+|---|---|---|---|
+| Installed, shipped eight warps | 985 / 1,015 | 3,369 / 3,197 | 1,623 / 1,658 |
+| PR base, shipped | 1,016 / 955 | 3,203 / 3,354 | 1,661 / 1,615 |
+| PR scalar, shipped | 913 / 946 | 3,036 / 2,997 | 1,465 / 1,496 |
+| PR cooperative, b13019's four warps | 934 / 924 | 3,483 / 3,663 | 1,679 / 1,660 |
+| PR cooperative, eight warps | **724 / 749** | **2,843 / 2,678** | **1,312 / 1,352** |
+| Speed of the last against installed, ratio of means | **1.36×** | 1.19× | 1.23× |
+
+- **Enabling the extension alone loses to the PR's scalar path on both MoEs.** The
+  shipped tile is guarded by `!device->coopmat_support`. Keep the native 8 × 8 × 8
+  matrices but give eight warps 16 × 32 each on the 64 × 64 block, not four 32 × 32.
+  Against the *same PR* with matrices off that buys 1.26× / 1.09× / 1.11×. The other
+  1.08–1.11× against installed is already there without them.
+- **The dense products gain; the routed ones hardly move.** Qwen4's dense q8_0 goes
+  from 1,002 / 1,019 to 709 / 730 ms; its q4_K, q5_K and q6_K routed products together
+  from 588 / 607 to 579 / 598. Inkling's nvfp4 experts from 1,628 / 1,523 to 1,541 /
+  1,422. These are `test_generic_op`'s synthetic routes: it shuffles the first eight
+  expert IDs, not a trace of the router on the corpus. The median individual shape sped
+  up 1.33–1.35× on all three, but only **gemma** clears §11.3's 1.3× on the products
+  weighted by their work in the graph. It alone went to the server.
+- MoltenVK with the shipped tile took 594 / 1,789 / 888 ms respectively (§4.21, the
+  original graph lengths, another boot). Still faster than the last row.
+
+**What the GPU runs.** One CPU check per shader with the cache off and
+`AGX_MESA_DEBUG=shaders,shaderdb`, gemma's q4_0 `ffn_gate-0` (k 2,560, m 10,240, n 512).
+Static instructions of the product, not cycles. Middle column of counts: strictly between
+the two workgroup barriers in the k loop in the disassembly. Not counting the separate
+141-instruction activation conversion on the cooperative path.
+
+| Driver, warps | Shader instructions | Between barriers | Multiply-add instructions there | GPRs | Spills:fills |
+|---|---|---|---|---|---|
+| Installed, two | 4,231 | 2,832 | 2,048 `hfma` | 127 | 0:0 |
+| Installed, four (upstream) | 2,457 | 1,460 | 1,024 `hfma` | 87 | 0:0 |
+| Installed, eight (shipped) | 1,398 | 774 | 512 `hfma` | 63 | 0:0 |
+| PR scalar, eight | 1,300 | 649 | 512 `hfma` | 71 | 0:0 |
+| PR cooperative, four | 1,686 | 310 | 64 `simd_matrix_fmadd16` | 99 | 0:0 |
+| PR cooperative, eight | 1,246 | 206 | 32 `simd_matrix_fmadd16` | 73 | 0:0 |
+
+The matrix instruction is present, not a software emulation. **Spilling does not explain
+the four-to-eight warp gain** on this product: neither shader spilled. Eight warps halve
+the sums and nearly halve the scalar instructions *per warp*, not per workgroup.
+The PR scalar loop has five
+`iadd` where Fedora's has 129. `[INFERENCE]` Register pressure and addressing both matter;
+these counts do not identify the limiting resource. **Do not use §4.18's sixteen-warp
+timing as a correct result:** `q-m512` failed this product on 26.3.2, normalised error
+0.01708 against 0.0005 (`asm-sixteen.log`). Not timed again.
+
+### 4.35 Small ops: which compute barrier, not just how often
+
+2026-12-17 13:48 and 14:03–14:04. `mesa.py --token` on the most frequent shape of each
+of four ops of gemma's generation graph, alone, repeated on the same buffers, no limit
+on repeats beyond b13019's. Two rounds in reverse order per comparison, each setting
+checked against the CPU first. 0.24–0.35 other cores. µs per op, mean of two, and ms
+for those 590 nodes at their exported counts, **not** a generated token:
+
+| Driver | ADD ×126 | MUL ×211 | RMS_NORM ×211 | GEGLU ×42 | Sum, ms |
+|---|---|---|---|---|---|
+| Installed | 9.29 | 8.41 | 20.57 | 9.22 | 7.65 / 7.70 |
+| PR base | 9.16 | 8.41 | 20.62 | 9.18 | 7.73 / 7.61 |
+| PR | 6.22 | 6.16 | 11.40 | 5.61 | 4.70 / 4.74 |
+| PR, flush after every launch | 7.06 | 6.42 | 11.60 | 5.97 | 4.92 / 4.96 |
+| PR, original barrier word | 8.55 | 8.67 | 18.96 | 7.37 | 7.17 / 7.27 |
+| PR, both changes undone | 9.75 | 9.09 | 20.48 | 7.78 | 8.00 / 7.58 |
+| KosmicKrisp (§4.21, one run) | 4.28 | 4.21 | 6.73 | 4.04 | 3.02 |
+
+- **Most of the change is the word the driver issues.** On G13X the PR writes `0x17f`
+  instead of bits 0–19 (`libagx_dgc.h`). In a separate crossed run (`barrier.json`),
+  with dependency tracking, returning to `0xfffff` took 7.17 / 7.27 ms from 4.71 / 4.66.
+  Forcing per-launch barriers instead, still with the reduced word, cost only 5%.
+  The kernel and the shaders were the same across these four settings.
+- Driver counters (`ASAHI_MESA_DEBUG=perf`, repeated ADD alone): **one flush per
+  dispatch either way**, even on the tracked path. In a stream of 101 dispatches the
+  driver counted 0 merges against 100 with `alwayscdmbarrier`. The distinction includes
+  how the driver closes and merges compute streams, not just the number of flushes.
+- No matrix multiply here. The PR covers part of §4.21's gap to KosmicKrisp independently
+  of cooperative matrices. The contribution of these ops to a fused graph, and the
+  remaining time in the kernel versus the driver, were not measured.
+
+### 4.36 A2 through the paced server: gemma
+
+2026-12-17 14:04–14:18. Only the eight-warp cooperative product on gemma cleared §4.34's
+bar. First the exported ops on the lab server's backend, then a short greedy completion,
+then `bench.tune` on the parity request. No change to the installed server or units.
+
+- **The PR crashes compiling cooperative attention.** `FLASH_ATTN_EXT` alone on `node_1208`
+  (one row, 256 per head, 1,024 cells): SIGSEGV in `_mesa_set_search` via
+  `lower_copies_to_load_store`, `nir_lower_vars_to_ssa`, `agx_preprocess_nir` during
+  `vk_common_CreateComputePipelines` (`lab/results/mesa/attention-trace.log`). It happens
+  on unpaced b13019 too, without our eight-warp change. The base and the PR with matrix
+  cores disabled both passed all five attention shapes. No GPU timeout. This is a host
+  compiler crash, not a failed numerical comparison.
+- `lab/perop/coop8.patch` over the shipped patches changes the cooperative product tile
+  and **keeps the scalar attention shader** on Honeykrisp. LOW priority, 8 ms budget:
+  all 23 products and five attention shapes matched the CPU on both private drivers;
+  attention measured 64 workgroups a round. A 477-token prompt at temperature zero gave
+  the same 36 token IDs on Fedora and the PR (`smoke-*.json`). Not a quality test.
+- Same lab binary and setup on both arms; `VK_DRIVER_FILES` on that server only.
+  Fedora first, PR second. One server per driver, two rounds per block, 6,792 uncached
+  prompt tokens and 512 generated, 8,192 context. No Chrome: 0.35–0.39 other CPU cores;
+  scrolling: 0.45–0.52. The loaded server idle drew 40–42 W with the desktop. Median t/s,
+  worst five-second FPS, Chrome's late frames in the two rounds:
+
+| Driver | Desktop | Prompt t/s | Generation t/s | FPS prompt / generation | Late, prompt | Late, generation |
+|---|---|---|---|---|---|---|
+| Fedora | No Chrome workload | 258.5 | 15.7 | 114 / 119 | – | – |
+| PR, eight warps | No Chrome workload | 321.9 | 16.8 | 116 / 119 | – | – |
+| Fedora | Scrolling | 276.5 | 16.3 | 118 / 119 | 4.6 / 4.1% | 1.4 / 1.3% |
+| PR, eight warps | Scrolling | 334.5 | 17.4 | 120 / 118 | 3.6 / 3.9% | 1.1 / 1.1% |
+
+**Prompt +24.5% / +21.0%, generation +6.6–6.7%.** The prompt and answer together took
+51.6 s instead of 58.6–58.9 without Chrome and 49.6–49.7 instead of 55.8–55.9 beside it
+(server timings). This is the driver **and** tile together, not the extension in isolation.
+No GPU timeout, GPU fault or OOM kill logged over §4.34–§4.36.
+
+**Keep this in the lab.** Both arms missed §11.4's 118 FPS and 1.1% late prompt bars.
+The PR is unqualified, and without a separate change in llama.cpp it cannot run even the
+attention test. No `bench.py run` or gate 2. The immediate upstream cases are the compiler
+crash, the effect of the G13X barrier word on small ops, and the tile comparison, not a
+request to install a different driver. The two hybrid models have no server result here.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -2510,7 +2661,7 @@ agent and is not re-verified.
 |---|---|
 | ✔ [omarchy-mlx](https://github.com/joshuaswarren/omarchy-mlx/blob/main/docs/install-omarchy.md): MLX on Honeykrisp | Already does per-submission GPU-time caps (2–6 ms), LOW queue priority, heap sizing. States: "frame pacing was not measured on a real logged-in compositor". §4.5 shows caps without gaps are not enough and LOW has no effect; that holds without compute preemption only (§4.9). |
 | [llama.cpp #10982](https://github.com/ggml-org/llama.cpp/issues/10982) | Thread on Vulkan vs Metal on Apple GPUs. Reported: Asahi prefill dropped a compositor to 2–3 FPS; submit threshold 100→10 gave ~30 FPS. Consistent with §4.4. |
-| ✔ [omacom/mesa PR #6](https://github.com/omacom/mesa/pull/6) (unmerged, read 12-07) | Cooperative-matrix support for AGX (reported ~1.6–1.9x prefill on M1) and heap fixes. Its own status: not ready to merge, CTS regressions open. Names the kernel switch used in §4.9: bit 48 of the GPU driver's debug flags. |
+| ✔ [omacom/mesa PR #6](https://github.com/omacom/mesa/pull/6) (unmerged, read 12-07 and 12-17) | Cooperative matrices, compute barriers and heap changes. Not ready to merge. Head `f852e0958e` in a private prefix on this M1 Max: §4.34–§4.36. Names the kernel switch used in §4.9: bit 48 of the GPU driver's debug flags. |
 | ✔ Asahi kernel `drivers/gpu/drm/asahi` (12-07) | `workqueue.rs` disables compute preemption by overwriting the priority fields of compute queues unless `Debug0` (bit 48 of `debug_flags`) is set. `queue/compute.rs` allocates the preemption buffers (`CPMT`) either way. `debug_flags` is not exposed in sysfs, so it needs a boot argument and root (§4.9). |
 | ✔ [aurora-linux #137](https://github.com/chriskearney/aurora-linux/pull/137), [linux-aurora #25](https://github.com/omacom/linux-aurora/issues/25), [aurora-silicon/linux #3795](https://github.com/aurora-silicon/linux/pull/3795) (12-07) | The same flag on other machines. 16-inch M1 Max (G13C): an animated page beside 134–1061 ms dispatches went from 9.5–11.7 to 32–42 fps, results correct, 0 GPU timeouts. With a LOW queue there: prefill 2.2% slower, and a 1 s display-fence wait in 0 of 5 prefills instead of 3 of 5. MoE decode (gemma-4-26B-A4B) 20% slower, dense decode unchanged. M2 Max: on by default in that kernel; a client killed in the middle of a dispatch gave one recovered GPU timeout per kill. 13-inch M1 (G13G): 5 scheduler timeouts with the flag on, cause not isolated. |
 | ✔ Mesa `src/asahi/libagx/helper.cl` (26.2.3 copy, 12-07) | The helper program rejects `OP_THREADGROUP_ALLOC` with "TODO: Implement threadgroup allocs (for compute preemption)". No failure from it was seen in §4.9. |
@@ -2601,8 +2752,9 @@ in the public threads above.
 
 The next round is §11. Its macOS half was run on 12-13 (§4.20–§4.23), the first Asahi work on
 12-13 and 12-14 (§4.24–§4.30). A6 ran on 12-16–17 (§4.31–§4.33): fewer passes, no general
-generation gain, a large gain on return from a saved slot. The cooperative-matrix probe (A2)
-is next.
+generation gain, a large gain on return from a saved slot. A2 ran on 12-17 (§4.34–§4.36):
+the eight-warp cooperative product reached the server on gemma only. Faster, below the
+frame bar, lab only.
 
 ## 9. What works tonight
 
@@ -2711,10 +2863,11 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
   generate 1.4–1.7× faster on Apple's back end (§4.21). Why KosmicKrisp's matrix products take
   3.8–7.7× MoltenVK's time. What the Vulkan backend's sparse attention does with a real mask at
   depth, and its `q8_0` attention at all (§4.23).
-- Why 16 sums a thread is the matmul shader's optimum on this driver, and whether a shape per
-  weight type, or the large tile for the routed experts, does better than one shape for all
-  (§4.18). Which attention shapes beat the default: 16 rows did not (§4.25). Cutting attention
-  in rounds (§4.30) changed how it is submitted, not the shader.
+- Why 16 sums a thread is the matmul shader's optimum: the four- and eight-warp q4_0
+  shaders both ran without spilling (§4.34). Whether a shape per weight type or the large
+  tile for routed experts beats one for all (§4.18). Why the private Mesa compiler crashes
+  on cooperative attention (§4.36). Which attention shapes beat the default: 16 rows did
+  not (§4.25). Cutting attention in rounds (§4.30) changed how it is submitted, not the shader.
 - Why the hybrid setup's CPU generation is 24% slower with the GPU device present than with
   `--device none` at the same context (9.7 against 12.8 t/s, §4.18). `--no-host` gets 8–9% of it
   back and costs the prompt 19–47%.
@@ -2890,9 +3043,15 @@ undrafted target and investigate divergences; include sampled coding and tool ca
 client's settings. A high acceptance rate alone is not a win. Keep §11.4's speed and frame
 bars. The session rows supplement the cold bench; they do not replace it.
 
-#### A2. Driver and compiler — after A6
+#### A2. Driver and compiler — cooperative matrices measured
 
-The cooperative-matrix probe proposed on 12-14 stays first within A2. Read
+12-17, §4.34–§4.36: the private driver needed eight warps to clear the product bar
+and scalar attention to run gemma. Keep Fedora's driver. Before testing any
+successor on a server, check the `node_1208` reproducer, the exported products and attention
+against the CPU and the weighted product gain again. For the hybrid models the next shader
+question is the routed product on realistic expert IDs, not another dense tile alone.
+
+Original plan, 12-14. Read
 [omacom/mesa PR #6](https://github.com/omacom/mesa/pull/6) as it stands now; build it, the Asahi
 Vulkan driver alone, into a prefix of its own under `deps/`, at night; point `test-backend-ops`
 and nothing else at it with `VK_DRIVER_FILES`: `test -o MUL_MAT` against the CPU backend first,
@@ -2952,7 +3111,7 @@ remain open under A3.
 |---|---|---|---|
 | A1. Operating point | Closed (§4.24): a prompt and a token draw what macOS's GPU draws at 1,296 MHz. Was: not first on the prompt, the sustained job being 1.12–1.23× macOS's; open for generation until A0's power reading. | If a phase draws the power of a low clock: read what `drivers/gpu/drm/asahi` hands the firmware's controller and set it beside `results/metal/macos-sgx-ioreg.txt`. Then one change at a time, measured by `burn`, the bench, gate 2, power and temperature. A change to the device tree, the kernel or the boot chain is asked for first. | 1,296 MHz, where macOS runs both phases |
 | A6. Speculative generation and agent sessions | Measured (§4.31–§4.33). No general win from drafting. Whole slots recovered the prefix. | Small CPU verification batches and their differing greedy outputs; slot persistence and two clients at the installed context. | Time to finish the same work, at §11.4's frames |
-| A2. Driver and compiler | Stands: Honeykrisp takes 1.5–2.1× MoltenVK's time in the matrix products with the same shader, 1.5–1.7× with the shipped tile on both, and 1.4–1.7× KosmicKrisp's time on a token. | `AGX_MESA_DEBUG=shaders` (in Mesa 26.2.8's `libvulkan_asahi.so`) on the matmul shader per tile shape: instructions and spills in the inner loop, which is §10's question about 16 sums. For the token: where a small op's time goes between the driver and the kernel, against KosmicKrisp's 4–6 µs an op. Mesa main, and the cooperative-matrix branch of §5, built into a private prefix and used through `VK_DRIVER_FILES` by `test-backend-ops` only: `perop.py`, `tiles.py`, `test -o`. The per-op table goes upstream, with the tile shape for MoltenVK. | §4.21's MoltenVK column on the prompt, its KosmicKrisp column on a token |
+| A2. Driver and compiler | Private driver measured (§4.34–§4.36). Eight warps help cooperative matrices too. The barrier word accounts for most of the small-op gain. | Compiler failure on attention; remaining cost of small ops between driver and kernel. Per-op comparison with the MoltenVK tile in `lab/results/mesa/products.csv`. | §4.21's MoltenVK column on the prompt, its KosmicKrisp column on a token |
 | A3. Shaders | The Honeykrisp matmul tile shipped (§4.18). Metal's block was slower; 16 rows in attention did not beat the default (§4.25). MoltenVK still takes 1.5–2.0× Metal's time in matrix products and 1.7–2.6× in attention. | GPU-specific kernels for the dense product first, attention first for a model used past 10,000 cells (§4.23), then RMS_NORM. Check each variant against the CPU with `test-backend-ops test -o` before timing it with `tiles.py`; one shape change at a time (§4.25). The same variant on MoltenVK on a later macOS boot separates shader gains from the driver. | §4.17's Metal column |
 | A4. Generation on the GPU | Switches tried (§4.25): fusion worth 7% on gemma, 6% on all-GPU Qwen4; no clear gain from graph optimisation. | Compare Metal's graph optimisation on gemma (§4.22) with Vulkan's. Check whether Vulkan fuses the MoE output reduction and GATED_DELTA_NET with its cache copy. These changes target GPU generation, not the shipped hybrid models' CPU generation. | KosmicKrisp's token: 32.4 and 22.1 t/s |
 | A5. Context | Depth ladder run (§4.26–§4.30). Quantised KV tried on Metal only (§4.23), not a persistent prefix cache. | `q8_0` KV only where Vulkan's attention keeps 95% of the speed with it, which Metal's did on Qwen4 and not on gemma: `test-backend-ops test -o FLASH_ATTN_EXT`, `llama-perplexity` against f16, frames. Then `A3I_CTX` and its thresholds in `install.sh` from the ladder, not from RAM alone. | The ladder |

@@ -1,0 +1,19 @@
+Testing 2 devices
+
+Backend 1/2: Vulkan0
+  Device description: Apple M1 Max (G13C C0)
+  Device memory: 57739 MB (57739 MB free)
+
+  ADD(name=attn_out-24#2,type=f32,ne=[2560,1,1,1],op_params=[],sources=f32[2560,1,1,1],f32[2560,1,1,1]):              139264 runs -     7.20 us/run -       30 kB/run - [1;34m   3.97 GB/s[0m
+  MUL(name=attn_norm-24#14,type=f32,ne=[2560,1,1,1],op_params=[],sources=f32[2560,1,1,1],f32[2560,1,1,1]):            163840 runs -     6.40 us/run -       30 kB/run - [1;34m   4.47 GB/s[0m
+  RMS_NORM(name=norm-24#25,type=f32,ne=[2560,1,1,1],op_params=[0:897988541],sources=f32[2560,1,1,1]):                  90112 runs -    11.60 us/run -       20 kB/run - [1;34m   1.64 GB/s[0m
+  GEGLU(name=ffn_geglu-24#73,type=f32,ne=[10240,1,1,1],op_params=[0:1],sources=f32[10240,1,1,1],f32[10240,1,1,1]):            163840 runs -     6.11 us/run -      120 kB/run - [1;34m  18.72 GB/s[0m
+  Backend Vulkan0: [1;32mOK[0m
+Backend 2/2: CPU
+  Skipping
+2/2 backends passed
+[1;32mOK[0m
+ggml_vulkan: Found 1 Vulkan devices:
+ggml_vulkan: 0 = Apple M1 Max (G13C C0) (Honeykrisp) | uma: 1 | rebar: 1 | fp16: 1 | bf16: 1 | fp4: 0 | warp size: 32 | shared memory: 32768 | int dot: 0 | matrix cores: KHR_coopmat
+load_backend: loaded Vulkan backend from /home/dave/a3i/build-stock/bin/libggml-vulkan.so
+load_backend: loaded CPU backend from /home/dave/a3i/build-stock/bin/libggml-cpu-armv8.2_2.so

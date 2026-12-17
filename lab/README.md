@@ -42,6 +42,91 @@ For `tiles.py`, the same `build-stock` with the tile constants read from the env
 cmake --build ../build-stock --target test-backend-ops
 ```
 
+For `mesa.py` (A2), the `tiles.py` build above with the test harness's guards initialised.
+`test_generic_op` fills the exported sources only, not the guards the harness also checks
+for NaNs. The patch leaves the checks, tolerance and shaders alone. It also lets `mesa.py`
+bound the repeats **in one graph** (`A3I_TEST_MAX_REPEATS=32` on prompt products only);
+`perf` still times at least a second per op. With the variable unset the graph is unchanged.
+
+```sh
+patch -d ../build-stock-src -p1 < perop/export-test.patch
+cmake --build ../build-stock --target test-backend-ops
+```
+
+Two **private, headless** Honeykrisp builds, [omacom/mesa #6](https://github.com/omacom/mesa/pull/6)
+and its target `main` at the time, not Mesa upstream HEAD. Needs Clang, LLVM and its matching
+SPIR-V translator, SPIRV-Tools, libdrm and expat development files, glslang, flex, bison, ninja,
+Meson, Mako, packaging, ply and PyYAML. On 12-17 Meson ran in a venv and missing Fedora development
+RPMs were unpacked under `deps/a2/` without installing them. With those tools on the build path:
+
+```sh
+(
+set -e
+mkdir -p ../deps/a2 && cd ../deps/a2
+for arm in base pr6; do
+    case $arm in
+        base) rev=7cda7850edd103ace21aac37d416d2fdf7a282e1 ;;
+        pr6)  rev=f852e0958ec85bdfb77239c2912abaff3ab227a4 ;;
+    esac
+    curl -fLsS "https://codeload.github.com/omacom/mesa/tar.gz/$rev" -o "$rev.tar.gz"
+    tar xzf "$rev.tar.gz"
+    export MESA_GIT_SHA1_OVERRIDE=$rev CC=clang CXX=clang++
+    meson setup "build-$arm" "mesa-$rev" --prefix="$PWD/$arm" --libdir=lib --buildtype=release \
+        -Db_ndebug=true -Dvulkan-drivers=asahi -Dgallium-drivers= -Dplatforms= -Dvulkan-layers= \
+        -Dopengl=false -Dgles1=disabled -Dgles2=disabled -Degl=disabled -Dgbm=disabled \
+        -Dglx=disabled -Dllvm=enabled -Dshared-llvm=enabled -Dvalgrind=disabled -Dbuild-tests=false
+    nice -n 12 ninja -C "build-$arm" -j6 install
+done
+)
+```
+
+With compute preemption on, stop `a3i-llama` for the run and start it again afterwards. Never
+export `VK_DRIVER_FILES` to the session. Test a small product first, then the model formats
+without the giant allocation cases. These filters are for b13019:
+
+```sh
+(
+set -e
+icd=$PWD/../deps/a2/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json
+for sizes in 'm=100,n=128,k=32,' 'type_a=(f16|f32|bf16|q4_0|q4_K|q5_K|q6_K|q8_0|nvfp4),type_b=(f16|f32|bf16),m=[0-9]{1,4},n=[0-9]{1,3},k=[0-9]{1,4},bs=\[[1-9],[1-9]\]'; do
+    VK_DRIVER_FILES="$icd" ../build-stock/bin/test-backend-ops test -b Vulkan0 -o MUL_MAT -p "$sizes"
+done
+)
+```
+
+`mesa.py` passes the driver to `tiles.backend_ops` only. `system` is Fedora's ICD,
+`base` and `pr6` are the two private prefixes. `scalar` is `pr6` without cooperative
+matrices in ggml, `coop` is `pr6` as it is, `coop8` keeps eight warps with the native
+matrix dimensions. For the disassembly, `test` just `ffn_gate-0` from `perop/small.ops`
+with `MESA_SHADER_CACHE_DISABLE=true AGX_MESA_DEBUG=shaders,shaderdb`, the driver and
+tile variables as in `results/mesa/products.json`. The other three Fedora shapes in the
+logs are `base`, `q-bs64` and `q-m512` of `results/perop/tiles.json`. For the flush
+counts use `ASAHI_MESA_DEBUG=perf` on `perf` of gemma's `attn_out-24` ADD and count the
+`Submitting CDM` lines by value. Do not time the diagnostics.
+
+Only gemma cleared the 1.3× bar for the lab server. The PR crashes compiling cooperative
+attention (`test -o FLASH_ATTN_EXT -p 'name=node_1208,' --test-file perop/small.ops`).
+`perop/coop8.patch` on the **shipped** tree uses the tested eight-warp matrix tile,
+keeping scalar attention. As for the pace experiments below, restore `build-src` after
+building. Use the test harness with initialised guards beside the new libraries:
+
+```sh
+(
+set -e
+patch -d ../build-src -p1 < perop/coop8.patch
+trap 'patch -R -d ../build-src -p1 < perop/coop8.patch' EXIT
+cmake --build ../build-a3i-clang --target llama-server test-backend-ops
+mkdir -p ../deps/a2/server/bin
+rsync -a ../build-a3i-clang/bin/ ../deps/a2/server/bin/
+cp ../build-stock/bin/test-backend-ops ../deps/a2/server/bin/test-backend-ops-finite
+)
+a2=$PWD/../deps/a2
+icd=share/vulkan/icd.d/asahi_icd.aarch64.json
+VK_DRIVER_FILES="$a2/pr6/$icd" GGML_VK_QUEUE_PRIORITY_LOW=1 GGML_VK_PACE_BUDGET_US=8000 \
+    GGML_VK_PACE_HEAVY_GRAPHS=1 LD_LIBRARY_PATH="$a2/server/bin" \
+    "$a2/server/bin/test-backend-ops-finite" test -b Vulkan0 -o MUL_MAT,FLASH_ATTN_EXT --test-file perop/small.ops
+```
+
 Under macOS, in the `build-metal` made for `parity.py`:
 
 ```sh
@@ -191,6 +276,13 @@ python3 bench.py clock [small|mid|qwen4]  # vkprobe calibrated, back to back and
 python3 bench.py depth [small|mid|qwen4]  # the shipped setup at a context of 65,536 with prompts of 8k to 60k tokens, clean and scrolling
 python3 tiles.py <name>:"<ENV=value ...>" ...  # the prompt graphs' matrix products under other tile settings; table: python3 tiles.py table
 python3 tiles.py test <name>:"<ENV=value ...>" ...  # the same ops under a setting against the CPU backend's results, before it is timed
+python3 mesa.py products system base scalar coop coop8  # CPU first, then two rounds in opposite driver order
+python3 mesa.py token --token system base coop always  # gemma's most frequent ADD, MUL, RMS_NORM and GEGLU shapes
+python3 mesa.py barrier --token coop always always-full full  # launch policy x barrier word
+# After the paced CPU check above and a short greedy request, using a2 and icd from Build:
+BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
+    "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
+    "a2-coop8:lib=../deps/a2/server,VK_DRIVER_FILES=$a2/pr6/$icd,MESA_SHADER_CACHE_DIR=$a2/cache"
 TILES_OPS=FLASH_ATTN_EXT TILES_CELLS=32768 python3 tiles.py <name>:"GGML_VK_FA_BLOCK_ROWS=16 ..."  # attention's shape, at a depth
 python3 perop.py depth [small|mid|qwen4]  # attention alone with 8,192 to 65,536 cells of cache
 PEROP_BACKEND=mvk python3 perop.py   # macOS: the same op lists on MoltenVK (kk: KosmicKrisp); tiles.py and `depth` take it too
@@ -294,6 +386,10 @@ says where.
 | `results/spec/qwen4-{off,mtp1,mtp2,simple,mod}.json`, `qwen4-margins-off.json`, `qwen4-widths.json` | 12-16 23:45–12-17 00:06, 00:36–00:38 | `spec.py` (`../DOSSIER.md` §4.31): hybrid control, native head at one and two tokens, n-grams separately. Two rounds, `BENCH_BLOCKS=clean` for the n-grams, then the control with token scores and the two widths. `preconditions.txt`, `mtp2-kernel.log`, server logs alongside |
 | `results/spec/{qwen4,mid}-{fixed,dflash,margins-fixed}.json`, `*-placement-*.json` | 12-17 00:07–00:30 | `spec.py` (§4.32): `BENCH_BLOCKS=clean`, two rounds without and with each Inco draft on the same build, control scores, and scheduler assignments on a small request (counts and one example per op and backend per graph). `fixed-kernel.log`, `fixed-fault.log`, server logs alongside |
 | `results/spec/session-qwen4-20261217-*.json` | 12-17 00:30–00:36, 00:37–00:44 | `session.py` (`../DOSSIER.md` §4.33): two rounds beside Chrome on the shipped server, `003039` at a 96-token cap (edits cut short), `003736` at 512 (natural stops); server logs beside them. Slot files live only inside a private temporary directory during the run |
+| `results/mesa/products.json`, `products.csv` | 12-17 13:29–14:03 | `mesa.py products` (`../DOSSIER.md` §4.34): 41 shapes checked against the CPU on five settings, then two rounds in opposite order. CSV includes §4.21's MoltenVK `m256c`. Build hashes and first checks in `preconditions.txt`, `smoke.log`, `mul-mat.log`. `uninitialized/` before the guard fix, `long-graphs/` before the 32-repeat limit; neither in the comparison |
+| `results/mesa/asm-*.log`, `asm-*.txt.gz` | 12-17 14:03–14:04 | Compiler statistics, CPU comparison and disassembled instructions on gemma's gate. `sixteen` failed and was not timed. `stock` is Fedora without the tile patch, `eight` is its shipped tile |
+| `results/mesa/token.json`, `barrier.json` | 12-17 13:48, 14:03–14:04 | `mesa.py --token` (`../DOSSIER.md` §4.35): two rounds per setting; `always` forces per-launch flushes, `full` restores the 20-bit barrier. `count-*.log` has the flush counts in two additional runs |
+| `results/mesa/attention-*.log`, `*-paced*.log`, `smoke-*.json`, `tune-small.json` | 12-17 14:04–14:18 | `../DOSSIER.md` §4.36: cooperative attention crash and backtrace; with scalar attention the two private drivers against the CPU; Fedora vs PR on a short greedy request and `bench.tune` (output directory here instead of `results/bench/`), two rounds without and with Chrome scrolling. `kernel.log` covers all A2 runs |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and

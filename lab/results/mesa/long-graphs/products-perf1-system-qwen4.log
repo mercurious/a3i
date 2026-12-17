@@ -1,0 +1,28 @@
+Testing 2 devices
+
+Backend 1/2: Vulkan0
+  Device description: Apple M1 Max (G13C C0)
+  Device memory: 32077 MB (32077 MB free)
+
+  MUL_MAT(name=beta_alpha-0#50,type=f32,ne=[64,512,1,1],op_params=[],sources=q8_0[2048,64,1,1],f32[2048,512,1,1]):              7696 runs -   667.69 us/run -     4360 kB/run - [1;34m   6.23 GB/s[0m
+  MUL_MAT(name=ffn_moe_logits-0#54,type=f32,ne=[256,512,1,1],op_params=[],sources=f32[2048,256,1,1],f32[2048,512,1,1]):                 5042 runs -   779.80 us/run -     6656 kB/run - [1;34m   8.14 GB/s[0m
+  MUL_MAT(name=node_12#56,type=f32,ne=[260,512,1,1],op_params=[],sources=q8_0[8192,260,1,1],f32[8192,512,1,1]):                 1756 runs -  2865.88 us/run -    19114 kB/run - [1;34m   6.36 GB/s[0m
+  MUL_MAT(name=ffn_gate-0#58,type=f32,ne=[512,512,1,1],op_params=[],sources=q8_0[2048,512,1,1],f32[2048,512,1,1]):              5406 runs -   791.10 us/run -     6208 kB/run - [1;34m   7.48 GB/s[0m
+  MUL_MAT(name=ffn_shexp-0#61,type=f32,ne=[2048,512,1,1],op_params=[],sources=q8_0[512,2048,1,1],f32[512,512,1,1]):                     5406 runs -   656.51 us/run -     6208 kB/run - [1;34m   9.02 GB/s[0m
+  MUL_MAT(name=linear_attn_out-0#62,type=f32,ne=[2048,512,1,1],op_params=[],sources=q8_0[4096,2048,1,1],f32[4096,512,1,1]):                     1599 runs -  4702.08 us/run -    20992 kB/run - [1;34m   4.26 GB/s[0m
+  MUL_MAT(name=hc_gate-0#65,type=f32,ne=[8192,512,1,1],op_params=[],sources=q8_0[256,8192,1,1],f32[256,512,1,1]):               1760 runs -  1125.87 us/run -    19072 kB/run - [1;34m  16.16 GB/s[0m
+  MUL_MAT(name=Qcur_full-3#66,type=f32,ne=[8192,512,1,1],op_params=[],sources=q8_0[2048,8192,1,1],f32[2048,512,1,1]):                    886 runs -  7799.44 us/run -    37888 kB/run - [1;34m   4.63 GB/s[0m
+  MUL_MAT(name=linear_attn_qkvz-0#68,type=f32,ne=[12288,512,1,1],op_params=[],sources=q8_0[2048,12288,1,1],f32[2048,512,1,1]):                   613 runs - 11276.83 us/run -    54784 kB/run - [1;34m   4.63 GB/s[0m
+  MUL_MAT_ID(name=ffn_moe_gate-0#71,type=f32,ne=[512,8,512,1],op_params=[],sources=q4_K[2048,512,256,1],f32[2048,1,512,1],i32[8,512,1,1]nb[4,1024,524288,524288]):               210 runs -  5222.57 us/run -   160255 kB/run - [1;34m  29.26 GB/s[0m
+  MUL_MAT_ID(name=ffn_moe_gate-24#72,type=f32,ne=[512,8,512,1],op_params=[],sources=q5_K[2048,512,256,1],f32[2048,1,512,1],i32[8,512,1,1]nb[4,1024,524288,524288]):                      348 runs -  4971.77 us/run -   193023 kB/run - [1;34m  37.03 GB/s[0m
+  MUL_MAT_ID(name=ffn_moe_down-0#74,type=f32,ne=[2048,8,512,1],op_params=[],sources=q5_K[512,2048,256,1],f32[512,8,512,1],i32[8,512,1,1]nb[4,1024,524288,524288]):               304 runs -  4809.03 us/run -   221695 kB/run - [1;34m  43.96 GB/s[0m
+  MUL_MAT_ID(name=ffn_moe_down-16#75,type=f32,ne=[2048,8,512,1],op_params=[],sources=q6_K[512,2048,256,1],f32[512,8,512,1],i32[8,512,1,1]nb[4,1024,524288,524288]):                      262 runs -  5106.32 us/run -   256511 kB/run - [1;34m  47.91 GB/s[0m
+  Backend Vulkan0: [1;32mOK[0m
+Backend 2/2: CPU
+  Skipping
+2/2 backends passed
+[1;32mOK[0m
+ggml_vulkan: Found 1 Vulkan devices:
+ggml_vulkan: 0 = Apple M1 Max (G13C C0) (Honeykrisp) | uma: 1 | rebar: 1 | fp16: 1 | bf16: 0 | fp4: 0 | warp size: 32 | shared memory: 32768 | int dot: 0 | matrix cores: none
+load_backend: loaded Vulkan backend from /home/dave/a3i/build-stock/bin/libggml-vulkan.so
+load_backend: loaded CPU backend from /home/dave/a3i/build-stock/bin/libggml-cpu-armv8.2_2.so

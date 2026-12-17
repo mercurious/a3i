@@ -1,0 +1,30 @@
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -2364,6 +2364,12 @@
+             m_warptile_mmq = m_warptile_mmq_int = m_warptile_mmq_int_k =
+                 m_warptile_mmqid = m_warptile_mmqid_int = m_warptile_mmqid_int_k = { 256, 64, 64, 32, 16, 32, 1, 4, 4, 1, 32 };
+         }
++        // A2, lab only: keep the native matrix dimensions with the same eight warps as above.
++        if (device->driver_id == vk::DriverId::eMesaHoneykrisp && device->subgroup_size == 32 &&
++                device->coopmat_support && tm_m == 8 && tn_m == 8 && tk_m == 8) {
++            m_warptile = m_warptile_id = { 256, 64, 64, 16, 16, 32, 1, tm_m, tn_m, tk_m, 32 };
++            m_warptile_mmq = m_warptile_mmqid = { 256, 64, 64, 32, 16, 32, 1, tm_m, tn_m, tk_m, 32 };
++        }
+ #endif
+ 
+         l_mmq_wg_denoms = l_wg_denoms = {128, 128, 1 };
+@@ -5541,7 +5547,14 @@
+ #if defined(VK_KHR_cooperative_matrix)
+         device->coopmat_support = device->coopmat_support && coopmat_features.cooperativeMatrix;
+         device->coopmat1_fa_support = device->coopmat_support && device->subgroup_require_full_support;
++#if VK_HEADER_VERSION >= 287
++        // Keep attention on the control's scalar path. PR #6 crashes compiling
++        // gemma's cooperative attention (lab/results/mesa/attention-trace.log).
++        if (device->driver_id == vk::DriverId::eMesaHoneykrisp) {
++            device->coopmat1_fa_support = false;
++        }
+ #endif
++#endif
+ 
+ #if defined(GGML_VULKAN_COOPMAT_MAINTENANCE1_GLSLC_SUPPORT)
+         device->coopmat_maintenance1 = device->coopmat_support && device->coopmat_maintenance1;
