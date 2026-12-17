@@ -3315,7 +3315,7 @@ for 13–20 GB models.
 Whatever happens, `lab/` is worth publishing: the per-submission, priority and gap results are not
 in the public threads above.
 
-The next round is §11. Its macOS half was run on 12-13 (§4.20–§4.23), the first Asahi work on
+The investigation is §11. Its macOS half was run on 12-13 (§4.20–§4.23), the first Asahi work on
 12-13 and 12-14 (§4.24–§4.30). A6 ran on 12-16–17 (§4.31–§4.33): fewer passes, no general
 generation gain, a large gain on return from a saved slot. A2 ran on 12-17 (§4.34–§4.36):
 the eight-warp cooperative product reached the server on gemma only. A3 ran on the
@@ -3324,7 +3324,8 @@ on gemma at depth, neither through the frame bar. A gap within wide-head
 attention missed its 105 FPS bar. A4 compared the generation orders on CPU
 metadata (§4.43–§4.44), not another GPU benchmark. A5 (§4.45–§4.47) saved
 cache memory but missed generation speed on Gemma and prompt frames on
-the hybrid models. No release from these runs.
+the hybrid models. No release from these runs. The delivery plan starts with
+returning to a saved session (§12).
 
 ## 9. What works tonight
 
@@ -3453,10 +3454,9 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
   each other (§4.30); why frames fall even with short, spaced rounds (§4.41–§4.42);
   why Inkling's CPU generation falls with the context and Qwen4's does not; why that
   night read under 12-12's level on a desktop left alone.
-- Generation and agent sessions (§11.3, A6): whether the tokens accepted per pass pay for the
-  draft and its verification on the hybrid setup; how much of a reply is read again after a
-  tool call; when restoring a prefix costs less than reading it; whether a second slot delays
-  the first request or costs the desktop frames. Several slots have not been tried here.
+- Agent sessions (§4.33): whether the savings from restoring a slot survive a real
+  model switch and a longer history, and what two slots cost at the installed
+  context per slot (§12.1, §12.5). Both were measured at 8,192 only.
 - Why short prompts are slow, and cost frames on the 17.6 GB model whether paced or not (§4.11).
 - Why the compute probe's latency has two modes that change from one probe process to the next
   (§4.11).
@@ -3725,7 +3725,8 @@ remain open under A3.
   0.2–1.1% of Chrome's frames late while the prompt is read), with its `### Measured` table in
   `CHANGELOG.md`.
 - A line of work that moves no model's bench by 5% in one sitting is written up in §4 and joins
-  the rejected list.
+  the rejected list. For the delivery phase, §12.5 specifies which workload
+  must gain and which checks still apply to every release.
 - Two rounds a cell for a first look, three for anything a README quotes. One run is said to be
   one run.
 - Not in this plan: anything on the rejected list (`AGENTS.md`); whether a3i does anything on
@@ -3737,3 +3738,103 @@ remain open under A3.
   use is a row; it says what was at work beside the server. A shape or switch that has not been
   tried before is tried small and tested first (§4.25): the lab shares the GPU with the desktop
   it is there to protect.
+
+## 12. Delivery plan: from A1–A6 to B1–B4
+
+2026-12-17. Start with **B1**. The largest saving for an agent came from not
+reading the same tokens again. B2 establishes what the shipped server does to
+the desktop before another performance change is judged. B3 tests two changes
+separately. B4 can proceed without changing the installed driver.
+
+### 12.1 B1. Persistent session caching
+
+**First release target: an opt-in return to a conversation through the governor.**
+After a Qwen4 restart, restoring a whole slot reused 1,696 of 1,730 tokens.
+Time to first token fell from 16.59 / 16.55 s cold to 1.42 / 1.85 s including
+restore. Both paths also took about 12.5 s to load the model. The saved slot
+was 374 MB. Two rounds at 8,192, beside a scrolling Chrome (§4.33).
+
+1. Extend `lab/session.py` to the installed 65,536-token slot. Compare a warm
+   turn, a cold return and a restored return after both a restart and a switch
+   to another model and back. Vary the length of the shared prefix and include
+   an edit that branches before the saved point. Count the cost of saving on
+   the outgoing turn as well as loading, restoring and finishing the next one.
+2. Start with llama.cpp's whole-slot save and restore, not a new cache format.
+   Keep files private to the user, isolate sessions, bound disk use, evict old
+   entries and provide a way to clear them. Persist nothing by default.
+3. Restore only compatible state: same weights, runtime, context and cache
+   settings, and an exact match of the rendered token prefix. A miss, changed
+   template, corrupt file or interrupted save must leave a cold request usable.
+   Check token reuse, tool calls and replies against the warm session. Never
+   restore one client's state into another's conversation.
+
+Ship only if the returning session finishes sooner including persistence costs,
+with no correctness or frame regression. A warm conversation must not pay for
+a disk round trip on every turn.
+
+### 12.2 B2. Desktop performance regression
+
+**Reproduce the loss on the shipped setup before attributing it to a candidate.**
+The 12-14 bench held 118–120 FPS (§4.28). On 12-17 even f16 missed 105 FPS on
+both hybrid prompts (§4.47). Those were different requests, builds and desktop
+conditions, not a measured driver regression.
+
+- Repeat the same request, context, build and active budget on the installed
+  driver, first on a fresh boot and again after ordinary use. Include the
+  scrolling Chrome and the long Gemma prompt of §4.40. Keep busy-desktop rows.
+- Record boot age, Mesa and kernel versions, other CPU use, power, GPU events,
+  worst windows, Chrome lateness and Wayland presentation gaps. Timestamp
+  probe and server shutdown separately: §4.47's timeout followed the answer.
+- Compare driver revisions privately with the same workload and boot. Change
+  one variable at a time. Deliver a reproducer and a matched control for any
+  fix. If a control misses the frame bar, report it; do not lower the bar.
+
+### 12.3 B3. Adaptive inference
+
+**Select by the work the model actually runs.** Keep the two experiments
+independent, with the shipped setting as the control.
+
+| Candidate | Evidence | Decision test |
+|---|---|---|
+| Narrow tile for quantised routed products only | At 516 new tokens, +17.6% on Qwen4 and +8.8% on Inkling; neither parity prompt gained 5% (§4.39). | Find the crossover above 1,024 rows. Compare consecutive short requests and cached tool turns with the same number of **new** tokens. Check both sides of the 512-token offload boundary and the crossover. Leave CPU batches, dense products and wider batches alone. |
+| `q8_0` keys and values for hybrid models | Generation +11.7% on Inkling and +5.9% on Qwen4, but no 5% saving on the complete 8,000-token request. Gemma generation lost 9.7% (§4.47). | Start with Inkling, short prompts and long replies. Reverse the order of the servers, test at depth, check recall and tool use against f16, and measure total turn time, memory and frames. Choose the cache at model load, not halfway through a session. Keep Gemma on f16. |
+
+Test each new shape against the CPU first. Require a gain on the intended
+workload without sacrificing the long prompt or desktop. Do not infer that
+a smaller cache makes Inkling safe on 32 GB (§4.46).
+
+### 12.4 B4. Upstream Mesa collaboration
+
+**Deliver reproducible cases upstream, not a private Mesa distribution.**
+On Gemma the private driver **and** eight-warp tile gained 21–25% on the
+prompt and 6.6–6.7% on generation. Cooperative attention crashed in the host
+compiler; the working server used scalar attention (§4.34–§4.36).
+
+- Give Mesa the unpaced `node_1208` reproducer, exact revisions, build flags,
+  device information and compiler backtrace. Separately report the G13X
+  barrier comparison with flush policy held fixed (§4.35).
+- Give llama.cpp the four- versus eight-warp product comparison and CPU
+  checks. Distinguish the tile's contribution from the driver's.
+- Retest a proposed fix in a private prefix: compiler reproducer, numerical
+  checks, then the paced server on all three models. Keep Fedora's driver
+  installed. A successful compile or a faster isolated op is not a release.
+
+### 12.5 Release gates by workload
+
+Name the workload and primary measure **before** the run. Apply §11.4's 5%
+speed criterion to that workload, not to an unrelated phase. A session cache
+must save time on a return; it need not accelerate a cold matrix product.
+Keep the cold bench as a regression check, the existing frame requirements,
+and the measured changelog for shipping performance changes.
+
+| Workload | What to compare |
+|---|---|
+| Cold prompt and generation | `lab/bench.py run <date>` through the governor, prompt and generation t/s separately, clean and beside Chrome |
+| Returning agent | Time to first token and to finish the same work, including model switches and persistence; tokens reused, bytes written and read |
+| Short tool calls and edits | Time to finish a sequence of turns, tool correctness, new tokens evaluated and frames across consecutive requests |
+| Concurrent clients | Queue, first token and finish for **each** client, including the cost to the first; one versus two slots at equal context per slot (§4.33) |
+| Long context | Time to first token and generation rate by depth, memory available, swap, GPU faults and OOM; distinguish reserved capacity from tokens read (§4.46) |
+
+Report the control and candidate together, including failed cells. Keep §11.4's
+round counts and safety rules. A gain in combined throughput alone does not
+justify delaying an interactive request.
