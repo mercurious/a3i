@@ -1,6 +1,6 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30) and 12-16 (§11.3, A6 before A2; plan only). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30) and 12-16–17 (A6, §4.31 onwards). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
 
 ## 1. Verdict
@@ -2326,6 +2326,120 @@ the installed services afterwards: gemma, 3,229 tokens at 382.4 t/s under the id
 
 - One run each, with the desktop in use. The parity request, a context past 32,000 tokens on
   the hybrid models, and a boot like §4.26's were not run with it.
+
+### 4.31 Qwen4: fewer passes are not proportionally faster passes
+
+2026-12-16 23:45 into 12-17, AC power, uptime 42 days. `lab/spec.py`, `lab/results/spec/`.
+Shipped hybrid split, LOW, 8 ms HEAVY_GRAPHS written directly as in `bench.py tune`, a single
+8,192-token slot. b13019 with the three shipped patches and `lab/spec/timing.patch`, no other
+model for MTP. One run, two rounds per cell. Small counting request first. Then the parity
+prompt, cache off, greedy, 3,046 tokens in and 192 out. Unlike `bench.py` the sampler here is
+explicitly greedy so token IDs can be compared. The first token comes from prefill. A pass
+is an actual generation call to the target, including a replay or a call with no proposal.
+
+| Draft | Accepted / proposed, first clean round | Passes | Tokens/pass | Clean t/s, both rounds | Clean wall s, both rounds | Beside Chrome t/s | Chrome late during prompt |
+|---|---|---|---|---|---|---|---|
+| Off | – | 191 | 1.00 | 11.94 / 13.71 | 35.39 / 32.22 | 15.67 / 15.26 | 7.9 / 7.3% |
+| MTP 1 | 88 / 102 | 103 | 1.85 | 14.26 / 14.33 | 32.43 / 32.26 | 13.83 / 13.85 | 8.6 / 9.2% |
+| MTP 2 | 115 / 151 | 76 | 2.51 | 13.78 / 13.69 | 32.93 / 32.82 | 14.16 / 13.72 | 8.3 / 8.4% |
+
+- **Where the time went.** First Chrome round: off, 12.14 s in the target (64 ms/pass).
+  MTP 1, 12.43 s (121 ms/pass) plus 0.82 s proposing and 0.50 s processing the target
+  batches in the draft. MTP 2, 11.72 s (154 ms/pass) plus 1.18 and 0.55 s. Generation including
+  sampling and bookkeeping: 12.19, 13.81, 13.49 s. Prompt processing in the draft alone added
+  another 0.78 s in each MTP case. Timers cover the calls, not individual kernels; the target
+  includes its sync. b13019 uses `-tb 4` for a batch of more than one token, `-t 6` for one
+  (`llama-context.cpp`, `graph_compute`). This is not a six-thread pass doing twice the work.
+- **The first control ran slow.** 0.85 / 0.45 other cores through those two requests against
+  0.30–0.45 in the clean MTP blocks. The Chrome control, 0.65 / 0.67, was faster than either.
+  A gain against the first clean control alone is not evidence for shipping. Even off, the
+  prompt's worst window was 109 FPS clean and 111 beside Chrome, under §11.4. One kernel GPU
+  timeout at 23:58:11, following a job cancelled on DRM scheduler teardown, between the MTP 2
+  blocks (`mtp2-kernel.log`; `gpu_timeouts` counts two matching lines, not two incidents).
+  The Chrome block finished. The harness stopped after that server; subsequent drafts ran
+  with es2gears only.
+- **Greedy is not identical.** Both MTP lengths changed token 3 on the long prompt from
+  `</` to `[`, token 13 on new code from ` Understanding` to ` Concept`, and token 16 in
+  the story from `M` to `E`. `spec.py margins` repeated the off trajectory with the top five
+  scores; the alternatives ranked second, second and third, 1.55, 0.22 and 1.75 natural log
+  units below first. These are not all near ties. Even `ngram-simple` changed the long
+  continuation at token 77 (second choice, 0.93 below first). No MTP weights are involved
+  there. The file edit matched throughout.
+- **A different batch alone suffices on the long prompt.** `spec.py widths` with speculation
+  off kept the same 3,046 cached tokens and fed the same two generated IDs, 70365 and 198,
+  either separately or together. Separately, `</` led `[` by 1.548. Together, `[` led `</`
+  by 0.004 and reproduced MTP's choice. Repeating just the last two IDs before the code and
+  prose differences moved the scores but did not change the winner (`qwen4-widths.json`).
+  Not isolated there: the effect of earlier batches or a rollback. This is not a proof of
+  equivalent output or of a faulty draft.
+
+**Copying and writing.** The edit changes a timeout and returns the entire Python file
+(133 tokens). Code and prose are the first 96 tokens of an interval-merging answer and a
+story. `sample` is the coding request again through chat, server sampler defaults, seeds 42
+and 43. Same sampling for the `read_file` tool call. Reasoning effort `none`. Clean generation
+t/s, both rounds, not a test of the correctness of unfinished code:
+
+| Draft | Edit | New code | Prose | Sample |
+|---|---|---|---|---|
+| Off | 13.9 / 16.8 | 14.7 / 17.2 | 15.1 / 16.2 | 15.0 / 17.3 |
+| MTP 1 | 17.3 / 18.1 | 15.5 / 16.6 | 12.6 / 12.3 | 15.9 / 15.2 |
+| MTP 2 | 18.3 / 19.0 | 14.7 / 15.6 | 9.9 / 10.0 | 15.1 / 15.2 |
+| `ngram-simple` | 13.5 / 13.9 | 17.7 / 17.7 | 17.3 / 17.8 | 17.8 / 17.0 |
+| `ngram-mod` | 14.5 / 17.1 | 17.7 / 10.0 | 17.7 / 12.6 | 9.6 / 9.3 |
+
+- MTP 2 on the edit: 88/88, 44 passes, 13.90 / 12.55 s wall against 15.96 / 13.82 s off.
+  On prose: 35/119, 60 passes. The tool name and arguments were right both times in all five
+  settings. The edit is a real use for speculation, not a general speedup.
+- The two lookup methods used b13019 defaults. `simple` on the edit: 104/192, only 29
+  passes, but 15.46 / 14.88 s wall. On the parity prompt: 1/48, 13.6 / 13.3 t/s. No drafts
+  on new code or prose. `mod` on the edit: 53/64 then 117/128. Its table **survives a request**
+  even with the prompt cache off (`common_speculative_impl_ngram_mod::begin`). On the parity
+  prompt, new code and prose it proposed nothing the first time, then accepted 5/64, 37/128
+  and 14/64. The second round is a return to known text, not an independent cold draft.
+  The first sampled coding request followed the greedy one, too. The lookup blocks had
+  0.39–0.54 other cores at work.
+
+### 4.32 DFlash2 with the two Inco drafts
+
+2026-12-17 00:07–00:30. Same method as §4.31, with the Qwen4 vocabulary and attention-input
+fixes in `lab/spec/qwen4-dflash2.patch` for **both** controls and both drafts. `fixed` is that
+build with speculation off. One converted Q8_0 draft per target (`lab/README.md`, Build),
+`-ngld 0`, up to seven proposals, default selector threshold. 0.39–0.60 cores at work beside
+the servers. One run, two rounds each, no Chrome. The parity prompt and 192 greedy tokens:
+
+| Model | Draft | Accepted / proposed | Passes | Tokens/pass | Generation t/s | Wall s | Worst FPS |
+|---|---|---|---|---|---|---|---|
+| Qwen4 | Off | – | 191 | 1.00 | 15.12 / 15.70 | 30.50 / 29.90 | 110 |
+| Qwen4 | DFlash2 | 104 / 605 | 87 | 2.20 | 4.98 / 4.77 | 56.58 / 58.42 | 109 |
+| Inkling | Off | – | 191 | 1.00 | 5.79 / 7.14 | 74.57 / 66.20 | 104 |
+| Inkling | DFlash2 | 139 / 350 | 52 | 3.67 | 5.00 / 4.98 | 78.17 / 78.07 | 104 |
+
+- **Even a free draft would lose.** First round, Qwen4: the target alone took 31.61 s
+  verifying against 12.58 s off; the draft took 6.58 s proposing and 0.13 s processing the
+  batches. Inkling: 34.55 against 32.91 s, plus 3.54 and 0.10 s; second round 34.66 against
+  26.69 s. The speed of a pass matters at least as much as tokens per pass. Inkling at 3.67
+  is close to Splash's 3.2–3.6 per cycle, not to its 50.7 t/s. Qwen4 is well short of its
+  3.0–3.8 and 74.5 t/s. Splash's chat request, kernels, cache and weights differ (§4.15);
+  these are not matched speed ratios.
+- **Where verification ran.** `spec.py placement` on a short count with `GGML_SCHED_DEBUG=2`
+  and `-lv 5`, not timed: the 8-token Qwen4 target graph put 516 `MUL_MAT`, 120 `MUL_MAT_ID`
+  and 10 flash attention nodes on CPU. The same for the 3-token MTP 2 verification. Inkling:
+  977, 96 and 48 on CPU. Both DFlash2 proposal graphs put all 49 products and five flash
+  attentions on CPU, as did the MTP head's 19 products, three expert products and one
+  attention. The large Vulkan graphs in `*-placement-*.json` include reservations, not
+  evidence that those batches ran on the GPU. These are assignments, not a profile.
+- **Only the copy case helped consistently.** Qwen4 edit 115/119, 19.31 / 19.39 t/s from
+  17.05 / 17.34, identical IDs, 12.16 / 12.15 s from 13.51 / 12.89. Sampled coding fell from
+  17.40 / 17.77 to 8.47 / 9.19. Inkling edit 10.85 / 11.02 from 9.31 / 9.40, but the 192
+  tokens include reasoning and end halfway through the file, not a completed edit. Its
+  sampled coding fell from 9.82 / 9.33 to 7.75 / 6.23. All eight tool calls were correct.
+  Inkling's greedy code and story matched, the long prompt and edit changed at tokens 96 and
+  66 (second choices, 0.73 and 0.09 below first); Qwen4 matched the edit only.
+- Another GPU timeout on DRM queue teardown at 00:10:22 **without** speculation, after the
+  last request and before server exit (`fixed-kernel.log`, `fixed-fault.log`). Neither event
+  identifies the client. No OOM. **Do not enable any of these drafts by default.** The next
+  speed question for generation is the cost of a small verification batch on the CPU, not
+  another pass over the long prompt's Vulkan tiles.
 
 ## 5. Prior art
 

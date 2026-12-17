@@ -87,6 +87,34 @@ column is a share of, which is the cut in strips. The pace patch reads `GGML_VK_
 (every paced submission of that length or more goes to the server's log with its pipeline,
 workgroups and cut); `../patch/README.md` has the three variables.
 
+For A6, two lab servers, neither installed. Start with `build-src` at b13019 plus the three
+shipped patches and `build-a3i-clang` as above. `spec/timing.patch` is for **one slot only**.
+It counts generation calls to the target through the existing sync, and times the draft and
+its processing of the target batch separately. The second build adds the Qwen4 vocabulary and
+target feature fixes ([#34791](https://github.com/ggml-org/llama.cpp/pull/34791),
+[#33695](https://github.com/ggml-org/llama.cpp/pull/33695)). Run its own control, `fixed`.
+
+```sh
+patch -d ../build-src -p1 < spec/timing.patch
+cmake --build ../build-a3i-clang --target llama-server
+mkdir -p llama-pace-dev/bin && rsync -a --exclude test-backend-ops ../build-a3i-clang/bin/ llama-pace-dev/bin/
+patch -d ../build-src -p1 < spec/qwen4-dflash2.patch
+cmake --build ../build-a3i-clang --target llama-server
+mkdir -p ../deps/dflash2/bin && rsync -a --exclude test-backend-ops ../build-a3i-clang/bin/ ../deps/dflash2/bin/
+# Convert each matching pair before reversing the patch, with llama.cpp's conversion dependencies:
+# python3 ../build-src/convert_hf_to_gguf.py "$draft" --target-model-dir "$target" --outtype q8_0 --outfile "../deps/dflash2/$name-DFlash2-Q8_0.gguf"
+patch -d ../build-src -R -p1 < spec/qwen4-dflash2.patch
+patch -d ../build-src -R -p1 < spec/timing.patch
+```
+
+`$name` is `Qwen4-35B-A3B` or `Inkling-2-Mini`. Inco drafts and their matching original
+targets, not the quantised target directories, for conversion:
+
+| Draft | Target | SHA-256 of the converted Q8_0 draft |
+|---|---|---|
+| [Qwen4](https://huggingface.co/incoai/Qwen4-35B-A3B-DFlash2/tree/c5a9152602aa9af9165e518f1df3aa09688217fe) | [Qwen](https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8), including `tokenizer-compat/` | `7ac1e682db1d64a3113de9116c8fa5d3b04a7e6df353eade99c4106b151e308e` |
+| [Inkling](https://huggingface.co/incoai/Inkling-2-Mini-DFlash2/tree/4f9088ea66c21f2b99ed657d1941c306b03e84d2) | [Thinking Machines](https://huggingface.co/thinkingmachines/Inkling-2-Mini/tree/5703cc202c340ac1bfcaa761345d5fd4cfc1d21c), including `model.llm.embed_norm.weight` | `78971d31d38c60f9862fce9a7d14dba62ce86919c59673885741edf016fbdb34` |
+
 `proto/` holds `xdg-shell.xml` and `presentation-time.xml` from wayland-protocols plus the
 `wayland-scanner` output. Needs `vulkan-loader-devel`, `wayland-devel`, `glslc`, `es2gears_wayland`;
 `gate0.py` also needs `google-chrome` (or, without it, `chromium-browser`) and `ffmpeg` (it generates `gate0/clip.webm` on first use).
@@ -148,6 +176,16 @@ python3 bench.py tune <model> <name>:<key=value,...> ...  # variants of that set
 BENCH_BLOCKS=clean,load python3 bench.py tune <model> ...  # the same, clean and with BENCH_LOAD_CORES (2) processes spinning beside the server
 BENCH_ROUNDS=1 python3 bench.py tune <model> <name>:c=65536,tokens=32000,n=64,lib=llama-pace-dev,GGML_VK_PACE_TRACE_US=16000  # a first pass at a depth on the pace patch's lab build, traced
 python3 bench.py table          # every label of `run`: results/bench/table.md
+python3 spec.py qwen4 off mtp1 mtp2 simple mod  # A6, one server per variant; keep the two ngram-mod rounds separate
+python3 spec.py qwen4 fixed dflash  # same target; second build, without and with its Inco draft
+python3 spec.py mid fixed dflash    # Inkling and its own draft
+python3 spec.py compare qwen4       # first greedy difference by token ID, target calls, accepted/drafted, frames
+python3 spec.py margins qwen4 off mtp1 mtp2 simple mod  # replay the control, top five tokens at the first differences
+python3 spec.py margins qwen4 fixed dflash
+python3 spec.py margins mid fixed dflash
+python3 spec.py widths          # feed the two IDs before the first difference separately and together, no speculation
+python3 spec.py placement qwen4 off mtp2 dflash  # GGML_SCHED_DEBUG=2 at -lv 5, short request, not for timing
+python3 spec.py placement mid fixed dflash
 python3 bench.py clock [small|mid|qwen4]  # vkprobe calibrated, back to back and with gaps, then the shipped setup, with the machine's power beside
 python3 bench.py depth [small|mid|qwen4]  # the shipped setup at a context of 65,536 with prompts of 8k to 60k tokens, clean and scrolling
 python3 tiles.py <name>:"<ENV=value ...>" ...  # the prompt graphs' matrix products under other tile settings; table: python3 tiles.py table
@@ -252,6 +290,8 @@ says where.
 | `results/bench/tune-<model>.json` (`trace-*`, `boot2-*`, `base-*`, `par-*`, `est-*`, `ctl-*`, `probe-*`, `rounds-*`) | 12-14 09:48–12:47 | `bench.py tune` at depth on the same boot, the desktop in use, one pass on a new server each (`../DOSSIER.md` §4.29): the shipped cut at 32,000 and 60,000 tokens with the trace (`trace-32k`, `boot2-*`) and beside Chrome (`base-32k-scroll`); the parity request beside Chrome, shipped against the build that cut attention by its estimate (`par-*`); that build and the one that steered a part's workgroups (`est-*`, `ctl-16k`; builds on the way, not kept); what a part takes by its size (`probe-*`); attention in rounds, the lab patch `pace/attention-rounds.patch` of that commit (`rounds-*`). `tune-depth-trace.log`; the trace is in `gate1-<model>-tune-<name>.log`, and `gate1-small-tune-seed-60k.log` is the run that carried the number of parts over and was stopped |
 | `results/round.json` | 12-14 16:51–16:53 | `run.py round`: `vkprobe round` with `round.comp` at local sizes of 16 to 256 and 0 to 48 KiB of shared memory a workgroup, and 24 KiB in grids of 3, 8 and 24 rows (`../DOSSIER.md` §4.30); `round.log`. The workgroups the GPU runs at a time depend on the shader |
 | `results/bench/tune-<model>.json` (`cal-*`) | 12-14 16:15–17:06 | `bench.py tune` at depth on the pace patch as shipped that day, attention in rounds with the round measured on the same workgroups (`../DOSSIER.md` §4.30), built as `llama-pace-dev`; the desktop in use, a new server each, traced: gemma at 16,000 and 60,000 tokens, Inkling at 32,000, Qwen4 at 32,000 beside Chrome, then gemma at 32,000 with 8 ms and 16 ms taking turns over two rounds. `tune-rounds-cal.log` (the first run's last lines only, and not the Qwen4 run's output), `gate1-<model>-tune-cal-*.log`. `bench.py run` and gate 2 were not run with it |
+| `results/spec/qwen4-{off,mtp1,mtp2,simple,mod}.json`, `qwen4-margins-off.json`, `qwen4-widths.json` | 12-16 23:45–12-17 00:06, 00:36–00:38 | `spec.py` (`../DOSSIER.md` §4.31): hybrid control, native head at one and two tokens, n-grams separately. Two rounds, `BENCH_BLOCKS=clean` for the n-grams, then the control with token scores and the two widths. `preconditions.txt`, `mtp2-kernel.log`, server logs alongside |
+| `results/spec/{qwen4,mid}-{fixed,dflash,margins-fixed}.json`, `*-placement-*.json` | 12-17 00:07–00:30 | `spec.py` (§4.32): `BENCH_BLOCKS=clean`, two rounds without and with each Inco draft on the same build, control scores, and scheduler assignments on a small request (counts and one example per op and backend per graph). `fixed-kernel.log`, `fixed-fault.log`, server logs alongside |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and

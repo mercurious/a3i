@@ -1,0 +1,68 @@
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -426,6 +426,11 @@
+     std::unique_ptr<server_realtime_slot> rt;
+ 
+     server_slot_stats stats;
++    // A6: one slot. Count target calls, including retries after partial acceptance.
++    struct {
++        int passes = 0;
++        int64_t draft_us = 0, target_us = 0, process_us = 0, prompt_process_us = 0;
++    } a6;
+ 
+     // accepted tokens per draft position
+     // not in server_slot_stats to avoid copying to every task result
+@@ -465,6 +470,7 @@
+ 
+         // note: callback_on_reset() must have run before this, see release()
+         stats = {};
++        a6 = {};
+         n_accepted_per_pos.clear();
+ 
+         n_predict_max = -1;
+@@ -836,6 +842,9 @@
+                     "     acc per pos = (%s)\n", acceptance_rates_per_pos.c_str());
+         }
+ 
++        SLT_INF(*this, "A6 passes=%d draft_us=%lld target_us=%lld process_us=%lld prompt_process_us=%lld\n",
++                a6.passes, (long long) a6.draft_us, (long long) a6.target_us,
++                (long long) a6.process_us, (long long) a6.prompt_process_us);
+         common_speculative_print_stats(spec);
+     }
+ 
+@@ -3908,7 +3917,9 @@
+         // generate the actual drafts (if any)
+         if (!drafting.empty()) {
+             queue_tasks.yield_to_queue([&]() {
++                const auto start = ggml_time_us();
+                 common_speculative_draft(spec.get());
++                drafting.front()->a6.draft_us += ggml_time_us() - start;
+             });
+         }
+ 
+@@ -4666,9 +4677,14 @@
+         // note: the sync is done here too, so that the wait is also covered by the yield
+         int ret = 0;
+         queue_tasks.yield_to_queue([&]() {
++            const auto start = ggml_time_us();
+             ret = llama_process(ctx_tgt, LLAMA_PROCESS_TYPE_DECODE, batch.view.get());
+             if (ret == 0 && has_output) {
+                 llama_synchronize(ctx_tgt);
++                if (slots.front().state == SLOT_STATE_GENERATING) {
++                    slots.front().a6.passes++;
++                    slots.front().a6.target_us += ggml_time_us() - start;
++                }
+             }
+         });
+ 
+@@ -4731,7 +4747,10 @@
+         if (spec) {
+             bool ok = true;
+             queue_tasks.yield_to_queue([&]() {
++                const auto start = ggml_time_us();
+                 ok = common_speculative_process(spec.get(), batch.view);
++                auto & slot = slots.front();
++                (slot.state == SLOT_STATE_GENERATING ? slot.a6.process_us : slot.a6.prompt_process_us) += ggml_time_us() - start;
+             });
+ 
+             if (!ok) {

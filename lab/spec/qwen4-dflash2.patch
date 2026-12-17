@@ -1,0 +1,307 @@
+llama.cpp b13019 (7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2): Qwen4 DFlash2 conversion and runtime
+
+Backport of ggml-org/llama.cpp, in this order, without functional changes:
+  #34791 e24105dc935c74598eb405540d3b7b37a68df1c3  Qwen4 draft vocabulary export
+  #33695 6d44fea7edb4770532ca2e11ddb2b9cc37841959  Draft-declared target feature tap
+
+Apply with patch -p1 before converting drafts and building llama-server.
+Qwen4-35B-A3B Inco drafts need dflash.target_feature_tap = attn_input.
+
+--- a/common/speculative.cpp
++++ b/common/speculative.cpp
+@@ -4,6 +4,7 @@
+ #include "ggml.h"
+ #include "ggml-cpp.h"
+ #include "llama.h"
++#include "../src/llama-ext.h"
+ #include "log.h"
+ #include "ngram-cache.h"
+ #include "ngram-map.h"
+@@ -1119,6 +1120,20 @@
+             llama_set_embeddings_layer_inp(ctx_tgt, (uint32_t) target_layer_ids[k], true);
+         }
+ 
++        // the hidden state the draft was trained on: the layer input (default) or the attention input
++        {
++            char tap[32] = {};
++            if (llama_model_meta_val_str(model_dft, "dflash.target_feature_tap", tap, sizeof(tap)) >= 0 &&
++                std::strcmp(tap, "layer_input") != 0) {
++                if (std::strcmp(tap, "attn_input") != 0) {
++                    throw std::runtime_error(std::string("DFlash: unknown target_feature_tap: ") + tap);
++                }
++                if (!llama_set_embeddings_layer_inp_attn(ctx_tgt, true)) {
++                    throw std::runtime_error("DFlash: the draft reads the attention input, which this target does not expose");
++                }
++            }
++        }
++
+         // the device buffer keeps layers in ascending id order, the fc input expects target_layer_ids order
+         {
+             const char * env = getenv("LLAMA_DFLASH_DEV");
+--- a/conversion/base.py
++++ b/conversion/base.py
+@@ -2170,8 +2170,22 @@
+         tokens: list[str] = []
+         toktypes: list[int] = []
+ 
+-        from transformers import AutoTokenizer
+-        tokenizer = AutoTokenizer.from_pretrained(self.dir_model)
++        from transformers import AutoTokenizer, PreTrainedTokenizerFast
++
++        try:
++            tokenizer = AutoTokenizer.from_pretrained(self.dir_model)
++        except ValueError as exc:
++            if "Tokenizer class TokenizersBackend does not exist" not in str(exc):
++                raise
++            tokenizer_config = self.dir_model / "tokenizer_config.json"
++            if not tokenizer_config.is_file() or not (self.dir_model / "tokenizer.json").is_file():
++                raise ValueError(f"TokenizersBackend fallback requires tokenizer_config.json and tokenizer.json in {self.dir_model}") from exc
++            with tokenizer_config.open(encoding="utf-8") as f:
++                config = json.load(f)
++            if config.get("tokenizer_class") != "TokenizersBackend" or config.get("auto_map"):
++                raise ValueError(f"TokenizersBackend fallback requires tokenizer_class=TokenizersBackend and no auto_map in {tokenizer_config}") from exc
++            # Transformers 4 uses PreTrainedTokenizerFast for this backend.
++            tokenizer = PreTrainedTokenizerFast.from_pretrained(self.dir_model)
+         assert tokenizer is not None
+         vocab_size = self.hparams.get("vocab_size", len(tokenizer.vocab))
+         assert max(tokenizer.vocab.values()) < vocab_size
+--- a/conversion/qwen.py
++++ b/conversion/qwen.py
+@@ -893,9 +893,15 @@
+     def __init__(self, *args, **kwargs):
+         super().__init__(*args, **kwargs)
+         self._target_is_inkling2 = False
++        self._target_is_qwen4 = False
++        self._target_is_qwen4_moe = False
+         if self.target_model_dir is not None:
+             target_hparams = ModelBase.load_hparams(self.target_model_dir, False)
+-            self._target_is_inkling2 = get_model_architecture(target_hparams, ModelType.TEXT).startswith("Inkling2")
++            target_arch = get_model_architecture(target_hparams, ModelType.TEXT)
++            from . import get_model_class
++            self._target_is_qwen4 = get_model_class(target_arch).model_arch == gguf.MODEL_ARCH.QWEN4EXP
++            self._target_is_inkling2 = target_arch.startswith("Inkling2")
++            self._target_is_qwen4_moe = target_arch.startswith("Qwen4Moe")  # Qwen4-35B-A3B, not Qwen3.8-Flash-Next
+             if self._target_is_inkling2:
+                 # the target GGUF keeps only the tokenizer rows of the padded vocab
+                 target_hparams = {**target_hparams, **target_hparams.get("text_config", {})}
+@@ -937,6 +943,12 @@
+         if mask_token_id is not None:
+             self.gguf_writer.add_mask_token_id(mask_token_id)
+ 
++    def get_vocab_base_pre(self, tokenizer) -> str:
++        if self._target_is_qwen4:
++            from .qwen4exp import _get_qwen4_vocab_base_pre
++            return _get_qwen4_vocab_base_pre(self, tokenizer)
++        return super().get_vocab_base_pre(tokenizer)
++
+     def set_gguf_parameters(self):
+         super().set_gguf_parameters()
+ 
+@@ -991,6 +1003,18 @@
+             extract_layer_ids = target_layer_ids if self._target_is_inkling2 else [i + 1 for i in target_layer_ids]
+             self.gguf_writer.add_target_layers(extract_layer_ids)
+ 
++        # which target hidden state the draft was trained on: the layer input (default) or the attention input.
++        # The Qwen4-35B-A3B drafts (RadixArk, incoai) tap the attention input without saying so;
++        # the Qwen3.8-Flash-Next drafts tap the hyper-connection mean, i.e. the layer input
++        tap_mode = dflash_config.get("feature_tap_mode")
++        if tap_mode is None and self._target_is_qwen4_moe:
++            tap_mode = "attn_mix"
++        if tap_mode is not None:
++            taps = {"hc_mean": "layer_input", "attn_mix": "attn_input"}
++            if tap_mode not in taps:
++                raise ValueError(f"DFlash: unknown feature_tap_mode {tap_mode!r}")
++            self.gguf_writer.add_target_feature_tap(taps[tap_mode])
++
+         use_sliding_window = self.hparams.get("use_sliding_window", False) or dflash_config.get("use_swa", False)
+         sliding_window = dflash_config.get("swa_window_size") or self.hparams.get("sliding_window")
+         layer_types = self.hparams.get("layer_types")
+--- a/conversion/qwen4exp.py
++++ b/conversion/qwen4exp.py
+@@ -9,11 +9,22 @@
+ import gguf
+ import numpy as np
+ 
+-from .base import LazyTorchTensor, ModelBase
++from .base import LazyTorchTensor, ModelBase, TextModel
+ from .qwen import _LinearAttentionVReorderBase, _Qwen35MRopeMixin
+ from .qwen3vl import Qwen3VLVisionModel
+ 
+ 
++def _get_qwen4_vocab_base_pre(model: TextModel, tokenizer) -> str:
++    res = TextModel.get_vocab_base_pre(model, tokenizer)
++    # Qwen4 hashes like Qwen3.5 but is tiktoken-encoded (ignore_merges)
++    tokenizer_json = model.dir_model / "tokenizer.json"
++    if res == "qwen35" and tokenizer_json.is_file():
++        with open(tokenizer_json, encoding="utf-8") as f:
++            if json.load(f).get("model", {}).get("ignore_merges"):
++                res = "qwen4"
++    return res
++
++
+ @ModelBase.register("Qwen4ExpForConditionalGeneration", "Qwen4ExpForCausalLM",
+                     "Qwen4MoeForConditionalGeneration", "Qwen4MoeForCausalLM",
+                     "Qwen4ForConditionalGeneration", "Qwen4ForCausalLM")
+@@ -61,24 +72,17 @@
+         # no tokenizer.json at the root: load the one in tokenizer-compat/
+         compat = self.dir_model / "tokenizer-compat"
+         if (self.dir_model / "tokenizer.json").is_file() or not (compat / "tokenizer.json").is_file():
+-            super().set_vocab()
++            TextModel.set_vocab(self)
+             return
+         dir_model = self.dir_model
+         self.dir_model = compat
+         try:
+-            super().set_vocab()
++            TextModel.set_vocab(self)
+         finally:
+             self.dir_model = dir_model
+ 
+     def get_vocab_base_pre(self, tokenizer) -> str:
+-        res = super().get_vocab_base_pre(tokenizer)
+-        # Qwen4 hashes like Qwen3.5 but is tiktoken-encoded (ignore_merges)
+-        tokenizer_json = self.dir_model / "tokenizer.json"
+-        if res == "qwen35" and tokenizer_json.is_file():
+-            with open(tokenizer_json, encoding="utf-8") as f:
+-                if json.load(f).get("model", {}).get("ignore_merges"):
+-                    res = "qwen4"
+-        return res
++        return _get_qwen4_vocab_base_pre(self, tokenizer)
+ 
+     def _has_fp8_source_scale(self, name: str) -> bool:
+         if ".ngram_embedding.shard_" in name:
+--- a/gguf-py/gguf/constants.py
++++ b/gguf-py/gguf/constants.py
+@@ -171,6 +171,7 @@
+         DENSE_FEAT_OUT_SIZE               = "{arch}.{dense}_feat_out"
+         TARGET_LAYERS                     = "{arch}.target_layers"
+         TARGET_HIDDEN_SIZE                = "{arch}.target_hidden_size"
++        TARGET_FEATURE_TAP                = "{arch}.target_feature_tap"
+         BLOCK_SIZE                        = "{arch}.block_size"
+         CONV_KERNEL_SIZE                  = "{arch}.conv_kernel_size"
+         CONV_GROUP_SIZE                   = "{arch}.conv_group_size"
+--- a/gguf-py/gguf/gguf_writer.py
++++ b/gguf-py/gguf/gguf_writer.py
+@@ -1129,6 +1129,9 @@
+     def add_target_layers(self, value: Sequence[int]) -> None:
+         self.add_array(Keys.LLM.TARGET_LAYERS.format(arch=self.arch), value)
+ 
++    def add_target_feature_tap(self, value: str) -> None:
++        self.add_string(Keys.LLM.TARGET_FEATURE_TAP.format(arch=self.arch), value)
++
+     def add_target_hidden_size(self, value: int) -> None:
+         self.add_uint32(Keys.LLM.TARGET_HIDDEN_SIZE.format(arch=self.arch), value)
+ 
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -212,9 +212,10 @@
+ 
+     // +1: id n_layer() taps the output of the last layer ("input" of the head)
+     cparams.embeddings_layer_inp.resize(hparams.n_layer() + 1, false);
+-    cparams.embeddings_layer_inp_dev = false;
+-    cparams.embeddings_nextn_dev     = false;
+-    cparams.ctx_state_src            = nullptr;
++    cparams.embeddings_layer_inp_dev  = false;
++    cparams.embeddings_layer_inp_attn = false;
++    cparams.embeddings_nextn_dev      = false;
++    cparams.ctx_state_src             = nullptr;
+     embd_layer_inp.resize(hparams.n_layer() + 1);
+ 
+     cparams.ctx_type          = params.ctx_type;
+@@ -1452,6 +1453,23 @@
+     }
+ }
+ 
++bool llama_context::set_embeddings_layer_inp_attn(bool value) {
++    LLAMA_LOG_DEBUG("%s: value = %d\n", __func__, value);
++
++    // only the hyper-connection graphs have an attention input that differs from the layer input
++    if (value && model.arch != LLM_ARCH_QWEN4EXP) {
++        return false;
++    }
++
++    if (cparams.embeddings_layer_inp_attn != value) {
++        sched_need_reserve = true;
++    }
++
++    cparams.embeddings_layer_inp_attn = value;
++
++    return true;
++}
++
+ void llama_context::set_embeddings_layer_inp_dev(bool value) {
+     LLAMA_LOG_DEBUG("%s: value = %d\n", __func__, value);
+ 
+@@ -4787,6 +4805,10 @@
+     return ctx->set_ctx_state_src(ctx_src);
+ }
+ 
++bool llama_set_embeddings_layer_inp_attn(llama_context * ctx, bool value) {
++    return ctx->set_embeddings_layer_inp_attn(value);
++}
++
+ void llama_set_embeddings_layer_inp_dev(llama_context * ctx, bool value) {
+     ctx->set_embeddings_layer_inp_dev(value);
+ }
+--- a/src/llama-context.h
++++ b/src/llama-context.h
+@@ -125,6 +125,7 @@
+     void set_embeddings_nextn(bool value, bool masked);
+     void set_embeddings_layer_inp(uint32_t lid, bool enable);
+     void set_embeddings_layer_inp_dev(bool value);
++    bool set_embeddings_layer_inp_attn(bool value);
+ 
+     // whether decode accepts entries whose embd is a row of ctx_other's layer input device buffer
+     bool supports_embd_row() const;
+--- a/src/llama-cparams.h
++++ b/src/llama-cparams.h
+@@ -60,8 +60,9 @@
+     float  moe_cache_cpu_share;
+ 
+     std::vector<bool> embeddings_layer_inp; // [n_layer()] extract input embeddings for layer
+-    bool embeddings_layer_inp_dev; // write enabled layer inputs to a device buffer instead of host
+-    bool embeddings_nextn_dev;     // write the unmasked h_nextn rows to a device buffer instead of host, see llama_set_embeddings_nextn_dev()
++    bool embeddings_layer_inp_dev;  // write enabled layer inputs to a device buffer instead of host
++    bool embeddings_layer_inp_attn; // extract the input of the layer's attention instead of the layer input
++    bool embeddings_nextn_dev;      // write the unmasked h_nextn rows to a device buffer instead of host, see llama_set_embeddings_nextn_dev()
+ 
+     enum llama_context_type ctx_type;
+     enum llama_rope_scaling_type rope_scaling_type;
+--- a/src/llama-ext.h
++++ b/src/llama-ext.h
+@@ -35,6 +35,10 @@
+ // FIXME temporary function for better error messages
+ LLAMA_API bool llama_arch_supports_save(llm_arch arch);
+ 
++// Make the layer inputs enabled with llama_set_embeddings_layer_inp() read the input of the layer's attention
++// instead of the layer input. Returns false if the model has no such tap (only hyper-connection models do).
++LLAMA_API bool llama_set_embeddings_layer_inp_attn(struct llama_context * ctx, bool value);
++
+ // Reserve a new compute graph. It is valid until the next call to llama_graph_reserve.
+ LLAMA_API struct ggml_cgraph * llama_graph_reserve(
+         struct llama_context * ctx,
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -505,7 +505,9 @@
+     ggml_build_forward_expand(gf, res_hc);
+ 
+     for (int il = 0; il < n_layer; ++il) {
+-        if ((size_t) il < cparams.embeddings_layer_inp.size() && cparams.embeddings_layer_inp[il]) {
++        const bool tap_layer_inp = (size_t) il < cparams.embeddings_layer_inp.size() && cparams.embeddings_layer_inp[il];
++
++        if (tap_layer_inp && !cparams.embeddings_layer_inp_attn) {
+             res->t_layer_inp[il] = hc_stream_mean(ctx0, res_hc);
+             cb(res->t_layer_inp[il], "layer_inp", il);
+             ggml_build_forward_expand(gf, res->t_layer_inp[il]);
+@@ -524,6 +526,11 @@
+                 il);
+         ggml_tensor * cur = attn_mix.cur;
+ 
++        if (tap_layer_inp && cparams.embeddings_layer_inp_attn) {
++            res->t_layer_inp[il] = cur;
++            cb(res->t_layer_inp[il], "layer_inp", il);
++        }
++
+         ggml_build_forward_expand(gf, cur);
+ 
+         if (hparams.is_recr(il)) {
