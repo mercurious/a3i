@@ -2920,6 +2920,22 @@ intersecting submission under 8 ms. Only one gap was wholly inside waits.
   rounds**, against zero gap with the same cut, measuring prompt time and both
   frame signals. No scheduling change here; no change to the installed setup.
 
+### 4.42 A gap only inside wide-head attention
+
+**Registered before the run, 12-17.** One experiment, at most **20 minutes**
+from starting the lab server, including the warm-up. Same eight-row Gemma,
+8 ms, LOW, trace and two frame signals as §4.41. One warm server, uncached
+32,000-token prompts, 32 generated. A: zero gap. B: leave **250 µs** from
+completion of one wide-head attention part to submission of the next part
+of that dispatch. Same cut; no delay after the last part or on other work.
+
+Run A then B. Stop unless B holds **≥105 FPS** in its worst eligible
+five-second es2gears prompt window **and ≥95% of A's prompt t/s**. Only
+then repeat in reverse order, applying both bars to that pair too. Four
+measured prompts at most, no retries or other settings. Missing windows or
+an incomplete pair cannot pass. Presentation gaps are diagnostic, not an
+alternate pass bar. Passing makes this a candidate, not a release (§11.4).
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
