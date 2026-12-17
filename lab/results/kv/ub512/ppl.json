@@ -1,0 +1,47 @@
+{
+ "small-f16": {
+  "argv": [
+   "../deps/a5/bin/llama-perplexity",
+   "-m",
+   "/home/dave/models/gemma-4-E4B_q4_0-it.gguf",
+   "-f",
+   "macos/corpus-long.txt",
+   "--chunks",
+   "2",
+   "-c",
+   "2048",
+   "-b",
+   "2048",
+   "-fa",
+   "on",
+   "--fit",
+   "off",
+   "-ctk",
+   "f16",
+   "-ctv",
+   "f16",
+   "-lv",
+   "4",
+   "-ngl",
+   "-1",
+   "-ub",
+   "512"
+  ],
+  "files": {
+   "gemma-4-E4B_q4_0-it.gguf": "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee"
+  },
+  "exit": -6,
+  "wall_s": 12.92,
+  "other_cpu_cores": 0.65,
+  "power": {
+   "Total System Power": 58.35,
+   "AC Input Power": 57.82,
+   "3.8 V Rail Power": 11.55,
+   "Heatpipe Power": 40.16,
+   "samples": 52
+  },
+  "gpu_timeouts": 0,
+  "oom_kills": 0,
+  "error": "gml_abort+0xe0) [0xffff26e62660]\n/home/dave/a3i/deps/a5/bin/libggml-vulkan.so(+0x9774c) [0xffff237c774c]\n/home/dave/a3i/deps/a5/bin/libggml-vulkan.so(+0x93dfc) [0xffff237c3dfc]\n/home/dave/a3i/deps/a5/bin/libggml-vulkan.so(+0xd319c) [0xffff2380319c]\n/home/dave/a3i/deps/a5/bin/libggml-vulkan.so(+0xf5abc) [0xffff23825abc]\n/home/dave/a3i/lab/../deps/a5/bin/libggml-base.so.1(ggml_backend_sched_graph_compute_async+0x718) [0xffff26e869c0]\n/home/dave/a3i/lab/../deps/a5/bin/libllama.so.1(_ZN13llama_context13graph_computeEP11ggml_cgraphb+0xf8) [0xffff27195f00]\n/home/dave/a3i/lab/../deps/a5/bin/libllama.so.1(_ZN13llama_context14process_ubatchERK12llama_ubatch14llm_graph_typeP22llama_memory_context_iR11ggml_status+0x110) [0xffff271959bc]\n/home/dave/a3i/lab/../deps/a5/bin/libllama.so.1(_ZN13llama_context6decodeERK15llama_batch_ext+0xa28) [0xffff271975a0]\n/home/dave/a3i/lab/../deps/a5/bin/libllama-perplexity-impl.so(+0xef68) [0xffff2792ef68]\n/home/dave/a3i/lab/../deps/a5/bin/libllama-perplexity-impl.so(_Z16llama_perplexityiPPc+0xb54) [0xffff2792573c]\n/lib64/libc.so.6(+0x26f5c) [0xffff268d6f5c]\n/lib64/libc.so.6(__libc_start_main+0x9c) [0xffff268d709c]\n../deps/a5/bin/llama-perplexity() [0x400670]\n"
+ }
+}

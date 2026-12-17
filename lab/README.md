@@ -207,6 +207,63 @@ The script checks both permutations and the histogram of non-view ops against
 `perop/*.ops`. No inference or desktop probes. The Clang format warnings are
 from the upstream Metal memory-range debug logger.
 
+For `kv.py` (A5) use the two A3 **source trees** above, without the A3 experiments.
+Stage the tools with the installed `llama-paced` libraries, **not** the last
+experimental backend in a build directory. `bin` has b13019's native attention
+tests; `ops` has `export-test.patch` and `kv-mask.patch`. The latter uses the
+native sparse mask generator for an exported op with a bound on the number of
+visible keys. A mostly finite random mask violates Qwen4's bound at depth.
+
+```bash
+(
+    set -e
+    a5=$PWD/../deps/a5
+    mkdir -p "$a5"/{bin,ops}
+    for dir in bin ops; do ln -sfn "$PWD"/llama-paced/bin/*.so* "$a5/$dir/"; done
+    cmake --build ../build-a3i-clang --target test-backend-ops llama-perplexity llama-fit-params
+    install -m755 ../build-a3i-clang/bin/{test-backend-ops,llama-perplexity,llama-fit-params} "$a5/bin/"
+    ln -sfn "$PWD"/../build-a3i-clang/bin/libllama-{perplexity,fit-params}-impl.so "$a5/bin/"
+    patch -d ../build-stock-src -p1 < perop/kv-mask.patch
+    trap 'patch -R -d ../build-stock-src -p1 < perop/kv-mask.patch' EXIT
+    cmake --build ../build-stock --target test-backend-ops
+    install -m755 ../build-stock/bin/test-backend-ops "$a5/ops/"
+)
+```
+
+With compute preemption on and `a3i-llama` stopped, require an actual `OK`
+for the small case before running the `q8_0` set. The 50 µs budget is for
+correctness only. For memory projections, `llama-fit-params -fitp on` reads
+metadata without loading weights. `results/kv/fit.log` has every invocation
+(from `lab/`, with `LD_LIBRARY_PATH=$PWD/../deps/a5/bin`,
+`GGML_VK_QUEUE_PRIORITY_LOW=1 GGML_OP_OFFLOAD_MIN_BATCH=512`); columns after
+the device are model, context and compute in MiB, **not** peak RAM.
+
+The tool reserves outputs for a batch, not the one output of a non-speculative
+single-slot server. For `fit-one.log` use the same arguments with `fit-one`
+instead of `llama-fit-params`. Build it against the same libraries without
+changing `build-src`:
+
+```bash
+src=../build-src
+sed '/auto cparams = common_context_params_to_llama(params);/a\    cparams.n_outputs_max = 1;' "$src/tools/fit-params/fit-params.cpp" |
+    clang++ -std=c++17 -O2 -DNDEBUG -DGGML_BACKEND_DL -DGGML_SHARED -DLLAMA_SHARED -DLLAMA_SUBPROCESS \
+        -I"$src"/{common,vendor,include,ggml/include} -x c++ - "$src/tools/fit-params/main.cpp" \
+        -L../deps/a5/bin -lllama-common -lllama -lggml -lggml-base -o ../deps/a5/bin/fit-one
+```
+
+Native checks:
+
+```bash
+(
+    set -e
+    export LD_LIBRARY_PATH=$PWD/../deps/a5/bin GGML_VK_QUEUE_PRIORITY_LOW=1
+    export GGML_VK_PACE_BUDGET_US=50 GGML_VK_PACE_ALL=1
+    test_fa() { ../deps/a5/bin/test-backend-ops test -b Vulkan0 -o FLASH_ATTN_EXT -p "$1"; }
+    test_fa 'hsk=128,hsv=128,nh=8,.*kv=1024,nb=32,.*type_K=q8_0,type_V=q8_0'
+    test_fa q8_0
+)
+```
+
 Under macOS, in the `build-metal` made for `parity.py`:
 
 ```sh
@@ -372,6 +429,10 @@ python3 routes.py rms
 python3 routes.py attention       # gemma prompt, default then 8 and 4 rows
 python3 routes.py depth           # same, full-context attention only at 32,768 cells
 python3 order.py                  # A4: CPU-only generation graph order and structural fusions, Gemma and Qwen4
+# A5: after the native checks in Build. Each takes optional model keys: small qwen4 mid.
+python3 kv.py ppl                 # two chunks per cache; 256 rows per microbatch on Gemma, 512 on hybrid
+python3 kv.py attention           # paced 512-token graphs and Gemma generation, 8,192 and 32,768 cells
+BENCH_BLOCKS=clean BENCH_ROUNDS=2 python3 kv.py server  # 8,000 uncached tokens, then 256 / 192 / 96 generated
 # A3 servers: same arguments as the recordings in results/routes/ (CLI writes results/bench/).
 # The capture build with A3I_CAPTURE_ROUTES unset is the baseline.
 for pair in qwen4:capture qwen4:partial-server qwen4:narrow-server mid:narrow-server mid:capture; do
@@ -502,6 +563,10 @@ says where.
 | `results/waits/eight.json`, `eight-stats.json` | 12-17 15:56–16:04 | A3 (`../DOSSIER.md` §4.41). Eight-row Gemma, two uncached 32k prompts. `eight.queue.gz` and `eight.frames.gz`: all queue and presentation records, including warm-up on the queue. `waitstats.py` checks paced counts against the control file; `by_lead_us` samples before the predicted refresh. Build, server, kernel and run logs beside them |
 | `results/waits/gap250.json`, `gap250-stats.json` | 12-17 16:14–16:23 | A3 (`../DOSSIER.md` §4.42). Same traces with `wide-gap.patch` after `waits.patch`. Control then 250 µs between wide-head parts. Stopped after the first pair: 81.4 FPS at 98.7% of control speed. Budget and verdict in `gap250.json` |
 | `results/order/order.json`, `{small,qwen4}.tsv.gz` | 12-17 16:27 | A4 (`../DOSSIER.md` §4.43–§4.44). Columns 1–3: node IDs in original, Vulkan and Metal order. Remaining columns describe the original node (−1: absent or external input). `conflicts` uses Metal's range check without fusion, `alloc_deps` counts distinct lifetime edges requested. Structural counts are not runtime fusion counters. Model and build logs beside them |
+| `results/kv/{small-check,attention}.log`, `ppl-<model>.json` | 12-17 16:37–16:46 | A5 (`../DOSSIER.md` §4.45). Native `q8_0` attention, 450/450; then two chunks of perplexity per cache. `ub512/` is the aborted Gemma f16 run before lowering the scoring microbatch. `preconditions.txt`, individual score logs alongside |
+| `results/kv/ops-<model>.json` | 12-17 16:46–16:49 | A5 (§4.45). CPU checks, two rounds in opposite order on the shipped Vulkan library. `counts` lists op, prompt and generation multiplicities; a windowed op is timed once per pass and reused at both depths. `ops-*.log` |
+| `results/kv/fit.log`, `fit-one.log` | 12-17 16:42, 16:57 | A5 (§4.46). Metadata-only projections for both cache types at all four capacities. The second matches the server's output limit. Not measurements on smaller Macs |
+| `results/kv/kv-<model>.json` | 12-17 16:49–17:12 | A5 (`../DOSSIER.md` §4.47). `paired.log` through f16 Qwen4; `qwen4-kernel.log`, `teardown.txt` and `recovery.log` for the timeout between arms. `hybrid.log` for the remaining cells: `kv.server('qwen4')` with `TYPES=('q8_0',)` only, then `kv.py server mid`. `gate1-*-kv-*.log`, `after.log` |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and

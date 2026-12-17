@@ -1,0 +1,231 @@
+{
+ "env": {
+  "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+  "GGML_VK_PACE_BUDGET_US": "8000",
+  "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+  "LD_LIBRARY_PATH": "/home/dave/a3i/deps/a5/ops",
+  "A3I_TEST_MAX_REPEATS": "1"
+ },
+ "runs": [
+  {
+   "phase": "test",
+   "cache": "f16",
+   "wall_s": 10.29,
+   "other_cpu_cores": 0.5,
+   "power": {
+    "Total System Power": 64.77,
+    "AC Input Power": 63.03,
+    "3.8 V Rail Power": 14.73,
+    "Heatpipe Power": 43.74,
+    "samples": 41
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "passed": 6
+  },
+  {
+   "phase": "test",
+   "cache": "q8_0",
+   "wall_s": 9.73,
+   "other_cpu_cores": 0.42,
+   "power": {
+    "Total System Power": 61.17,
+    "AC Input Power": 60.75,
+    "3.8 V Rail Power": 13.39,
+    "Heatpipe Power": 40.41,
+    "samples": 39
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "passed": 6
+  },
+  {
+   "phase": "perf1",
+   "cache": "f16",
+   "wall_s": 8.95,
+   "other_cpu_cores": 0.24,
+   "power": {
+    "Total System Power": 56.43,
+    "AC Input Power": 55.13,
+    "3.8 V Rail Power": 12.34,
+    "Heatpipe Power": 35.98,
+    "samples": 35
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "us": {
+    "node_1208#66-8192": 347.42,
+    "node_32#67-8192": 9899.01,
+    "node_1398#68-8192": 1794.07,
+    "node_285#69-8192": 252043.75,
+    "node_1398#68-32768": 6673.75,
+    "node_285#69-32768": 936215.0
+   },
+   "ms": {
+    "8192": {
+     "prompt": 1216.749,
+     "generation": 24.718
+    },
+    "32768": {
+     "prompt": 3968.073,
+     "generation": 58.876
+    }
+   }
+  },
+  {
+   "phase": "perf1",
+   "cache": "q8_0",
+   "wall_s": 9.04,
+   "other_cpu_cores": 0.24,
+   "power": {
+    "Total System Power": 53.76,
+    "AC Input Power": 53.68,
+    "3.8 V Rail Power": 11.23,
+    "Heatpipe Power": 34.52,
+    "samples": 36
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "us": {
+    "node_1208#66-8192": 389.94,
+    "node_32#67-8192": 9980.92,
+    "node_1398#68-8192": 2002.61,
+    "node_285#69-8192": 254232.75,
+    "node_1398#68-32768": 7766.53,
+    "node_285#69-32768": 949709.0
+   },
+   "ms": {
+    "8192": {
+     "prompt": 1228.406,
+     "generation": 27.666
+    },
+    "32768": {
+     "prompt": 4027.603,
+     "generation": 68.014
+    }
+   }
+  },
+  {
+   "phase": "perf2",
+   "cache": "q8_0",
+   "wall_s": 9.03,
+   "other_cpu_cores": 0.25,
+   "power": {
+    "Total System Power": 53.02,
+    "AC Input Power": 53.04,
+    "3.8 V Rail Power": 11.16,
+    "Heatpipe Power": 36.81,
+    "samples": 36
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "us": {
+    "node_1208#66-8192": 391.78,
+    "node_32#67-8192": 10286.6,
+    "node_1398#68-8192": 1998.78,
+    "node_285#69-8192": 255443.5,
+    "node_1398#68-32768": 7741.38,
+    "node_285#69-32768": 938047.5
+   },
+   "ms": {
+    "8192": {
+     "prompt": 1239.379,
+     "generation": 27.704
+    },
+    "32768": {
+     "prompt": 3987.023,
+     "generation": 67.902
+    }
+   }
+  },
+  {
+   "phase": "perf2",
+   "cache": "f16",
+   "wall_s": 8.99,
+   "other_cpu_cores": 0.24,
+   "power": {
+    "Total System Power": 52.26,
+    "AC Input Power": 52.17,
+    "3.8 V Rail Power": 11.57,
+    "Heatpipe Power": 33.51,
+    "samples": 36
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "us": {
+    "node_1208#66-8192": 337.96,
+    "node_32#67-8192": 9991.5,
+    "node_1398#68-8192": 1779.53,
+    "node_285#69-8192": 250792.5,
+    "node_1398#68-32768": 6713.41,
+    "node_285#69-32768": 928004.0
+   },
+   "ms": {
+    "8192": {
+     "prompt": 1213.408,
+     "generation": 24.285
+    },
+    "32768": {
+     "prompt": 3937.056,
+     "generation": 58.822
+    }
+   }
+  }
+ ],
+ "counts": {
+  "8192": [
+   [
+    "node_1208#66-8192",
+    15,
+    35
+   ],
+   [
+    "node_32#67-8192",
+    20,
+    0
+   ],
+   [
+    "node_1398#68-8192",
+    3,
+    0
+   ],
+   [
+    "node_285#69-8192",
+    4,
+    0
+   ],
+   [
+    "node_1398#68-8192",
+    0,
+    7
+   ]
+  ],
+  "32768": [
+   [
+    "node_1208#66-8192",
+    15,
+    35
+   ],
+   [
+    "node_32#67-8192",
+    20,
+    0
+   ],
+   [
+    "node_1398#68-32768",
+    3,
+    0
+   ],
+   [
+    "node_285#69-32768",
+    4,
+    0
+   ],
+   [
+    "node_1398#68-32768",
+    0,
+    7
+   ]
+  ]
+ }
+}

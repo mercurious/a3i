@@ -140,8 +140,10 @@ The router loads one model at a time, so the downloads add up on disk, not in RA
 
 The cutoffs use Linux's visible RAM (7, 28 and 56 GiB respectively), not current free memory.
 They are selection limits, not guarantees: the 8 GB Air used swap with Gemma, and the two
-larger models were measured on a 64 GB M1 Max. These are the benchmark weights only, without
-vision projectors or separate drafts.
+larger models were measured on a 64 GB M1 Max. **Inkling on 32 GB:** at the default context
+its projected buffers alone take about 31 GiB, before the desktop and other applications
+(`DOSSIER.md` §4.46). These are the benchmark weights only, without vision projectors or
+separate drafts.
 
 Updates, `--yes` and runs without a terminal skip the question. Use `--models` or `A3I_MODELS`
 to opt in explicitly, including on an existing installation. `--no-models` or `A3I_MODELS=none`

@@ -1,6 +1,6 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
 
 ## 1. Verdict
@@ -1765,7 +1765,7 @@ tokens / ms a token:
   3,700 MB, with the `q8_0` ladder ending at 32,000 tokens. At 8,192 the same servers read 462
   and 580 MB. By §11's bar of 95% of the speed it passes on Qwen4 and fails on gemma, on Metal's
   kernels, and the memory it saves is 0.5–1.8 GB of a 64 GB machine. The Vulkan backend's own
-  `q8_0` attention was not run.
+  `q8_0` attention under Asahi is in §4.45–§4.47.
 - GPU power through the prompt fell with depth on gemma, 32.4 W at 8,000 tokens to 21.2 W at
   60,000, at 1,296 MHz throughout.
 - Not run: Splash at depth; KosmicKrisp at depth; MoltenVK at 16,000 and 60,000 tokens.
@@ -3045,6 +3045,178 @@ reductions in the session, about 40 per graph, not 80. The raw counts stand.
   still has to run. Neither GPU fusion speeds the shipped hybrid CPU decode.
   No new shader or hardware run justified on those numbers.
 
+### 4.45 A5: quantised keys and values, correctness and attention at depth
+
+2026-12-17 16:37–16:49. M1 Max, AC, Fedora's Honeykrisp 26.3.2, compute preemption,
+LOW queue. `lab/kv.py`, `lab/results/kv/`. Both caches change together. The tools
+load the libraries of `lab/llama-paced`, not the last experimental Vulkan build.
+The desktop was in use. **The bar is 95% of f16 speed**, on the model's actual
+route. A small loss on the isolated prompt op need not mean a small loss on a
+request: the graph also has to write, rotate and read the cache.
+
+**Correctness.** One small native case first, then `test-backend-ops test -b
+Vulkan0 -o FLASH_ATTN_EXT -p q8_0`, all nodes paced at 50 µs: **450/450**
+against the CPU, including mixed types. Then the exported shapes below, on the
+normal 8 ms budget: 6 Gemma, 2 Qwen4, 3 Inkling per format, **22/22**. This
+checks the same representation on two backends, not its cost in quality.
+
+`llama-perplexity` on the same first two chunks of 2,048 tokens of
+`macos/corpus-long.txt` per model and format, clearing state between chunks.
+The last half gives 1,023 next-token predictions a chunk. One run each, 0.29–0.60
+other cores. The errors are the tool's estimates on individual scores, not a
+paired confidence interval.
+
+| Model | f16 PPL | `q8_0` PPL | Change |
+|---|---:|---:|---:|
+| Gemma | 8.3568 ± 0.6287 | 8.3434 ± 0.6273 | −0.16% |
+| Qwen4 | 5.5726 ± 0.3871 | 5.5838 ± 0.3874 | +0.20% |
+| Inkling | 4.0840 ± 0.2251 | 4.0828 ± 0.2253 | −0.03% |
+
+- **No large change on this sample.** Not a test of long-range recall, tool
+  calls or equivalence on other text.
+- The first f16 Gemma run aborted at `ggml-vulkan.cpp:7767` (`ub512/`).
+  Unlike ordinary generation, perplexity asks for logits at many positions.
+  The paced output product at 512 rows needs 262,144 × 512 × 4 bytes × 5 K
+  splits (`2560 / 512`) = **2.5 GiB** of partials, beyond the 2 GiB storage
+  buffer range. Both Gemma scores use `-ub 256`, the hybrid scores `-ub 512`,
+  all `-b 2048` and one sequence. No change to the server batches.
+
+**Attention alone.** §4.23's node counts, 512-token prompt graph and, on Gemma,
+one-token generation. Extend only full-context layers. Give the permuted K and
+V views 34 bytes per 32 values instead of 64; leave the Q, mask, sinks and
+strides of other tensors alone. `perop/kv-mask.patch` makes the generic test
+use b13019's sparse mask generator when the exported op promises a bound on
+visible keys. On Qwen4 each row has 2,035–2,051 finite entries, not the
+mostly finite random mask of §4.23 and not the model's own top blocks.
+One op per graph, 8 ms heavy graphs, two passes in reverse order, 0.24–0.31
+other cores. Median ms per graph's attention, f16 → `q8_0` (speed retained):
+
+| Graph | 8,192 cells | 32,768 cells |
+|---|---:|---:|
+| Gemma prompt | 1,215 → 1,234 (98.5%) | 3,953 → 4,007 (98.6%) |
+| Gemma generation | 24.50 → 27.69 (88.5%) | 58.85 → 67.96 (86.6%) |
+| Qwen4 prompt | 1,864 → 1,891 (98.6%) | 7,539 → 7,677 (98.2%) |
+| Inkling prompt | 2,249 → 2,289 (98.3%) | 5,798 → 5,855 (99.0%) |
+
+- **Only Gemma generates on Vulkan.** Both its windowed and full-context
+  single-row ops miss 95%. For 64 queries or more the Vulkan backend can
+  unpack both quantised tensors once to f16 scratch before attention
+  (`ggml-vulkan.cpp:9661`); it cannot do that for one query. The isolated
+  op excludes the surrounding Hadamard rotations and cache writes.
+- **Qwen4's sparse hint does not buy a sparse prompt dispatch.** At four
+  times the cells the f16 batch takes 4.04× as long, even with the bound
+  honoured. `ggml-vulkan.cpp:9597–9725`: `gqa_ratio` starts at one and
+  changes only for at most eight queries. The compact-and-gather path
+  requires a ratio above one or a single scalar query. At 512 queries
+  neither holds, whatever the mask or cache type. Dense attention can
+  still skip masked blocks. The 2× threshold in §4.23 alone is insufficient.
+  Qwen4's actual selection keeps pools and a tail (`qwen4exp.cpp:889–910`);
+  the synthetic row times do not measure how often a whole block is skipped.
+
+### 4.46 A5: what the context limit reserves
+
+2026-12-17, 16:42 and 16:57, same M1 Max. `lab/results/kv/fit.log` and
+`fit-one.log`. **A limit is not a prompt length.** §4.26 found no consistent
+cost in throughput from reserving 65,536 instead of 8,192 for the same short
+request. Actually reading 60,000 tokens took 10–18.5 minutes to the first
+token on that boot. A lower limit refuses some of that work; it does not
+make the same request faster.
+
+`llama-fit-params -fitp on` sums model, context and compute buffers from
+metadata, without loading weights. Its default is wrong for this comparison:
+`n_outputs_max = 0` means as many outputs as batch entries. The server with
+one slot and no drafting reserves **one** (`server-context.cpp:1248`,
+`llama-context.cpp:323`). At 65,536 this changes Inkling's projected host
+compute buffers from 7,995 MiB to 1,728, and Qwen4's from 4,234 to 354.
+Use the second projection, `fit-one`, with only that parameter changed.
+
+Projected Vulkan + host buffers in GiB, f16 / `q8_0`, not peak system memory:
+
+| Model | 8,192 | 16,384 | 32,768 | 65,536 |
+|---|---:|---:|---:|---:|
+| Gemma | 5.64 / 5.58 | 5.78 / 5.66 | 6.06 / 5.82 | 6.62 / 6.15 |
+| Qwen4 | 35.03 / 34.94 | 35.24 / 35.06 | 35.66 / 35.30 | 36.98 / 36.19 |
+| Inkling | 26.57 / 26.21 | 27.43 / 26.49 | 28.41 / 27.61 | 30.97 / 29.53 |
+
+- **Keep the 65,536 capacity on the 64 GB Max.** All three completed 60,000
+  on §4.26's ladder without an OOM. The least memory available was 7.85 GiB
+  on Qwen4. Not a smoothness guarantee: even after §4.30, Gemma at 32,000
+  on this boot fell to 57–59 FPS (§4.40). A 32,768 cap would still admit
+  that request. Qwen4 kept 98% of its 8,000-token generation speed at
+  60,000; cutting off its long sessions to address Gemma would lose that use.
+- **Keep the 12 and 28 GiB visible-RAM boundaries, not a new fit claim.**
+  Below 12 the installer sets 16,384; at 12 to under 28 it sets 32,768.
+  The Air needed a larger heap even at 16,384 and the gates ran at 8,192
+  (§4.14, §4.19). On Gemma, doubling 16,384 to 32,768 costs another 288 MiB
+  of projected f16 buffers. No depth ladder on a smaller Mac supports
+  raising either tier or picking a new boundary.
+- **Inkling at the 32 GB download cutoff is the risk.** At 28 GiB visible,
+  even 32,768 projects above that much RAM. Halving 65,536 frees 2.56 GiB
+  in the projection, not enough to establish a safe fit. On the 64 GB Max
+  with the desktop left alone (§4.26), `MemAvailable` fell from 50.54 to
+  22.68 GiB after the first clean parity request at 8,192, and 50.45 to
+  19.50 at 65,536. The second requests left 22.72 and 16.87. This is a
+  system delta, not the server's RSS. `[INFERENCE]` A 32 GB machine may
+  swap even at a much shorter context. Test the hybrid working set there
+  before calling any size safe or imposing a new cap on all models.
+  The download check is not a runtime memory check.
+
+### 4.47 A5: faster hybrid generation, little change in time to finish
+
+2026-12-17 16:49–17:12. `lab/kv.py server` (`bench.tune`), one new server per
+model and format, f16 first. Same boot and libraries as §4.45. One slot of
+65,536, LOW queue, active 8 ms budget written directly, shipped batch sizes and
+placement. After the parity warm-up, two uncached requests for the first 8,000
+tokens of §4.23's corpus, streamed, greedy, EOS ignored. No scripted Chrome.
+0.35–0.52 other cores; 43.85–44.89 W beside the loaded servers. All 12 requests
+evaluated 8,000 prompt tokens, none reused. One run, two rounds; **not** a
+counterbalanced comparison between servers.
+
+Medians of the server's rates, and of prompt plus generation time excluding
+model load. f16 → `q8_0`; percentages are speed retained. FPS is the lowest
+5 s es2gears window of either pass, before rounding to an integer.
+
+| Model, generated | Prompt t/s | Generation t/s | Server seconds | Prompt FPS | Generation FPS |
+|---|---:|---:|---:|---:|---:|
+| Gemma, 256 | 248.21 → 239.98 (96.7%) | 14.51 → 13.11 (90.3%) | 49.81 → 52.81 | 108.6 → 109.0 | 117.1 → 119.4 |
+| Qwen4, 192 | 141.79 → 141.96 (100.1%) | 14.00 → 14.82 (105.9%) | 70.07 → 69.26 | 103.2 → 103.5 | 117.1 → 117.9 |
+| Inkling, 96 | 78.75 → 77.12 (97.9%) | 4.99 → 5.57 (111.7%) | 120.68 → 120.83 | 104.5 → 102.2 | 114.8 → 112.8 |
+
+- **Keep f16.** Gemma fails 95% on generation, in the same direction as
+  §4.23 on Metal, though the loss is smaller. Both hybrid models clear the
+  speed bar. Neither clears even the 105 FPS prompt floor on this boot,
+  with either cache. Qwen4 had 4/21 → 6/20 prompt windows below 105,
+  Inkling 1/39 → 2/40. No generation window below 110. The f16 controls
+  miss too; the misses cannot be attributed to quantisation alone.
+- **On Inkling the prompt cost 2.14 s more and generation took 1.99 s less.**
+  Both rounds generated faster, 5.09 / 4.88 → 5.72 / 5.42 t/s. On Qwen4
+  14.12 / 13.87 → 15.37 / 14.28 saved 0.74 s of generation. Different
+  greedy continuations can route different experts; this measures fixed
+  token counts, not identical text. Neither saves 5% on the whole request.
+- **The raw KV buffers shrink 46.875%, not the process.** Server log MiB:
+  Gemma 1,064 → 565.25, Qwen4 1,600 → 850 including the indexer, Inkling
+  2,848 → 1,513. With rotations, recurrent state and compute, the sums of
+  the live server's reported buffers at exit fell by **485, 745 and
+  1,216 MiB** respectively. Compute buffers in use can differ from those
+  projected for a full slot (§4.46). Inkling's first f16 request left
+  23.13 GiB available from 54.47 before load, `q8_0` 24.40 from 54.39.
+- **One GPU timeout, after the last f16 Qwen4 answer.** `qwen4-kernel.log`
+  has one cancellation on DRM scheduler teardown at 16:57:20.177, one
+  timeout at .184 and an attempt at recovery. `gpu_timeouts: 2` counts
+  two matching lines, as in §4.31. `teardown.txt` preserves the log's
+  last write at 16:57:22.175. `[INFERENCE]` Aligning that with the server's
+  clock puts the last idle message at 16:57:18.671, the request to stop
+  es2gears about 1.5 s later and server cleanup another 2 s later
+  (`parity.request`, `gate1.desktop`). The timing fits the gears shutdown;
+  the kernel log does not name the client. The harness stopped. After the
+  small Vulkan comparison passed again, only the missing cells ran. No
+  further incident, no OOM. The Qwen4 pair straddles that recovery.
+- **No promotion to the deep server rung or §11.4's release bench.**
+  At 32,768 only the isolated ops were compared. A short-prompt session
+  with long replies on Inkling is the case to distinguish from this one
+  if the hybrid frame problem is resolved. No change to the services,
+  installer, or handling of a saved prefix (§4.33).
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -3150,7 +3322,9 @@ the eight-warp cooperative product reached the server on gemma only. A3 ran on t
 installed driver (§4.37–§4.42): faster short hybrid prompts and fewer lost frames
 on gemma at depth, neither through the frame bar. A gap within wide-head
 attention missed its 105 FPS bar. A4 compared the generation orders on CPU
-metadata (§4.43–§4.44), not another GPU benchmark. No release from these runs.
+metadata (§4.43–§4.44), not another GPU benchmark. A5 (§4.45–§4.47) saved
+cache memory but missed generation speed on Gemma and prompt frames on
+the hybrid models. No release from these runs.
 
 ## 9. What works tonight
 
@@ -3258,8 +3432,9 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
   1,147 halts in two seconds do to the other clients (§4.25).
 - Where Honeykrisp loses a token to KosmicKrisp: the same shaders through the same Mesa front end
   generate 1.4–1.7× faster on Apple's back end (§4.21). Why KosmicKrisp's matrix products take
-  3.8–7.7× MoltenVK's time. What the Vulkan backend's sparse attention does with a real mask at
-  depth, and its `q8_0` attention at all (§4.23).
+  3.8–7.7× MoltenVK's time. How often Vulkan's dense path can skip whole blocks with
+  Qwen4's real mask at depth (§4.45). Whether Inkling's `q8_0` generation gain holds
+  for long answers at depth, and the hybrid working set on a 32 GB Mac (§4.46–§4.47).
 - Why 16 sums a thread is the matmul shader's optimum: the four- and eight-warp q4_0
   shaders both ran without spilling (§4.34). Where to switch from 32 to 64 rows per
   expert (§4.39). Why the private Mesa compiler crashes on cooperative attention (§4.36).
@@ -3308,7 +3483,7 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
 
 ## 11. Plan: from Metal to Vulkan, the Asahi half
 
-2026-12-13, updated 12-16. The second macOS boot is §4.20–§4.23, its answers §11.2. The Asahi
+2026-12-13, updated 12-17. The second macOS boot is §4.20–§4.23, its answers §11.2. The Asahi
 work began with the clock, switches and tile shapes (§4.24, §4.25), then the context ladder,
 hybrid setup and frames at depth (§4.26–§4.30). Speed comes first, context length second.
 For agent work the next target is the time to finish a sequence of turns, not just the time to
@@ -3486,6 +3661,15 @@ a new GPU experiment for the shipped setup. The larger gap to KosmicKrisp
 remains; the change of barrier word in §4.35 moved small ops without a new
 graph order. No end-to-end gain inferred.
 
+#### A5. Context — cache and capacity measured
+
+12-17, §4.45–§4.47. Keep f16 and the existing context tiers. `q8_0`
+cleared correctness and the prompt speed bar but not Gemma's generation
+bar. Both hybrids generated faster; neither held the frame floor. The
+capacity itself did not slow the parity request; the depth actually read
+did. A shorter global limit would remove useful context without establishing
+that Inkling fits on a 32 GB machine.
+
 #### A0. Original Asahi work from Q1 and Q4
 
 The original questions follow. Results are in §4.24–§4.30; attention shapes beyond §4.25
@@ -3532,7 +3716,7 @@ remain open under A3.
 | A2. Driver and compiler | Private driver measured (§4.34–§4.36). Eight warps help cooperative matrices too. The barrier word accounts for most of the small-op gain. | Compiler failure on attention; remaining cost of small ops between driver and kernel. Per-op comparison with the MoltenVK tile in `lab/results/mesa/products.csv`. | §4.21's MoltenVK column on the prompt, its KosmicKrisp column on a token |
 | A3. Shaders | Shipped dense tile stands. Routed products with recorded IDs, dense variants, attention, RMS_NORM and frames measured (§4.37–§4.42). Stop the gap experiment. | Short hybrid requests. Test against the CPU before timing one change at a time. The same variant on MoltenVK on a later macOS boot separates shader gains from the driver. | §4.17's Metal column |
 | A4. Generation on the GPU | Orders replayed, two fusion paths traced (§4.43–§4.44). | Keep Vulkan's Gemma order. No port of the two Qwen4 fusions for CPU generation. | KosmicKrisp's token: 32.4 and 22.1 t/s |
-| A5. Context | Depth ladder run (§4.26–§4.30). Quantised KV tried on Metal only (§4.23), not a persistent prefix cache. | `q8_0` KV only where Vulkan's attention keeps 95% of the speed with it, which Metal's did on Qwen4 and not on gemma: `test-backend-ops test -o FLASH_ATTN_EXT`, `llama-perplexity` against f16, frames. Then `A3I_CTX` and its thresholds in `install.sh` from the ladder, not from RAM alone. | The ladder |
+| A5. Context | Depth ladder (§4.26–§4.30), `q8_0` vs f16 on Metal (§4.23) and Asahi (§4.45–§4.47). Keep f16 and `A3I_CTX` tiers. | Before changing a boundary, measure Inkling on 32 GB. Persistent slots are A6. | 95% of f16 speed, frames and the ladder |
 
 ### 11.4 Rules
 

@@ -1,0 +1,16 @@
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -11800,7 +11800,12 @@
+ 
+             // FLASH_ATTN_EXT: src[3] is the KQ mask
+             if (op == GGML_OP_FLASH_ATTN_EXT && i == 3) {
+-                init_tensor_kq_mask(t);
++                const int32_t limit = op_params[4];
++                if (limit > 0 && limit < t->ne[0]) {
++                    init_tensor_kq_mask_sparse(t, limit);
++                } else {
++                    init_tensor_kq_mask(t);
++                }
+                 continue;
+             }
+ 

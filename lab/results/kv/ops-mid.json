@@ -1,0 +1,181 @@
+{
+ "env": {
+  "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+  "GGML_VK_PACE_BUDGET_US": "8000",
+  "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+  "LD_LIBRARY_PATH": "/home/dave/a3i/deps/a5/ops",
+  "A3I_TEST_MAX_REPEATS": "1"
+ },
+ "runs": [
+  {
+   "phase": "test",
+   "cache": "f16",
+   "wall_s": 19.12,
+   "other_cpu_cores": 0.38,
+   "power": {
+    "Total System Power": 55.07,
+    "AC Input Power": 55.14,
+    "3.8 V Rail Power": 13.14,
+    "Heatpipe Power": 36.73,
+    "samples": 76
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "passed": 3
+  },
+  {
+   "phase": "test",
+   "cache": "q8_0",
+   "wall_s": 14.98,
+   "other_cpu_cores": 0.37,
+   "power": {
+    "Total System Power": 56.82,
+    "AC Input Power": 57.06,
+    "3.8 V Rail Power": 13.55,
+    "Heatpipe Power": 38.93,
+    "samples": 60
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "passed": 3
+  },
+  {
+   "phase": "perf1",
+   "cache": "f16",
+   "wall_s": 4.52,
+   "other_cpu_cores": 0.24,
+   "power": {
+    "Total System Power": 55.64,
+    "AC Input Power": 54.89,
+    "3.8 V Rail Power": 11.94,
+    "Heatpipe Power": 37.1,
+    "samples": 18
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "us": {
+    "node_80#122-8192": 27575.49,
+    "node_986#123-8192": 139991.12,
+    "node_986#123-32768": 580840.5
+   },
+   "ms": {
+    "8192": {
+     "prompt": 2222.949
+    },
+    "32768": {
+     "prompt": 5749.744
+    }
+   }
+  },
+  {
+   "phase": "perf1",
+   "cache": "q8_0",
+   "wall_s": 4.63,
+   "other_cpu_cores": 0.25,
+   "power": {
+    "Total System Power": 55.28,
+    "AC Input Power": 55.4,
+    "3.8 V Rail Power": 11.76,
+    "Heatpipe Power": 37.72,
+    "samples": 19
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "us": {
+    "node_80#122-8192": 27859.89,
+    "node_986#123-8192": 146305.75,
+    "node_986#123-32768": 594231.5
+   },
+   "ms": {
+    "8192": {
+     "prompt": 2284.842
+    },
+    "32768": {
+     "prompt": 5868.248
+    }
+   }
+  },
+  {
+   "phase": "perf2",
+   "cache": "q8_0",
+   "wall_s": 4.31,
+   "other_cpu_cores": 0.25,
+   "power": {
+    "Total System Power": 54.98,
+    "AC Input Power": 54.88,
+    "3.8 V Rail Power": 11.63,
+    "Heatpipe Power": 36.18,
+    "samples": 17
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "us": {
+    "node_80#122-8192": 28402.56,
+    "node_986#123-8192": 144514.86,
+    "node_986#123-32768": 588326.0
+   },
+   "ms": {
+    "8192": {
+     "prompt": 2292.221
+    },
+    "32768": {
+     "prompt": 5842.71
+    }
+   }
+  },
+  {
+   "phase": "perf2",
+   "cache": "f16",
+   "wall_s": 4.5,
+   "other_cpu_cores": 0.26,
+   "power": {
+    "Total System Power": 55.18,
+    "AC Input Power": 55.13,
+    "3.8 V Rail Power": 11.69,
+    "Heatpipe Power": 37.79,
+    "samples": 18
+   },
+   "gpu_timeouts": 0,
+   "oom_kills": 0,
+   "us": {
+    "node_80#122-8192": 27437.35,
+    "node_986#123-8192": 147302.43,
+    "node_986#123-32768": 593652.5
+   },
+   "ms": {
+    "8192": {
+     "prompt": 2275.913
+    },
+    "32768": {
+     "prompt": 5846.714
+    }
+   }
+  }
+ ],
+ "counts": {
+  "8192": [
+   [
+    "node_80#122-8192",
+    40,
+    0
+   ],
+   [
+    "node_986#123-8192",
+    8,
+    0
+   ]
+  ],
+  "32768": [
+   [
+    "node_80#122-8192",
+    40,
+    0
+   ],
+   [
+    "node_986#123-32768",
+    8,
+    0
+   ]
+  ]
+ }
+}
