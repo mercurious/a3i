@@ -2441,6 +2441,66 @@ the servers. One run, two rounds each, no Chrome. The parity prompt and 192 gree
   speed question for generation is the cost of a small verification batch on the CPU, not
   another pass over the long prompt's Vulkan tiles.
 
+### 4.33 A returning agent and a second client
+
+2026-12-17 00:30–00:44, `lab/session.py qwen4`, `lab/results/spec/session-qwen4-*.json`.
+Shipped b13019, same hybrid split and pace as §4.31, **no speculation**, one slot of 8,192
+tokens except where noted. Beside a scrolling Chrome, 0.72–1.47 other cores. The first run
+(`003039`) cut the edits off at 96 tokens. Both runs are kept; the numbers below are the
+second (`003736`), two rounds at a cap of 512, every chat turn ending of its own accord.
+No GPU timeout or OOM in either run.
+
+**One conversation.** Greedy chat, reasoning off. The model asks for `cpuprobe.c`; the client
+checks the call, reads the file and sends the result. After the answer, ask for a diff to
+double the copy, then from the same answer ask to halve it instead. The common prefix is
+against the actual slot including generated tokens, before rollback, not merely between user
+prompts. Times from send, in seconds:
+
+| Turn | Common | Reused | Evaluated | Generated | First token | End |
+|---|---|---|---|---|---|---|
+| Call | 0 | 0 | 224 | 28 | 6.80 / 7.25 | 8.37 / 8.82 |
+| Answer after tool | 251 | 251 | 1,390 | 56 | 9.42 / 9.38 | 12.94 / 13.09 |
+| Edit, 32 MiB | 1,696 | 1,696 | 34 | 227 | 1.65 / 1.34 | 16.53 / 15.94 |
+| Branch, 8 MiB | 1,701 | 1,698 | 32 | 251 | 1.50 / 1.23 | 18.54 / 17.06 |
+
+- Session 56.37 / 54.92 s including **0.96 / 0.07 ms** of tool time; excludes template
+  checks and the experimental save. Worst 112 FPS both rounds, 8.0 / 7.8% of Chrome frames
+  late while reading the tool result. The model gave the correct size and reason for timing
+  the copy. The diffs are replies, not applied changes.
+- **After restart.** Repeat the identical 1,730-token edit cold and from the slot saved just
+  before the warm edit, reversing order in round two. Same rendered token IDs checked before
+  restore. Separate model load, 12.53–12.54 s for either return. Cold: 0 reused, first token
+  16.59 / 16.55 s, end 30.67 / 30.22 s. Restored, **including restore**: 1,696 reused,
+  34 evaluated, first token **1.42 / 1.85 s**, end **15.73 / 16.40 s**. Restored replies
+  matched the warm replies exactly; cold replies changed diff hunk positions. Cold worst
+  107 / 109 FPS, restored 118 / 119.
+- One slot took 374,303,132 bytes; save 41 ms plus 150 / 146 ms to sync. After advising the
+  kernel to drop that file, restore 88 / 481 ms with 374,304,768 storage bytes read by the
+  server each time. The file is private and discarded; the experiment refuses changed files,
+  runtime, weights or prompt. The slot alone recovered the useful prefix. No case here for
+  shared blocks, nor for saving every conversation to disk by default.
+
+**Two clients.** Uncached completions at fixed lengths; two slots get twice the total context,
+still one copy of the model. Queue is send to admission, including HTTP and tokenization,
+estimated from the first prompt progress event. Combined t/s counts both replies over the
+whole pair including the prompts. 0.73–1.03 other cores. Worst window rounded to 116–117 FPS.
+
+| Requests | Slots | First token, A / B (s, range over two rounds) | Generation A / B (t/s) | Combined t/s, both rounds |
+|---|---|---|---|---|
+| 72 + 72 together, in admission order | 1 | 0.42–0.45 / 4.92–4.99 | 17.3–17.4 / 17.4 | 15.89 / 16.00 |
+| Same | 2 | 0.69–0.72 / 0.91–1.04 | 9.6 / 9.8–9.9 | 17.59 / 17.63 |
+| 104, then 24 at the first token | 1 | 0.42 / 6.34–6.35 | 17.4 / 17.0–17.4 | 15.74 / 15.85 |
+| Same | 2 | 0.42 / 0.61 | 13.6 / 10.0 | 16.06 / 16.05 |
+
+- The second simultaneous request waited 4.50–4.56 s for a slot against 0.27 s. With two
+  slots both finished after about 8.1 s; with one the first finished after 4.5 s and the
+  second after 9.0 s. Peak resident memory 11.23 vs 11.55 GiB for one vs two, least system
+  memory available 20.58 vs 20.35 GiB. RSS alone misses Vulkan buffers.
+- **A short request arriving during a long one** waited 5.92–5.93 s against 0.062 s and
+  finished in 7.66–7.71 s against 2.92 s. The long one paid for it, 7.97 s from 6.34–6.36.
+  Two slots are a latency trade, not a general speed setting. At the unit's 65,536 tokens
+  per slot neither the memory cost nor the frame rate was measured.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -2540,8 +2600,9 @@ Whatever happens, `lab/` is worth publishing: the per-submission, priority and g
 in the public threads above.
 
 The next round is §11. Its macOS half was run on 12-13 (§4.20–§4.23), the first Asahi work on
-12-13 and 12-14 (§4.24–§4.30). The next question is how many tokens one pass of the model can
-write in an agent session (A6), ahead of the cooperative-matrix probe (A2).
+12-13 and 12-14 (§4.24–§4.30). A6 ran on 12-16–17 (§4.31–§4.33): fewer passes, no general
+generation gain, a large gain on return from a saved slot. The cooperative-matrix probe (A2)
+is next.
 
 ## 9. What works tonight
 
@@ -2795,9 +2856,14 @@ first, and the 16 ms budget held. `bench.py run` and gate 2 were not run with it
 word, against §11.4's first rule. Left of it: the round that outlasts the budget on gemma past
 20,000 tokens.
 
-#### A6. Speculative generation and agent-session efficiency — next, before A2
+#### A6. Speculative generation and agent-session efficiency — measured
 
-2026-12-16. Plan only. At §4.28's quiet-desktop rates Qwen4 takes as long to write one token as
+First pass complete (§4.31–§4.33). Keep speculation off. For returning sessions, whole-slot
+restore is worth testing at the installed context and across real model switches before any
+decision on persistence. For simultaneous clients, test the memory and latency trade at that
+context first. Neither experiment changes the services.
+
+Original plan, 2026-12-16. At §4.28's quiet-desktop rates Qwen4 takes as long to write one token as
 to read about 14 in a long prompt. A faster matrix product helps read that prompt. On later
 turns, where much of the prompt is already in the slot, the question is how often the whole
 model must run to write the answer.
@@ -2885,7 +2951,7 @@ remain open under A3.
 | | Standing | Work | Bound |
 |---|---|---|---|
 | A1. Operating point | Closed (§4.24): a prompt and a token draw what macOS's GPU draws at 1,296 MHz. Was: not first on the prompt, the sustained job being 1.12–1.23× macOS's; open for generation until A0's power reading. | If a phase draws the power of a low clock: read what `drivers/gpu/drm/asahi` hands the firmware's controller and set it beside `results/metal/macos-sgx-ioreg.txt`. Then one change at a time, measured by `burn`, the bench, gate 2, power and temperature. A change to the device tree, the kernel or the boot chain is asked for first. | 1,296 MHz, where macOS runs both phases |
-| A6. Speculative generation and agent sessions | Next, before A2. No Asahi run. | Qwen4 MTP first, then n-gram and DFlash2 drafts. Replay agent turns, compare persistent prefix reuse and continuous batching as above. | Time to finish the same work, at §11.4's frames |
+| A6. Speculative generation and agent sessions | Measured (§4.31–§4.33). No general win from drafting. Whole slots recovered the prefix. | Small CPU verification batches and their differing greedy outputs; slot persistence and two clients at the installed context. | Time to finish the same work, at §11.4's frames |
 | A2. Driver and compiler | Stands: Honeykrisp takes 1.5–2.1× MoltenVK's time in the matrix products with the same shader, 1.5–1.7× with the shipped tile on both, and 1.4–1.7× KosmicKrisp's time on a token. | `AGX_MESA_DEBUG=shaders` (in Mesa 26.2.8's `libvulkan_asahi.so`) on the matmul shader per tile shape: instructions and spills in the inner loop, which is §10's question about 16 sums. For the token: where a small op's time goes between the driver and the kernel, against KosmicKrisp's 4–6 µs an op. Mesa main, and the cooperative-matrix branch of §5, built into a private prefix and used through `VK_DRIVER_FILES` by `test-backend-ops` only: `perop.py`, `tiles.py`, `test -o`. The per-op table goes upstream, with the tile shape for MoltenVK. | §4.21's MoltenVK column on the prompt, its KosmicKrisp column on a token |
 | A3. Shaders | The Honeykrisp matmul tile shipped (§4.18). Metal's block was slower; 16 rows in attention did not beat the default (§4.25). MoltenVK still takes 1.5–2.0× Metal's time in matrix products and 1.7–2.6× in attention. | GPU-specific kernels for the dense product first, attention first for a model used past 10,000 cells (§4.23), then RMS_NORM. Check each variant against the CPU with `test-backend-ops test -o` before timing it with `tiles.py`; one shape change at a time (§4.25). The same variant on MoltenVK on a later macOS boot separates shader gains from the driver. | §4.17's Metal column |
 | A4. Generation on the GPU | Switches tried (§4.25): fusion worth 7% on gemma, 6% on all-GPU Qwen4; no clear gain from graph optimisation. | Compare Metal's graph optimisation on gemma (§4.22) with Vulkan's. Check whether Vulkan fuses the MoE output reduction and GATED_DELTA_NET with its cache copy. These changes target GPU generation, not the shipped hybrid models' CPU generation. | KosmicKrisp's token: 32.4 and 22.1 t/s |

@@ -186,6 +186,7 @@ python3 spec.py margins mid fixed dflash
 python3 spec.py widths          # feed the two IDs before the first difference separately and together, no speculation
 python3 spec.py placement qwen4 off mtp2 dflash  # GGML_SCHED_DEBUG=2 at -lv 5, short request, not for timing
 python3 spec.py placement mid fixed dflash
+python3 session.py qwen4        # tool, answer, edit and branch, two returns after restart; then two clients at one and two slots
 python3 bench.py clock [small|mid|qwen4]  # vkprobe calibrated, back to back and with gaps, then the shipped setup, with the machine's power beside
 python3 bench.py depth [small|mid|qwen4]  # the shipped setup at a context of 65,536 with prompts of 8k to 60k tokens, clean and scrolling
 python3 tiles.py <name>:"<ENV=value ...>" ...  # the prompt graphs' matrix products under other tile settings; table: python3 tiles.py table
@@ -292,6 +293,7 @@ says where.
 | `results/bench/tune-<model>.json` (`cal-*`) | 12-14 16:15–17:06 | `bench.py tune` at depth on the pace patch as shipped that day, attention in rounds with the round measured on the same workgroups (`../DOSSIER.md` §4.30), built as `llama-pace-dev`; the desktop in use, a new server each, traced: gemma at 16,000 and 60,000 tokens, Inkling at 32,000, Qwen4 at 32,000 beside Chrome, then gemma at 32,000 with 8 ms and 16 ms taking turns over two rounds. `tune-rounds-cal.log` (the first run's last lines only, and not the Qwen4 run's output), `gate1-<model>-tune-cal-*.log`. `bench.py run` and gate 2 were not run with it |
 | `results/spec/qwen4-{off,mtp1,mtp2,simple,mod}.json`, `qwen4-margins-off.json`, `qwen4-widths.json` | 12-16 23:45–12-17 00:06, 00:36–00:38 | `spec.py` (`../DOSSIER.md` §4.31): hybrid control, native head at one and two tokens, n-grams separately. Two rounds, `BENCH_BLOCKS=clean` for the n-grams, then the control with token scores and the two widths. `preconditions.txt`, `mtp2-kernel.log`, server logs alongside |
 | `results/spec/{qwen4,mid}-{fixed,dflash,margins-fixed}.json`, `*-placement-*.json` | 12-17 00:07–00:30 | `spec.py` (§4.32): `BENCH_BLOCKS=clean`, two rounds without and with each Inco draft on the same build, control scores, and scheduler assignments on a small request (counts and one example per op and backend per graph). `fixed-kernel.log`, `fixed-fault.log`, server logs alongside |
+| `results/spec/session-qwen4-20261217-*.json` | 12-17 00:30–00:36, 00:37–00:44 | `session.py` (`../DOSSIER.md` §4.33): two rounds beside Chrome on the shipped server, `003039` at a 96-token cap (edits cut short), `003736` at 512 (natural stops); server logs beside them. Slot files live only inside a private temporary directory during the run |
 
 `gate2-slots/gate2.json`, `gate2-split.json` and `gate2-speed.json` were taken with the governor
 that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HEAVY_GRAPHS` and

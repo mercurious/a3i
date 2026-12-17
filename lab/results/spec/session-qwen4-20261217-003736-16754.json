@@ -1,0 +1,3063 @@
+{
+ "label": "session-qwen4-20261217-003736-16754",
+ "model": "qwen4",
+ "machine": {
+  "chrome_version": "Google Chrome 159.0.8154.107",
+  "kernel": "7.3.4-dpalt6.asahi.fc45.aarch64+16k",
+  "preemption": true,
+  "mesa": null,
+  "llama_server_stock": "version: 1.1.1-dev (build 13019, commit 2b6867fad)",
+  "llama_server_paced": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "governor_commit": "38f4faa"
+ },
+ "rounds": 2,
+ "desktop": "scroll",
+ "budget_us": 8000,
+ "setup": {
+  "ngl": "0",
+  "b": "4096",
+  "ub": "4096",
+  "t": "6",
+  "tb": "4",
+  "min_batch": "512"
+ },
+ "ctx_per_slot": 8192,
+ "requests": {
+  "question": "Call read_source once for cpuprobe.c. Then in one sentence say how many MiB each memcpy copies and why it is timed.",
+  "edit": "Double the transfer to 32 MiB. Return only a unified diff updating the constant and its documentation.",
+  "branch": "Halve the transfer to 8 MiB. Return only a unified diff updating the constant and its documentation.",
+  "pair": [
+   "Write a long C tutorial on sorting arrays with examples.\n\n",
+   "Write a long Python tutorial on searching trees with examples.\n\n"
+  ],
+  "stream": true,
+  "return_progress": true,
+  "timings_per_token": true,
+  "temperature": 0,
+  "seed": 42
+ },
+ "servers": {
+  "replay": {
+   "log": "gate1-qwen4-session-qwen4-20261217-003736-16754-replay.log",
+   "mem_available_before_gb": 55.88,
+   "load_s": 12.536782195999876,
+   "argv": [
+    "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+    "-m",
+    "/home/dave/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+    "-c",
+    "8192",
+    "--parallel",
+    "1",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18733",
+    "--flash-attn",
+    "on",
+    "--fit",
+    "off",
+    "-ngl",
+    "-1",
+    "-ot",
+    "per_layer_token_embd=CPU",
+    "-ngl",
+    "0",
+    "-b",
+    "4096",
+    "-ub",
+    "4096",
+    "-t",
+    "6",
+    "-tb",
+    "4",
+    "-c",
+    "8192",
+    "--parallel",
+    "1",
+    "--no-kv-unified",
+    "--cont-batching",
+    "--slots",
+    "--jinja",
+    "--spec-type",
+    "none",
+    "--cache-ram",
+    "0",
+    "--no-cache-idle-slots",
+    "-lv",
+    "4",
+    "--slot-save-path",
+    "/home/dave/a3i/lab/results/spec/.session-smlwsuvf"
+   ],
+   "slots": [
+    {
+     "id": 0,
+     "n_ctx": 8192,
+     "speculative": false,
+     "is_processing": false
+    }
+   ]
+  },
+  "cold-1": {
+   "log": "gate1-qwen4-session-qwen4-20261217-003736-16754-cold-1.log",
+   "mem_available_before_gb": 55.8,
+   "load_s": 12.54366222500039,
+   "argv": [
+    "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+    "-m",
+    "/home/dave/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+    "-c",
+    "8192",
+    "--parallel",
+    "1",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18733",
+    "--flash-attn",
+    "on",
+    "--fit",
+    "off",
+    "-ngl",
+    "-1",
+    "-ot",
+    "per_layer_token_embd=CPU",
+    "-ngl",
+    "0",
+    "-b",
+    "4096",
+    "-ub",
+    "4096",
+    "-t",
+    "6",
+    "-tb",
+    "4",
+    "-c",
+    "8192",
+    "--parallel",
+    "1",
+    "--no-kv-unified",
+    "--cont-batching",
+    "--slots",
+    "--jinja",
+    "--spec-type",
+    "none",
+    "--cache-ram",
+    "0",
+    "--no-cache-idle-slots",
+    "-lv",
+    "4",
+    "--slot-save-path",
+    "/home/dave/a3i/lab/results/spec/.session-smlwsuvf"
+   ],
+   "slots": [
+    {
+     "id": 0,
+     "n_ctx": 8192,
+     "speculative": false,
+     "is_processing": false
+    }
+   ]
+  },
+  "restored-1": {
+   "log": "gate1-qwen4-session-qwen4-20261217-003736-16754-restored-1.log",
+   "mem_available_before_gb": 55.74,
+   "load_s": 12.535574266999902,
+   "argv": [
+    "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+    "-m",
+    "/home/dave/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+    "-c",
+    "8192",
+    "--parallel",
+    "1",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18733",
+    "--flash-attn",
+    "on",
+    "--fit",
+    "off",
+    "-ngl",
+    "-1",
+    "-ot",
+    "per_layer_token_embd=CPU",
+    "-ngl",
+    "0",
+    "-b",
+    "4096",
+    "-ub",
+    "4096",
+    "-t",
+    "6",
+    "-tb",
+    "4",
+    "-c",
+    "8192",
+    "--parallel",
+    "1",
+    "--no-kv-unified",
+    "--cont-batching",
+    "--slots",
+    "--jinja",
+    "--spec-type",
+    "none",
+    "--cache-ram",
+    "0",
+    "--no-cache-idle-slots",
+    "-lv",
+    "4",
+    "--slot-save-path",
+    "/home/dave/a3i/lab/results/spec/.session-smlwsuvf"
+   ],
+   "slots": [
+    {
+     "id": 0,
+     "n_ctx": 8192,
+     "speculative": false,
+     "is_processing": false
+    }
+   ]
+  },
+  "restored-2": {
+   "log": "gate1-qwen4-session-qwen4-20261217-003736-16754-restored-2.log",
+   "mem_available_before_gb": 55.73,
+   "load_s": 12.532146480999927,
+   "argv": [
+    "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+    "-m",
+    "/home/dave/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+    "-c",
+    "8192",
+    "--parallel",
+    "1",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18733",
+    "--flash-attn",
+    "on",
+    "--fit",
+    "off",
+    "-ngl",
+    "-1",
+    "-ot",
+    "per_layer_token_embd=CPU",
+    "-ngl",
+    "0",
+    "-b",
+    "4096",
+    "-ub",
+    "4096",
+    "-t",
+    "6",
+    "-tb",
+    "4",
+    "-c",
+    "8192",
+    "--parallel",
+    "1",
+    "--no-kv-unified",
+    "--cont-batching",
+    "--slots",
+    "--jinja",
+    "--spec-type",
+    "none",
+    "--cache-ram",
+    "0",
+    "--no-cache-idle-slots",
+    "-lv",
+    "4",
+    "--slot-save-path",
+    "/home/dave/a3i/lab/results/spec/.session-smlwsuvf"
+   ],
+   "slots": [
+    {
+     "id": 0,
+     "n_ctx": 8192,
+     "speculative": false,
+     "is_processing": false
+    }
+   ]
+  },
+  "cold-2": {
+   "log": "gate1-qwen4-session-qwen4-20261217-003736-16754-cold-2.log",
+   "mem_available_before_gb": 55.86,
+   "load_s": 12.530408463000185,
+   "argv": [
+    "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+    "-m",
+    "/home/dave/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+    "-c",
+    "8192",
+    "--parallel",
+    "1",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18733",
+    "--flash-attn",
+    "on",
+    "--fit",
+    "off",
+    "-ngl",
+    "-1",
+    "-ot",
+    "per_layer_token_embd=CPU",
+    "-ngl",
+    "0",
+    "-b",
+    "4096",
+    "-ub",
+    "4096",
+    "-t",
+    "6",
+    "-tb",
+    "4",
+    "-c",
+    "8192",
+    "--parallel",
+    "1",
+    "--no-kv-unified",
+    "--cont-batching",
+    "--slots",
+    "--jinja",
+    "--spec-type",
+    "none",
+    "--cache-ram",
+    "0",
+    "--no-cache-idle-slots",
+    "-lv",
+    "4",
+    "--slot-save-path",
+    "/home/dave/a3i/lab/results/spec/.session-smlwsuvf"
+   ],
+   "slots": [
+    {
+     "id": 0,
+     "n_ctx": 8192,
+     "speculative": false,
+     "is_processing": false
+    }
+   ]
+  },
+  "batch-1": {
+   "log": "gate1-qwen4-session-qwen4-20261217-003736-16754-batch-1.log",
+   "mem_available_before_gb": 55.48,
+   "load_s": 12.536382649999723,
+   "argv": [
+    "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+    "-m",
+    "/home/dave/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+    "-c",
+    "8192",
+    "--parallel",
+    "1",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18733",
+    "--flash-attn",
+    "on",
+    "--fit",
+    "off",
+    "-ngl",
+    "-1",
+    "-ot",
+    "per_layer_token_embd=CPU",
+    "-ngl",
+    "0",
+    "-b",
+    "4096",
+    "-ub",
+    "4096",
+    "-t",
+    "6",
+    "-tb",
+    "4",
+    "-c",
+    "8192",
+    "--parallel",
+    "1",
+    "--no-kv-unified",
+    "--cont-batching",
+    "--slots",
+    "--jinja",
+    "--spec-type",
+    "none",
+    "--cache-ram",
+    "0",
+    "--no-cache-idle-slots",
+    "-lv",
+    "4"
+   ],
+   "slots": [
+    {
+     "id": 0,
+     "n_ctx": 8192,
+     "speculative": false,
+     "is_processing": false
+    }
+   ]
+  },
+  "batch-2": {
+   "log": "gate1-qwen4-session-qwen4-20261217-003736-16754-batch-2.log",
+   "mem_available_before_gb": 55.85,
+   "load_s": 12.53702178200001,
+   "argv": [
+    "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+    "-m",
+    "/home/dave/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+    "-c",
+    "8192",
+    "--parallel",
+    "1",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18733",
+    "--flash-attn",
+    "on",
+    "--fit",
+    "off",
+    "-ngl",
+    "-1",
+    "-ot",
+    "per_layer_token_embd=CPU",
+    "-ngl",
+    "0",
+    "-b",
+    "4096",
+    "-ub",
+    "4096",
+    "-t",
+    "6",
+    "-tb",
+    "4",
+    "-c",
+    "16384",
+    "--parallel",
+    "2",
+    "--no-kv-unified",
+    "--cont-batching",
+    "--slots",
+    "--jinja",
+    "--spec-type",
+    "none",
+    "--cache-ram",
+    "0",
+    "--no-cache-idle-slots",
+    "-lv",
+    "4"
+   ],
+   "slots": [
+    {
+     "id": 0,
+     "n_ctx": 8192,
+     "speculative": false,
+     "is_processing": false
+    },
+    {
+     "id": 1,
+     "n_ctx": 8192,
+     "speculative": false,
+     "is_processing": false
+    }
+   ]
+  }
+ },
+ "replay": {
+  "1": {
+   "turns": {
+    "call": {
+     "name": "call",
+     "headers_s": 0.0011540539999259636,
+     "admission": {
+      "total": 224,
+      "cache": 0,
+      "processed": 0,
+      "time_ms": 0
+     },
+     "queue_s": 0.0011748870001611067,
+     "timings": {
+      "cache_n": 0,
+      "prompt_n": 224,
+      "prompt_ms": 6802.531,
+      "prompt_per_token_ms": 30.368441964285715,
+      "prompt_per_second": 32.92892013281527,
+      "predicted_n": 28,
+      "predicted_ms": 1564.7,
+      "predicted_per_token_ms": 57.951851851851856,
+      "predicted_per_second": 17.25570396881191
+     },
+     "first_token_s": 6.803614371000094,
+     "first_delta_s": 7.153108852000059,
+     "stop": "tool_calls",
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+       {
+        "type": "function",
+        "function": {
+         "name": "read_source",
+         "arguments": "{\"file\":\"cpuprobe.c\"}"
+        },
+        "id": "Tn18SfVLINNJnrgWtrmKP5WjxLhC6gXi"
+       }
+      ]
+     },
+     "span": [
+      3725.560976963,
+      3733.929543316
+     ],
+     "wall_s": 8.368566353000006,
+     "server_cpu_cores": 4.3,
+     "other_cpu_cores": 0.96,
+     "server_rss_gb": 11.29,
+     "mem_available_gb": 20.69,
+     "prefill": {
+      "span": [
+       3725.56215185,
+       3732.364591334
+      ],
+      "pace": {
+       "submits": 0,
+       "light_graphs": 343
+      },
+      "gears_fps_windows": [
+       121.2
+      ],
+      "cpufreq_mhz": [
+       2064,
+       3036,
+       3036
+      ],
+      "chrome_cpu_cores": 0.15,
+      "chrome": {
+       "fps": 118.0,
+       "late_pct": 3.4,
+       "late25_pct": 0.6,
+       "max_frame_gap_ms": 31.4,
+       "video_fps": 0.0,
+       "video_dropped": 0,
+       "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+      }
+     },
+     "decode": {
+      "span": [
+       3732.364591334,
+       3733.929543316
+      ],
+      "pace": {
+       "light_graphs": 0,
+       "submits": 0
+      },
+      "gears_fps_windows": [],
+      "cpufreq_mhz": [
+       2064,
+       3036,
+       3036
+      ],
+      "chrome_cpu_cores": 0.23,
+      "chrome": {
+       "fps": 111.0,
+       "late_pct": 7.2,
+       "late25_pct": 0.0,
+       "max_frame_gap_ms": 24.8,
+       "video_fps": 0.0,
+       "video_dropped": 0,
+       "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+      }
+     },
+     "prompt_tokens": 224,
+     "prompt_sha256": "2a8ae9eb481fcf3df6af49e41f3fc647311138b5eed846d87042f2f029561dcc",
+     "common_n": 0,
+     "rendered_common_n": 0,
+     "gears_fps_windows": [
+      121.2
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.16,
+     "chrome": {
+      "fps": 117.7,
+      "late_pct": 3.5,
+      "late25_pct": 0.4,
+      "max_frame_gap_ms": 31.4,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    "answer": {
+     "name": "answer",
+     "headers_s": 0.0051187190001655836,
+     "admission": {
+      "total": 1641,
+      "cache": 251,
+      "processed": 251,
+      "time_ms": 0
+     },
+     "queue_s": 0.0051309280001987645,
+     "timings": {
+      "cache_n": 251,
+      "prompt_n": 1390,
+      "prompt_ms": 9413.52,
+      "prompt_per_token_ms": 6.77231654676259,
+      "prompt_per_second": 147.6599614171957,
+      "predicted_n": 56,
+      "predicted_ms": 3519.455,
+      "predicted_per_token_ms": 63.99009090909091,
+      "predicted_per_second": 15.627419586271172
+     },
+     "first_token_s": 9.418340559000171,
+     "first_delta_s": 9.418340559000171,
+     "stop": "stop",
+     "message": {
+      "role": "assistant",
+      "content": "Each `memcpy` copies 16 MiB (`MEM_BYTES` is defined as `16u << 20`), and it is timed to measure how long a DRAM-bound memory operation takes, which grows when other threads saturate the shared memory bus."
+     },
+     "span": [
+      3733.934420616,
+      3746.872574287
+     ],
+     "wall_s": 12.938153671000236,
+     "server_cpu_cores": 3.88,
+     "other_cpu_cores": 0.79,
+     "server_rss_gb": 11.42,
+     "mem_available_gb": 20.33,
+     "prefill": {
+      "span": [
+       3733.939551544,
+       3743.352761175
+      ],
+      "pace": {
+       "submits": 1170,
+       "light_graphs": 688
+      },
+      "gears_fps_windows": [
+       113.636,
+       111.532
+      ],
+      "cpufreq_mhz": [
+       2064,
+       3036,
+       3036
+      ],
+      "chrome_cpu_cores": 0.1,
+      "chrome": {
+       "fps": 111.2,
+       "late_pct": 8.0,
+       "late25_pct": 0.2,
+       "max_frame_gap_ms": 31.4,
+       "video_fps": 0.0,
+       "video_dropped": 0,
+       "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+      }
+     },
+     "decode": {
+      "span": [
+       3743.352761175,
+       3746.872574287
+      ],
+      "pace": {
+       "light_graphs": 0,
+       "submits": 0
+      },
+      "gears_fps_windows": [],
+      "cpufreq_mhz": [
+       2064,
+       3036,
+       3036
+      ],
+      "chrome_cpu_cores": 0.22,
+      "chrome": {
+       "fps": 111.7,
+       "late_pct": 6.9,
+       "late25_pct": 0.0,
+       "max_frame_gap_ms": 23.1,
+       "video_fps": 0.0,
+       "video_dropped": 0,
+       "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+      }
+     },
+     "prompt_tokens": 1641,
+     "prompt_sha256": "d3e7536e13e935f3957df7294cea806ff613b3e2c12601cd7a9abff6377ba2c0",
+     "common_n": 251,
+     "rendered_common_n": 224,
+     "gears_fps_windows": [
+      113.636,
+      111.532
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.13,
+     "chrome": {
+      "fps": 111.8,
+      "late_pct": 7.4,
+      "late25_pct": 0.1,
+      "max_frame_gap_ms": 31.4,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    "warm": {
+     "name": "warm",
+     "headers_s": 0.004551547000119172,
+     "admission": {
+      "total": 1730,
+      "cache": 1696,
+      "processed": 1696,
+      "time_ms": 0
+     },
+     "queue_s": 0.00457033800012141,
+     "timings": {
+      "cache_n": 1696,
+      "prompt_n": 34,
+      "prompt_ms": 1643.408,
+      "prompt_per_token_ms": 48.3355294117647,
+      "prompt_per_second": 20.68871515776971,
+      "predicted_n": 227,
+      "predicted_ms": 14879.226,
+      "predicted_per_token_ms": 65.8372831858407,
+      "predicted_per_second": 15.18896211402394
+     },
+     "first_token_s": 1.6478342529999281,
+     "first_delta_s": 1.6478342529999281,
+     "stop": "stop",
+     "message": {
+      "role": "assistant",
+      "content": "```diff\n--- a/cpuprobe.c\n+++ b/cpuprobe.c\n@@ -5,7 +5,7 @@\n //   cpuprobe run <hz> <loops>      every period: measure wake latency, time a fixed\n //                                  register-only work quantum of <loops>, then time a\n-//                                  16 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n+//                                  32 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n //                                  JSON line.\n //\n // wake    = how late the scheduler runs an interactive thread.\n@@ -19,7 +19,7 @@\n #include <time.h>\n \n #define MAX_SAMPLES (1u << 20)\n-#define MEM_BYTES (16u << 20)\n+#define MEM_BYTES (32u << 20)\n \n static volatile sig_atomic_t g_stop;\n static void on_sig(int s) { (void)s; g_stop = 1; }\n```"
+     },
+     "span": [
+      3747.067177087,
+      3763.594628919
+     ],
+     "wall_s": 16.527451832000224,
+     "server_cpu_cores": 5.65,
+     "other_cpu_cores": 0.86,
+     "server_rss_gb": 11.61,
+     "mem_available_gb": 20.16,
+     "prefill": {
+      "span": [
+       3747.071747425,
+       3748.71501134
+      ],
+      "pace": {
+       "submits": 0,
+       "light_graphs": 30
+      },
+      "gears_fps_windows": []
+     },
+     "decode": {
+      "span": [
+       3748.71501134,
+       3763.594628919
+      ],
+      "pace": {
+       "light_graphs": 0,
+       "submits": 0
+      },
+      "gears_fps_windows": [
+       118.2,
+       119.6,
+       119.2
+      ],
+      "cpufreq_mhz": [
+       2064,
+       3036,
+       3036
+      ],
+      "chrome_cpu_cores": 0.22,
+      "chrome": {
+       "fps": 111.2,
+       "late_pct": 6.2,
+       "late25_pct": 0.0,
+       "max_frame_gap_ms": 23.5,
+       "video_fps": 0.0,
+       "video_dropped": 0,
+       "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+      }
+     },
+     "prompt_tokens": 1730,
+     "prompt_sha256": "c077d7f055b0dfbbc6ac09115922560355fcb15931d1e9b26b32cd260e94f6de",
+     "common_n": 1696,
+     "rendered_common_n": 1641,
+     "prompt_saved_n": 1696,
+     "gears_fps_windows": [
+      118.2,
+      119.6,
+      119.2
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.22,
+     "chrome": {
+      "fps": 111.7,
+      "late_pct": 6.0,
+      "late25_pct": 0.1,
+      "max_frame_gap_ms": 31.3,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    "branch": {
+     "name": "branch",
+     "headers_s": 0.0051952200001323945,
+     "admission": {
+      "total": 1730,
+      "cache": 1698,
+      "processed": 1698,
+      "time_ms": 3
+     },
+     "queue_s": 0.002219929000304546,
+     "timings": {
+      "cache_n": 1698,
+      "prompt_n": 32,
+      "prompt_ms": 1500.398,
+      "prompt_per_token_ms": 46.8874375,
+      "prompt_per_second": 21.32767439039508,
+      "predicted_n": 251,
+      "predicted_ms": 17033.406,
+      "predicted_per_token_ms": 68.133624,
+      "predicted_per_second": 14.677041103816817
+     },
+     "first_token_s": 1.5023019190002742,
+     "first_delta_s": 1.5023019190002742,
+     "stop": "stop",
+     "message": {
+      "role": "assistant",
+      "content": "```diff\n--- a/cpuprobe.c\n+++ b/cpuprobe.c\n@@ -4,7 +4,7 @@\n //   cpuprobe calib <target_ms>     print loop count that takes target_ms on this (idle) core\n //   cpuprobe run <hz> <loops>      every period: measure wake latency, time a fixed\n //                                  register-only work quantum of <loops>, then time a\n-//                                  16 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n+//                                  8 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n //                                  JSON line.\n //\n // wake    = how late the scheduler runs an interactive thread.\n@@ -19,7 +19,7 @@\n #include <time.h>\n \n #define MAX_SAMPLES (1u << 20)\n-#define MEM_BYTES (16u << 20)\n+#define MEM_BYTES (8u << 20)\n \n static volatile sig_atomic_t g_stop;\n static void on_sig(int s) { (void)s; g_stop = 1; }\n```"
+     },
+     "span": [
+      3763.599314884,
+      3782.135268609
+     ],
+     "wall_s": 18.535953725000127,
+     "server_cpu_cores": 5.74,
+     "other_cpu_cores": 1.0,
+     "server_rss_gb": 11.61,
+     "mem_available_gb": 19.99,
+     "prefill": {
+      "span": [
+       3763.601534813,
+       3765.101616803
+      ],
+      "pace": {
+       "submits": 0,
+       "light_graphs": 30
+      },
+      "gears_fps_windows": [],
+      "cpufreq_mhz": [
+       2064,
+       3036,
+       3036
+      ],
+      "chrome_cpu_cores": 0.31,
+      "chrome": {
+       "fps": 117.0,
+       "late_pct": 3.4,
+       "late25_pct": 0.0,
+       "max_frame_gap_ms": 23.1,
+       "video_fps": 0.0,
+       "video_dropped": 0,
+       "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+      }
+     },
+     "decode": {
+      "span": [
+       3765.101616803,
+       3782.135268609
+      ],
+      "pace": {
+       "light_graphs": 0,
+       "submits": 0
+      },
+      "gears_fps_windows": [
+       116.989,
+       118.776
+      ],
+      "cpufreq_mhz": [
+       2064,
+       3036,
+       3036
+      ],
+      "chrome_cpu_cores": 0.24,
+      "chrome": {
+       "fps": 112.8,
+       "late_pct": 6.0,
+       "late25_pct": 0.0,
+       "max_frame_gap_ms": 23.4,
+       "video_fps": 0.0,
+       "video_dropped": 0,
+       "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+      }
+     },
+     "prompt_tokens": 1730,
+     "prompt_sha256": "b103eeecef47202edfe61d574c595b916ce8416957303022ca1eddecc52a95a6",
+     "common_n": 1701,
+     "rendered_common_n": 1701,
+     "gears_fps_windows": [
+      118.4,
+      116.989,
+      118.776
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.26,
+     "chrome": {
+      "fps": 112.9,
+      "late_pct": 5.9,
+      "late25_pct": 0.0,
+      "max_frame_gap_ms": 23.4,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    }
+   },
+   "tool_s": 0.0009564259999024216,
+   "source_sha256": "f4f3426c9baa6cff8ac23904b64983b50380d44a7ce1633ddbd4b198fc7e5fdc",
+   "save": {
+    "id_slot": 0,
+    "filename": "slot-1.bin",
+    "n_saved": 1696,
+    "n_written": 374303132,
+    "timings": {
+     "save_ms": 40.844
+    },
+    "wall_s": 0.04133925999985877,
+    "bytes": 374303132,
+    "fsync_s": 0.14963383600024827
+   },
+   "span": [
+    3725.560976963,
+    3782.135268609
+   ],
+   "server_requests_s": 56.37012558100059,
+   "session_s": 56.371082007000496,
+   "instrumented_s": 56.57429164599989,
+   "cold": {
+    "name": "cold",
+    "headers_s": 0.0020372290000523208,
+    "admission": {
+     "total": 1730,
+     "cache": 0,
+     "processed": 0,
+     "time_ms": 0
+    },
+    "queue_s": 0.002055563000340044,
+    "timings": {
+     "cache_n": 0,
+     "prompt_n": 1730,
+     "prompt_ms": 16590.878,
+     "prompt_per_token_ms": 9.59010289017341,
+     "prompt_per_second": 104.27416800967374,
+     "predicted_n": 227,
+     "predicted_ms": 14074.28,
+     "predicted_per_token_ms": 62.27557522123894,
+     "predicted_per_second": 16.057659787925207
+    },
+    "first_token_s": 16.592865882000297,
+    "first_delta_s": 16.592865882000297,
+    "stop": "stop",
+    "message": {
+     "role": "assistant",
+     "content": "```diff\n--- a/cpuprobe.c\n+++ b/cpuprobe.c\n@@ -7,7 +7,7 @@\n //   cpuprobe run <hz> <loops>      every period: measure wake latency, time a fixed\n //                                  register-only work quantum of <loops>, then time a\n-//                                  16 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n+//                                  32 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n //                                  JSON line.\n //\n // wake    = how late the scheduler runs an interactive thread.\n@@ -22,7 +22,7 @@\n #include <time.h>\n \n #define MAX_SAMPLES (1u << 20)\n-#define MEM_BYTES (16u << 20)\n+#define MEM_BYTES (32u << 20)\n \n static volatile sig_atomic_t g_stop;\n static void on_sig(int s) { (void)s; g_stop = 1; }\n```"
+    },
+    "span": [
+     3853.377204521,
+     3884.044782469
+    ],
+    "wall_s": 30.667577948000144,
+    "server_cpu_cores": 4.54,
+    "other_cpu_cores": 0.8,
+    "server_rss_gb": 11.38,
+    "mem_available_gb": 20.23,
+    "prefill": {
+     "span": [
+      3853.379260084,
+      3869.970070403
+     ],
+     "pace": {
+      "submits": 1214,
+      "light_graphs": 981
+     },
+     "gears_fps_windows": [
+      121.576,
+      111.022,
+      107.342
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.12,
+     "chrome": {
+      "fps": 113.8,
+      "late_pct": 6.6,
+      "late25_pct": 0.8,
+      "max_frame_gap_ms": 31.4,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    "decode": {
+     "span": [
+      3869.970070403,
+      3884.044782469
+     ],
+     "pace": {
+      "light_graphs": 0,
+      "submits": 0
+     },
+     "gears_fps_windows": [
+      116.8,
+      116.4
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.21,
+     "chrome": {
+      "fps": 111.6,
+      "late_pct": 6.8,
+      "late25_pct": 0.1,
+      "max_frame_gap_ms": 31.4,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    "prompt_tokens": 1730,
+    "prompt_sha256": "c077d7f055b0dfbbc6ac09115922560355fcb15931d1e9b26b32cd260e94f6de",
+    "common_n": 0,
+    "rendered_common_n": 0,
+    "same_reply_as_warm": false,
+    "return_first_s": 16.592865882000297,
+    "return_end_s": 30.667577948000144,
+    "load_s": 12.54366222500039,
+    "gears_fps_windows": [
+     121.576,
+     111.022,
+     107.342,
+     116.777,
+     116.8,
+     116.4
+    ],
+    "cpufreq_mhz": [
+     2064,
+     3036,
+     3036
+    ],
+    "chrome_cpu_cores": 0.16,
+    "chrome": {
+     "fps": 112.9,
+     "late_pct": 6.6,
+     "late25_pct": 0.4,
+     "max_frame_gap_ms": 31.4,
+     "video_fps": 0.0,
+     "video_dropped": 0,
+     "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+    }
+   },
+   "restored": {
+    "name": "restored",
+    "restore": {
+     "id_slot": 0,
+     "filename": "slot-1.bin",
+     "n_restored": 1696,
+     "n_read": 374303132,
+     "timings": {
+      "restore_ms": 87.761
+     },
+     "wall_s": 0.0881944099996872,
+     "storage_read_bytes": 374304768
+    },
+    "headers_s": 0.004737965999993321,
+    "admission": {
+     "total": 1730,
+     "cache": 1696,
+     "processed": 1696,
+     "time_ms": 0
+    },
+    "queue_s": 0.004755508000016562,
+    "timings": {
+     "cache_n": 1696,
+     "prompt_n": 34,
+     "prompt_ms": 1322.811,
+     "prompt_per_token_ms": 38.906205882352936,
+     "prompt_per_second": 25.702840390652934,
+     "predicted_n": 227,
+     "predicted_ms": 14317.17,
+     "predicted_per_token_ms": 63.350309734513274,
+     "predicted_per_second": 15.785242474595188
+    },
+    "first_token_s": 1.3273365720001493,
+    "first_delta_s": 1.3273365720001493,
+    "stop": "stop",
+    "message": {
+     "role": "assistant",
+     "content": "```diff\n--- a/cpuprobe.c\n+++ b/cpuprobe.c\n@@ -5,7 +5,7 @@\n //   cpuprobe run <hz> <loops>      every period: measure wake latency, time a fixed\n //                                  register-only work quantum of <loops>, then time a\n-//                                  16 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n+//                                  32 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n //                                  JSON line.\n //\n // wake    = how late the scheduler runs an interactive thread.\n@@ -19,7 +19,7 @@\n #include <time.h>\n \n #define MAX_SAMPLES (1u << 20)\n-#define MEM_BYTES (16u << 20)\n+#define MEM_BYTES (32u << 20)\n \n static volatile sig_atomic_t g_stop;\n static void on_sig(int s) { (void)s; g_stop = 1; }\n```"
+    },
+    "span": [
+     3900.239039488,
+     3915.883923214
+    ],
+    "wall_s": 15.644883725999989,
+    "server_cpu_cores": 5.73,
+    "other_cpu_cores": 0.99,
+    "server_rss_gb": 11.6,
+    "mem_available_gb": 20.16,
+    "prefill": {
+     "span": [
+      3900.243794996,
+      3901.56637606
+     ],
+     "pace": {
+      "submits": 0,
+      "light_graphs": 30
+     },
+     "gears_fps_windows": []
+    },
+    "decode": {
+     "span": [
+      3901.56637606,
+      3915.883923214
+     ],
+     "pace": {
+      "light_graphs": 0,
+      "submits": 0
+     },
+     "gears_fps_windows": [
+      117.776,
+      121.63
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.22,
+     "chrome": {
+      "fps": 114.0,
+      "late_pct": 5.2,
+      "late25_pct": 0.0,
+      "max_frame_gap_ms": 23.8,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    "prompt_tokens": 1730,
+    "prompt_sha256": "c077d7f055b0dfbbc6ac09115922560355fcb15931d1e9b26b32cd260e94f6de",
+    "common_n": 1696,
+    "rendered_common_n": 1641,
+    "same_reply_as_warm": true,
+    "return_first_s": 1.4155309819998365,
+    "return_end_s": 15.733078135999676,
+    "load_s": 12.535574266999902,
+    "prompt_saved_n": 1696,
+    "gears_fps_windows": [
+     117.776,
+     121.63
+    ],
+    "cpufreq_mhz": [
+     2064,
+     3036,
+     3036
+    ],
+    "chrome_cpu_cores": 0.22,
+    "chrome": {
+     "fps": 114.1,
+     "late_pct": 5.0,
+     "late25_pct": 0.0,
+     "max_frame_gap_ms": 23.8,
+     "video_fps": 0.0,
+     "video_dropped": 0,
+     "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+    }
+   },
+   "gears_fps_windows": [
+    121.2,
+    113.636,
+    111.532,
+    119.489,
+    118.2,
+    119.6,
+    119.2,
+    118.4,
+    116.989,
+    118.776
+   ],
+   "cpufreq_mhz": [
+    2064,
+    3036,
+    3036
+   ],
+   "chrome_cpu_cores": 0.2,
+   "chrome": {
+    "fps": 113.3,
+    "late_pct": 5.8,
+    "late25_pct": 0.1,
+    "max_frame_gap_ms": 31.4,
+    "video_fps": 0.0,
+    "video_dropped": 0,
+    "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+   }
+  },
+  "2": {
+   "turns": {
+    "call": {
+     "name": "call",
+     "headers_s": 0.0011665530000755098,
+     "admission": {
+      "total": 224,
+      "cache": 0,
+      "processed": 0,
+      "time_ms": 0
+     },
+     "queue_s": 0.0011768029999075225,
+     "timings": {
+      "cache_n": 0,
+      "prompt_n": 224,
+      "prompt_ms": 7247.412,
+      "prompt_per_token_ms": 32.35451785714286,
+      "prompt_per_second": 30.907584666084944,
+      "predicted_n": 28,
+      "predicted_ms": 1574.387,
+      "predicted_per_token_ms": 58.31062962962963,
+      "predicted_per_second": 17.1495318495389
+     },
+     "first_token_s": 7.248502961000213,
+     "first_delta_s": 7.596064130999821,
+     "stop": "tool_calls",
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+       {
+        "type": "function",
+        "function": {
+         "name": "read_source",
+         "arguments": "{\"file\":\"cpuprobe.c\"}"
+        },
+        "id": "VIt9LaxotoTgImsPFog5tVc6iVzdrVyV"
+       }
+      ]
+     },
+     "span": [
+      3782.143581153,
+      3790.966878781
+     ],
+     "wall_s": 8.823297628000091,
+     "server_cpu_cores": 4.33,
+     "other_cpu_cores": 1.47,
+     "server_rss_gb": 11.3,
+     "mem_available_gb": 20.34,
+     "prefill": {
+      "span": [
+       3782.144757956,
+       3789.392084114
+      ],
+      "pace": {
+       "submits": 0,
+       "light_graphs": 343
+      },
+      "gears_fps_windows": [
+       121.8
+      ],
+      "cpufreq_mhz": [
+       2064,
+       3036,
+       3036
+      ],
+      "chrome_cpu_cores": 0.17,
+      "chrome": {
+       "fps": 117.0,
+       "late_pct": 3.3,
+       "late25_pct": 0.0,
+       "max_frame_gap_ms": 23.1,
+       "video_fps": 0.0,
+       "video_dropped": 0,
+       "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+      }
+     },
+     "decode": {
+      "span": [
+       3789.392084114,
+       3790.966878781
+      ],
+      "pace": {
+       "light_graphs": 0,
+       "submits": 0
+      },
+      "gears_fps_windows": [],
+      "chrome": {
+       "fps": 111.0,
+       "late_pct": 5.4,
+       "late25_pct": 0.0,
+       "max_frame_gap_ms": 23.1,
+       "video_fps": 0.0,
+       "video_dropped": 0,
+       "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+      }
+     },
+     "prompt_tokens": 224,
+     "prompt_sha256": "2a8ae9eb481fcf3df6af49e41f3fc647311138b5eed846d87042f2f029561dcc",
+     "common_n": 0,
+     "rendered_common_n": 0,
+     "gears_fps_windows": [
+      121.8
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.18,
+     "chrome": {
+      "fps": 116.1,
+      "late_pct": 3.4,
+      "late25_pct": 0.1,
+      "max_frame_gap_ms": 31.4,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    "answer": {
+     "name": "answer",
+     "headers_s": 0.004004207999969367,
+     "admission": {
+      "total": 1641,
+      "cache": 251,
+      "processed": 251,
+      "time_ms": 0
+     },
+     "queue_s": 0.004044707999582897,
+     "timings": {
+      "cache_n": 251,
+      "prompt_n": 1390,
+      "prompt_ms": 9379.808,
+      "prompt_per_token_ms": 6.748063309352519,
+      "prompt_per_second": 148.19066658933744,
+      "predicted_n": 56,
+      "predicted_ms": 3709.872,
+      "predicted_per_token_ms": 67.45221818181818,
+      "predicted_per_second": 14.82530933681809
+     },
+     "first_token_s": 9.383705451999958,
+     "first_delta_s": 9.383705451999958,
+     "stop": "stop",
+     "message": {
+      "role": "assistant",
+      "content": "Each `memcpy` copies 16 MiB (`MEM_BYTES` is defined as `16u << 20`), and it is timed to measure how long a DRAM-bound memory operation takes, which grows when other threads saturate the shared memory bus."
+     },
+     "span": [
+      3790.971479995,
+      3804.065251813
+     ],
+     "wall_s": 13.093771817999823,
+     "server_cpu_cores": 3.9,
+     "other_cpu_cores": 0.72,
+     "server_rss_gb": 11.42,
+     "mem_available_gb": 20.12,
+     "prefill": {
+      "span": [
+       3790.975524703,
+       3800.355185447
+      ],
+      "pace": {
+       "submits": 1185,
+       "light_graphs": 688
+      },
+      "gears_fps_windows": [
+       111.821
+      ],
+      "cpufreq_mhz": [
+       2064,
+       3036,
+       3036
+      ],
+      "chrome_cpu_cores": 0.1,
+      "chrome": {
+       "fps": 112.0,
+       "late_pct": 7.8,
+       "late25_pct": 0.4,
+       "max_frame_gap_ms": 31.4,
+       "video_fps": 0.0,
+       "video_dropped": 0,
+       "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+      }
+     },
+     "decode": {
+      "span": [
+       3800.355185447,
+       3804.065251813
+      ],
+      "pace": {
+       "light_graphs": 0,
+       "submits": 0
+      },
+      "gears_fps_windows": [],
+      "cpufreq_mhz": [
+       2064,
+       3036,
+       3036
+      ],
+      "chrome_cpu_cores": 0.23,
+      "chrome": {
+       "fps": 110.7,
+       "late_pct": 6.6,
+       "late25_pct": 0.0,
+       "max_frame_gap_ms": 23.2,
+       "video_fps": 0.0,
+       "video_dropped": 0,
+       "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+      }
+     },
+     "prompt_tokens": 1641,
+     "prompt_sha256": "d3e7536e13e935f3957df7294cea806ff613b3e2c12601cd7a9abff6377ba2c0",
+     "common_n": 251,
+     "rendered_common_n": 224,
+     "gears_fps_windows": [
+      111.821,
+      116.803
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.13,
+     "chrome": {
+      "fps": 111.6,
+      "late_pct": 7.5,
+      "late25_pct": 0.4,
+      "max_frame_gap_ms": 31.4,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    "warm": {
+     "name": "warm",
+     "headers_s": 0.0044882130000587495,
+     "admission": {
+      "total": 1730,
+      "cache": 1696,
+      "processed": 1696,
+      "time_ms": 0
+     },
+     "queue_s": 0.004505295999933878,
+     "timings": {
+      "cache_n": 1696,
+      "prompt_n": 34,
+      "prompt_ms": 1335.301,
+      "prompt_per_token_ms": 39.27355882352941,
+      "prompt_per_second": 25.462423828035778,
+      "predicted_n": 227,
+      "predicted_ms": 14602.819,
+      "predicted_per_token_ms": 64.61424336283186,
+      "predicted_per_second": 15.476463825238127
+     },
+     "first_token_s": 1.3396313650000593,
+     "first_delta_s": 1.3396313650000593,
+     "stop": "stop",
+     "message": {
+      "role": "assistant",
+      "content": "```diff\n--- a/cpuprobe.c\n+++ b/cpuprobe.c\n@@ -5,7 +5,7 @@\n //   cpuprobe run <hz> <loops>      every period: measure wake latency, time a fixed\n //                                  register-only work quantum of <loops>, then time a\n-//                                  16 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n+//                                  32 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n //                                  JSON line.\n //\n // wake    = how late the scheduler runs an interactive thread.\n@@ -19,7 +19,7 @@\n #include <time.h>\n \n #define MAX_SAMPLES (1u << 20)\n-#define MEM_BYTES (16u << 20)\n+#define MEM_BYTES (32u << 20)\n \n static volatile sig_atomic_t g_stop;\n static void on_sig(int s) { (void)s; g_stop = 1; }\n```"
+     },
+     "span": [
+      3804.257199127,
+      3820.200246221
+     ],
+     "wall_s": 15.943047093999667,
+     "server_cpu_cores": 5.74,
+     "other_cpu_cores": 0.98,
+     "server_rss_gb": 11.61,
+     "mem_available_gb": 19.93,
+     "prefill": {
+      "span": [
+       3804.261704423,
+       3805.596830492
+      ],
+      "pace": {
+       "submits": 0,
+       "light_graphs": 30
+      },
+      "gears_fps_windows": [],
+      "cpufreq_mhz": [
+       2064,
+       3036,
+       3036
+      ],
+      "chrome_cpu_cores": 0.17
+     },
+     "decode": {
+      "span": [
+       3805.596830492,
+       3820.200246221
+      ],
+      "pace": {
+       "light_graphs": 0,
+       "submits": 0
+      },
+      "gears_fps_windows": [
+       119.704,
+       119.385
+      ],
+      "cpufreq_mhz": [
+       2064,
+       3036,
+       3036
+      ],
+      "chrome_cpu_cores": 0.25,
+      "chrome": {
+       "fps": 113.6,
+       "late_pct": 5.1,
+       "late25_pct": 0.1,
+       "max_frame_gap_ms": 31.3,
+       "video_fps": 0.0,
+       "video_dropped": 0,
+       "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+      }
+     },
+     "prompt_tokens": 1730,
+     "prompt_sha256": "c077d7f055b0dfbbc6ac09115922560355fcb15931d1e9b26b32cd260e94f6de",
+     "common_n": 1696,
+     "rendered_common_n": 1641,
+     "prompt_saved_n": 1696,
+     "gears_fps_windows": [
+      119.704,
+      119.385
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.24,
+     "chrome": {
+      "fps": 114.0,
+      "late_pct": 5.0,
+      "late25_pct": 0.1,
+      "max_frame_gap_ms": 31.3,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    "branch": {
+     "name": "branch",
+     "headers_s": 0.005958352999641647,
+     "admission": {
+      "total": 1730,
+      "cache": 1698,
+      "processed": 1698,
+      "time_ms": 3
+     },
+     "queue_s": 0.0029795610000037413,
+     "timings": {
+      "cache_n": 1698,
+      "prompt_n": 32,
+      "prompt_ms": 1228.552,
+      "prompt_per_token_ms": 38.39225,
+      "prompt_per_second": 26.04692353274424,
+      "predicted_n": 251,
+      "predicted_ms": 15831.234,
+      "predicted_per_token_ms": 63.324936,
+      "predicted_per_second": 15.791567479831327
+     },
+     "first_token_s": 1.2304080290000456,
+     "first_delta_s": 1.2304080290000456,
+     "stop": "stop",
+     "message": {
+      "role": "assistant",
+      "content": "```diff\n--- a/cpuprobe.c\n+++ b/cpuprobe.c\n@@ -4,7 +4,7 @@\n //   cpuprobe calib <target_ms>     print loop count that takes target_ms on this (idle) core\n //   cpuprobe run <hz> <loops>      every period: measure wake latency, time a fixed\n //                                  register-only work quantum of <loops>, then time a\n-//                                  16 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n+//                                  8 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n //                                  JSON line.\n //\n // wake    = how late the scheduler runs an interactive thread.\n@@ -19,7 +19,7 @@\n #include <time.h>\n \n #define MAX_SAMPLES (1u << 20)\n-#define MEM_BYTES (16u << 20)\n+#define MEM_BYTES (8u << 20)\n \n static volatile sig_atomic_t g_stop;\n static void on_sig(int s) { (void)s; g_stop = 1; }\n```"
+     },
+     "span": [
+      3820.205890863,
+      3837.267761668
+     ],
+     "wall_s": 17.06187080499967,
+     "server_cpu_cores": 5.79,
+     "other_cpu_cores": 0.94,
+     "server_rss_gb": 11.61,
+     "mem_available_gb": 19.95,
+     "prefill": {
+      "span": [
+       3820.208870424,
+       3821.436298892
+      ],
+      "pace": {
+       "submits": 0,
+       "light_graphs": 30
+      },
+      "gears_fps_windows": []
+     },
+     "decode": {
+      "span": [
+       3821.436298892,
+       3837.267761668
+      ],
+      "pace": {
+       "light_graphs": 0,
+       "submits": 0
+      },
+      "gears_fps_windows": [
+       118.093,
+       119.552,
+       118.164
+      ],
+      "cpufreq_mhz": [
+       2064,
+       3036,
+       3036
+      ],
+      "chrome_cpu_cores": 0.21,
+      "chrome": {
+       "fps": 110.6,
+       "late_pct": 6.8,
+       "late25_pct": 0.1,
+       "max_frame_gap_ms": 31.5,
+       "video_fps": 0.0,
+       "video_dropped": 0,
+       "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+      }
+     },
+     "prompt_tokens": 1730,
+     "prompt_sha256": "b103eeecef47202edfe61d574c595b916ce8416957303022ca1eddecc52a95a6",
+     "common_n": 1701,
+     "rendered_common_n": 1701,
+     "gears_fps_windows": [
+      118.093,
+      119.552,
+      118.164
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.21,
+     "chrome": {
+      "fps": 111.0,
+      "late_pct": 6.5,
+      "late25_pct": 0.1,
+      "max_frame_gap_ms": 31.5,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    }
+   },
+   "tool_s": 7.04180001775967e-05,
+   "source_sha256": "f4f3426c9baa6cff8ac23904b64983b50380d44a7ce1633ddbd4b198fc7e5fdc",
+   "save": {
+    "id_slot": 0,
+    "filename": "slot-2.bin",
+    "n_saved": 1696,
+    "n_written": 374303132,
+    "timings": {
+     "save_ms": 39.814
+    },
+    "wall_s": 0.04066641999997955,
+    "bytes": 374303132,
+    "fsync_s": 0.14637709399994492
+   },
+   "span": [
+    3782.143581153,
+    3837.267761668
+   ],
+   "server_requests_s": 54.92198734499925,
+   "session_s": 54.92205776299943,
+   "instrumented_s": 55.12418051499981,
+   "restored": {
+    "name": "restored",
+    "restore": {
+     "id_slot": 0,
+     "filename": "slot-2.bin",
+     "n_restored": 1696,
+     "n_read": 374303132,
+     "timings": {
+      "restore_ms": 480.624
+     },
+     "wall_s": 0.4811422150000908,
+     "storage_read_bytes": 374304768
+    },
+    "headers_s": 0.0022970230002101744,
+    "admission": {
+     "total": 1730,
+     "cache": 1696,
+     "processed": 1696,
+     "time_ms": 0
+    },
+    "queue_s": 0.0023242320003191708,
+    "timings": {
+     "cache_n": 1696,
+     "prompt_n": 34,
+     "prompt_ms": 1367.049,
+     "prompt_per_token_ms": 40.20732352941177,
+     "prompt_per_second": 24.87109094114403,
+     "predicted_n": 227,
+     "predicted_ms": 14547.987,
+     "predicted_per_token_ms": 64.3716238938053,
+     "predicted_per_second": 15.534795295046663
+    },
+    "first_token_s": 1.3692383370002972,
+    "first_delta_s": 1.3692383370002972,
+    "stop": "stop",
+    "message": {
+     "role": "assistant",
+     "content": "```diff\n--- a/cpuprobe.c\n+++ b/cpuprobe.c\n@@ -5,7 +5,7 @@\n //   cpuprobe run <hz> <loops>      every period: measure wake latency, time a fixed\n //                                  register-only work quantum of <loops>, then time a\n-//                                  16 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n+//                                  32 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n //                                  JSON line.\n //\n // wake    = how late the scheduler runs an interactive thread.\n@@ -19,7 +19,7 @@\n #include <time.h>\n \n #define MAX_SAMPLES (1u << 20)\n-#define MEM_BYTES (16u << 20)\n+#define MEM_BYTES (32u << 20)\n \n static volatile sig_atomic_t g_stop;\n static void on_sig(int s) { (void)s; g_stop = 1; }\n```"
+    },
+    "span": [
+     3932.471711378,
+     3948.389147249
+    ],
+    "wall_s": 15.91743587100018,
+    "server_cpu_cores": 5.73,
+    "other_cpu_cores": 0.88,
+    "server_rss_gb": 11.6,
+    "mem_available_gb": 20.37,
+    "prefill": {
+     "span": [
+      3932.47403561,
+      3933.840949715
+     ],
+     "pace": {
+      "submits": 0,
+      "light_graphs": 30
+     },
+     "gears_fps_windows": [],
+     "chrome": {
+      "fps": 116.0,
+      "late_pct": 3.4,
+      "late25_pct": 0.9,
+      "max_frame_gap_ms": 31.3,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    "decode": {
+     "span": [
+      3933.840949715,
+      3948.389147249
+     ],
+     "pace": {
+      "light_graphs": 0,
+      "submits": 0
+     },
+     "gears_fps_windows": [
+      119.185,
+      118.705,
+      119.105
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.23,
+     "chrome": {
+      "fps": 114.9,
+      "late_pct": 3.7,
+      "late25_pct": 0.0,
+      "max_frame_gap_ms": 23.7,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    "prompt_tokens": 1730,
+    "prompt_sha256": "c077d7f055b0dfbbc6ac09115922560355fcb15931d1e9b26b32cd260e94f6de",
+    "common_n": 1696,
+    "rendered_common_n": 1641,
+    "same_reply_as_warm": true,
+    "return_first_s": 1.850380552000388,
+    "return_end_s": 16.39857808600027,
+    "load_s": 12.532146480999927,
+    "prompt_saved_n": 1696,
+    "gears_fps_windows": [
+     119.185,
+     118.705,
+     119.105
+    ],
+    "cpufreq_mhz": [
+     2064,
+     3036,
+     3036
+    ],
+    "chrome_cpu_cores": 0.23,
+    "chrome": {
+     "fps": 114.9,
+     "late_pct": 3.8,
+     "late25_pct": 0.1,
+     "max_frame_gap_ms": 31.3,
+     "video_fps": 0.0,
+     "video_dropped": 0,
+     "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+    }
+   },
+   "cold": {
+    "name": "cold",
+    "headers_s": 0.0038789150003140094,
+    "admission": {
+     "total": 1730,
+     "cache": 0,
+     "processed": 0,
+     "time_ms": 0
+    },
+    "queue_s": 0.003895998000189138,
+    "timings": {
+     "cache_n": 0,
+     "prompt_n": 1730,
+     "prompt_ms": 16544.455,
+     "prompt_per_token_ms": 9.56326878612717,
+     "prompt_per_second": 104.56675665653536,
+     "predicted_n": 227,
+     "predicted_ms": 13674.13,
+     "predicted_per_token_ms": 60.504999999999995,
+     "predicted_per_second": 16.527559705809438
+    },
+    "first_token_s": 16.54820358799998,
+    "first_delta_s": 16.54820358799998,
+    "stop": "stop",
+    "message": {
+     "role": "assistant",
+     "content": "```diff\n--- a/cpuprobe.c\n+++ b/cpuprobe.c\n@@ -7,7 +7,7 @@\n //   cpuprobe run <hz> <loops>      every period: measure wake latency, time a fixed\n //                                  register-only work quantum of <loops>, then time a\n-//                                  16 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n+//                                  32 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n //                                  JSON line.\n //\n // wake    = how late the scheduler runs an interactive thread.\n@@ -22,7 +22,7 @@\n #include <time.h>\n \n #define MAX_SAMPLES (1u << 20)\n-#define MEM_BYTES (16u << 20)\n+#define MEM_BYTES (32u << 20)\n \n static volatile sig_atomic_t g_stop;\n static void on_sig(int s) { (void)s; g_stop = 1; }\n```"
+    },
+    "span": [
+     3964.46946576,
+     3994.692033741
+    ],
+    "wall_s": 30.22256798100034,
+    "server_cpu_cores": 4.52,
+    "other_cpu_cores": 0.74,
+    "server_rss_gb": 11.36,
+    "mem_available_gb": 19.95,
+    "prefill": {
+     "span": [
+      3964.473361758,
+      3981.017669348
+     ],
+     "pace": {
+      "submits": 1247,
+      "light_graphs": 981
+     },
+     "gears_fps_windows": [
+      113.377,
+      109.16
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.12,
+     "chrome": {
+      "fps": 114.9,
+      "late_pct": 5.8,
+      "late25_pct": 0.3,
+      "max_frame_gap_ms": 31.4,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    "decode": {
+     "span": [
+      3981.017669348,
+      3994.692033741
+     ],
+     "pace": {
+      "light_graphs": 0,
+      "submits": 0
+     },
+     "gears_fps_windows": [
+      118.705,
+      116.896
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.22,
+     "chrome": {
+      "fps": 111.1,
+      "late_pct": 6.8,
+      "late25_pct": 0.0,
+      "max_frame_gap_ms": 23.1,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    "prompt_tokens": 1730,
+    "prompt_sha256": "c077d7f055b0dfbbc6ac09115922560355fcb15931d1e9b26b32cd260e94f6de",
+    "common_n": 0,
+    "rendered_common_n": 0,
+    "same_reply_as_warm": false,
+    "return_first_s": 16.54820358799998,
+    "return_end_s": 30.22256798100034,
+    "load_s": 12.530408463000185,
+    "gears_fps_windows": [
+     113.377,
+     109.16,
+     116.59,
+     118.705,
+     116.896
+    ],
+    "cpufreq_mhz": [
+     2064,
+     3036,
+     3036
+    ],
+    "chrome_cpu_cores": 0.16,
+    "chrome": {
+     "fps": 113.2,
+     "late_pct": 6.3,
+     "late25_pct": 0.2,
+     "max_frame_gap_ms": 31.5,
+     "video_fps": 0.0,
+     "video_dropped": 0,
+     "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+    }
+   },
+   "gears_fps_windows": [
+    121.8,
+    115.792,
+    111.821,
+    116.803,
+    121.103,
+    119.704,
+    119.385,
+    120.208,
+    118.093,
+    119.552,
+    118.164
+   ],
+   "cpufreq_mhz": [
+    2064,
+    3036,
+    3036
+   ],
+   "chrome_cpu_cores": 0.2,
+   "chrome": {
+    "fps": 113.0,
+    "late_pct": 5.8,
+    "late25_pct": 0.2,
+    "max_frame_gap_ms": 31.5,
+    "video_fps": 0.0,
+    "video_dropped": 0,
+    "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+   }
+  }
+ },
+ "batch": {
+  "1": {
+   "pairs": [
+    {
+     "name": "together",
+     "round": 1,
+     "peak_rss_gb": 11.23,
+     "min_available_gb": 20.58,
+     "clients": [
+      {
+       "headers_s": 0.0005842559999109653,
+       "admission": {
+        "total": 12,
+        "cache": 0,
+        "processed": 0,
+        "time_ms": 0
+       },
+       "queue_s": 0.0006032149999555259,
+       "timings": {
+        "cache_n": 0,
+        "prompt_n": 12,
+        "prompt_ms": 448.918,
+        "prompt_per_token_ms": 37.40983333333333,
+        "prompt_per_second": 26.730939726186072,
+        "predicted_n": 72,
+        "predicted_ms": 4114.493,
+        "predicted_per_token_ms": 57.95060563380282,
+        "predicted_per_second": 17.256075049829953
+       },
+       "first_token_s": 0.4494273459999931,
+       "slot": 0,
+       "stop": "limit",
+       "span": [
+        4010.787096695,
+        4015.351376709
+       ],
+       "wall_s": 4.564280013999905,
+       "arrival_s": 9.016800004246761e-05,
+       "gears_fps_windows": [],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.24,
+       "chrome": {
+        "fps": 112.5,
+        "late_pct": 6.2,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 23.1,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       }
+      },
+      {
+       "headers_s": 4.5647394769998755,
+       "admission": {
+        "total": 12,
+        "cache": 0,
+        "processed": 0,
+        "time_ms": 0
+       },
+       "queue_s": 4.564802145000158,
+       "timings": {
+        "cache_n": 0,
+        "prompt_n": 12,
+        "prompt_ms": 427.256,
+        "prompt_per_token_ms": 35.60466666666667,
+        "prompt_per_second": 28.086205928061865,
+        "predicted_n": 72,
+        "predicted_ms": 4072.827,
+        "predicted_per_token_ms": 57.36376056338028,
+        "predicted_per_second": 17.432608848841358
+       },
+       "first_token_s": 4.991420587999983,
+       "slot": 0,
+       "stop": "limit",
+       "span": [
+        4010.787006527,
+        4019.851503311
+       ],
+       "wall_s": 9.064496784000312,
+       "arrival_s": 0.0,
+       "gears_fps_windows": [
+        116.284
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.22,
+       "chrome": {
+        "fps": 111.4,
+        "late_pct": 6.9,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 23.2,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       }
+      }
+     ],
+     "server_cpu_cores": 5.76,
+     "other_cpu_cores": 1.03,
+     "pace": {
+      "light_graphs": 0,
+      "submits": 0
+     },
+     "server_hwm_gb": 11.23,
+     "span": [
+      4010.787006527,
+      4019.851503311
+     ],
+     "wall_s": 9.064496784000312,
+     "combined_tok_s": 15.886154899869734,
+     "gears_fps_windows": [
+      116.284
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.22,
+     "chrome": {
+      "fps": 111.4,
+      "late_pct": 6.9,
+      "late25_pct": 0.0,
+      "max_frame_gap_ms": 23.2,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    {
+     "name": "during",
+     "round": 1,
+     "peak_rss_gb": 11.23,
+     "min_available_gb": 20.58,
+     "clients": [
+      {
+       "headers_s": 0.0010154689998671529,
+       "admission": {
+        "total": 12,
+        "cache": 0,
+        "processed": 0,
+        "time_ms": 0
+       },
+       "queue_s": 0.0010265529999742284,
+       "timings": {
+        "cache_n": 0,
+        "prompt_n": 12,
+        "prompt_ms": 421.909,
+        "prompt_per_token_ms": 35.159083333333335,
+        "prompt_per_second": 28.44215221765831,
+        "predicted_n": 104,
+        "predicted_ms": 5933.366,
+        "predicted_per_token_ms": 57.60549514563107,
+        "predicted_per_second": 17.359454987270293
+       },
+       "first_token_s": 0.4224316509998971,
+       "slot": 0,
+       "stop": "limit",
+       "span": [
+        4019.854268589,
+        4026.210722846
+       ],
+       "wall_s": 6.356454256999768,
+       "arrival_s": 0.0,
+       "gears_fps_windows": [],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.21,
+       "chrome": {
+        "fps": 112.2,
+        "late_pct": 6.4,
+        "late25_pct": 0.2,
+        "max_frame_gap_ms": 31.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       }
+      },
+      {
+       "headers_s": 5.934083815000122,
+       "admission": {
+        "total": 12,
+        "cache": 0,
+        "processed": 0,
+        "time_ms": 0
+       },
+       "queue_s": 5.934097024000039,
+       "timings": {
+        "cache_n": 0,
+        "prompt_n": 12,
+        "prompt_ms": 420.417,
+        "prompt_per_token_ms": 35.034749999999995,
+        "prompt_per_second": 28.54308936127702,
+        "predicted_n": 24,
+        "predicted_ms": 1355.078,
+        "predicted_per_token_ms": 58.9164347826087,
+        "predicted_per_second": 16.973192687063033
+       },
+       "first_token_s": 6.35371681200013,
+       "slot": 0,
+       "stop": "limit",
+       "span": [
+        4020.276838616,
+        4027.986013498
+       ],
+       "wall_s": 7.709174881999843,
+       "arrival_s": 0.42257002699989243,
+       "gears_fps_windows": [
+        116.8
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.21,
+       "chrome": {
+        "fps": 111.9,
+        "late_pct": 6.6,
+        "late25_pct": 0.1,
+        "max_frame_gap_ms": 31.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       }
+      }
+     ],
+     "server_cpu_cores": 5.78,
+     "other_cpu_cores": 0.81,
+     "pace": {
+      "light_graphs": 0,
+      "submits": 0
+     },
+     "server_hwm_gb": 11.23,
+     "span": [
+      4019.854268589,
+      4027.986013498
+     ],
+     "wall_s": 8.131744908999735,
+     "combined_tok_s": 15.740779061863728,
+     "gears_fps_windows": [
+      116.8
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.21,
+     "chrome": {
+      "fps": 111.9,
+      "late_pct": 6.6,
+      "late25_pct": 0.1,
+      "max_frame_gap_ms": 31.4,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    {
+     "name": "during",
+     "round": 2,
+     "peak_rss_gb": 11.23,
+     "min_available_gb": 20.69,
+     "clients": [
+      {
+       "headers_s": 0.0010876359997382679,
+       "admission": {
+        "total": 12,
+        "cache": 0,
+        "processed": 0,
+        "time_ms": 0
+       },
+       "queue_s": 0.001127470000028552,
+       "timings": {
+        "cache_n": 0,
+        "prompt_n": 12,
+        "prompt_ms": 419.508,
+        "prompt_per_token_ms": 34.958999999999996,
+        "prompt_per_second": 28.60493721216282,
+        "predicted_n": 104,
+        "predicted_ms": 5916.805,
+        "predicted_per_token_ms": 57.44470873786408,
+        "predicted_per_second": 17.408043699259988
+       },
+       "first_token_s": 0.4200945849997879,
+       "slot": 0,
+       "stop": "limit",
+       "span": [
+        4027.987888434,
+        4034.325055825
+       ],
+       "wall_s": 6.337167391000094,
+       "arrival_s": 0.0,
+       "gears_fps_windows": [
+        117.2
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.21,
+       "chrome": {
+        "fps": 109.2,
+        "late_pct": 8.6,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 23.1,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       }
+      },
+      {
+       "headers_s": 5.919334580000395,
+       "admission": {
+        "total": 12,
+        "cache": 0,
+        "processed": 0,
+        "time_ms": 0
+       },
+       "queue_s": 5.919361163000303,
+       "timings": {
+        "cache_n": 0,
+        "prompt_n": 12,
+        "prompt_ms": 420.887,
+        "prompt_per_token_ms": 35.07391666666667,
+        "prompt_per_second": 28.51121559943643,
+        "predicted_n": 24,
+        "predicted_ms": 1319.381,
+        "predicted_per_token_ms": 57.364391304347826,
+        "predicted_per_second": 17.43241717138567
+       },
+       "first_token_s": 6.3378483980000055,
+       "slot": 0,
+       "stop": "limit",
+       "span": [
+        4028.408102395,
+        4036.065750453
+       ],
+       "wall_s": 7.657648058000177,
+       "arrival_s": 0.42021396099971753,
+       "gears_fps_windows": [
+        117.2
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.2,
+       "chrome": {
+        "fps": 110.7,
+        "late_pct": 8.1,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 23.1,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       }
+      }
+     ],
+     "server_cpu_cores": 5.79,
+     "other_cpu_cores": 0.78,
+     "pace": {
+      "light_graphs": 0,
+      "submits": 0
+     },
+     "server_hwm_gb": 11.23,
+     "span": [
+      4027.987888434,
+      4036.065750453
+     ],
+     "wall_s": 8.077862018999895,
+     "combined_tok_s": 15.845776976498472,
+     "gears_fps_windows": [
+      117.2
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.2,
+     "chrome": {
+      "fps": 110.7,
+      "late_pct": 8.1,
+      "late25_pct": 0.0,
+      "max_frame_gap_ms": 23.1,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    {
+     "name": "together",
+     "round": 2,
+     "peak_rss_gb": 11.23,
+     "min_available_gb": 20.69,
+     "clients": [
+      {
+       "headers_s": 4.504561940000258,
+       "admission": {
+        "total": 12,
+        "cache": 0,
+        "processed": 0,
+        "time_ms": 0
+       },
+       "queue_s": 4.504566898000121,
+       "timings": {
+        "cache_n": 0,
+        "prompt_n": 12,
+        "prompt_ms": 420.445,
+        "prompt_per_token_ms": 35.037083333333335,
+        "prompt_per_second": 28.541188502657903,
+        "predicted_n": 72,
+        "predicted_ms": 4076.45,
+        "predicted_per_token_ms": 57.41478873239436,
+        "predicted_per_second": 17.417115382256622
+       },
+       "first_token_s": 4.924603066000145,
+       "slot": 0,
+       "stop": "limit",
+       "span": [
+        4036.068578607,
+        4045.069777738
+       ],
+       "wall_s": 9.001199131000249,
+       "arrival_s": 0.00016345999983968795,
+       "gears_fps_windows": [
+        115.699
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.2,
+       "chrome": {
+        "fps": 111.2,
+        "late_pct": 6.6,
+        "late25_pct": 0.1,
+        "max_frame_gap_ms": 31.3,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       }
+      },
+      {
+       "headers_s": 0.0022246479998102586,
+       "admission": {
+        "total": 12,
+        "cache": 0,
+        "processed": 0,
+        "time_ms": 0
+       },
+       "queue_s": 0.002236523000192392,
+       "timings": {
+        "cache_n": 0,
+        "prompt_n": 12,
+        "prompt_ms": 421.774,
+        "prompt_per_token_ms": 35.14783333333333,
+        "prompt_per_second": 28.451255885853563,
+        "predicted_n": 72,
+        "predicted_ms": 4081.616,
+        "predicted_per_token_ms": 57.48754929577465,
+        "predicted_per_second": 17.395070971889567
+       },
+       "first_token_s": 0.4222909410000284,
+       "slot": 0,
+       "stop": "limit",
+       "span": [
+        4036.068415147,
+        4040.572531832
+       ],
+       "wall_s": 4.504116685000099,
+       "arrival_s": 0.0,
+       "gears_fps_windows": [],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.2,
+       "chrome": {
+        "fps": 111.7,
+        "late_pct": 7.5,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 23.1,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       }
+      }
+     ],
+     "server_cpu_cores": 5.8,
+     "other_cpu_cores": 0.79,
+     "pace": {
+      "light_graphs": 0,
+      "submits": 0
+     },
+     "server_hwm_gb": 11.23,
+     "span": [
+      4036.068415147,
+      4045.069777738
+     ],
+     "wall_s": 9.001362591000088,
+     "combined_tok_s": 15.997577982690842,
+     "gears_fps_windows": [
+      115.699
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.2,
+     "chrome": {
+      "fps": 111.2,
+      "late_pct": 6.6,
+      "late25_pct": 0.1,
+      "max_frame_gap_ms": 31.3,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    }
+   ]
+  },
+  "2": {
+   "pairs": [
+    {
+     "name": "together",
+     "round": 1,
+     "peak_rss_gb": 11.55,
+     "min_available_gb": 20.36,
+     "clients": [
+      {
+       "headers_s": 0.27349861399989095,
+       "admission": {
+        "total": 12,
+        "cache": 0,
+        "processed": 0,
+        "time_ms": 0
+       },
+       "queue_s": 0.2735129889997552,
+       "timings": {
+        "cache_n": 0,
+        "prompt_n": 12,
+        "prompt_ms": 762.874,
+        "prompt_per_token_ms": 63.572833333333335,
+        "prompt_per_second": 15.729989487123692,
+        "predicted_n": 72,
+        "predicted_ms": 7149.12,
+        "predicted_per_token_ms": 100.69183098591549,
+        "predicted_per_second": 9.931292242961371
+       },
+       "first_token_s": 1.0363097770000422,
+       "slot": 0,
+       "stop": "limit",
+       "span": [
+        4061.15366841,
+        4069.339085706
+       ],
+       "wall_s": 8.185417295999741,
+       "arrival_s": 3.812500017374987e-05,
+       "gears_fps_windows": [
+        117.812
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.19,
+       "chrome": {
+        "fps": 114.1,
+        "late_pct": 5.4,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 23.1,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       }
+      },
+      {
+       "headers_s": 0.0006378399998538953,
+       "admission": {
+        "total": 12,
+        "cache": 0,
+        "processed": 0,
+        "time_ms": 0
+       },
+       "queue_s": 0.0006709230001433752,
+       "timings": {
+        "cache_n": 0,
+        "prompt_n": 12,
+        "prompt_ms": 721.574,
+        "prompt_per_token_ms": 60.131166666666665,
+        "prompt_per_second": 16.63031095909775,
+        "predicted_n": 72,
+        "predicted_ms": 7402.018,
+        "predicted_per_token_ms": 104.25377464788733,
+        "predicted_per_second": 9.59197883604174
+       },
+       "first_token_s": 0.7219601580000017,
+       "slot": 1,
+       "stop": "limit",
+       "span": [
+        4061.153630285,
+        4069.278036409
+       ],
+       "wall_s": 8.124406123999961,
+       "arrival_s": 0.0,
+       "gears_fps_windows": [
+        117.812
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.19,
+       "chrome": {
+        "fps": 114.1,
+        "late_pct": 5.4,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 23.1,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       }
+      }
+     ],
+     "server_cpu_cores": 4.01,
+     "other_cpu_cores": 0.96,
+     "pace": {
+      "light_graphs": 0,
+      "submits": 0
+     },
+     "server_hwm_gb": 11.55,
+     "span": [
+      4061.153630285,
+      4069.339085706
+     ],
+     "wall_s": 8.185455420999915,
+     "combined_tok_s": 17.592179371054385,
+     "gears_fps_windows": [
+      117.812
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.19,
+     "chrome": {
+      "fps": 114.1,
+      "late_pct": 5.4,
+      "late25_pct": 0.0,
+      "max_frame_gap_ms": 23.1,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    {
+     "name": "during",
+     "round": 1,
+     "peak_rss_gb": 11.55,
+     "min_available_gb": 20.35,
+     "clients": [
+      {
+       "headers_s": 0.0009170510002149967,
+       "admission": {
+        "total": 12,
+        "cache": 0,
+        "processed": 0,
+        "time_ms": 0
+       },
+       "queue_s": 0.0009258850000151142,
+       "timings": {
+        "cache_n": 0,
+        "prompt_n": 12,
+        "prompt_ms": 421.093,
+        "prompt_per_token_ms": 35.09108333333334,
+        "prompt_per_second": 28.49726782444733,
+        "predicted_n": 104,
+        "predicted_ms": 7549.284,
+        "predicted_per_token_ms": 73.29401941747572,
+        "predicted_per_second": 13.643677996482845
+       },
+       "first_token_s": 0.4214731830002165,
+       "slot": 0,
+       "stop": "limit",
+       "span": [
+        4069.340677847,
+        4077.311915933
+       ],
+       "wall_s": 7.971238086000085,
+       "arrival_s": 0.0,
+       "gears_fps_windows": [
+        115.699
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.19,
+       "chrome": {
+        "fps": 111.7,
+        "late_pct": 6.8,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 23.2,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       }
+      },
+      {
+       "headers_s": 0.06213114099955419,
+       "admission": {
+        "total": 12,
+        "cache": 0,
+        "processed": 0,
+        "time_ms": 0
+       },
+       "queue_s": 0.06214051599999948,
+       "timings": {
+        "cache_n": 0,
+        "prompt_n": 12,
+        "prompt_ms": 548.149,
+        "prompt_per_token_ms": 45.67908333333333,
+        "prompt_per_second": 21.891857870761417,
+        "predicted_n": 24,
+        "predicted_ms": 2306.111,
+        "predicted_per_token_ms": 100.2656956521739,
+        "predicted_per_second": 9.97350084189356
+       },
+       "first_token_s": 0.6092602449998594,
+       "slot": 1,
+       "stop": "limit",
+       "span": [
+        4069.762230822,
+        4072.677751781
+       ],
+       "wall_s": 2.9155209589998776,
+       "arrival_s": 0.42155297500039524,
+       "gears_fps_windows": [],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.2,
+       "chrome": {
+        "fps": 110.0,
+        "late_pct": 6.8,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 23.1,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       }
+      }
+     ],
+     "server_cpu_cores": 5.2,
+     "other_cpu_cores": 0.73,
+     "pace": {
+      "light_graphs": 0,
+      "submits": 0
+     },
+     "server_hwm_gb": 11.55,
+     "span": [
+      4069.340677847,
+      4077.311915933
+     ],
+     "wall_s": 7.971238086000085,
+     "combined_tok_s": 16.057731386145257,
+     "gears_fps_windows": [
+      115.699
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.19,
+     "chrome": {
+      "fps": 111.7,
+      "late_pct": 6.8,
+      "late25_pct": 0.0,
+      "max_frame_gap_ms": 23.2,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    {
+     "name": "during",
+     "round": 2,
+     "peak_rss_gb": 11.55,
+     "min_available_gb": 20.39,
+     "clients": [
+      {
+       "headers_s": 0.0008472169997730816,
+       "admission": {
+        "total": 12,
+        "cache": 0,
+        "processed": 0,
+        "time_ms": 0
+       },
+       "queue_s": 0.000863299999764422,
+       "timings": {
+        "cache_n": 0,
+        "prompt_n": 12,
+        "prompt_ms": 420.081,
+        "prompt_per_token_ms": 35.006750000000004,
+        "prompt_per_second": 28.56591942982425,
+        "predicted_n": 104,
+        "predicted_ms": 7553.332,
+        "predicted_per_token_ms": 73.33332038834952,
+        "predicted_per_second": 13.63636604348915
+       },
+       "first_token_s": 0.4206113400000504,
+       "slot": 0,
+       "stop": "limit",
+       "span": [
+        4077.31355045,
+        4085.28776765
+       ],
+       "wall_s": 7.974217200000112,
+       "arrival_s": 0.0,
+       "gears_fps_windows": [
+        116.4
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.19,
+       "chrome": {
+        "fps": 113.1,
+        "late_pct": 6.4,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 23.1,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       }
+      },
+      {
+       "headers_s": 0.06245626899999479,
+       "admission": {
+        "total": 12,
+        "cache": 0,
+        "processed": 0,
+        "time_ms": 0
+       },
+       "queue_s": 0.0624693939998906,
+       "timings": {
+        "cache_n": 0,
+        "prompt_n": 12,
+        "prompt_ms": 550.911,
+        "prompt_per_token_ms": 45.90924999999999,
+        "prompt_per_second": 21.782102735287552,
+        "predicted_n": 24,
+        "predicted_ms": 2305.85,
+        "predicted_per_token_ms": 100.25434782608696,
+        "predicted_per_second": 9.974629746080621
+       },
+       "first_token_s": 0.6124976109999807,
+       "slot": 1,
+       "stop": "limit",
+       "span": [
+        4077.734219791,
+        4080.652930158
+       ],
+       "wall_s": 2.918710366999676,
+       "arrival_s": 0.42066934100012077,
+       "gears_fps_windows": [],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.19,
+       "chrome": {
+        "fps": 112.0,
+        "late_pct": 8.0,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 23.1,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       }
+      }
+     ],
+     "server_cpu_cores": 5.19,
+     "other_cpu_cores": 0.76,
+     "pace": {
+      "light_graphs": 0,
+      "submits": 0
+     },
+     "server_hwm_gb": 11.55,
+     "span": [
+      4077.31355045,
+      4085.28776765
+     ],
+     "wall_s": 7.974217200000112,
+     "combined_tok_s": 16.051732325525094,
+     "gears_fps_windows": [
+      116.4
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.19,
+     "chrome": {
+      "fps": 113.1,
+      "late_pct": 6.4,
+      "late25_pct": 0.0,
+      "max_frame_gap_ms": 23.1,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    },
+    {
+     "name": "together",
+     "round": 2,
+     "peak_rss_gb": 11.55,
+     "min_available_gb": 20.39,
+     "clients": [
+      {
+       "headers_s": 0.0008859260001372604,
+       "admission": {
+        "total": 12,
+        "cache": 0,
+        "processed": 0,
+        "time_ms": 0
+       },
+       "queue_s": 0.0008992600000965467,
+       "timings": {
+        "cache_n": 0,
+        "prompt_n": 12,
+        "prompt_ms": 686.922,
+        "prompt_per_token_ms": 57.243500000000004,
+        "prompt_per_second": 17.469232314585934,
+        "predicted_n": 72,
+        "predicted_ms": 7411.933,
+        "predicted_per_token_ms": 104.39342253521127,
+        "predicted_per_second": 9.579147571895213
+       },
+       "first_token_s": 0.6872873010001967,
+       "slot": 0,
+       "stop": "limit",
+       "span": [
+        4085.289554126,
+        4093.389647542
+       ],
+       "wall_s": 8.100093416000163,
+       "arrival_s": 5.3124999794817995e-05,
+       "gears_fps_windows": [
+        115.638
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.18,
+       "chrome": {
+        "fps": 110.3,
+        "late_pct": 6.2,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 23.2,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       }
+      },
+      {
+       "headers_s": 0.2695180729997446,
+       "admission": {
+        "total": 12,
+        "cache": 0,
+        "processed": 0,
+        "time_ms": 0
+       },
+       "queue_s": 0.2695711979999942,
+       "timings": {
+        "cache_n": 0,
+        "prompt_n": 12,
+        "prompt_ms": 636.627,
+        "prompt_per_token_ms": 53.052249999999994,
+        "prompt_per_second": 18.84934192235014,
+        "predicted_n": 72,
+        "predicted_ms": 7262.375,
+        "predicted_per_token_ms": 102.28697183098592,
+        "predicted_per_second": 9.776416117316993
+       },
+       "first_token_s": 0.905118255999696,
+       "slot": 1,
+       "stop": "limit",
+       "span": [
+        4085.289501001,
+        4093.457258448
+       ],
+       "wall_s": 8.167757446999985,
+       "arrival_s": 0.0,
+       "gears_fps_windows": [
+        115.638
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.18,
+       "chrome": {
+        "fps": 110.3,
+        "late_pct": 6.2,
+        "late25_pct": 0.0,
+        "max_frame_gap_ms": 23.2,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       }
+      }
+     ],
+     "server_cpu_cores": 4.0,
+     "other_cpu_cores": 0.77,
+     "pace": {
+      "light_graphs": 0,
+      "submits": 0
+     },
+     "server_hwm_gb": 11.55,
+     "span": [
+      4085.289501001,
+      4093.457258448
+     ],
+     "wall_s": 8.167757446999985,
+     "combined_tok_s": 17.630298271515294,
+     "gears_fps_windows": [
+      115.638
+     ],
+     "cpufreq_mhz": [
+      2064,
+      3036,
+      3036
+     ],
+     "chrome_cpu_cores": 0.18,
+     "chrome": {
+      "fps": 110.3,
+      "late_pct": 6.2,
+      "late25_pct": 0.0,
+      "max_frame_gap_ms": 23.2,
+      "video_fps": 0.0,
+      "video_dropped": 0,
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+     }
+    }
+   ]
+  }
+ },
+ "gpu_timeouts": 0,
+ "oom_kills": 0
+}
