@@ -1,6 +1,6 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 2026-12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16) and 12-13 (§4.19; §4.20–§4.23, a second macOS boot; §11, the Asahi work it leaves, not run). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30) and 12-16 (§11.3, A6 before A2; plan only). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
 
 ## 1. Verdict
@@ -2344,6 +2344,7 @@ agent and is not re-verified.
 | Honeykrisp limits (✔ `vulkaninfo`) | No `VK_KHR_cooperative_matrix`, no `VK_EXT_memory_budget`, no `VK_EXT_external_memory_host`; storage buffer range 2 GiB; fp16/int8 present. GPU heap defaults to half of RAM (31 GiB here). |
 | RamaLama `quay.io/ramalama/asahi` | Reported: Vulkan llama.cpp in a container for Fedora Asahi. Same engine, same scheduling. |
 | ✔ [Splash for M1/M2](https://github.com/paperniuk/splash) (macOS, 1.8.0-m1, read 12-11) | M1/M2 port of Inco's Splash engine, Apache-2.0: Metal kernels for Apple7/8 GPUs, Neural Engine prefill for dense models, DFlash2 speculative decoding, a prebuilt installer. Serves the Qwen, Inkling and Flint families, not Gemma. Its README gives 125 t/s decode on Qwen4-35B-A3B UD-Q4_K_M and 59 on Inkling-2-Mini on an M1 Max 64 GB, with the draft, on a short prompt. macOS aborts a GPU command that holds the GPU too long while the display needs it (`ImpactingInteractivity`); Splash's default bounded prefill keeps each prefill command buffer within 2 s and halves the bound after an abort, down to 500 ms. Measured here (§4.15): Inkling 428 t/s prompt and 50.7 generation, Qwen4 670 and 74.5, at 117–120 FPS, no abort logged. |
+| ✔ [oMLX](https://github.com/jundot/omlx#tiered-kv-cache-hot--cold) (macOS, docs read 12-16) | Its MLX engines share prompt prefixes in blocks, keep hot blocks in RAM and restore cold ones from SSD, even after a restart. Continuous batching admits new requests while others generate. [For GGUF](https://github.com/jundot/omlx/blob/main/docs/Splash.md) it can run Splash as a separate engine with its own draft and cache. Not measured here. |
 | ANE, AMX, SME | Reported: ANE Linux work is single-developer and M1-only; no evidence of AMX or SME use from Linux. Not a basis for a hot path. |
 
 No project was found that targets "background inference that leaves the compositor alone" on Asahi.
@@ -2424,9 +2425,9 @@ for 13–20 GB models.
 Whatever happens, `lab/` is worth publishing: the per-submission, priority and gap results are not
 in the public threads above.
 
-The next round is §11. Its macOS half was run on 12-13 (§4.20–§4.23): why Metal is still 1.4–2.6×
-as fast on the prompt is split between the shaders and the driver, and generation's gap is the
-driver's first. The Asahi work each answer leads to has not been run.
+The next round is §11. Its macOS half was run on 12-13 (§4.20–§4.23), the first Asahi work on
+12-13 and 12-14 (§4.24–§4.30). The next question is how many tokens one pass of the model can
+write in an agent session (A6), ahead of the cooperative-matrix probe (A2).
 
 ## 9. What works tonight
 
@@ -2537,7 +2538,8 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
   depth, and its `q8_0` attention at all (§4.23).
 - Why 16 sums a thread is the matmul shader's optimum on this driver, and whether a shape per
   weight type, or the large tile for the routed experts, does better than one shape for all
-  (§4.18). Attention, 11–28% of the prompt at 1.7–3.0× Metal's time, was not touched.
+  (§4.18). Which attention shapes beat the default: 16 rows did not (§4.25). Cutting attention
+  in rounds (§4.30) changed how it is submitted, not the shader.
 - Why the hybrid setup's CPU generation is 24% slower with the GPU device present than with
   `--device none` at the same context (9.7 against 12.8 t/s, §4.18). `--no-host` gets 8–9% of it
   back and costs the prompt 19–47%.
@@ -2550,7 +2552,11 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
   workgroups the GPU takes a dispatch in, and why 12 KiB of shared memory makes them wait for
   each other (§4.30); the 12.7 ms waits for unwaited nodes between gemma's attention layers
   (§4.29); why Inkling's CPU generation falls with the context and Qwen4's does not; why that
-  night read under 12-12's level on a desktop left alone. Several slots: not run anywhere.
+  night read under 12-12's level on a desktop left alone.
+- Generation and agent sessions (§11.3, A6): whether the tokens accepted per pass pay for the
+  draft and its verification on the hybrid setup; how much of a reply is read again after a
+  tool call; when restoring a prefix costs less than reading it; whether a second slot delays
+  the first request or costs the desktop frames. Several slots have not been tried here.
 - Why short prompts are slow, and cost frames on the 17.6 GB model whether paced or not (§4.11).
 - Why the compute probe's latency has two modes that change from one probe process to the next
   (§4.11).
@@ -2577,10 +2583,11 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
 
 ## 11. Plan: from Metal to Vulkan, the Asahi half
 
-2026-12-13. The second macOS boot this section planned was run the same day: §4.20–§4.23. What
-is left is its answers (§11.2) and the work under Asahi they lead to (§11.3), of which the
-clock, the switches and Metal's matmul shape were run that night (§4.24, §4.25). Speed comes
-first, context length second.
+2026-12-13, updated 12-16. The second macOS boot is §4.20–§4.23, its answers §11.2. The Asahi
+work began with the clock, switches and tile shapes (§4.24, §4.25), then the context ladder,
+hybrid setup and frames at depth (§4.26–§4.30). Speed comes first, context length second.
+For agent work the next target is the time to finish a sequence of turns, not just the time to
+read the first prompt (§11.3, A6).
 
 ### 11.1 Where the gap stands
 
@@ -2613,9 +2620,9 @@ if that one op class took Metal's time and nothing else changed:
   GPU the table is the batch.
 - Inkling's and Qwen4's rows are of an all-GPU graph at 512 tokens. They ship with the weights in
   RAM and batches of 4,096 (§4.16), so their shares are a guide and no more.
-- Attention is as long as the context, and these shares are at 1,792–3,840 cells. The unit serves
-  65,536. At depth attention is more of the batch than here; nothing was measured past 8,192
-  (§10).
+- These attention shares are at 1,792–3,840 cells. The unit serves 65,536. At depth the share
+  grows on gemma; Qwen4 has sparse attention. The ladders are §4.23 on Metal and §4.26 under
+  Asahi.
 
 What Metal's backend does, from the b13019 source (`ggml-metal/kernels/mul_mm.metal`,
 `ggml-metal-ops.cpp`, `ggml-metal-fusion.cpp`), next to Vulkan's (`ggml-vulkan.cpp`):
@@ -2674,7 +2681,38 @@ first, and the 16 ms budget held. `bench.py run` and gate 2 were not run with it
 word, against §11.4's first rule. Left of it: the round that outlasts the budget on gemma past
 20,000 tokens.
 
-**On deck, by the owner's word of 12-14: the cooperative-matrix probe** (A2). Read
+#### A6. Speculative generation and agent-session efficiency — next, before A2
+
+2026-12-16. Plan only. At §4.28's quiet-desktop rates Qwen4 takes as long to write one token as
+to read about 14 in a long prompt. A faster matrix product helps read that prompt. On later
+turns, where much of the prompt is already in the slot, the question is how often the whole
+model must run to write the answer.
+
+A draft proposes several tokens; the target checks them in one batch and accepts a prefix.
+Splash logged 3.2–3.6 tokens per cycle on Inkling and 3.0–3.8 on Qwen4, with no prompt cache hits
+(`lab/results/parity/splash-mid.log`, `splash-qwen4.log`, §4.15). Those are tokens per cycle,
+not speedups. Splash had different kernels and a different request; no row isolated its draft.
+
+| In order | What is already there | What to try under Asahi |
+|---|---|---|
+| Native multi-token prediction (MTP) | The [Qwen4 GGUF](https://unsloth.ai/docs/models/qwen4#mtp-speculative-decoding) contains the head. The shipped invocation ignores `blk.40.nextn.*` (`lab/results/parity/gate1-qwen4-parity-hybrid-clang-a3i.log`, lines 30–35). [b13019](https://github.com/ggml-org/llama.cpp/blob/b13019/src/models/qwen4exp.cpp) has the MTP graph. | Qwen4 first, no second model. Against speculation off, `--spec-type draft-mtp` with `--spec-draft-n-max` 1, then 2. Check the count drafted and accepted, not just that the file loads. |
+| N-gram speculation | [llama-server](https://github.com/ggml-org/llama.cpp/blob/b13019/docs/speculative.md) can draft from earlier tokens without extra weights. This is not Qwen4's n-gram embedding table (§4.15). | `ngram-simple` and `ngram-mod` separately on code edits with repeated text, then on new code and prose where there may be nothing to copy. Keep them separate from MTP at first. |
+| DFlash2 | Splash used a trained draft for each of Inkling and Qwen4 (§4.15). b13019 has `draft-dflash2` but predates the Qwen4 [vocabulary export fix](https://github.com/ggml-org/llama.cpp/pull/34791) and [choice of target layer input](https://github.com/ggml-org/llama.cpp/pull/33695). | Pair each target with its own converted draft. On Qwen4 use a converter and runtime with both fixes: the Inco draft expects the mixed attention input, not the mean of the residual streams. Compare with speculation off on the same build before comparing with MTP. |
+| Multi-turn agent replay | `lab/bench.py` and `gate2.py` turn the prompt cache off to measure the work of reading a prompt. Neither measures the next turn of a conversation. | Keep the cold rows. Add a fixed sequence through the chat API: first prompt, answer, tool result, edit, then a branch from an earlier turn. Record the common token prefix, tokens reused and tokens evaluated, time to first token and to the end of each turn and the session. Separate tool time from server time. |
+| Persistent prefix cache, RAM and SSD | A loaded model reuses a prefix in memory; unloading it loses that cache. [Slot save and restore](https://github.com/ggml-org/llama.cpp/blob/b13019/tools/server/README.md) with `--slot-save-path` saves a slot, not oMLX's shared blocks (§5). | Compare a warm turn, a cold return after a model switch or restart, and a restored slot. Check the rendered prefix first: persistence cannot fix a changed beginning. Count bytes, restore time and prompt work saved. Consider bounded shared blocks only if whole slots miss useful shared prefixes. Keep saved state private and discard it on incompatible model or state changes. |
+| Continuous batching | The unit gives one model one slot (`--parallel 1`). Several clients need not mean several copies of the model. | Compare two requests queued at one slot with two slots on the same model, including a short request arriving during a long one. Hold context per slot fixed; report peak memory, queue time, each client's first token and generation rate, combined t/s and frames. A gain in combined t/s alone is not a faster interactive turn. |
+
+Keep the shipped hybrid split as the control. `[INFERENCE]` A verification batch of a few tokens
+falls below `GGML_OP_OFFLOAD_MIN_BATCH=512` (§4.16), so a faster GPU prompt need not make that
+batch faster. Record where draft and target ran, tokens delivered per target pass, time spent
+drafting and verifying, and generation t/s including both. Check greedy output against the
+undrafted target and investigate divergences; include sampled coding and tool calls at the
+client's settings. A high acceptance rate alone is not a win. Keep §11.4's speed and frame
+bars. The session rows supplement the cold bench; they do not replace it.
+
+#### A2. Driver and compiler — after A6
+
+The cooperative-matrix probe proposed on 12-14 stays first within A2. Read
 [omacom/mesa PR #6](https://github.com/omacom/mesa/pull/6) as it stands now; build it, the Asahi
 Vulkan driver alone, into a prefix of its own under `deps/`, at night; point `test-backend-ops`
 and nothing else at it with `VK_DRIVER_FILES`: `test -o MUL_MAT` against the CPU backend first,
@@ -2691,7 +2729,10 @@ left of Metal's dense product is `simdgroup_multiply_accumulate`, which under Vu
 shader's `COOPMAT` path and needs `VK_KHR_cooperative_matrix` of the driver (§5). The integer
 path forced on in the lab build has not been tried.
 
-**A0 comes first** and is the other half of Q1 and Q4:
+#### A0. Original Asahi work from Q1 and Q4
+
+The original questions follow. Results are in §4.24–§4.30; attention shapes beyond §4.25
+remain open under A3.
 
 - **Clock.** A fresh `run.py` calibration and the duty rows of §4.20 with `vkprobe load`, with
   `macsmc_hwmon`'s `Total System Power` and `AC Input Power` sampled beside them, and the same
@@ -2725,15 +2766,16 @@ path forced on in the lab build has not been tried.
   `GGML_VK_DISABLE_GRAPH_OPTIMIZE` as the twins of §4.22, on generation, where Metal's own were
   worth 16–17%.
 
-Then, by the answers:
+#### Standing and order of work
 
 | | Standing | Work | Bound |
 |---|---|---|---|
 | A1. Operating point | Closed (§4.24): a prompt and a token draw what macOS's GPU draws at 1,296 MHz. Was: not first on the prompt, the sustained job being 1.12–1.23× macOS's; open for generation until A0's power reading. | If a phase draws the power of a low clock: read what `drivers/gpu/drm/asahi` hands the firmware's controller and set it beside `results/metal/macos-sgx-ioreg.txt`. Then one change at a time, measured by `burn`, the bench, gate 2, power and temperature. A change to the device tree, the kernel or the boot chain is asked for first. | 1,296 MHz, where macOS runs both phases |
+| A6. Speculative generation and agent sessions | Next, before A2. No Asahi run. | Qwen4 MTP first, then n-gram and DFlash2 drafts. Replay agent turns, compare persistent prefix reuse and continuous batching as above. | Time to finish the same work, at §11.4's frames |
 | A2. Driver and compiler | Stands: Honeykrisp takes 1.5–2.1× MoltenVK's time in the matrix products with the same shader, 1.5–1.7× with the shipped tile on both, and 1.4–1.7× KosmicKrisp's time on a token. | `AGX_MESA_DEBUG=shaders` (in Mesa 26.2.8's `libvulkan_asahi.so`) on the matmul shader per tile shape: instructions and spills in the inner loop, which is §10's question about 16 sums. For the token: where a small op's time goes between the driver and the kernel, against KosmicKrisp's 4–6 µs an op. Mesa main, and the cooperative-matrix branch of §5, built into a private prefix and used through `VK_DRIVER_FILES` by `test-backend-ops` only: `perop.py`, `tiles.py`, `test -o`. The per-op table goes upstream, with the tile shape for MoltenVK. | §4.21's MoltenVK column on the prompt, its KosmicKrisp column on a token |
-| A3. Shaders | Stands: MoltenVK takes 1.5–2.0× Metal's time in the matrix products and 1.7–2.6× in attention. | Honeykrisp variants on the lines of Metal's kernels: the dense product first, attention first for a model used past 10,000 cells of context (§4.23), then RMS_NORM. Each checked by `test-backend-ops test -o`, timed by `tiles.py`, then benched. The same variant timed on MoltenVK on a later macOS boot says what the shader gained apart from the driver. | §4.17's Metal column |
-| A4. Generation on the GPU | Stands, behind A0: no mechanism of Metal's is worth more than 17% of a token (§4.22), and the driver is worth 1.4–1.7× (§4.21). | gemma, and Qwen4, whose GPU generated 17.1 t/s on the stock server (§4.15) where its CPU now generates 16.0. The Vulkan twins of fusion and graph optimisation first; then whether the MoE output reduction and GATED_DELTA_NET with its copy are fused under Vulkan. A model that generates on the CPU gains nothing from it. | KosmicKrisp's token: 32.4 and 22.1 t/s |
-| A5. Context | Stands, after A0's ladder. | `q8_0` KV only where Vulkan's attention keeps 95% of the speed with it, which Metal's did on Qwen4 and not on gemma: `test-backend-ops test -o FLASH_ATTN_EXT`, `llama-perplexity` against f16, frames. Then `A3I_CTX` and its thresholds in `install.sh` from the ladder, not from RAM alone. | The ladder |
+| A3. Shaders | The Honeykrisp matmul tile shipped (§4.18). Metal's block was slower; 16 rows in attention did not beat the default (§4.25). MoltenVK still takes 1.5–2.0× Metal's time in matrix products and 1.7–2.6× in attention. | GPU-specific kernels for the dense product first, attention first for a model used past 10,000 cells (§4.23), then RMS_NORM. Check each variant against the CPU with `test-backend-ops test -o` before timing it with `tiles.py`; one shape change at a time (§4.25). The same variant on MoltenVK on a later macOS boot separates shader gains from the driver. | §4.17's Metal column |
+| A4. Generation on the GPU | Switches tried (§4.25): fusion worth 7% on gemma, 6% on all-GPU Qwen4; no clear gain from graph optimisation. | Compare Metal's graph optimisation on gemma (§4.22) with Vulkan's. Check whether Vulkan fuses the MoE output reduction and GATED_DELTA_NET with its cache copy. These changes target GPU generation, not the shipped hybrid models' CPU generation. | KosmicKrisp's token: 32.4 and 22.1 t/s |
+| A5. Context | Depth ladder run (§4.26–§4.30). Quantised KV tried on Metal only (§4.23), not a persistent prefix cache. | `q8_0` KV only where Vulkan's attention keeps 95% of the speed with it, which Metal's did on Qwen4 and not on gemma: `test-backend-ops test -o FLASH_ATTN_EXT`, `llama-perplexity` against f16, frames. Then `A3I_CTX` and its thresholds in `install.sh` from the ladder, not from RAM alone. | The ladder |
 
 ### 11.4 Rules
 
