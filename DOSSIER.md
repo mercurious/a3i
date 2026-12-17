@@ -1,7 +1,7 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
-Mesa 26.2.8 Honeykrisp (Vulkan 1.4), KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
+2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
 
 ## 1. Verdict
 
@@ -30,6 +30,10 @@ fewer threads beside the GPU (§4.18), it reads the parity prompt at 123%, 152% 
 stock server's speed (5 GB, 17.6 GB and 36 GB model) at 119–120 FPS, where stock holds 110, 72
 and 64. Generation is at 94–104% of stock. Metal on the same machine is still 1.4–2.6× as fast
 on the prompt (§4.15).
+
+Those are numbers on Mesa 26.2.8. Since Fedora's update to 26.3.2 on 12-16 the same setup has
+read the same prompt at 73–80% of them, at 104–114 FPS, in every run made (§4.48). What did it
+is not established; §12.2 is the test, and it comes before anything else is built.
 
 | Idea | Call | Deciding evidence |
 |---|---|---|
@@ -2329,7 +2333,9 @@ the installed services afterwards: gemma, 3,229 tokens at 382.4 t/s under the id
 
 ### 4.31 Qwen4: fewer passes are not proportionally faster passes
 
-2026-12-16 23:45 into 12-17, AC power, uptime 42 days. `lab/spec.py`, `lab/results/spec/`.
+2026-12-16 23:45 into 12-17, AC power, ten minutes into a boot that began at 23:35, on Fedora's
+Mesa 26.3.2, installed at 18:19 that evening (`preconditions.txt` has `uptime`'s "42 days", which
+counts from the clock the machine booted with; §4.48). `lab/spec.py`, `lab/results/spec/`.
 Shipped hybrid split, LOW, 8 ms HEAVY_GRAPHS written directly as in `bench.py tune`, a single
 8,192-token slot. b13019 with the three shipped patches and `lab/spec/timing.patch`, no other
 model for MTP. One run, two rounds per cell. Small counting request first. Then the parity
@@ -2353,7 +2359,9 @@ is an actual generation call to the target, including a replay or a call with no
 - **The first control ran slow.** 0.85 / 0.45 other cores through those two requests against
   0.30–0.45 in the clean MTP blocks. The Chrome control, 0.65 / 0.67, was faster than either.
   A gain against the first clean control alone is not evidence for shipping. Even off, the
-  prompt's worst window was 109 FPS clean and 111 beside Chrome, under §11.4. One kernel GPU
+  prompt's worst window was 109 FPS clean and 111 beside Chrome, under §11.4, and the prompt
+  itself read at 157.1 / 166.7 t/s clean and 175.7 / 175.4 beside Chrome, where 12-14's bench
+  has 214.4 and 200.3 for the same 3,046 tokens (§4.28): the first sign of §4.48. One kernel GPU
   timeout at 23:58:11, following a job cancelled on DRM scheduler teardown, between the MTP 2
   blocks (`mtp2-kernel.log`; `gpu_timeouts` counts two matching lines, not two incidents).
   The Chrome block finished. The harness stopped after that server; subsequent drafts ran
@@ -2436,7 +2444,10 @@ the servers. One run, two rounds each, no Chrome. The parity prompt and 192 gree
   Inkling's greedy code and story matched, the long prompt and edit changed at tokens 96 and
   66 (second choices, 0.73 and 0.09 below first); Qwen4 matched the edit only.
 - Another GPU timeout on DRM queue teardown at 00:10:22 **without** speculation, after the
-  last request and before server exit (`fixed-kernel.log`, `fixed-fault.log`). Neither event
+  last request and before server exit (`fixed-kernel.log`, `fixed-fault.log`). This one came
+  with a fault, a write by the compute unit to an unmapped address
+  (`FaultInfo { address: 0x2ffffd10c0, unit: CMP, read: false, reason: Unmapped }`), and was
+  the boot's second halt. Neither event
   identifies the client. No OOM. **Do not enable any of these drafts by default.** The next
   speed question for generation is the cost of a small verification batch on the CPU, not
   another pass over the long prompt's Vulkan tiles.
@@ -2479,6 +2490,12 @@ prompts. Times from send, in seconds:
   server each time. The file is private and discarded; the experiment refuses changed files,
   runtime, weights or prompt. The slot alone recovered the useful prefix. No case here for
   shared blocks, nor for saving every conversation to disk by default.
+- **Two thirds of that file are checkpoints, not cache.** The server appended four context
+  checkpoints, 252.4 MiB, to the 357 MiB file: one copy of Qwen4's recurrent state each,
+  63.1 MiB, and it keeps up to 32 (`gate1-qwen4-session-…-003736-16754-replay.log`, lines 262
+  and 334). The other 104.6 MiB hold 1,696 tokens. So the size goes with the turns of a
+  conversation as well as its length, and one size at one length does not give the size of a
+  session at 65,536. The server was started with `-m`, not as the unit's router.
 
 **Two clients.** Uncached completions at fixed lengths; two slots get twice the total context,
 still one copy of the model. Queue is send to admission, including HTTP and tokenization,
@@ -2646,6 +2663,10 @@ then `bench.tune` on the parity request. No change to the installed server or un
 (server timings). This is the driver **and** tile together, not the extension in isolation.
 No GPU timeout, GPU fault or OOM kill logged over §4.34–§4.36.
 
+**That gain is over this day's control, not over the shipped numbers.** 12-14's bench has the
+same request, 6,792 tokens and 512, at 329.8 and 20.1 t/s clean at 120 FPS on Mesa 26.2.8
+(§4.28). The Fedora arm here is 78% and 78% of that and the PR's arm 98% and 84% (§4.48).
+
 **Keep this in the lab.** Both arms missed §11.4's 118 FPS and 1.1% late prompt bars.
 The PR is unqualified, and without a separate change in llama.cpp it cannot run even the
 attention test. No `bench.py run` or gate 2. The immediate upstream cases are the compiler
@@ -2795,6 +2816,12 @@ server, es2gears, no Chrome workload. Prompt t/s in the two rounds:
   measurements on consecutive short requests and the crossover between 1,024 and
   the large batch. The 128 × 32 experiment is a change to quantised `MUL_MAT_ID`
   only, **not** a proposal to narrow the dense tile.
+- **How firm the gains are** (§4.48). The baseline is the capture build of §4.37 with its
+  variable unset, not `lab/llama-paced`. Qwen4's two baseline rounds are 7% apart at 516 and
+  at 1,028 tokens; against the better one the narrow tile gains 13.5% at 516. Generation,
+  which is on the CPU and which no arm changes, rose from 12.4 to 13.8 to 14.8 t/s at the
+  parity prompt on Qwen4 in the order the servers ran, and from 5.3 to 5.8 on Inkling in
+  its order: the day drifted by more than most of the gains.
 
 ### 4.40 Gemma at depth with eight rows on the wide head
 
@@ -2831,6 +2858,12 @@ server. Generation too short for a frame reading.
   468 / 474 such waits. These are waits, not measured lengths of individual dispatches;
   they do not prove which work cost a frame. Correlate those waits and the shorter
   attention rounds with presentation timestamps before changing the pacer.
+- **Read with §4.48.** 12-14 held 119 FPS at 32,000 tokens with this cut and 176.6 t/s
+  (§4.30), with 35 attention submissions of 16 ms or more in two passes; the 16-row arm here
+  has 147.3 at 57 / 59 FPS with 164 / 156 a pass, and 36 of 43 and 36 of 42 of its windows
+  are under 105 FPS. It is the capture build of §4.37 with its variable unset. And the eight
+  rows' frames did not come back: 72 / 68 FPS in §4.41 and 67.6 in §4.42's arm without a
+  gap, each with a trace and a second surface added, against 81 / 80 here.
 
 **A3 stays in the lab.** No setting has both the server and frame result to ship.
 Keep the eight-row wide head and the short-batch routed tile as separate candidates.
@@ -3210,12 +3243,122 @@ model load. f16 → `q8_0`; percentages are speed retained. FPS is the lowest
   (`parity.request`, `gate1.desktop`). The timing fits the gears shutdown;
   the kernel log does not name the client. The harness stopped. After the
   small Vulkan comparison passed again, only the missing cells ran. No
-  further incident, no OOM. The Qwen4 pair straddles that recovery.
+  further incident, no OOM. The Qwen4 pair straddles that recovery, and its
+  two rounds disagree: +8.8% and +3.0% (14.12 → 15.37, 13.87 → 14.28), with
+  the `q8_0` rounds 7.6% apart. Inkling's are +12.4% and +11.1%.
 - **No promotion to the deep server rung or §11.4's release bench.**
   At 32,768 only the isolated ops were compared. A short-prompt session
   with long replies on Inkling is the case to distinguish from this one
   if the hybrid frame problem is resolved. No change to the services,
   installer, or handling of a saved prefix (§4.33).
+
+### 4.48 The runs of 12-16–17 read against 12-14's: the setup is slower since Mesa 26.3.2
+
+2026-12-17, 17:20–18:10. A second opinion before §12: the result files of §4.28 and of
+§4.31–§4.47 read against each other, with the package log, the journal and the kernel log. One
+request was made, the last row of the table. Every cell of §4.31–§4.47's tables and of
+`CHANGELOG.md`'s three `### Measured` tables was checked against its file and reproduces; what
+follows is about the controls those tables stand on.
+
+**The same request, three days apart.** The parity request, the same prompt tokens, the shipped
+arguments, 8 ms, LOW queue, speculation off. Prompt t/s / generation t/s, worst FPS while the
+prompt is read, clean desktop unless it says otherwise:
+
+| | 12-14, Mesa 26.2.8 (`bench.py run`, §4.28) | 12-16–17, Mesa 26.3.2 | Share of 12-14: prompt, generation | The later row's build and section |
+|---|---|---|---|---|
+| Qwen4, 3,046 tokens | 214.4 / 15.6, 118 FPS | 157.1 and 166.7 / 11.9 and 13.7, 109 FPS | 73–78%, 76–88% | `spec/timing.patch`, §4.31, 23:46 |
+| | | 170.6 and 171.9 / 15.1 and 15.7, 110 FPS | 80%, 97–101% | `spec/qwen4-dflash2.patch`, §4.32, 00:07 |
+| | | 159.0 and 163.3, 106 FPS | 74–76% | the capture build, §4.39, 15:04 |
+| Qwen4, beside Chrome | 200.3 / 15.6, 118 FPS, 1.1% late | 175.7 and 175.4 / 15.7 and 15.3, 111 FPS, 7.9 and 7.3% late | 88%, 98–100% | §4.31 |
+| Inkling, 3,393 tokens | 111.1 / 7.6, 119 FPS | 81.6 and 86.1 / 5.8 and 7.1, 104 and 109 FPS | 73–77%, 76–93% | §4.32, 00:17 |
+| | | 83.6 and 82.2, 106 FPS | 74–75% | the capture build, §4.39 |
+| gemma, 6,792 tokens | 329.8 / 20.1, 120 FPS | 258.5 / 15.7, 114 FPS | 78%, 78% | `perop/coop8.patch` on Fedora's driver, which has no cooperative matrices and so runs the shipped tile, §4.36, 14:04 |
+| gemma, beside Chrome | 309.0 / 18.9, 120 FPS, 0.3% late | 276.5 / 16.3, 118 FPS, 4.6 and 4.1% late | 89%, 86% | §4.36 |
+| gemma, the installed services | – | 253.2 / 14.1, 110 FPS, generation 120 | 77%, 70% | `lab/llama-paced` behind the router and the governor at 65,536, one round, 17:56, below |
+
+- **What changed between them.** One `dnf` transaction on 12-16 at 18:19: `mesa-vulkan-drivers`,
+  `mesa-dri-drivers` and the GL libraries from 26.2.8-1 to 26.3.2-2, and Chrome from
+  159.0.8154.58 to .107. A further 70 packages at 23:34 (Python, upower, irqbalance, the SELinux
+  policy; no Mesa, KWin, Wayland or kernel package among them), then a reboot. The kernel,
+  `patch/`, the units and the installed backend are those of 12-14
+  (`lab/llama-paced/bin/libggml-vulkan.so`, sha256 `342d5694…`).
+- **It is not the boot's age, its halts or its suspends.** The boot began at 23:35:
+  `/proc/uptime`, the end of the boot before it in the journal (23:35:24) and KWin's start
+  (23:36:03) agree. The first slow rows were read at 23:46–23:48, before the boot's first GPU
+  halt (23:58:11) and its first suspend (01:01). §4.31's "uptime 42 days" was `uptime`
+  counting from the clock the machine booted with, 2026-11-04 19:00 until the network set it;
+  `who -b` says the same. Later that boot: halts at 00:10:22 (with a fault, §4.32) and
+  16:57:20 (§4.47), each after a lab server ended, and three suspends (01:01–08:49,
+  08:59–10:45, 12:11–13:26). A2 began three minutes after the last resume. None of this was
+  in a result file.
+- **The GPU's side fell and the CPU's did not.** Qwen4 generates on the CPU and read 15.1 and
+  15.7 t/s at 00:07 against 15.6 on 12-14; every prompt, and gemma's generation, which is on
+  the GPU, read 70–89%.
+- **By op, weaker.** `perop/tiles.json` (`q-m256c`, 12-12, Mesa 26.2.8) and
+  `mesa/products.csv` (`system`, 12-17, 26.3.2) both time nine products under the shipped
+  tile: two of gemma's, three of Inkling's, four of Qwen4's. By node count they sum to 695,
+  1,752 and 867 ms then and 794, 1,919 and 968 now: 1.14×, 1.10× and 1.12× the time, each of
+  the nine more than 5% slower. Another day and boot, and a cap of 32 repeats a graph
+  (§4.34): a direction and not a measure. On the same nine the PR's eight-warp cooperative
+  tile takes 584, 1,733 and 751 ms, which is 0.84, 0.99 and 0.87 of 26.2.8's time, where
+  §4.34 has it at 1.36×, 1.19× and 1.23× the speed of 26.3.2 over all 41.
+- **Not shown: that the driver did it.** Chrome changed in the same transaction, the desktop
+  draws through the same Mesa, and no row but the last is the installed binary. The Vulkan
+  driver is the first thing to test because the products alone, with no desktop in the
+  measure, read slower too. `[INFERENCE]`
+
+**What it does to the rows since.**
+
+- **§4.36 and §12.4.** The private driver with eight warps, 321.9 and 16.8 t/s, is 98% and
+  84% of what the shipped setup read on 26.2.8. Its +21–25% is over a control at 78%.
+- **§4.39 and §12.3.** Both hybrid baselines read 74–76% of 12-14's prompt, and the gains
+  quoted are within the day's drift (the notes there).
+- **§4.40–§4.42.** gemma at 32,000 tokens held 119 FPS on 12-14 with the cut that reads 57–59
+  here, and has 164 / 156 attention submissions of 16 ms or more a pass where 12-14 had 35
+  in two: the round itself takes longer. `[INFERENCE]` The waits, the eight rows and the gap were
+  measured on a slower GPU path than the one the pacer was tuned on, and may be answers to
+  it.
+- **§4.45–§4.47.** `q8_0` against f16 is a comparison within the day and stands as one. The
+  frames both miss are this section's.
+- **§4.31–§4.33.** Passes, acceptances, token ids and tokens reused do not depend on the
+  driver. The times do.
+- **The controls were lab builds.** §4.39's baseline and §4.40's 16 rows are the capture
+  build with its variable unset (`libggml-vulkan.so` `242d8e…`), §4.36's two arms the
+  `coop8` build. The installed backend ran §4.33, §4.45 and §4.47 only, on other requests.
+- **Attention in rounds has no `bench.py run` on either driver** (§4.30), so the binary that
+  is installed has no row of the bench at all. And the bench ran at a context of 8,192 where
+  the unit serves 65,536: §4.26's parity rows at 65,536 read 108–116 FPS on that night's
+  boot.
+
+**The instruments, changed with this section** (`lab/run.py`, `parity.py`, `bench.py`):
+
+- `machine` in every result has the driver twice, as `vulkaninfo` gives it and as `rpm` has
+  it (the first gave nothing in `spec/session-qwen4-*.json`, and the other files of `spec/`,
+  `kv/` and `routes/` had no machine at all), the boot's age from the boot clock with its seconds
+  suspended, its suspends and the GPU halts the driver has counted (`run.boot_state`), and
+  the hash of the paced backend. Each request of `bench.py` has the boot's state again when
+  it ended; each server has `server_libs`, the backend and the Honeykrisp library it had
+  loaded, by path and hash, read from the process.
+- `bench.py run` and `tune` start their servers at the unit's context, 65,536 (`CTX`);
+  `c=8192` gives the old rows.
+- `bench.py run` has a third block, `installed`: the request through the installed units
+  themselves, governor and router, which the lab's server only mirrors. `bench.py installed`
+  is that block alone. The governor is not told that somebody is there, so each round
+  records what it was pacing for.
+- `BENCH_ICD=<file>` gives the bench's servers, and nothing else, another Vulkan driver.
+
+**Through the installed services**, to try the new block: `BENCH_ROUNDS=1 bench.py installed
+2026-12-17-installed small`, 17:56, the desktop in use (0.81 cores at work beside the server,
+this session's among them), 18.3 hours into the boot with 10.8 of them suspended, three halts
+before it and none from it. The router started gemma with `--ctx-size 65536 --n-gpu-layers -1`
+and had loaded `/usr/lib64/libvulkan_asahi.so` (`9db58d81…`) and the backend `342d5694…`. The
+governor said "in use" and 8 ms before the request and after. 6,792 tokens at 253.2 t/s with
+windows of 115, 115, 113, 113 and 110 FPS, 512 tokens at 14.1 t/s at 120 FPS; the warm-up
+before it, with no es2gears beside, read the same prompt at 281 t/s (the unit's log). One
+round on a busy desktop: it says the installed binary is with the lab builds above, not how
+far.
+
+No change to `patch/`, `systemd/` or the governor. What to run is §12.2.
 
 ## 5. Prior art
 
@@ -3277,18 +3420,24 @@ flowchart LR
    job times). Pacing source to choose: a small always-visible surface with `wp_presentation`
    feedback (`lab/wlvsync.c` already does this) or a KWin-side hook. With compute preemption on
    (§4.9) the start is simpler: no pacing in decode, a 2–4 ms budget with no gap in prefill. The
-   closed loop is then for a GPU-heavy foreground, which §4.9 did not test.
+   closed loop is then for a GPU-heavy foreground, which §4.9 did not test. It is not built and
+   not in the delivery plan (§12.6); the budget is a fixed 8 ms since 12-12 (§4.18).
    The phase switch is built: the backend makes it (§4.11) and `governor/` sets the flag for
    it. A first governor switched from outside, by the server's `/slots` (§4.10), and measured
    the same. Idle detection is built (§4.12): after 10 s without input the governor writes
    pacing off, or a longer budget if it is given one (§4.13), and with the first input the
-   3 ms budget again.
+   active budget again: 3 ms then, 8 ms since 12-12, and 16 ms for the idle desktop by default.
 3. **Routing.** Prefill on the GPU and decode on the CPU needs no second copy of the weights and
    no patch: `-ngl 0` with `GGML_OP_OFFLOAD_MIN_BATCH` (§4.16). On a clang build of upstream's
    tag, through the governor, it reads the prompt at 158% (17.6 GB model) and 148% (Qwen4) of the
    all-GPU setup and generates at 106% and 95%; the 5 GB model generates at 82%. The choice per
    model is made by size, through the router's preset file (`systemd/a3i-presets`).
 4. **API front.** `llama-server` already speaks OpenAI; add the Ollama endpoints Alpaca needs.
+   Not built, and not in the delivery plan (§12.6).
+
+The diagram is the plan of 12-06. Of it the patch, the governor with idle detection and the
+routing by size exist; the Ollama front, the frame pacing probe and the control of cgroups
+and cpusets do not.
 
 Item 1 was the technical risk and gate 1 settled it (§4.8): it can be done, at 512 lines, and it
 costs 33–55% of prefill speed and 16–22% of decode speed at 105 FPS or better. With compute
@@ -3301,7 +3450,7 @@ decode runs unpaced (§4.9).
 |---|---|---|---|
 | 0. Regimes | **Done 2026-12-06, pass** (§4.7). `lab/gate0.py`: Chrome video, scrolling and WebGL against clean blocks. | 2 ms + 0.5–2 ms gap holds ≥105 FPS at ≥50% duty in *both* | |
 | 1. Submit patch | **Done 2026-12-06, fail, 2 of 8 cells** (§4.8). `patch/`, `lab/gate1.py`. | Clean desktop and Chrome scrolling, both models: prefill ≥60% of stock t/s at ≥105 FPS; decode ≥85% at ≥110 FPS | Thin a3i does not pay on 13–20 GB models. |
-| 2. Governor | **Phase switching done 2026-12-07, pass 16 of 16 cells** (§4.10): `governor/`, `lab/gate2.py`. The backend makes the same switch by itself and matched it (§4.11); the governor now sets that and no longer polls `/slots`, and passed that way too, 16 of 16 (§4.12). On the 8 GB MacBook Air at 60 Hz, 12 of 16: the frame rate held in every cell, and generation beside Chromium failed on speed that drifted with or without the governor (§4.14). Again with the setup of 12-12, 12 of 16: every prompt cell passed, gemma's generation failed on the gate's order, and Qwen's prompt beside Chromium held 54–56 FPS, which 3 ms and 8 ms taking turns did not reproduce (59–60 both, §4.19). **Idle detection done 2026-12-07** (§4.12); the idle desktop gets a 16 ms budget by default (§4.13, `lab/idle.py`). Still to build (**next**): closed-loop duty on frame pacing, Ollama endpoints, CPU-decode routing. | Holds ≥105 FPS beside `gate0.py`'s WebGL page by backing off unaided; you work through an agent loop on the 17 GB model without noticing it | |
+| 2. Governor | **Phase switching done 2026-12-07, pass 16 of 16 cells** (§4.10): `governor/`, `lab/gate2.py`. The backend makes the same switch by itself and matched it (§4.11); the governor now sets that and no longer polls `/slots`, and passed that way too, 16 of 16 (§4.12). On the 8 GB MacBook Air at 60 Hz, 12 of 16: the frame rate held in every cell, and generation beside Chromium failed on speed that drifted with or without the governor (§4.14). Again with the setup of 12-12, 12 of 16: every prompt cell passed, gemma's generation failed on the gate's order, and Qwen's prompt beside Chromium held 54–56 FPS, which 3 ms and 8 ms taking turns did not reproduce (59–60 both, §4.19). **Idle detection done 2026-12-07** (§4.12); the idle desktop gets a 16 ms budget by default (§4.13, `lab/idle.py`). CPU-decode routing shipped on 12-11 as the hybrid setup (§4.16). Not built, and not in §12 (§12.6): closed-loop duty on frame pacing, Ollama endpoints. | Holds ≥105 FPS beside `gate0.py`'s WebGL page by backing off unaided; you work through an agent loop on the 17 GB model without noticing it | |
 | 3. Kernel | **Done 2026-12-07, pass up to 4 ms jobs** (§4.9). Boot argument `asahi.debug_flags=281474976710656`; `run.py synthetic`, `gate1.py`, `gate1.py gap0`. Jobs of 8 and 16 ms still cost frames (87–91 and 48–51 FPS), so stock decode is smooth and stock prefill is not. | Compute probe p99 and es2gears FPS become independent of job length | Record and move on. |
 | M. macOS parity | **Done 2026-12-11** (§4.15). `lab/parity.py`: the same three models and request on the M1 Max under Asahi (stock, LOW queue unpaced, governor) and macOS (stock Metal, Splash). Hybrid rows added the same day (§4.16); with the patched server built like the bundle, the governor's prompt at 158% (Inkling) and 148% (Qwen4) of §4.15's governor, generation at 106% and 95%; gemma 103% and 82%. | None: a side-by-side | n/a |
 
@@ -3310,7 +3459,7 @@ polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CP
 it. With the boot argument, a LOW queue and no gap the same model prefills at 47–50 t/s at
 114–121 FPS, and gate 1's prefill bar is met in both blocks (§4.9). Decode on that model still
 belongs on the CPU (12.0 t/s against 6.7–7.3), which leaves routing (§7 item 3) as the open piece
-for 13–20 GB models.
+for 13–20 GB models. It shipped on 12-11 (§4.16).
 
 Whatever happens, `lab/` is worth publishing: the per-submission, priority and gap results are not
 in the public threads above.
@@ -3324,10 +3473,19 @@ on gemma at depth, neither through the frame bar. A gap within wide-head
 attention missed its 105 FPS bar. A4 compared the generation orders on CPU
 metadata (§4.43–§4.44), not another GPU benchmark. A5 (§4.45–§4.47) saved
 cache memory but missed generation speed on Gemma and prompt frames on
-the hybrid models. No release from these runs. The delivery plan starts with
-returning to a saved session (§12).
+the hybrid models. No release from these runs. Read against 12-14's bench,
+every one of them had a control at 73–80% of the shipped prompt speed and
+under the frame bar, since the update to Mesa 26.3.2 (§4.48). The delivery
+plan (§12) therefore starts with the driver A/B of §12.2, and returning to
+a saved session follows it.
 
 ## 9. What works tonight
+
+Every speed and frame rate in this section was measured on Mesa 26.2.8. On 26.3.2, which
+Fedora installs since 12-16, the same setup read the parity prompt at 73–80% of the speeds
+below at 104–114 FPS, and gemma generated at 70–78% (§4.48, lab builds and one request
+through the installed services; no `bench.py run` yet). The settings are unchanged and still
+the ones to run; the numbers wait for §12.2.
 
 Measured with compute preemption on (boot argument `asahi.debug_flags=281474976710656`, §4.9):
 
@@ -3387,7 +3545,8 @@ Measured without it (12-06):
   through was not checked.
 - **Prefill too, 5 GB model:** the patched build in `lab/llama-paced` with
   `GGML_VK_PACE_BUDGET_US=2000 GGML_VK_PACE_GAP_US=300`: 171–173 t/s at 109–120 FPS, decode 21 t/s
-  at 117–120 (§4.8). It is a spike build of the b13019 source, not a maintained one.
+  at 117–120 (§4.8). It was a spike build of the b13019 source then; since 12-11 `install.sh`
+  builds that directory and the service runs it.
 - **The 17.6 GB model:** CPU-only `llama-server --device none -ngl 0 -t 8` decoded 12.0 t/s at
   116 FPS against 7.8 t/s at 14–31 FPS on Vulkan. Prefill is the price: 27 vs 71 t/s. The patched
   build's polite prefill is 33–38 t/s. Prefill there and decode on the CPU was measured on 12-11
@@ -3399,6 +3558,15 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
 
 ## 10. Unknowns
 
+- What slowed the setup between 12-14 and 12-16 (§4.48): the prompt at 73–80% and the frame
+  bar missed on every model, from the first request of a boot ten minutes old. Mesa went from
+  26.2.8 to 26.3.2 and Chrome from 159.0.8154.58 to .107 in one transaction five hours before;
+  nothing separates the Vulkan driver, the desktop's GL side and Chrome yet. §12.2.
+- What a boot's GPU halts and suspends do to the rows after them. §4.28 inferred the first from
+  one boot; every row of A2–A5 came after two halts and three suspends, unrecorded then and in
+  every result now (`boot`).
+- What a returning session costs on disk and whether the router can serve it (§12.1): the one
+  saved slot was two thirds context checkpoints, and was saved by a server without the router.
 - Which frame-pacing signal the governor should use, and how fast it must react.
 - What was using the GPU at 17:41 (inferred, not observed: your Chrome).
 - How long the preemption flag holds up. It is a debug switch on a path marked unfinished; this
@@ -3741,10 +3909,14 @@ remain open under A3.
 
 ## 12. Delivery plan: from A1–A6 to B1–B4
 
-2026-12-17. Start with **B1**. The largest saving for an agent came from not
-reading the same tokens again. B2 establishes what the shipped server does to
-the desktop before another performance change is judged. B3 tests two changes
-separately. B4 can proceed without changing the installed driver.
+2026-12-17, reordered the same evening after §4.48. Start with **B2, as a
+driver A/B**: since Mesa 26.3.2 the shipped setup reads a prompt at 73–80% of
+its speed and under its frame bar, and every candidate below was judged
+against a control in that state. Then **B1**: the largest saving for an agent
+came from not reading the same tokens again, and it needs B2's baseline for
+its frame gate. B3 tests two changes separately, once their gains are restated
+against that baseline. B4 can proceed without changing the installed driver,
+and may get its first case from B2.
 
 ### 12.1 B1. Persistent session caching
 
@@ -3772,16 +3944,82 @@ Ship only if the returning session finishes sooner including persistence costs,
 with no correctness or frame regression. A warm conversation must not pay for
 a disk round trip on every turn.
 
-### 12.2 B2. Desktop performance regression
+**What §4.33 does not yet carry** (§4.48), to settle in step 1 before the
+governor is touched:
 
-**Reproduce the loss on the shipped setup before attributing it to a candidate.**
-The 12-14 bench held 118–120 FPS (§4.28). On 12-17 even f16 missed 105 FPS on
-both hybrid prompts (§4.47). Those were different requests, builds and desktop
-conditions, not a measured driver regression.
+- **One model, one prefix, one server.** Qwen4, 1,730 tokens, a slot of 8,192,
+  `llama-server -m`. Run all three models: gemma's cache is on the GPU, and
+  Inkling's generation already falls with depth (§4.26).
+- **The file's size is not a size a token.** Two thirds of the 357 MiB were
+  four checkpoints of Qwen4's recurrent state, and the server keeps up to 32
+  (§4.33). Measure bytes, save and restore times against turns and against
+  depth, per model, before any bound on disk use is chosen.
+- **The router.** The unit has no `--slot-save-path`. The router sends a POST
+  to the model named in its body, so `/slots/0?action=save` must name one
+  (`server-models.cpp`, `proxy_post`). With `--models-max 1` the model's
+  server ends when another model is asked for: the save has to be made
+  before that request is forwarded, which only the governor is placed to see,
+  or at the end of every turn, which the last paragraph rules out for large
+  files. A restart or an update of the units ends it too.
+- **The governor reads no request today.** `forward()` streams the body
+  through unread. B1 has it read the model and the messages and compare
+  rendered prefixes: decide there whether that belongs in a single-file
+  proxy or beside it.
+- **Compatibility is all ours.** llama.cpp's restore checks the file's magic
+  and version, the token count against the slot and the architecture's name
+  (`llama-context.cpp`, `state_seq_load_file`), not the weights, the
+  quantisation or the cache type.
+- **The control.** `session.py` ran with `--cache-ram 0`. The unit runs the
+  server's default, 8,192 MiB of prompt cache in RAM with idle slots saved to
+  it. What that already gives a conversation that returns to a loaded model
+  is the row to beat, and it costs no code.
+- **Halts.** B1's workload ends a model's server at every switch. All three
+  GPU halts of the boot of 12-16 followed the end of a server (§4.48), as
+  those of §4.25, §4.26 and §4.29 did. Count them by switch
+  (`boot.gpu_halts`): a feature that raises the number of halts a day does
+  not ship on its speed.
 
-- Repeat the same request, context, build and active budget on the installed
-  driver, first on a fresh boot and again after ordinary use. Include the
-  scrolling Chrome and the long Gemma prompt of §4.40. Keep busy-desktop rows.
+### 12.2 B2. The driver A/B, first
+
+**Is it Mesa 26.3.2?** The 12-14 bench read 329.8, 111.1 and 214.4 t/s at
+118–120 FPS on 26.2.8 (§4.28). Since 26.3.2 the same request reads 73–80% of
+that at 104–114 FPS on three lab builds and, in one round, through the
+installed services, from a boot ten minutes old onwards (§4.48). The request
+was the same; the driver, Chrome and the builds were not. Nothing is
+attributed yet. In the next session, in this order:
+
+1. **The second driver, privately.** Fedora's own
+   `mesa-vulkan-drivers-26.2.8-1.fc45`, the binary of 12-14, unpacked under
+   `deps/` and not installed, with a copy of its ICD file that names the
+   unpacked `libvulkan_asahi.so`; if the package can no longer be had, Mesa
+   26.2.8 built by `lab/README.md`'s recipe for A2. Through that ICD,
+   `test-backend-ops test -o MUL_MAT` and `-o FLASH_ATTN_EXT` against the CPU
+   before any timing (§11.4).
+2. **A fresh boot, nothing suspended, no halt.** `bench.py run <date>`: the
+   installed binary on the installed driver at the unit's context, clean,
+   beside Chrome and through the installed units. This is also the bench
+   attention in rounds has owed since 12-14 (§4.30).
+3. **The same boot**: `BENCH_ICD=<the 26.2.8 ICD> bench.py run <date>-mesa2628`.
+   The server alone gets the driver, never the session; `server_libs` in the
+   result says which library it loaded. Then the first arm's lab blocks
+   again, so that drift between the arms shows.
+4. **Read it.**
+   - The 26.2.8 arm is back at 12-14's level and the 26.3.2 arm is not: it
+     is the server's Vulkan driver. Then the nine products of §4.48 and the
+     rest on both drivers by `mesa.py`, the tile shapes again on 26.3.2 by
+     `tiles.py` (each through `tiles.py test` first: sixteen warps failed
+     against the CPU on 26.3.2, §4.34), and a reproducer for Mesa, which is
+     B4's first case. The README and the changelog say which Mesa their
+     numbers are of, and `install.sh` says so when it finds another.
+   - Both arms are slow: not the server's driver. `gate0.py` again, which
+     needs no model: if its frames and duty have moved since §4.7, the
+     desktop's side has. Putting the desktop's Mesa or Chrome back for a
+     sitting changes the owner's desktop and is asked for first.
+   - The speed returns and the frames do not: both, and each as above.
+5. **Then what B2 was before**: the same after ordinary use, the scrolling
+   Chrome, and the long Gemma prompt of §4.40, which held 119 FPS at 32,000
+   tokens on 12-14 (§4.30). Keep busy-desktop rows.
+
 - Record boot age, Mesa and kernel versions, other CPU use, power, GPU events,
   worst windows, Chrome lateness and Wayland presentation gaps. Timestamp
   probe and server shutdown separately: §4.47's timeout followed the answer.
@@ -3803,13 +4041,34 @@ Test each new shape against the CPU first. Require a gain on the intended
 workload without sacrificing the long prompt or desktop. Do not infer that
 a smaller cache makes Inkling safe on 32 GB (§4.46).
 
+Both rows' evidence was taken against controls at 74–76% of the shipped
+prompt speed (§4.48), and is thinner than its percentages: +17.6% is +13.5%
+against the better of two baseline rounds 7% apart, with unchanged CPU
+generation drifting 19% across the same servers (§4.39), and Qwen4's +5.9%
+is +8.8% in one round and +3.0% in the other (§4.47). Measure both again
+after B2, against a control at the level B2 settles. One that then moves its
+workload by less than 5% joins the rejected list (§11.4).
+
 ### 12.4 B4. Upstream Mesa collaboration
 
 **Deliver reproducible cases upstream, not a private Mesa distribution.**
 On Gemma the private driver **and** eight-warp tile gained 21–25% on the
-prompt and 6.6–6.7% on generation. Cooperative attention crashed in the host
-compiler; the working server used scalar attention (§4.34–§4.36).
+prompt and 6.6–6.7% on generation over Fedora's 26.3.2 that day, which is
+98% and 84% of what the shipped setup read on 26.2.8 (§4.36, §4.48): until
+B2 says where 26.3.2 stands, that is a loss recovered and not a gain.
+Cooperative attention crashed in the host compiler; the working server used
+scalar attention (§4.34–§4.36).
 
+- If B2 finds the Vulkan driver: the regression from 26.2.8 to 26.3.2 on the
+  shipped shaders is the first case to deliver, with the per-op products on
+  both and the two libraries' hashes. It costs every llama.cpp user of
+  Honeykrisp, not a3i alone. `[INFERENCE]`
+- The shipped tile is chosen only where the driver has no cooperative
+  matrices (`!device->coopmat_support`). A Fedora Mesa that exposes them
+  switches every installation to b13019's four warps, which lost to the
+  PR's own scalar path on both MoE models (§4.34). The eight-warp
+  cooperative tile has to be in `patch/` before such a driver is in Fedora,
+  through §11.4.
 - Give Mesa the unpaced `node_1208` reproducer, exact revisions, build flags,
   device information and compiler backtrace. Separately report the G13X
   barrier comparison with flush policy held fixed (§4.35).
@@ -3829,7 +4088,7 @@ and the measured changelog for shipping performance changes.
 
 | Workload | What to compare |
 |---|---|
-| Cold prompt and generation | `lab/bench.py run <date>` through the governor, prompt and generation t/s separately, clean and beside Chrome |
+| Cold prompt and generation | `lab/bench.py run <date>` at the unit's context: through the lab's governor, clean and beside Chrome, and through the installed units; prompt and generation t/s separately. The driver, the boot's age, suspends and halts and the loaded libraries are in the result (§4.48) |
 | Returning agent | Time to first token and to finish the same work, including model switches and persistence; tokens reused, bytes written and read |
 | Short tool calls and edits | Time to finish a sequence of turns, tool correctness, new tokens evaluated and frames across consecutive requests |
 | Concurrent clients | Queue, first token and finish for **each** client, including the cost to the first; one versus two slots at equal context per slot (§4.33) |
@@ -3837,4 +4096,19 @@ and the measured changelog for shipping performance changes.
 
 Report the control and candidate together, including failed cells. Keep §11.4's
 round counts and safety rules. A gain in combined throughput alone does not
-justify delaying an interactive request.
+justify delaying an interactive request. A control is first set beside the
+newest `bench.py run` of the same request: a candidate's gain over a control
+that has itself fallen is said to be that.
+
+### 12.6 Not in B1–B4
+
+From the brief (§2) and the first shape (§7), neither built nor planned
+here. Whether they are dropped is the owner's to say:
+
+- **The Ollama API.** `llama-server` speaks OpenAI's and Anthropic's; Alpaca
+  and other Ollama clients cannot use a3i.
+- **Voice.** Named as a workload; nothing was measured for it.
+- **A closed loop on frame pacing.** The budget is fixed at 8 ms in use and
+  16 ms idle. A GPU-heavy foreground was never put beside the shipped setup
+  (§10), and B2's loss of frames is the first case where a loop would have
+  had something to do.
