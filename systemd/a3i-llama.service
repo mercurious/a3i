@@ -23,16 +23,24 @@ Environment=A3I_CTX=65536
 Environment=A3I_HYBRID_MIN_GB=12
 Environment=GGML_OP_OFFLOAD_MIN_BATCH=512
 ExecStartPre=%h/a3i/systemd/a3i-presets %h/models %t/a3i-models.ini
+# Where the governor's slot cache keeps a model's saved slot (--slot-save-path). The server writes
+# there only when the governor asks it to, which it does only with A3I_SLOT_CACHE_GB above 0.
+CacheDirectory=a3i/slots
+CacheDirectoryMode=0700
 # Router mode: no model here. A request names one of the GGUF files under ~/models, the router
 # loads it for that request, and at most one stays loaded. The other arguments go to every model,
 # and -ngl is not among them: an argument here would overrule the preset file.
 ExecStart=%h/a3i/lab/llama-paced/bin/llama-server \
     --models-dir %h/models --models-preset %t/a3i-models.ini --models-max 1 \
     -c ${A3I_CTX} --parallel 1 --flash-attn on --fit off \
+    --slot-save-path %C/a3i/slots \
     --host 127.0.0.1 --port 8080
 # Started means the router answers. It has put the values above into the control block by then,
 # so the governor, which starts after this, finds them there and puts them back when it stops.
 ExecStartPost=/usr/bin/curl -sf -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/health
+# Before the router and its model go, the governor saves the model's slot if its cache is on. With
+# the cache off, or the governor stopped, this does nothing.
+ExecStop=-/usr/bin/curl -s -o /dev/null --max-time 60 -X POST http://127.0.0.1:8088/a3i/slots/save
 Restart=on-failure
 RestartSec=5
 

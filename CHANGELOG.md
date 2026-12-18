@@ -38,6 +38,21 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 | 2026-12-12 | 109.1 (118%) / 10.4 | 60.1 (105%) / 9.1 |
 | Before | 92.8 / 12.0 | 57.4 / 9.5 |
 
+## 2026-12-17
+
+### Added
+
+- An optional slot cache: `install.sh --slot-cache GB` keeps each model's last conversation on
+  disk, up to that many GiB, so returning to it after switching models or restarting reads only
+  what is new. On the 5 GB model, a 5,490-token conversation answered in 2.8 s after a restart
+  instead of 19.8 s, with the same reply (`DOSSIER.md` §4.52). Off unless asked for;
+  `--slot-cache 0` turns it off and `curl -X DELETE http://127.0.0.1:8088/a3i/slots` empties it.
+
+### Updating from before this entry
+
+An installer from before this entry does not know `--slot-cache`: run
+`A3I_SLOT_CACHE_GB=32 ./install.sh`, or `./install.sh` and then `./install.sh --slot-cache 32`.
+
 ## 2026-12-16
 
 ### Added

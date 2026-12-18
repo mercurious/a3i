@@ -46,6 +46,8 @@ Wayland session (it needs `WAYLAND_DISPLAY`), or it cannot tell an idle desktop 
 | `--gap-us N` | 0 | Idle time after each paced submission |
 | `--idle-s N` | 10 | Seconds without input until the desktop counts as idle; 0: never |
 | `--idle-budget-us N` | 16000 | Budget while it is idle; 0: pacing off |
+| `--slot-dir DIR` | none | The server's `--slot-save-path`, where saved slots go |
+| `--slot-cache-gb N` | 0 | GiB of saved slots kept in `--slot-dir`; 0: none are saved |
 
 ## As services
 
@@ -100,6 +102,31 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   origin, so it works in any browser pointed at the governor. Sending to a model that is not
   loaded loads it.
 
+## Slot cache
+
+With `--slot-cache-gb` above 0 (the unit: `A3I_SLOT_CACHE_GB`, root README "Configure") the
+governor keeps each model's last conversation on disk, so returning to it after a switch to
+another model or a restart reads only what is new (`../DOSSIER.md` §4.52). Off by default.
+
+- It saves the loaded model's slot (the server's `/slots/0?action=save`) before forwarding a
+  request that names a model that is not running, before `/models/unload`, on
+  `POST /a3i/slots/save` (`a3i-llama`'s `ExecStop`), and when it stops. A save waits for the
+  slot's task to end. An empty slot leaves the model's last file.
+- The first request for a model that is not running restores its file, which loads the model.
+  A model loaded with `/models/load` gets its file on its first request, if its slot has had no
+  task yet. A warm conversation never touches the disk.
+- A file is good only for the arguments the router starts that model with and the files they
+  name (weights, shards, projector, server binary and the libraries beside it), by size, inode
+  and modification time. Anything else changed and the file is not found; the model's next save
+  drops it. A file the server refuses is removed and the request runs cold.
+- The server reuses only what the restored slot shares with the new prompt, as with a slot that
+  never left: another client's request gets none of the saved conversation past that prefix.
+- Files: `<model>-<hash>.<key>.slot` in `--slot-dir`, one a model, the least recently used going
+  first past the limit; written under `.part`, synced and renamed. `DELETE /a3i/slots` removes
+  them all; `GET /a3i/status` has `slot_cache` with their number and bytes (`null` when off).
+- It needs the server's `--slot-save-path` to be the same directory; the unit sets both to
+  `~/.cache/a3i/slots`. With one slot (`--parallel 1`) slot 0 is the conversation.
+
 The same setting without the governor: `GGML_VK_PACE_BUDGET_US=8000 GGML_VK_PACE_HEAVY_GRAPHS=1`
 on the server (`../patch/README.md`).
 
@@ -126,5 +153,8 @@ on the server (`../patch/README.md`).
 - The queue priority is the server's (`GGML_VK_QUEUE_PRIORITY_LOW`), not the governor's.
 - HTTP/1.1 without TLS, no authentication of its own. It listens on localhost unless told
   otherwise.
+- The slot cache keeps one conversation a model, the last; the server's prompt cache in RAM
+  holds the others only while the model stays loaded. Restoring a large slot was not measured
+  at 65,536 tokens, nor the frame rate while it is read (`../DOSSIER.md` §4.52).
 - Not here yet: a closed loop on frame pacing, Ollama endpoints, CPU routing for generation
   (`../DOSSIER.md` §7, §8).

@@ -17,19 +17,26 @@
 //! `GET /a3i/status` reports the desktop state, the budgets, and the head of the control block,
 //! for the panel widget (`../plasmoid`). `GET /a3i/chat` is a one-page chat client for the
 //! models behind it (`chat.html`, built into the binary).
+//!
+//! With `--slot-cache-gb` the governor keeps what a model's slot held on disk when the model goes:
+//! before a request that loads another model, before `/models/unload`, and when it stops. A
+//! request for a model that comes back first restores its slot, so a conversation that returns
+//! reads only what is new (`../DOSSIER.md` §4.33, §12.1). The server reuses what the restored
+//! slot shares with the new prompt and nothing else, as it does for a slot that never left.
 
+use std::collections::HashSet;
 use std::convert::Infallible;
 use std::error::Error;
-use std::fs::OpenOptions;
+use std::fs::{DirBuilder, File, OpenOptions};
 use std::io;
 use std::net::SocketAddr;
 use std::os::fd::AsFd;
-use std::os::unix::fs::{FileExt, OpenOptionsExt};
-use std::path::PathBuf;
+use std::os::unix::fs::{DirBuilderExt, FileExt, MetadataExt, OpenOptionsExt};
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use http_body_util::combinators::BoxBody;
 use http_body_util::{BodyExt, Full};
@@ -41,6 +48,7 @@ use hyper::{Method, Request, Response, StatusCode, Uri, Version};
 use hyper_util::client::legacy::Client;
 use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::{TokioExecutor, TokioIo};
+use serde_json::{Value, json};
 use tokio::io::Interest;
 use tokio::io::unix::AsyncFd;
 use tokio::net::TcpListener;
@@ -63,6 +71,8 @@ a3i-governor --ctl FILE [options]
   --gap-us N            idle time after each paced submission       [0]
   --idle-s N            seconds without input until the desktop counts as idle; 0: never [10]
   --idle-budget-us N    budget while it is idle; 0: pacing off      [16000]
+  --slot-dir DIR        llama-server's --slot-save-path
+  --slot-cache-gb N     GiB of saved slots kept in --slot-dir; 0: none are saved [0]
 ";
 
 /// `sizeof(vk_pace_control)` in ggml-vulkan-types.h. The governor writes the first three fields:
@@ -78,6 +88,10 @@ const CTL_HEAD: usize = 48;
 /// Answered by the governor itself; every other path goes upstream.
 const STATUS_PATH: &str = "/a3i/status";
 const CHAT_PATH: &str = "/a3i/chat";
+/// `DELETE` empties the slot cache; `POST …/save` saves the slots of the loaded models now, which
+/// a3i-llama.service asks for before it stops.
+const SLOTS_PATH: &str = "/a3i/slots";
+const SLOTS_SAVE_PATH: &str = "/a3i/slots/save";
 
 /// The chat page. It talks to the API on its own origin, so it needs no CORS and no address.
 const CHAT_PAGE: &str = include_str!("chat.html");
@@ -107,6 +121,8 @@ struct Config {
     gap_us: u32,
     idle_ms: u32,
     idle_budget_us: u32,
+    /// The slot cache's directory and its limit in bytes, if it is on.
+    slots: Option<(PathBuf, u64)>,
 }
 
 impl Config {
@@ -115,6 +131,7 @@ impl Config {
         let mut listen = "127.0.0.1:8088".to_string();
         let mut upstream = "http://127.0.0.1:8080".to_string();
         let (mut budget_us, mut gap_us, mut idle_s, mut idle_budget_us) = (8000u32, 0u32, 10u32, 16000u32);
+        let (mut slot_dir, mut slot_cache_gb) = (None, 0u32);
 
         let mut args = std::env::args().skip(1);
         while let Some(arg) = args.next() {
@@ -128,9 +145,16 @@ impl Config {
                 "--gap-us" => gap_us = number(value()?)?,
                 "--idle-s" => idle_s = number(value()?)?,
                 "--idle-budget-us" => idle_budget_us = number(value()?)?,
+                "--slot-dir" => slot_dir = Some(PathBuf::from(value()?)),
+                "--slot-cache-gb" => slot_cache_gb = number(value()?)?,
                 _ => return Err(format!("unknown argument {arg}")),
             }
         }
+        let slots = match (slot_dir, slot_cache_gb) {
+            (_, 0) => None,
+            (None, _) => return Err("--slot-cache-gb needs --slot-dir".into()),
+            (Some(dir), gb) => Some((dir, u64::from(gb) << 30)),
+        };
         if budget_us == 0 {
             return Err("--budget-us must be above 0".into());
         }
@@ -151,6 +175,7 @@ impl Config {
             gap_us,
             idle_ms: idle_s.checked_mul(1000).ok_or("--idle-s is too long")?,
             idle_budget_us,
+            slots,
         })
     }
 }
@@ -183,6 +208,7 @@ struct Governor {
     user_idle: AtomicBool,
     /// The compositor connection for idle notifications is up.
     idle_watching: AtomicBool,
+    slots: Option<SlotCache>,
 }
 
 impl Governor {
@@ -208,6 +234,445 @@ impl Governor {
             budget_us => format!("budget {budget_us} us"),
         }
     }
+}
+
+/// Saved slots, one file for each model: `<model>-<hash of its name>.<key>.slot`, where the key
+/// is a hash of everything the saved state depends on (`slot_key`). llama-server writes and reads
+/// the files (`--slot-save-path`); the governor names them, puts them in place, and drops them.
+struct SlotCache {
+    dir: PathBuf,
+    limit: u64,
+    /// Held from the look at the router's models to the last save or restore that look calls
+    /// for, so two requests do not switch models under each other. It holds the loaded instances
+    /// whose slot has been looked at since they were loaded, as model and port.
+    checked: tokio::sync::Mutex<HashSet<(String, String)>>,
+}
+
+/// One model of the router's `GET /models`.
+struct Model {
+    id: String,
+    aliases: Vec<String>,
+    status: String,
+    args: Vec<String>,
+}
+
+impl Model {
+    /// A loaded instance's port, which changes with every load.
+    fn port(&self) -> String {
+        self.args.iter().skip_while(|a| *a != "--port").nth(1).cloned().unwrap_or_default()
+    }
+
+    fn running(&self) -> bool {
+        matches!(self.status.as_str(), "loaded" | "loading" | "sleeping")
+    }
+}
+
+const FNV_START: u64 = 0xcbf2_9ce4_8422_2325;
+
+/// FNV-1a: the same on every build, so a rebuilt governor finds the files of the one before.
+fn fnv(hash: u64, bytes: &[u8]) -> u64 {
+    bytes.iter().fold(hash, |h, &b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
+}
+
+fn fnv_stamp(hash: u64, path: &Path) -> u64 {
+    let hash = fnv(hash, path.as_os_str().as_encoded_bytes());
+    match std::fs::metadata(path) {
+        Ok(m) => [m.size(), m.ino(), m.mtime() as u64, m.mtime_nsec() as u64]
+            .iter()
+            .fold(hash, |h, n| fnv(h, &n.to_ne_bytes())),
+        Err(_) => fnv(hash, b"missing"),
+    }
+}
+
+/// What a saved slot holds is only good for the same weights, runtime, context and cache: the
+/// arguments the router starts the model's server with, but for its address, and the files they
+/// name by size, inode and modification time. That is the model and its projector, every shard
+/// of a split model, and every file beside the server binary, its libraries. llama.cpp's own
+/// restore checks only the token count and the architecture's name.
+fn slot_key(args: &[String]) -> u64 {
+    let mut hash = FNV_START;
+    let mut args = args.iter().enumerate();
+    while let Some((i, arg)) = args.next() {
+        if matches!(arg.as_str(), "--port" | "--host" | "--log-colors") {
+            args.next();
+            continue;
+        }
+        hash = fnv(hash, arg.as_bytes());
+        hash = fnv(hash, &[0]);
+        let path = Path::new(arg);
+        if !path.is_absolute() || !path.is_file() {
+            continue;
+        }
+        if i == 0 {
+            let mut files: Vec<PathBuf> = path
+                .parent()
+                .and_then(|dir| std::fs::read_dir(dir).ok())
+                .into_iter()
+                .flatten()
+                .filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| p.is_file())
+                .collect();
+            files.sort();
+            hash = files.iter().fold(hash, |h, p| fnv_stamp(h, p));
+        } else {
+            hash = shards(path).iter().fold(hash, |h, p| fnv_stamp(h, p));
+        }
+    }
+    hash
+}
+
+/// A split GGUF's shards, `<name>-00001-of-00003.gguf` and on: the router names the first only.
+fn shards(path: &Path) -> Vec<PathBuf> {
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+    // "-%05d-of-%05d.gguf"
+    let Some(split) = name.len().checked_sub(20).filter(|&i| name.is_char_boundary(i)) else {
+        return vec![path.to_path_buf()];
+    };
+    let (stem, tail) = name.split_at(split);
+    let count = tail
+        .strip_prefix("-00001-of-")
+        .and_then(|t| t.strip_suffix(".gguf"))
+        .filter(|n| n.len() == 5)
+        .and_then(|n| n.parse::<u32>().ok());
+    match count {
+        Some(n) => (1..=n).map(|k| path.with_file_name(format!("{stem}-{k:05}-of-{n:05}.gguf"))).collect(),
+        None => vec![path.to_path_buf()],
+    }
+}
+
+/// The start of a model's file names. The hash keeps apart names that differ only in the
+/// characters a file name here does not take.
+fn slot_stem(id: &str) -> String {
+    let safe: String = id
+        .chars()
+        .take(96)
+        .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
+        .collect();
+    format!("{safe}-{:08x}", fnv(FNV_START, id.as_bytes()) as u32)
+}
+
+/// Puts a slot llama-server has written in place once it is on disk, so a crash leaves either the
+/// old file or the new one. Then drops the model's files of other keys, and the least recently
+/// used of all until the cache is within its limit, the new one too if it alone is over. Returns
+/// the names it dropped.
+fn slot_commit(dir: &Path, part: &str, file: &str, stem: &str, limit: u64) -> io::Result<Vec<String>> {
+    File::open(dir.join(part))?.sync_all()?;
+    std::fs::rename(dir.join(part), dir.join(file))?;
+    File::open(dir)?.sync_all()?;
+    let own = format!("{stem}.");
+    let mut dropped = Vec::new();
+    let mut kept = Vec::new();
+    for entry in std::fs::read_dir(dir)? {
+        let entry = entry?;
+        let Ok(name) = entry.file_name().into_string() else { continue };
+        if !name.ends_with(".slot") {
+            continue;
+        }
+        if name != file && name.starts_with(&own) {
+            std::fs::remove_file(entry.path())?;
+            dropped.push(name);
+            continue;
+        }
+        let meta = entry.metadata()?;
+        kept.push((meta.modified()?, meta.len(), name));
+    }
+    kept.sort();
+    let mut total: u64 = kept.iter().map(|k| k.1).sum();
+    for (_, len, name) in kept {
+        if total <= limit {
+            break;
+        }
+        std::fs::remove_file(dir.join(&name))?;
+        total -= len;
+        dropped.push(name);
+    }
+    Ok(dropped)
+}
+
+/// The cache's files, and the bytes they take.
+fn slot_usage(dir: &Path) -> (u64, u64) {
+    std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .filter(|e| e.file_name().to_str().is_some_and(|n| n.ends_with(".slot")))
+        .filter_map(|e| e.metadata().ok())
+        .fold((0, 0), |(n, bytes), m| (n + 1, bytes + m.len()))
+}
+
+/// Removes the files ending in one of `suffixes`; returns how many.
+fn slot_remove(dir: &Path, suffixes: &[&str]) -> io::Result<u64> {
+    let mut removed = 0;
+    for entry in std::fs::read_dir(dir)? {
+        let entry = entry?;
+        if entry.file_name().to_str().is_some_and(|n| suffixes.iter().any(|s| n.ends_with(s))) {
+            std::fs::remove_file(entry.path())?;
+            removed += 1;
+        }
+    }
+    Ok(removed)
+}
+
+fn encode(component: &str) -> String {
+    component
+        .bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+fn decode(component: &str) -> String {
+    let bytes = component.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        let hex = component.get(i + 1..i + 3).filter(|h| h.bytes().all(|b| b.is_ascii_hexdigit()));
+        match (bytes[i], hex) {
+            (b'%', Some(h)) => {
+                out.push(u8::from_str_radix(h, 16).unwrap());
+                i += 3;
+            }
+            (b'+', _) => {
+                out.push(b' ');
+                i += 1;
+            }
+            (b, _) => {
+                out.push(b);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn query_param(uri: &Uri, key: &str) -> Option<String> {
+    uri.query()?.split('&').find_map(|pair| {
+        let (k, v) = pair.split_once('=')?;
+        (k == key).then(|| decode(v))
+    })
+}
+
+fn mib(bytes: u64) -> f64 {
+    bytes as f64 / 1_048_576.0
+}
+
+/// The message of llama-server's error answer, or the whole answer.
+fn error_message(answer: &Value) -> String {
+    answer["error"]["message"].as_str().map_or_else(|| answer.to_string(), str::to_string)
+}
+
+impl SlotCache {
+    fn file(model: &Model) -> (String, String, String) {
+        let stem = slot_stem(&model.id);
+        let key = slot_key(&model.args);
+        (format!("{stem}.{key:016x}.slot"), format!("{stem}.{key:016x}.part"), stem)
+    }
+
+    async fn models(&self, gov: &Governor) -> Result<Vec<Model>, String> {
+        let (_, answer) = upstream_json(gov, Method::GET, "/models", None).await?;
+        let models = answer["data"].as_array().ok_or_else(|| format!("{}/models: no model list", gov.cfg.upstream))?;
+        Ok(models
+            .iter()
+            .filter_map(|m| {
+                let strings = |v: &Value| -> Vec<String> {
+                    v.as_array().map(|a| a.iter().filter_map(|s| s.as_str().map(str::to_string)).collect()).unwrap_or_default()
+                };
+                Some(Model {
+                    id: m["id"].as_str()?.to_string(),
+                    aliases: strings(&m["aliases"]),
+                    status: m["status"]["value"].as_str().unwrap_or_default().to_string(),
+                    args: strings(&m["status"]["args"]),
+                })
+            })
+            .collect())
+    }
+
+    /// What has to happen before a request that names `name` goes to the router. A request for a
+    /// model that is not running makes the router unload the loaded one: save that first, then
+    /// restore the requested model's slot, which loads it. A model that was loaded some other
+    /// way gets its slot restored on its first request, if the slot is still empty.
+    async fn before(&self, gov: &Governor, method: &Method, path: &str, name: &str) {
+        let mut checked = self.checked.lock().await;
+        let models = match self.models(gov).await {
+            Ok(models) => models,
+            Err(e) => return gov.log(format_args!("slot cache: {e}")),
+        };
+        let Some(target) = models.iter().find(|m| m.id == name || m.aliases.iter().any(|a| a == name)) else {
+            return;
+        };
+        if *method == Method::POST && path == "/models/unload" {
+            if target.status == "loaded" {
+                self.save(gov, target).await;
+            }
+            return;
+        }
+        if target.running() {
+            if target.status == "loaded" && !checked.contains(&(target.id.clone(), target.port())) {
+                checked.retain(|(id, _)| *id != target.id);
+                checked.insert((target.id.clone(), target.port()));
+                if self.dir.join(Self::file(target).0).is_file() && self.slot_fresh(gov, &target.id).await {
+                    self.restore(gov, target).await;
+                }
+            }
+            return;
+        }
+        for model in models.iter().filter(|m| m.status == "loaded") {
+            self.save(gov, model).await;
+        }
+        // The widget's load returns before the model is there; its first request restores.
+        if path == "/models/load" || !self.dir.join(Self::file(target).0).is_file() {
+            return;
+        }
+        if self.restore(gov, target).await {
+            match self.models(gov).await {
+                Ok(models) => {
+                    if let Some(loaded) = models.iter().find(|m| m.id == target.id) {
+                        checked.retain(|(id, _)| *id != loaded.id);
+                        checked.insert((loaded.id.clone(), loaded.port()));
+                    }
+                }
+                Err(e) => gov.log(format_args!("slot cache: {e}")),
+            }
+        }
+    }
+
+    /// The loaded model's slot has had no task since the model was loaded.
+    async fn slot_fresh(&self, gov: &Governor, id: &str) -> bool {
+        let path = format!("/slots?model={}&autoload=false", encode(id));
+        match upstream_json(gov, Method::GET, &path, None).await {
+            Ok((status, slots)) if status.is_success() => {
+                slots.as_array().and_then(|s| s.first()).is_some_and(|slot| slot.get("id_task").is_none())
+            }
+            Ok((status, answer)) => {
+                gov.log(format_args!("slot cache: {id}: slots: {status}: {}", error_message(&answer)));
+                false
+            }
+            Err(e) => {
+                gov.log(format_args!("slot cache: {e}"));
+                false
+            }
+        }
+    }
+
+    /// Saves a loaded model's slot. The server writes it under a temporary name and waits for a
+    /// task on the slot to end first; an empty slot leaves the model's last file as it was.
+    async fn save(&self, gov: &Governor, model: &Model) {
+        let (file, part, stem) = Self::file(model);
+        let id = &model.id;
+        let started = Instant::now();
+        let body = json!({"model": id, "filename": part});
+        let answer = upstream_json(gov, Method::POST, "/slots/0?action=save&autoload=false", Some(&body)).await;
+        let saved = match answer {
+            Ok((status, answer)) if status.is_success() => answer,
+            Ok((status, answer)) => {
+                let _ = std::fs::remove_file(self.dir.join(&part));
+                return gov.log(format_args!("slot cache: {id}: not saved: {status}: {}", error_message(&answer)));
+            }
+            Err(e) => return gov.log(format_args!("slot cache: {id}: not saved: {e}")),
+        };
+        let tokens = saved["n_saved"].as_u64().unwrap_or(0);
+        if tokens == 0 {
+            let _ = std::fs::remove_file(self.dir.join(&part));
+            return gov.log(format_args!("slot cache: {id}: slot empty, nothing saved"));
+        }
+        let written = Instant::now();
+        let (dir, limit) = (self.dir.clone(), self.limit);
+        let commit = {
+            let file = file.clone();
+            tokio::task::spawn_blocking(move || slot_commit(&dir, &part, &file, &stem, limit)).await
+        };
+        match commit.map_err(io::Error::other).and_then(|r| r) {
+            Ok(dropped) => {
+                gov.log(format_args!(
+                    "slot cache: {id}: saved {tokens} tokens, {:.1} MiB, in {:.2} s, {:.2} s of it to disk",
+                    mib(saved["n_written"].as_u64().unwrap_or(0)),
+                    started.elapsed().as_secs_f64(),
+                    written.elapsed().as_secs_f64(),
+                ));
+                for name in dropped {
+                    gov.log(format_args!("slot cache: dropped {name}"));
+                }
+            }
+            Err(e) => gov.log(format_args!("slot cache: {id}: {file}: {e}")),
+        }
+    }
+
+    /// Restores a model's slot from its file, which loads the model if it is not. A file the
+    /// server refuses goes; the request then runs as it would have without one.
+    async fn restore(&self, gov: &Governor, model: &Model) -> bool {
+        let (file, _, _) = Self::file(model);
+        let id = &model.id;
+        let started = Instant::now();
+        let body = json!({"model": id, "filename": file});
+        match upstream_json(gov, Method::POST, "/slots/0?action=restore", Some(&body)).await {
+            Ok((status, answer)) if status.is_success() => {
+                if let Err(e) = File::options().write(true).open(self.dir.join(&file)).and_then(|f| f.set_modified(SystemTime::now())) {
+                    gov.log(format_args!("slot cache: {file}: {e}"));
+                }
+                gov.log(format_args!(
+                    "slot cache: {id}: restored {} tokens, {:.1} MiB, in {:.2} s with the load",
+                    answer["n_restored"].as_u64().unwrap_or(0),
+                    mib(answer["n_read"].as_u64().unwrap_or(0)),
+                    started.elapsed().as_secs_f64(),
+                ));
+                true
+            }
+            Ok((status, answer)) => {
+                if status == StatusCode::BAD_REQUEST {
+                    let _ = std::fs::remove_file(self.dir.join(&file));
+                }
+                gov.log(format_args!("slot cache: {id}: not restored: {status}: {}", error_message(&answer)));
+                false
+            }
+            Err(e) => {
+                gov.log(format_args!("slot cache: {id}: not restored: {e}"));
+                false
+            }
+        }
+    }
+
+    /// Saves the slots of every loaded model; returns how many.
+    async fn save_loaded(&self, gov: &Governor) -> u64 {
+        let _checked = self.checked.lock().await;
+        let models = match self.models(gov).await {
+            Ok(models) => models,
+            Err(e) => {
+                gov.log(format_args!("slot cache: {e}"));
+                return 0;
+            }
+        };
+        let mut saved = 0;
+        for model in models.iter().filter(|m| m.status == "loaded") {
+            self.save(gov, model).await;
+            saved += 1;
+        }
+        saved
+    }
+
+    async fn clear(&self, gov: &Governor) -> io::Result<u64> {
+        let _checked = self.checked.lock().await;
+        let removed = slot_remove(&self.dir, &[".slot", ".part"])?;
+        gov.log(format_args!("slot cache: cleared, {removed} files"));
+        Ok(removed)
+    }
+}
+
+/// A request of the governor's own to llama-server, and its answer as JSON with its status.
+async fn upstream_json(gov: &Governor, method: Method, path: &str, body: Option<&Value>) -> Result<(StatusCode, Value), String> {
+    let uri = format!("{}{path}", gov.cfg.upstream);
+    let request = Request::builder()
+        .method(method)
+        .uri(&uri)
+        .header(CONTENT_TYPE, "application/json")
+        .body(full(body.map_or_else(Bytes::new, |b| Bytes::from(b.to_string()))))
+        .map_err(|e| format!("{uri}: {e}"))?;
+    let answer = gov.client.request(request).await.map_err(|e| format!("{uri}: {e}"))?;
+    let status = answer.status();
+    let bytes = answer.into_body().collect().await.map_err(|e| format!("{uri}: {e}"))?.to_bytes();
+    let value = serde_json::from_slice(&bytes).map_err(|e| format!("{uri}: {status}: {e}"))?;
+    Ok((status, value))
 }
 
 /// What the compositor's events are dispatched to.
@@ -281,9 +746,12 @@ fn strip_hop_headers(headers: &mut HeaderMap) {
     }
 }
 
+fn full(bytes: impl Into<Bytes>) -> BoxedBody {
+    Full::new(bytes.into()).map_err(|never| match never {}).boxed()
+}
+
 fn plain(status: StatusCode, message: String) -> Response<BoxedBody> {
-    let body = Full::new(Bytes::from(message)).map_err(|never| match never {}).boxed();
-    let mut response = Response::new(body);
+    let mut response = Response::new(full(message));
     *response.status_mut() = status;
     response.headers_mut().insert(CONTENT_TYPE, "text/plain".parse().unwrap());
     response
@@ -306,9 +774,14 @@ fn status(gov: &Governor) -> Response<BoxedBody> {
     } else {
         "in use"
     };
+    let slot_cache = gov.slots.as_ref().map_or(Value::Null, |cache| {
+        let (files, bytes) = slot_usage(&cache.dir);
+        json!({"dir": cache.dir, "limit_gb": cache.limit >> 30, "files": files, "bytes": bytes})
+    });
     let body = format!(
         "{{\"desktop\":\"{desktop}\",\"budget_us\":{},\"gap_us\":{},\"idle_s\":{},\"idle_budget_us\":{},\
-         \"pace\":{{\"budget_us\":{},\"gap_us\":{},\"flags\":{},\"submits\":{},\"busy_us\":{},\"idle_us\":{},\"max_us\":{}}}}}\n",
+         \"pace\":{{\"budget_us\":{},\"gap_us\":{},\"flags\":{},\"submits\":{},\"busy_us\":{},\"idle_us\":{},\"max_us\":{}}},\
+         \"slot_cache\":{slot_cache}}}\n",
         cfg.budget_us,
         cfg.gap_us,
         cfg.idle_ms / 1000,
@@ -327,33 +800,78 @@ fn status(gov: &Governor) -> Response<BoxedBody> {
 }
 
 fn chat() -> Response<BoxedBody> {
-    let body = Full::new(Bytes::from_static(CHAT_PAGE.as_bytes())).map_err(|never| match never {}).boxed();
-    let mut response = Response::new(body);
+    let mut response = Response::new(full(CHAT_PAGE));
     response.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"));
     response
 }
 
-async fn forward(gov: Arc<Governor>, mut request: Request<Incoming>) -> Result<Response<BoxedBody>, Infallible> {
-    if request.method() == Method::GET {
-        match request.uri().path() {
-            STATUS_PATH => return Ok(status(&gov)),
-            CHAT_PATH => return Ok(chat()),
-            _ => {}
-        }
-    }
-    let target = request.uri().path_and_query().map_or("/", |t| t.as_str());
-    let Ok(uri) = format!("{}{target}", gov.cfg.upstream).parse::<Uri>() else {
-        return Ok(plain(StatusCode::BAD_REQUEST, "a3i-governor: bad request target\n".into()));
+fn json_response(value: Value) -> Response<BoxedBody> {
+    let mut response = plain(StatusCode::OK, format!("{value}\n"));
+    response.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    response
+}
+
+/// `/a3i/slots`: clear the cache, or save the loaded models' slots now.
+async fn slots(gov: &Governor, save: bool) -> Response<BoxedBody> {
+    let Some(cache) = &gov.slots else {
+        return plain(StatusCode::NOT_FOUND, "a3i-governor: the slot cache is off (--slot-cache-gb)\n".into());
     };
-    *request.uri_mut() = uri;
-    *request.version_mut() = Version::HTTP_11;
-    strip_hop_headers(request.headers_mut());
-    request.headers_mut().remove(HOST);
+    if save {
+        return json_response(json!({"saved": cache.save_loaded(gov).await}));
+    }
+    match cache.clear(gov).await {
+        Ok(removed) => json_response(json!({"removed": removed})),
+        Err(e) => plain(StatusCode::INTERNAL_SERVER_ERROR, format!("a3i-governor: {}: {e}\n", cache.dir.display())),
+    }
+}
+
+async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Response<BoxedBody>, Infallible> {
+    match (request.method(), request.uri().path()) {
+        (&Method::GET, STATUS_PATH) => return Ok(status(&gov)),
+        (&Method::GET, CHAT_PATH) => return Ok(chat()),
+        (&Method::POST, SLOTS_SAVE_PATH) => return Ok(slots(&gov, true).await),
+        (&Method::DELETE, SLOTS_PATH) => return Ok(slots(&gov, false).await),
+        _ => {}
+    }
+    let (mut parts, body) = request.into_parts();
+    let mut body = body.boxed();
 
     // Written again for every request: a llama-server started since the last one has a new
     // block, or has put its environment's values into this one.
     gov.ctl_set();
-    match gov.client.request(request.map(BodyExt::boxed)).await {
+
+    // The router takes the model from a POST's JSON body and from a GET's query.
+    if let Some(cache) = &gov.slots {
+        let name = if parts.method == Method::POST {
+            let bytes = match body.collect().await {
+                Ok(collected) => collected.to_bytes(),
+                Err(e) => return Ok(plain(StatusCode::BAD_REQUEST, format!("a3i-governor: request body: {e}\n"))),
+            };
+            let name = serde_json::from_slice::<Value>(&bytes)
+                .ok()
+                .and_then(|v| v.get("model")?.as_str().map(str::to_string));
+            body = full(bytes);
+            name
+        } else if parts.method == Method::GET {
+            query_param(&parts.uri, "model")
+        } else {
+            None
+        };
+        if let Some(name) = name {
+            cache.before(&gov, &parts.method, parts.uri.path(), &name).await;
+        }
+    }
+
+    let target = parts.uri.path_and_query().map_or("/", |t| t.as_str());
+    let Ok(uri) = format!("{}{target}", gov.cfg.upstream).parse::<Uri>() else {
+        return Ok(plain(StatusCode::BAD_REQUEST, "a3i-governor: bad request target\n".into()));
+    };
+    parts.uri = uri;
+    parts.version = Version::HTTP_11;
+    strip_hop_headers(&mut parts.headers);
+    parts.headers.remove(HOST);
+
+    match gov.client.request(Request::from_parts(parts, body)).await {
         Ok(mut response) => {
             strip_hop_headers(response.headers_mut());
             Ok(response.map(BodyExt::boxed))
@@ -368,16 +886,35 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
     let listener = TcpListener::bind(cfg.listen).await.map_err(|e| format!("{}: {e}", cfg.listen))?;
     let mut connector = HttpConnector::new();
     connector.set_nodelay(true);
+    let slots = match &cfg.slots {
+        Some((dir, limit)) => {
+            DirBuilder::new().recursive(true).mode(0o700).create(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+            // What a save cut short left behind.
+            slot_remove(dir, &[".part"]).map_err(|e| format!("{}: {e}", dir.display()))?;
+            Some(SlotCache { dir: dir.clone(), limit: *limit, checked: tokio::sync::Mutex::new(HashSet::new()) })
+        }
+        None => None,
+    };
     let gov = Arc::new(Governor {
         client: Client::builder(TokioExecutor::new()).build(connector),
         started: Instant::now(),
         user_idle: AtomicBool::new(false),
         idle_watching: AtomicBool::new(false),
+        slots,
         cfg,
     });
     let paced = pattern(gov.cfg.budget_us, gov.cfg.gap_us);
     ctl_write(&gov.cfg.ctl, &paced).map_err(|e| format!("{}: {e}", gov.cfg.ctl.display()))?;
     gov.log(format_args!("listening on {}, upstream {}, control {}", gov.cfg.listen, gov.cfg.upstream, gov.cfg.ctl.display()));
+    if let Some(cache) = &gov.slots {
+        let (files, bytes) = slot_usage(&cache.dir);
+        gov.log(format_args!(
+            "slot cache: {}, up to {} GiB, {files} files of {:.1} MiB",
+            cache.dir.display(),
+            cache.limit >> 30,
+            mib(bytes)
+        ));
+    }
     if gov.cfg.idle_ms > 0 {
         match idle_connect(gov.cfg.idle_ms) {
             Ok((conn, queue)) => {
@@ -417,6 +954,9 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
             _ = tokio::signal::ctrl_c() => break,
             _ = terminate.recv() => break,
         }
+    }
+    if let Some(cache) = &gov.slots {
+        cache.save_loaded(&gov).await;
     }
     ctl_write(&gov.cfg.ctl, &found)?;
     Ok(())

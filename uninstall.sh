@@ -147,7 +147,7 @@ for u in "${UNITS[@]}"; do
     # -L as well as -e: a link left dangling by a moved checkout is a3i's too.
     if [ -e "$UNIT_DIR/$u" ] || [ -L "$UNIT_DIR/$u" ] \
        || [ -e "$UNIT_DIR/graphical-session.target.wants/$u" ] || [ -L "$UNIT_DIR/graphical-session.target.wants/$u" ] \
-       || [ -e "$UNIT_DIR/$u.d/a3i-context.conf" ]; then
+       || [ -e "$UNIT_DIR/$u.d/a3i-context.conf" ] || [ -e "$UNIT_DIR/$u.d/a3i-slot-cache.conf" ]; then
         linked+=("$u")
     fi
 done
@@ -174,12 +174,21 @@ if [ ${#linked[@]} -gt 0 ]; then
                         ;;
                 esac
             done
-            if [ -f "$UNIT_DIR/$u.d/a3i-context.conf" ]; then
-                rm -f "$UNIT_DIR/$u.d/a3i-context.conf"
-                rmdir "$UNIT_DIR/$u.d" 2>/dev/null || true
-                say "removed $UNIT_DIR/$u.d/a3i-context.conf"
-            fi
+            for conf in a3i-context.conf a3i-slot-cache.conf; do
+                if [ -f "$UNIT_DIR/$u.d/$conf" ]; then
+                    rm -f "$UNIT_DIR/$u.d/$conf"
+                    rmdir "$UNIT_DIR/$u.d" 2>/dev/null || true
+                    say "removed $UNIT_DIR/$u.d/$conf"
+                fi
+            done
         done
+        # Saved conversations: private, and of no use without the models' servers.
+        slots=${XDG_CACHE_HOME:-$HOME/.cache}/a3i
+        if [ -d "$slots/slots" ]; then
+            rm -rf -- "$slots/slots"
+            rmdir "$slots" 2>/dev/null || true
+            say "removed $slots/slots (the governor's saved slots)"
+        fi
         if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -e "$XDG_RUNTIME_DIR/a3i-pace" ]; then
             rm -f "$XDG_RUNTIME_DIR/a3i-pace"
             say "removed $XDG_RUNTIME_DIR/a3i-pace (the pace control block)"

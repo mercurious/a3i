@@ -1,0 +1,890 @@
+0.00.000.530 I srv  llama_server: initializing ...
+0.00.019.644 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.019.647 I srv  server_run_r: starting server in router mode. models will be automatically loaded on-demand
+0.00.110.164 I srv    operator(): Available models (2):
+0.00.110.168 I srv    operator():   [    preset] Inkling-2-Mini-GGUF
+0.00.110.169 I srv    operator():   [models_dir] gemma-4-E4B_q4_0-it
+0.00.110.239 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.110.248 W srv  server_setup: security: router mode enabled - do not expose to untrusted environments
+0.00.111.580 I srv  server_on_li: listening on http://127.0.0.1:18733
+0.21.556.962 I srv          join: request for name=gemma-4-E4B_q4_0-it queued at position 1
+0.21.556.965 I srv  ensure_model: waiting until model name=gemma-4-E4B_q4_0-it is fully loaded...
+0.21.556.967 I srv  ensure_model: slot available, loading queued model name=gemma-4-E4B_q4_0-it
+0.21.556.994 I srv          load: spawning server instance with name=gemma-4-E4B_q4_0-it on port 42487
+0.21.557.004 I srv          load: spawning server instance with args:
+0.21.557.006 I srv          load:   /home/dave/a3i/lab/llama-paced/bin/llama-server
+0.21.557.007 I srv          load:   --host
+0.21.557.007 I srv          load:   127.0.0.1
+0.21.557.007 I srv          load:   --log-colors
+0.21.557.007 I srv          load:   off
+0.21.557.007 I srv          load:   --port
+0.21.557.007 I srv          load:   42487
+0.21.557.007 I srv          load:   --slot-save-path
+0.21.557.007 I srv          load:   /tmp/a3i-slot-test/slots
+0.21.557.008 I srv          load:   --alias
+0.21.557.008 I srv          load:   gemma-4-E4B_q4_0-it
+0.21.557.008 I srv          load:   --ctx-size
+0.21.557.008 I srv          load:   16384
+0.21.557.008 I srv          load:   --flash-attn
+0.21.557.008 I srv          load:   on
+0.21.557.008 I srv          load:   --fit
+0.21.557.008 I srv          load:   off
+0.21.557.008 I srv          load:   --model
+0.21.557.008 I srv          load:   /tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf
+0.21.557.009 I srv          load:   --n-gpu-layers
+0.21.557.009 I srv          load:   -1
+0.21.557.009 I srv          load:   --parallel
+0.21.557.009 I srv          load:   1
+[42487] 0.00.019.281 I srv  llama_server: initializing ...
+[42487] 0.00.019.289 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+[42487] 0.00.019.369 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[42487] 0.00.020.624 I srv    load_model: loading model '/tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf'
+[42487] 0.00.194.778 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+[42487] 0.00.194.809 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+[42487] 0.00.196.827 W load: '</s>' is a normal token here, removing it from EOG list
+[42487] 0.02.010.538 I cmn          init: llama threadpool init, n_threads = 10
+[42487] 0.02.118.047 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+[42487] 0.02.120.863 I srv  server_run_i: model loaded
+[42487] 0.02.121.048 I srv  server_on_li: listening on http://127.0.0.1:42487
+[42487] 0.02.121.077 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+[42487] 0.02.129.359 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+[42487] 0.02.129.397 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+[42487] 0.08.269.103 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2060, progress = 0.38, t =   6.14 s / 335.52 tokens per second
+[42487] 0.15.041.067 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4108, progress = 0.76, t =  12.91 s / 318.16 tokens per second
+[42487] 0.17.527.075 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4858, progress = 0.90, t =  15.40 s / 315.50 tokens per second
+[42487] 0.19.231.311 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   5370, progress = 1.00, t =  17.10 s / 314.00 tokens per second
+[42487] 0.22.416.335 I slot print_timing: id  0 | task 0 | prompt eval time =   17187.58 ms /  5374 tokens (    3.20 ms per token,   312.67 tokens per second)
+[42487] 0.22.416.338 I slot print_timing: id  0 | task 0 |        eval time =    3099.34 ms /    67 tokens (   46.96 ms per token,    21.29 tokens per second)
+[42487] 0.22.416.338 I slot print_timing: id  0 | task 0 |       total time =   20286.92 ms /  5441 tokens
+[42487] 0.22.416.340 I slot print_timing: id  0 | task 0 |    graphs reused =         65
+[42487] 0.22.416.340 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[42487] 0.22.416.482 I slot      release: id  0 | task 0 | stop processing: n_tokens = 5440, truncated = 0
+[42487] 0.22.427.664 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.996 (> 0.100 thold), f_keep = 1.000
+[42487] 0.22.427.699 I slot launch_slot_: id  0 | task 73 | processing task, is_child = 0
+[42487] 0.25.228.900 I slot print_timing: id  0 | task 73 | prompt eval time =    2237.19 ms /    20 tokens (  111.86 ms per token,     8.94 tokens per second)
+[42487] 0.25.228.903 I slot print_timing: id  0 | task 73 |        eval time =     564.00 ms /    13 tokens (   47.00 ms per token,    21.28 tokens per second)
+[42487] 0.25.228.903 I slot print_timing: id  0 | task 73 |       total time =    2801.19 ms /    33 tokens
+[42487] 0.25.228.904 I slot print_timing: id  0 | task 73 |    graphs reused =         76
+[42487] 0.25.228.904 I slot print_timing: id  0 | task 73 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[42487] 0.25.229.039 I slot      release: id  0 | task 73 | stop processing: n_tokens = 5472, truncated = 0
+[42487] 0.25.238.490 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.997 (> 0.100 thold), f_keep = 1.000
+[42487] 0.25.238.528 I slot launch_slot_: id  0 | task 89 | processing task, is_child = 0
+[42487] 0.26.065.274 I slot print_timing: id  0 | task 89 | prompt eval time =     403.33 ms /    18 tokens (   22.41 ms per token,    44.63 tokens per second)
+[42487] 0.26.065.276 I slot print_timing: id  0 | task 89 |        eval time =     423.40 ms /    10 tokens (   47.04 ms per token,    21.26 tokens per second)
+[42487] 0.26.065.277 I slot print_timing: id  0 | task 89 |       total time =     826.73 ms /    28 tokens
+[42487] 0.26.065.277 I slot print_timing: id  0 | task 89 |    graphs reused =         84
+[42487] 0.26.065.278 I slot print_timing: id  0 | task 89 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[42487] 0.26.065.413 I slot      release: id  0 | task 89 | stop processing: n_tokens = 5499, truncated = 0
+[42487] 0.26.104.458 I slot save_slot_ch: id  0 | task -1 | appended 9 context checkpoint(s) (160.521 MiB) to '/tmp/a3i-slot-test/slots/gemma-4-E4B_q4_0-it-adfb3910.f798713df46a98bc.part'
+0.47.664.444 I srv          join: request for name=Inkling-2-Mini-GGUF queued at position 1
+0.47.664.448 I srv          tick: evicting idle LRU name=gemma-4-E4B_q4_0-it for a queued request
+0.47.664.453 I srv  ensure_model: waiting until model name=Inkling-2-Mini-GGUF is fully loaded...
+[42487] 0.26.105.143 I srv    operator(): exit command received, exiting...
+[42487] 0.26.105.176 I srv    operator(): operator(): cleaning up before exit...
+0.47.802.202 I srv           run: instance name=gemma-4-E4B_q4_0-it exited with status 0
+0.47.802.214 I srv  ensure_model: slot available, loading queued model name=Inkling-2-Mini-GGUF
+0.47.802.273 I srv          load: spawning server instance with name=Inkling-2-Mini-GGUF on port 37079
+0.47.802.287 I srv          load: spawning server instance with args:
+0.47.802.289 I srv          load:   /home/dave/a3i/lab/llama-paced/bin/llama-server
+0.47.802.290 I srv          load:   --host
+0.47.802.290 I srv          load:   127.0.0.1
+0.47.802.290 I srv          load:   --log-colors
+0.47.802.290 I srv          load:   off
+0.47.802.290 I srv          load:   --port
+0.47.802.290 I srv          load:   37079
+0.47.802.290 I srv          load:   --slot-save-path
+0.47.802.290 I srv          load:   /tmp/a3i-slot-test/slots
+0.47.802.291 I srv          load:   --alias
+0.47.802.291 I srv          load:   Inkling-2-Mini-GGUF
+0.47.802.291 I srv          load:   --batch-size
+0.47.802.291 I srv          load:   4096
+0.47.802.291 I srv          load:   --ctx-size
+0.47.802.291 I srv          load:   16384
+0.47.802.291 I srv          load:   --flash-attn
+0.47.802.291 I srv          load:   on
+0.47.802.291 I srv          load:   --fit
+0.47.802.291 I srv          load:   off
+0.47.802.291 I srv          load:   --model
+0.47.802.292 I srv          load:   /tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf
+0.47.802.293 I srv          load:   --mmproj
+0.47.802.293 I srv          load:   /tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf
+0.47.802.293 I srv          load:   --n-gpu-layers
+0.47.802.294 I srv          load:   0
+0.47.802.294 I srv          load:   --parallel
+0.47.802.294 I srv          load:   1
+0.47.802.294 I srv          load:   --threads
+0.47.802.294 I srv          load:   6
+0.47.802.294 I srv          load:   --threads-batch
+0.47.802.294 I srv          load:   4
+0.47.802.294 I srv          load:   --ubatch-size
+0.47.802.294 I srv          load:   4096
+[37079] 0.00.019.205 I srv  llama_server: initializing ...
+[37079] 0.00.019.214 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+[37079] 0.00.019.300 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[37079] 0.00.020.775 I srv    load_model: loading model '/tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf'
+[37079] 0.00.197.353 W load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect
+[37079] 0.07.055.973 I cmn          init: llama threadpool init, n_threads = 6
+[37079] 0.07.185.461 W load_hparams: image max tokens is capped to 1024 by default, the model supports up to 4096
+[37079] 0.07.185.464 W load_hparams: use --image-max-tokens to raise it, this needs more memory
+[37079] 0.07.593.018 I srv    load_model: loaded multimodal model, '/tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf'
+[37079] 0.07.804.772 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+[37079] 0.07.808.786 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+[37079] 0.07.808.812 I srv  server_run_i: model loaded
+[37079] 0.07.808.998 I srv  server_on_li: listening on http://127.0.0.1:37079
+[37079] 0.07.809.027 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+[37079] 0.07.809.984 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+[37079] 0.07.810.000 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+[37079] 0.09.245.850 I slot print_timing: id  0 | task 0 | prompt eval time =     752.02 ms /    14 tokens (   53.72 ms per token,    18.62 tokens per second)
+[37079] 0.09.245.853 I slot print_timing: id  0 | task 0 |        eval time =     683.81 ms /     8 tokens (   97.69 ms per token,    10.24 tokens per second)
+[37079] 0.09.245.854 I slot print_timing: id  0 | task 0 |       total time =    1435.83 ms /    22 tokens
+[37079] 0.09.245.855 I slot print_timing: id  0 | task 0 |    graphs reused =          6
+[37079] 0.09.245.856 I slot print_timing: id  0 | task 0 |   graph reallocs =          2    /     0        (same size) / (changed size)
+[37079] 0.09.245.878 I slot      release: id  0 | task 0 | stop processing: n_tokens = 21, truncated = 0
+[37079] 0.09.250.124 I slot save_slot_ch: id  0 | task -1 | appended 1 context checkpoint(s) (5.221 MiB) to '/tmp/a3i-slot-test/slots/Inkling-2-Mini-GGUF-d59a159e.9be575b3cc492dfb.part'
+0.57.058.568 I srv          join: request for name=gemma-4-E4B_q4_0-it queued at position 1
+0.57.058.571 I srv          tick: evicting idle LRU name=Inkling-2-Mini-GGUF for a queued request
+0.57.058.577 I srv  ensure_model: waiting until model name=gemma-4-E4B_q4_0-it is fully loaded...
+[37079] 0.09.253.978 I srv    operator(): exit command received, exiting...
+[37079] 0.09.254.013 I srv    operator(): operator(): cleaning up before exit...
+0.57.697.605 I srv           run: instance name=Inkling-2-Mini-GGUF exited with status 0
+0.57.697.616 I srv  ensure_model: slot available, loading queued model name=gemma-4-E4B_q4_0-it
+0.57.697.685 I srv          load: spawning server instance with name=gemma-4-E4B_q4_0-it on port 56561
+0.57.697.700 I srv          load: spawning server instance with args:
+0.57.697.702 I srv          load:   /home/dave/a3i/lab/llama-paced/bin/llama-server
+0.57.697.702 I srv          load:   --host
+0.57.697.702 I srv          load:   127.0.0.1
+0.57.697.703 I srv          load:   --log-colors
+0.57.697.703 I srv          load:   off
+0.57.697.703 I srv          load:   --port
+0.57.697.703 I srv          load:   56561
+0.57.697.703 I srv          load:   --slot-save-path
+0.57.697.703 I srv          load:   /tmp/a3i-slot-test/slots
+0.57.697.703 I srv          load:   --alias
+0.57.697.704 I srv          load:   gemma-4-E4B_q4_0-it
+0.57.697.704 I srv          load:   --ctx-size
+0.57.697.704 I srv          load:   16384
+0.57.697.704 I srv          load:   --flash-attn
+0.57.697.704 I srv          load:   on
+0.57.697.704 I srv          load:   --fit
+0.57.697.704 I srv          load:   off
+0.57.697.704 I srv          load:   --model
+0.57.697.704 I srv          load:   /tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf
+0.57.697.704 I srv          load:   --n-gpu-layers
+0.57.697.705 I srv          load:   -1
+0.57.697.705 I srv          load:   --parallel
+0.57.697.705 I srv          load:   1
+[56561] 0.00.055.816 I srv  llama_server: initializing ...
+[56561] 0.00.055.826 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+[56561] 0.00.055.920 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[56561] 0.00.057.248 I srv    load_model: loading model '/tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf'
+[56561] 0.00.270.699 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+[56561] 0.00.270.739 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+[56561] 0.00.273.152 W load: '</s>' is a normal token here, removing it from EOG list
+[56561] 0.02.321.566 I cmn          init: llama threadpool init, n_threads = 10
+[56561] 0.02.431.116 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+[56561] 0.02.433.936 I srv  server_run_i: model loaded
+[56561] 0.02.434.117 I srv  server_on_li: listening on http://127.0.0.1:56561
+[56561] 0.02.434.147 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+[56561] 0.02.484.356 I slot load_slot_ch: id  0 | task -1 | restored 9 context checkpoint(s) from '/tmp/a3i-slot-test/slots/gemma-4-E4B_q4_0-it-adfb3910.f798713df46a98bc.slot'
+[56561] 0.02.493.805 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.998
+[56561] 0.02.493.847 I slot launch_slot_: id  0 | task 1 | processing task, is_child = 0
+[56561] 0.03.049.440 I slot print_timing: id  0 | task 1 | prompt eval time =     116.46 ms /     5 tokens (   23.29 ms per token,    42.93 tokens per second)
+[56561] 0.03.049.443 I slot print_timing: id  0 | task 1 |        eval time =     439.11 ms /    10 tokens (   48.79 ms per token,    20.50 tokens per second)
+[56561] 0.03.049.444 I slot print_timing: id  0 | task 1 |       total time =     555.57 ms /    15 tokens
+[56561] 0.03.049.446 I slot print_timing: id  0 | task 1 |    graphs reused =          9
+[56561] 0.03.049.446 I slot print_timing: id  0 | task 1 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[56561] 0.03.049.605 I slot      release: id  0 | task 1 | stop processing: n_tokens = 5499, truncated = 0
+[56561] 0.03.098.303 I slot save_slot_ch: id  0 | task -1 | appended 10 context checkpoint(s) (180.488 MiB) to '/tmp/a3i-slot-test/slots/gemma-4-E4B_q4_0-it-adfb3910.f798713df46a98bc.part'
+1.00.805.816 I srv          join: request for name=Inkling-2-Mini-GGUF queued at position 1
+1.00.805.819 I srv          tick: evicting idle LRU name=gemma-4-E4B_q4_0-it for a queued request
+1.00.805.823 I srv  ensure_model: waiting until model name=Inkling-2-Mini-GGUF is fully loaded...
+[56561] 0.03.101.726 I srv    operator(): exit command received, exiting...
+[56561] 0.03.101.755 I srv    operator(): operator(): cleaning up before exit...
+1.00.954.278 I srv           run: instance name=gemma-4-E4B_q4_0-it exited with status 0
+1.00.954.289 I srv  ensure_model: slot available, loading queued model name=Inkling-2-Mini-GGUF
+1.00.954.353 I srv          load: spawning server instance with name=Inkling-2-Mini-GGUF on port 42361
+1.00.954.368 I srv          load: spawning server instance with args:
+1.00.954.370 I srv          load:   /home/dave/a3i/lab/llama-paced/bin/llama-server
+1.00.954.371 I srv          load:   --host
+1.00.954.371 I srv          load:   127.0.0.1
+1.00.954.371 I srv          load:   --log-colors
+1.00.954.371 I srv          load:   off
+1.00.954.371 I srv          load:   --port
+1.00.954.371 I srv          load:   42361
+1.00.954.371 I srv          load:   --slot-save-path
+1.00.954.371 I srv          load:   /tmp/a3i-slot-test/slots
+1.00.954.371 I srv          load:   --alias
+1.00.954.372 I srv          load:   Inkling-2-Mini-GGUF
+1.00.954.372 I srv          load:   --batch-size
+1.00.954.372 I srv          load:   4096
+1.00.954.372 I srv          load:   --ctx-size
+1.00.954.372 I srv          load:   16384
+1.00.954.372 I srv          load:   --flash-attn
+1.00.954.372 I srv          load:   on
+1.00.954.372 I srv          load:   --fit
+1.00.954.372 I srv          load:   off
+1.00.954.372 I srv          load:   --model
+1.00.954.373 I srv          load:   /tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf
+1.00.954.373 I srv          load:   --mmproj
+1.00.954.373 I srv          load:   /tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf
+1.00.954.373 I srv          load:   --n-gpu-layers
+1.00.954.373 I srv          load:   0
+1.00.954.373 I srv          load:   --parallel
+1.00.954.373 I srv          load:   1
+1.00.954.373 I srv          load:   --threads
+1.00.954.373 I srv          load:   6
+1.00.954.375 I srv          load:   --threads-batch
+1.00.954.375 I srv          load:   4
+1.00.954.375 I srv          load:   --ubatch-size
+1.00.954.375 I srv          load:   4096
+[42361] 0.00.020.839 I srv  llama_server: initializing ...
+[42361] 0.00.020.849 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+[42361] 0.00.020.940 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[42361] 0.00.022.448 I srv    load_model: loading model '/tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf'
+[42361] 0.00.218.255 W load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect
+[42361] 0.06.088.783 I cmn          init: llama threadpool init, n_threads = 6
+[42361] 0.06.204.604 W load_hparams: image max tokens is capped to 1024 by default, the model supports up to 4096
+[42361] 0.06.204.606 W load_hparams: use --image-max-tokens to raise it, this needs more memory
+[42361] 0.06.358.111 I srv    load_model: loaded multimodal model, '/tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf'
+[42361] 0.06.557.054 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+[42361] 0.06.559.264 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+[42361] 0.06.559.289 I srv  server_run_i: model loaded
+[42361] 0.06.559.481 I srv  server_on_li: listening on http://127.0.0.1:42361
+[42361] 0.06.559.519 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+[42361] 0.06.562.447 I slot load_slot_ch: id  0 | task -1 | restored 1 context checkpoint(s) from '/tmp/a3i-slot-test/slots/Inkling-2-Mini-GGUF-d59a159e.9be575b3cc492dfb.slot'
+[42361] 0.06.563.885 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.667
+[42361] 0.06.563.905 I slot launch_slot_: id  0 | task 1 | processing task, is_child = 0
+[42361] 0.07.621.082 I slot print_timing: id  0 | task 1 | prompt eval time =     271.38 ms /     4 tokens (   67.85 ms per token,    14.74 tokens per second)
+[42361] 0.07.621.086 I slot print_timing: id  0 | task 1 |        eval time =     785.77 ms /     8 tokens (  112.25 ms per token,     8.91 tokens per second)
+[42361] 0.07.621.087 I slot print_timing: id  0 | task 1 |       total time =    1057.16 ms /    12 tokens
+[42361] 0.07.621.089 I slot print_timing: id  0 | task 1 |    graphs reused =          6
+[42361] 0.07.621.090 I slot print_timing: id  0 | task 1 |   graph reallocs =          1    /     0        (same size) / (changed size)
+[42361] 0.07.621.112 I slot      release: id  0 | task 1 | stop processing: n_tokens = 21, truncated = 0
+[42361] 0.07.628.972 I slot save_slot_ch: id  0 | task -1 | appended 1 context checkpoint(s) (5.221 MiB) to '/tmp/a3i-slot-test/slots/Inkling-2-Mini-GGUF-d59a159e.9be575b3cc492dfb.part'
+[42361] 0.07.629.622 I srv    operator(): exit command received, exiting...
+1.08.586.489 I srv          join: request for name=gemma-4-E4B_q4_0-it queued at position 1
+1.08.586.490 I srv          tick: evicting idle LRU name=Inkling-2-Mini-GGUF for a queued request
+1.08.586.507 I srv  ensure_model: waiting until model name=gemma-4-E4B_q4_0-it is fully loaded...
+[42361] 0.07.629.763 I srv    operator(): operator(): cleaning up before exit...
+1.09.217.150 I srv           run: instance name=Inkling-2-Mini-GGUF exited with status 0
+1.09.217.162 I srv  ensure_model: slot available, loading queued model name=gemma-4-E4B_q4_0-it
+1.09.217.232 I srv          load: spawning server instance with name=gemma-4-E4B_q4_0-it on port 49469
+1.09.217.246 I srv          load: spawning server instance with args:
+1.09.217.249 I srv          load:   /home/dave/a3i/lab/llama-paced/bin/llama-server
+1.09.217.249 I srv          load:   --host
+1.09.217.249 I srv          load:   127.0.0.1
+1.09.217.249 I srv          load:   --log-colors
+1.09.217.250 I srv          load:   off
+1.09.217.250 I srv          load:   --port
+1.09.217.250 I srv          load:   49469
+1.09.217.250 I srv          load:   --slot-save-path
+1.09.217.250 I srv          load:   /tmp/a3i-slot-test/slots
+1.09.217.250 I srv          load:   --alias
+1.09.217.250 I srv          load:   gemma-4-E4B_q4_0-it
+1.09.217.250 I srv          load:   --ctx-size
+1.09.217.251 I srv          load:   16384
+1.09.217.251 I srv          load:   --flash-attn
+1.09.217.251 I srv          load:   on
+1.09.217.251 I srv          load:   --fit
+1.09.217.251 I srv          load:   off
+1.09.217.251 I srv          load:   --model
+1.09.217.251 I srv          load:   /tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf
+1.09.217.251 I srv          load:   --n-gpu-layers
+1.09.217.251 I srv          load:   -1
+1.09.217.251 I srv          load:   --parallel
+1.09.217.252 I srv          load:   1
+[49469] 0.00.021.441 I srv  llama_server: initializing ...
+[49469] 0.00.021.450 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+[49469] 0.00.021.534 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[49469] 0.00.022.814 I srv    load_model: loading model '/tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf'
+[49469] 0.00.221.013 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+[49469] 0.00.221.047 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+[49469] 0.00.223.278 W load: '</s>' is a normal token here, removing it from EOG list
+[49469] 0.02.235.359 I cmn          init: llama threadpool init, n_threads = 10
+[49469] 0.02.344.962 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+[49469] 0.02.347.755 I srv  server_run_i: model loaded
+[49469] 0.02.347.940 I srv  server_on_li: listening on http://127.0.0.1:49469
+[49469] 0.02.347.966 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+[49469] 0.02.356.609 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+[49469] 0.02.356.636 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+[49469] 0.07.891.593 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2060, progress = 0.38, t =   5.53 s / 372.18 tokens per second
+[49469] 0.14.194.298 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4108, progress = 0.75, t =  11.84 s / 347.03 tokens per second
+[49469] 0.17.165.792 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4974, progress = 0.91, t =  14.81 s / 335.87 tokens per second
+[49469] 0.18.863.906 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   5474, progress = 1.00, t =  16.51 s / 331.61 tokens per second
+[49469] 0.18.873.075 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   5486, progress = 1.00, t =  16.52 s / 332.15 tokens per second
+[49469] 0.19.675.652 I slot print_timing: id  0 | task 0 | prompt eval time =   16876.58 ms /  5490 tokens (    3.07 ms per token,   325.30 tokens per second)
+[49469] 0.19.675.655 I slot print_timing: id  0 | task 0 |        eval time =     442.42 ms /    10 tokens (   49.16 ms per token,    20.34 tokens per second)
+[49469] 0.19.675.656 I slot print_timing: id  0 | task 0 |       total time =   17319.00 ms /  5500 tokens
+[49469] 0.19.675.658 I slot print_timing: id  0 | task 0 |    graphs reused =          9
+[49469] 0.19.675.658 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[49469] 0.19.675.809 I slot      release: id  0 | task 0 | stop processing: n_tokens = 5499, truncated = 0
+[49469] 0.33.116.261 I slot save_slot_ch: id  0 | task -1 | appended 4 context checkpoint(s) (60.489 MiB) to '/tmp/a3i-slot-test/slots/gemma-4-E4B_q4_0-it-adfb3910.f798713df46a98bc.part'
+[49469] 0.36.263.820 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.998
+[49469] 0.36.263.863 I slot launch_slot_: id  0 | task 18 | processing task, is_child = 0
+[49469] 0.36.263.875 W slot   operator(): id  0 | task 18 | need to evaluate at least 1 token for each active slot (n_past = 5490, task.n_tokens() = 5490)
+[49469] 0.36.263.876 W slot   operator(): id  0 | task 18 | n_past was set to 5489
+[49469] 0.36.749.342 I slot print_timing: id  0 | task 18 | prompt eval time =      55.25 ms /     1 tokens (   55.25 ms per token,    18.10 tokens per second)
+[49469] 0.36.749.345 I slot print_timing: id  0 | task 18 |        eval time =     430.21 ms /    10 tokens (   47.80 ms per token,    20.92 tokens per second)
+[49469] 0.36.749.345 I slot print_timing: id  0 | task 18 |       total time =     485.47 ms /    11 tokens
+[49469] 0.36.749.346 I slot print_timing: id  0 | task 18 |    graphs reused =         19
+[49469] 0.36.749.346 I slot print_timing: id  0 | task 18 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[49469] 0.36.749.480 I slot      release: id  0 | task 18 | stop processing: n_tokens = 5499, truncated = 0
+[49469] 0.36.793.758 I slot save_slot_ch: id  0 | task -1 | appended 5 context checkpoint(s) (80.495 MiB) to '/tmp/a3i-slot-test/slots/gemma-4-E4B_q4_0-it-adfb3910.f798713df46a98bc.part'
+[49469] 0.36.826.606 I slot save_slot_ch: id  0 | task -1 | appended 5 context checkpoint(s) (80.495 MiB) to '/tmp/a3i-slot-test/slots/gemma-4-E4B_q4_0-it-adfb3910.f798713df46a98bc.part'
+[49469] 0.49.861.223 I srv    operator(): operator(): cleaning up before exit...
+1.59.081.100 I srv    operator(): operator(): cleaning up before exit...
+1.59.081.141 I srv    unload_all: stopping model instance name=gemma-4-E4B_q4_0-it
+0.00.000.558 I srv  llama_server: initializing ...
+0.00.019.766 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.019.770 I srv  server_run_r: starting server in router mode. models will be automatically loaded on-demand
+0.00.096.411 I srv    operator(): Available models (2):
+0.00.096.417 I srv    operator():   [    preset] Inkling-2-Mini-GGUF
+0.00.096.418 I srv    operator():   [models_dir] gemma-4-E4B_q4_0-it
+0.00.096.491 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.096.499 W srv  server_setup: security: router mode enabled - do not expose to untrusted environments
+0.00.097.831 I srv  server_on_li: listening on http://127.0.0.1:18733
+0.04.426.340 I srv          join: request for name=gemma-4-E4B_q4_0-it queued at position 1
+0.04.426.343 I srv  ensure_model: waiting until model name=gemma-4-E4B_q4_0-it is fully loaded...
+0.04.426.345 I srv  ensure_model: slot available, loading queued model name=gemma-4-E4B_q4_0-it
+0.04.426.381 I srv          load: spawning server instance with name=gemma-4-E4B_q4_0-it on port 36479
+0.04.426.391 I srv          load: spawning server instance with args:
+0.04.426.392 I srv          load:   /home/dave/a3i/lab/llama-paced/bin/llama-server
+0.04.426.392 I srv          load:   --host
+0.04.426.392 I srv          load:   127.0.0.1
+0.04.426.392 I srv          load:   --log-colors
+0.04.426.392 I srv          load:   off
+0.04.426.392 I srv          load:   --port
+0.04.426.392 I srv          load:   36479
+0.04.426.393 I srv          load:   --slot-save-path
+0.04.426.393 I srv          load:   /home/dave/.cache/a3i-slot-test
+0.04.426.393 I srv          load:   --alias
+0.04.426.393 I srv          load:   gemma-4-E4B_q4_0-it
+0.04.426.393 I srv          load:   --ctx-size
+0.04.426.393 I srv          load:   16384
+0.04.426.393 I srv          load:   --flash-attn
+0.04.426.393 I srv          load:   on
+0.04.426.393 I srv          load:   --fit
+0.04.426.393 I srv          load:   off
+0.04.426.394 I srv          load:   --model
+0.04.426.394 I srv          load:   /tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf
+0.04.426.394 I srv          load:   --n-gpu-layers
+0.04.426.394 I srv          load:   -1
+0.04.426.394 I srv          load:   --parallel
+0.04.426.395 I srv          load:   1
+[36479] 0.00.019.298 I srv  llama_server: initializing ...
+[36479] 0.00.019.307 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+[36479] 0.00.019.386 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[36479] 0.00.020.618 I srv    load_model: loading model '/tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf'
+[36479] 0.00.210.667 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+[36479] 0.00.210.701 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+[36479] 0.00.212.797 W load: '</s>' is a normal token here, removing it from EOG list
+[36479] 0.02.159.983 I cmn          init: llama threadpool init, n_threads = 10
+[36479] 0.02.277.152 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+[36479] 0.02.279.990 I srv  server_run_i: model loaded
+[36479] 0.02.280.173 I srv  server_on_li: listening on http://127.0.0.1:36479
+[36479] 0.02.280.201 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+[36479] 0.02.289.107 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+[36479] 0.02.289.140 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+[36479] 0.07.873.460 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2060, progress = 0.38, t =   5.58 s / 368.89 tokens per second
+[36479] 0.14.124.487 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4108, progress = 0.75, t =  11.84 s / 347.10 tokens per second
+[36479] 0.17.073.383 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4974, progress = 0.91, t =  14.78 s / 336.44 tokens per second
+[36479] 0.18.987.296 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   5474, progress = 1.00, t =  16.70 s / 327.82 tokens per second
+[36479] 0.18.999.713 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   5486, progress = 1.00, t =  16.71 s / 328.30 tokens per second
+[36479] 0.19.819.144 I slot print_timing: id  0 | task 0 | prompt eval time =   17089.34 ms /  5490 tokens (    3.11 ms per token,   321.25 tokens per second)
+[36479] 0.19.819.147 I slot print_timing: id  0 | task 0 |        eval time =     440.64 ms /    10 tokens (   48.96 ms per token,    20.42 tokens per second)
+[36479] 0.19.819.147 I slot print_timing: id  0 | task 0 |       total time =   17529.99 ms /  5500 tokens
+[36479] 0.19.819.149 I slot print_timing: id  0 | task 0 |    graphs reused =          9
+[36479] 0.19.819.149 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[36479] 0.19.819.289 I slot      release: id  0 | task 0 | stop processing: n_tokens = 5499, truncated = 0
+[36479] 0.19.858.579 I slot save_slot_ch: id  0 | task -1 | appended 4 context checkpoint(s) (60.489 MiB) to '/home/dave/.cache/a3i-slot-test/gemma-4-E4B_q4_0-it-adfb3910.ed063fafa8109f38.part'
+[36479] 0.19.960.778 I slot save_slot_ch: id  0 | task -1 | appended 4 context checkpoint(s) (60.489 MiB) to '/home/dave/.cache/a3i-slot-test/gemma-4-E4B_q4_0-it-adfb3910.ed063fafa8109f38.part'
+Received second interrupt, terminating immediately.
+0.00.000.547 I srv  llama_server: initializing ...
+0.00.019.798 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.019.802 I srv  server_run_r: starting server in router mode. models will be automatically loaded on-demand
+0.00.096.252 I srv    operator(): Available models (2):
+0.00.096.256 I srv    operator():   [    preset] Inkling-2-Mini-GGUF
+0.00.096.256 I srv    operator():   [models_dir] gemma-4-E4B_q4_0-it
+0.00.096.329 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.096.338 W srv  server_setup: security: router mode enabled - do not expose to untrusted environments
+0.00.097.697 I srv  server_on_li: listening on http://127.0.0.1:18733
+0.02.021.840 I srv          join: request for name=gemma-4-E4B_q4_0-it queued at position 1
+0.02.021.845 I srv  ensure_model: waiting until model name=gemma-4-E4B_q4_0-it is fully loaded...
+0.02.021.849 I srv  ensure_model: slot available, loading queued model name=gemma-4-E4B_q4_0-it
+0.02.021.905 I srv          load: spawning server instance with name=gemma-4-E4B_q4_0-it on port 37915
+0.02.021.927 I srv          load: spawning server instance with args:
+0.02.021.929 I srv          load:   /home/dave/a3i/lab/llama-paced/bin/llama-server
+0.02.021.930 I srv          load:   --host
+0.02.021.930 I srv          load:   127.0.0.1
+0.02.021.930 I srv          load:   --log-colors
+0.02.021.931 I srv          load:   off
+0.02.021.931 I srv          load:   --port
+0.02.021.931 I srv          load:   37915
+0.02.021.931 I srv          load:   --slot-save-path
+0.02.021.932 I srv          load:   /home/dave/.cache/a3i-slot-test
+0.02.021.932 I srv          load:   --alias
+0.02.021.932 I srv          load:   gemma-4-E4B_q4_0-it
+0.02.021.933 I srv          load:   --ctx-size
+0.02.021.933 I srv          load:   16384
+0.02.021.933 I srv          load:   --flash-attn
+0.02.021.933 I srv          load:   on
+0.02.021.934 I srv          load:   --fit
+0.02.021.934 I srv          load:   off
+0.02.021.934 I srv          load:   --model
+0.02.021.934 I srv          load:   /tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf
+0.02.021.935 I srv          load:   --n-gpu-layers
+0.02.021.935 I srv          load:   -1
+0.02.021.936 I srv          load:   --parallel
+0.02.021.936 I srv          load:   1
+[37915] 0.00.019.422 I srv  llama_server: initializing ...
+[37915] 0.00.019.431 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+[37915] 0.00.019.514 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[37915] 0.00.020.795 I srv    load_model: loading model '/tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf'
+[37915] 0.00.211.309 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+[37915] 0.00.211.341 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+[37915] 0.00.213.709 W load: '</s>' is a normal token here, removing it from EOG list
+[37915] 0.02.093.623 I cmn          init: llama threadpool init, n_threads = 10
+[37915] 0.02.204.891 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+[37915] 0.02.207.700 I srv  server_run_i: model loaded
+[37915] 0.02.207.880 I srv  server_on_li: listening on http://127.0.0.1:37915
+[37915] 0.02.207.914 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+[37915] 0.02.250.597 I slot load_slot_ch: id  0 | task -1 | restored 4 context checkpoint(s) from '/home/dave/.cache/a3i-slot-test/gemma-4-E4B_q4_0-it-adfb3910.ed063fafa8109f38.slot'
+[37915] 0.02.259.724 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.998
+[37915] 0.02.259.764 I slot launch_slot_: id  0 | task 1 | processing task, is_child = 0
+[37915] 0.02.821.807 I slot print_timing: id  0 | task 1 | prompt eval time =     118.54 ms /     5 tokens (   23.71 ms per token,    42.18 tokens per second)
+[37915] 0.02.821.810 I slot print_timing: id  0 | task 1 |        eval time =     443.48 ms /    10 tokens (   49.28 ms per token,    20.29 tokens per second)
+[37915] 0.02.821.810 I slot print_timing: id  0 | task 1 |       total time =     562.02 ms /    15 tokens
+[37915] 0.02.821.813 I slot print_timing: id  0 | task 1 |    graphs reused =          9
+[37915] 0.02.821.813 I slot print_timing: id  0 | task 1 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[37915] 0.02.821.966 I slot      release: id  0 | task 1 | stop processing: n_tokens = 5499, truncated = 0
+[37915] 0.06.677.726 I srv    operator(): operator(): cleaning up before exit...
+0.08.702.161 I srv    operator(): operator(): cleaning up before exit...
+0.08.702.190 I srv    unload_all: stopping model instance name=gemma-4-E4B_q4_0-it
+Received second interrupt, terminating immediately.
+0.00.000.575 I srv  llama_server: initializing ...
+0.00.019.511 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.019.517 I srv  server_run_r: starting server in router mode. models will be automatically loaded on-demand
+0.00.095.828 I srv    operator(): Available models (2):
+0.00.095.832 I srv    operator():   [    preset] Inkling-2-Mini-GGUF
+0.00.095.832 I srv    operator():   [models_dir] gemma-4-E4B_q4_0-it
+0.00.095.903 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.095.912 W srv  server_setup: security: router mode enabled - do not expose to untrusted environments
+0.00.097.255 I srv  server_on_li: listening on http://127.0.0.1:18733
+0.02.013.133 I srv          join: request for name=gemma-4-E4B_q4_0-it queued at position 1
+0.02.013.135 I srv  ensure_model: waiting until model name=gemma-4-E4B_q4_0-it is fully loaded...
+0.02.013.137 I srv  ensure_model: slot available, loading queued model name=gemma-4-E4B_q4_0-it
+0.02.013.165 I srv          load: spawning server instance with name=gemma-4-E4B_q4_0-it on port 43485
+0.02.013.176 I srv          load: spawning server instance with args:
+0.02.013.176 I srv          load:   /home/dave/a3i/lab/llama-paced/bin/llama-server
+0.02.013.177 I srv          load:   --host
+0.02.013.177 I srv          load:   127.0.0.1
+0.02.013.177 I srv          load:   --log-colors
+0.02.013.178 I srv          load:   off
+0.02.013.178 I srv          load:   --port
+0.02.013.178 I srv          load:   43485
+0.02.013.178 I srv          load:   --slot-save-path
+0.02.013.178 I srv          load:   /home/dave/.cache/a3i-slot-test
+0.02.013.178 I srv          load:   --alias
+0.02.013.178 I srv          load:   gemma-4-E4B_q4_0-it
+0.02.013.178 I srv          load:   --ctx-size
+0.02.013.178 I srv          load:   16384
+0.02.013.178 I srv          load:   --flash-attn
+0.02.013.179 I srv          load:   on
+0.02.013.179 I srv          load:   --fit
+0.02.013.179 I srv          load:   off
+0.02.013.179 I srv          load:   --model
+0.02.013.179 I srv          load:   /tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf
+0.02.013.179 I srv          load:   --n-gpu-layers
+0.02.013.179 I srv          load:   -1
+0.02.013.179 I srv          load:   --parallel
+0.02.013.179 I srv          load:   1
+[43485] 0.00.019.331 I srv  llama_server: initializing ...
+[43485] 0.00.019.340 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+[43485] 0.00.019.423 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[43485] 0.00.020.702 I srv    load_model: loading model '/tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf'
+[43485] 0.00.222.221 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+[43485] 0.00.222.254 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+[43485] 0.00.224.317 W load: '</s>' is a normal token here, removing it from EOG list
+[43485] 0.02.078.516 I cmn          init: llama threadpool init, n_threads = 10
+[43485] 0.02.181.793 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+[43485] 0.02.184.614 I srv  server_run_i: model loaded
+[43485] 0.02.184.802 I srv  server_on_li: listening on http://127.0.0.1:43485
+[43485] 0.02.184.851 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+[43485] 0.02.200.039 E llama_state_seq_load_file: error loading sequence state file: n_stream mismatch
+[43485] 0.02.200.488 E srv    send_error: task id = 0, error: Unable to restore slot: No available space in KV cache or invalid slot save file
+[43485] 0.02.200.515 W srv          stop: cancel task, id_task = 0
+[43485] 0.02.210.515 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+[43485] 0.02.210.547 I slot launch_slot_: id  0 | task 2 | processing task, is_child = 0
+[43485] 0.07.609.932 I slot print_timing: id  0 | task 2 | prompt processing, n_tokens =   2060, progress = 0.38, t =   5.40 s / 381.53 tokens per second
+[43485] 0.13.842.519 I slot print_timing: id  0 | task 2 | prompt processing, n_tokens =   4108, progress = 0.75, t =  11.63 s / 353.17 tokens per second
+[43485] 0.16.818.182 I slot print_timing: id  0 | task 2 | prompt processing, n_tokens =   4974, progress = 0.91, t =  14.61 s / 340.51 tokens per second
+[43485] 0.18.600.740 I slot print_timing: id  0 | task 2 | prompt processing, n_tokens =   5474, progress = 1.00, t =  16.39 s / 333.98 tokens per second
+[43485] 0.18.609.655 I slot print_timing: id  0 | task 2 | prompt processing, n_tokens =   5486, progress = 1.00, t =  16.40 s / 334.53 tokens per second
+[43485] 0.19.446.747 I slot print_timing: id  0 | task 2 | prompt eval time =   16768.58 ms /  5490 tokens (    3.05 ms per token,   327.40 tokens per second)
+[43485] 0.19.446.751 I slot print_timing: id  0 | task 2 |        eval time =     467.60 ms /    10 tokens (   51.96 ms per token,    19.25 tokens per second)
+[43485] 0.19.446.751 I slot print_timing: id  0 | task 2 |       total time =   17236.18 ms /  5500 tokens
+[43485] 0.19.446.754 I slot print_timing: id  0 | task 2 |    graphs reused =          9
+[43485] 0.19.446.754 I slot print_timing: id  0 | task 2 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[43485] 0.19.446.898 I slot      release: id  0 | task 2 | stop processing: n_tokens = 5499, truncated = 0
+[43485] 0.26.503.959 I slot save_slot_ch: id  0 | task -1 | appended 4 context checkpoint(s) (60.489 MiB) to '/home/dave/.cache/a3i-slot-test/gemma-4-E4B_q4_0-it-adfb3910.ed063fafa8109f38.part'
+0.28.542.776 I srv          join: request for name=Inkling-2-Mini-GGUF queued at position 1
+0.28.542.780 I srv          tick: evicting idle LRU name=gemma-4-E4B_q4_0-it for a queued request
+0.28.542.788 I srv  ensure_model: waiting until model name=Inkling-2-Mini-GGUF is fully loaded...
+[43485] 0.26.527.346 I srv    operator(): exit command received, exiting...
+[43485] 0.26.527.380 I srv    operator(): operator(): cleaning up before exit...
+0.28.692.948 I srv           run: instance name=gemma-4-E4B_q4_0-it exited with status 0
+0.28.692.967 I srv  ensure_model: slot available, loading queued model name=Inkling-2-Mini-GGUF
+0.28.693.035 I srv          load: spawning server instance with name=Inkling-2-Mini-GGUF on port 38865
+0.28.693.056 I srv          load: spawning server instance with args:
+0.28.693.056 I srv          load:   /home/dave/a3i/lab/llama-paced/bin/llama-server
+0.28.693.057 I srv          load:   --host
+0.28.693.057 I srv          load:   127.0.0.1
+0.28.693.057 I srv          load:   --log-colors
+0.28.693.057 I srv          load:   off
+0.28.693.057 I srv          load:   --port
+0.28.693.057 I srv          load:   38865
+0.28.693.058 I srv          load:   --slot-save-path
+0.28.693.058 I srv          load:   /home/dave/.cache/a3i-slot-test
+0.28.693.058 I srv          load:   --alias
+0.28.693.058 I srv          load:   Inkling-2-Mini-GGUF
+0.28.693.058 I srv          load:   --batch-size
+0.28.693.058 I srv          load:   4096
+0.28.693.059 I srv          load:   --ctx-size
+0.28.693.059 I srv          load:   16384
+0.28.693.059 I srv          load:   --flash-attn
+0.28.693.059 I srv          load:   on
+0.28.693.059 I srv          load:   --fit
+0.28.693.059 I srv          load:   off
+0.28.693.059 I srv          load:   --model
+0.28.693.059 I srv          load:   /tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf
+0.28.693.059 I srv          load:   --mmproj
+0.28.693.060 I srv          load:   /tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf
+0.28.693.060 I srv          load:   --n-gpu-layers
+0.28.693.060 I srv          load:   0
+0.28.693.060 I srv          load:   --parallel
+0.28.693.060 I srv          load:   1
+0.28.693.060 I srv          load:   --threads
+0.28.693.060 I srv          load:   6
+0.28.693.060 I srv          load:   --threads-batch
+0.28.693.060 I srv          load:   4
+0.28.693.060 I srv          load:   --ubatch-size
+0.28.693.061 I srv          load:   4096
+[38865] 0.00.020.129 I srv  llama_server: initializing ...
+[38865] 0.00.020.141 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+[38865] 0.00.020.234 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[38865] 0.00.021.722 I srv    load_model: loading model '/tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf'
+[38865] 0.00.206.733 W load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect
+[38865] 0.06.006.969 I cmn          init: llama threadpool init, n_threads = 6
+[38865] 0.06.121.388 W load_hparams: image max tokens is capped to 1024 by default, the model supports up to 4096
+[38865] 0.06.121.395 W load_hparams: use --image-max-tokens to raise it, this needs more memory
+[38865] 0.06.276.377 I srv    load_model: loaded multimodal model, '/tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf'
+[38865] 0.06.481.577 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+[38865] 0.06.483.791 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+[38865] 0.06.483.815 I srv  server_run_i: model loaded
+[38865] 0.06.484.007 I srv  server_on_li: listening on http://127.0.0.1:38865
+[38865] 0.06.484.034 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+[38865] 0.06.485.014 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+[38865] 0.06.485.035 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+[38865] 0.07.798.194 I slot print_timing: id  0 | task 0 | prompt eval time =     954.37 ms /    16 tokens (   59.65 ms per token,    16.77 tokens per second)
+[38865] 0.07.798.198 I slot print_timing: id  0 | task 0 |        eval time =     358.77 ms /     4 tokens (  119.59 ms per token,     8.36 tokens per second)
+[38865] 0.07.798.198 I slot print_timing: id  0 | task 0 |       total time =    1313.14 ms /    20 tokens
+[38865] 0.07.798.200 I slot print_timing: id  0 | task 0 |    graphs reused =          2
+[38865] 0.07.798.201 I slot print_timing: id  0 | task 0 |   graph reallocs =          2    /     0        (same size) / (changed size)
+[38865] 0.07.798.226 I slot      release: id  0 | task 0 | stop processing: n_tokens = 19, truncated = 0
+0.36.505.008 I srv    operator(): operator(): cleaning up before exit...
+Received second interrupt, terminating immediately.
+0.00.000.542 I srv  llama_server: initializing ...
+0.00.019.287 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.019.291 I srv  server_run_r: starting server in router mode. models will be automatically loaded on-demand
+0.00.095.286 I srv    operator(): Available models (2):
+0.00.095.292 I srv    operator():   [    preset] Inkling-2-Mini-GGUF
+0.00.095.292 I srv    operator():   [models_dir] gemma-4-E4B_q4_0-it
+0.00.095.372 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.095.380 W srv  server_setup: security: router mode enabled - do not expose to untrusted environments
+0.00.096.711 I srv  server_on_li: listening on http://127.0.0.1:18733
+0.03.713.919 I srv          join: request for name=gemma-4-E4B_q4_0-it queued at position 1
+0.03.713.921 I srv  ensure_model: waiting until model name=gemma-4-E4B_q4_0-it is fully loaded...
+0.03.713.923 I srv  ensure_model: slot available, loading queued model name=gemma-4-E4B_q4_0-it
+0.03.713.957 I srv          load: spawning server instance with name=gemma-4-E4B_q4_0-it on port 53635
+0.03.713.968 I srv          load: spawning server instance with args:
+0.03.713.968 I srv          load:   /home/dave/a3i/lab/llama-paced/bin/llama-server
+0.03.713.969 I srv          load:   --host
+0.03.713.969 I srv          load:   127.0.0.1
+0.03.713.969 I srv          load:   --log-colors
+0.03.713.969 I srv          load:   off
+0.03.713.969 I srv          load:   --port
+0.03.713.969 I srv          load:   53635
+0.03.713.969 I srv          load:   --slot-save-path
+0.03.713.969 I srv          load:   /home/dave/.cache/a3i-slot-test
+0.03.713.969 I srv          load:   --alias
+0.03.713.969 I srv          load:   gemma-4-E4B_q4_0-it
+0.03.713.970 I srv          load:   --ctx-size
+0.03.713.970 I srv          load:   8192
+0.03.713.970 I srv          load:   --flash-attn
+0.03.713.970 I srv          load:   on
+0.03.713.970 I srv          load:   --fit
+0.03.713.970 I srv          load:   off
+0.03.713.971 I srv          load:   --model
+0.03.713.971 I srv          load:   /tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf
+0.03.713.971 I srv          load:   --n-gpu-layers
+0.03.713.971 I srv          load:   -1
+0.03.713.972 I srv          load:   --parallel
+0.03.713.972 I srv          load:   1
+[53635] 0.00.019.565 I srv  llama_server: initializing ...
+[53635] 0.00.019.574 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+[53635] 0.00.019.650 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[53635] 0.00.020.932 I srv    load_model: loading model '/tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf'
+[53635] 0.00.201.714 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+[53635] 0.00.201.747 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+[53635] 0.00.203.812 W load: '</s>' is a normal token here, removing it from EOG list
+[53635] 0.02.056.325 I cmn          init: llama threadpool init, n_threads = 10
+[53635] 0.02.161.127 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'
+[53635] 0.02.164.240 I srv  server_run_i: model loaded
+[53635] 0.02.164.416 I srv  server_on_li: listening on http://127.0.0.1:53635
+[53635] 0.02.164.454 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+[53635] 0.02.173.264 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+[53635] 0.02.173.293 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+[53635] 0.07.798.876 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2060, progress = 0.38, t =   5.63 s / 366.19 tokens per second
+[53635] 0.13.882.446 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4108, progress = 0.75, t =  11.71 s / 350.84 tokens per second
+[53635] 0.16.879.129 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4974, progress = 0.91, t =  14.71 s / 338.23 tokens per second
+[53635] 0.19.363.831 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   5474, progress = 1.00, t =  17.19 s / 318.43 tokens per second
+[53635] 0.19.379.638 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   5486, progress = 1.00, t =  17.21 s / 318.84 tokens per second
+[53635] 0.20.170.801 I slot print_timing: id  0 | task 0 | prompt eval time =   17565.62 ms /  5490 tokens (    3.20 ms per token,   312.54 tokens per second)
+[53635] 0.20.170.804 I slot print_timing: id  0 | task 0 |        eval time =     431.87 ms /    10 tokens (   47.99 ms per token,    20.84 tokens per second)
+[53635] 0.20.170.804 I slot print_timing: id  0 | task 0 |       total time =   17997.49 ms /  5500 tokens
+[53635] 0.20.170.806 I slot print_timing: id  0 | task 0 |    graphs reused =          9
+[53635] 0.20.170.807 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[53635] 0.20.170.953 I slot      release: id  0 | task 0 | stop processing: n_tokens = 5499, truncated = 0
+[53635] 0.20.225.964 I slot save_slot_ch: id  0 | task -1 | appended 4 context checkpoint(s) (60.489 MiB) to '/home/dave/.cache/a3i-slot-test/gemma-4-E4B_q4_0-it-adfb3910.7cfe4e4f44da0cee.part'
+0.23.966.489 I srv          join: request for name=Inkling-2-Mini-GGUF queued at position 1
+0.23.966.493 I srv          tick: evicting idle LRU name=gemma-4-E4B_q4_0-it for a queued request
+0.23.966.499 I srv  ensure_model: waiting until model name=Inkling-2-Mini-GGUF is fully loaded...
+[53635] 0.20.250.233 I srv    operator(): exit command received, exiting...
+[53635] 0.20.250.273 I srv    operator(): operator(): cleaning up before exit...
+0.24.104.268 I srv           run: instance name=gemma-4-E4B_q4_0-it exited with status 0
+0.24.104.278 I srv  ensure_model: slot available, loading queued model name=Inkling-2-Mini-GGUF
+0.24.104.347 I srv          load: spawning server instance with name=Inkling-2-Mini-GGUF on port 53087
+0.24.104.362 I srv          load: spawning server instance with args:
+0.24.104.362 I srv          load:   /home/dave/a3i/lab/llama-paced/bin/llama-server
+0.24.104.362 I srv          load:   --host
+0.24.104.362 I srv          load:   127.0.0.1
+0.24.104.363 I srv          load:   --log-colors
+0.24.104.363 I srv          load:   off
+0.24.104.363 I srv          load:   --port
+0.24.104.363 I srv          load:   53087
+0.24.104.363 I srv          load:   --slot-save-path
+0.24.104.363 I srv          load:   /home/dave/.cache/a3i-slot-test
+0.24.104.363 I srv          load:   --alias
+0.24.104.363 I srv          load:   Inkling-2-Mini-GGUF
+0.24.104.364 I srv          load:   --batch-size
+0.24.104.364 I srv          load:   4096
+0.24.104.364 I srv          load:   --ctx-size
+0.24.104.364 I srv          load:   8192
+0.24.104.364 I srv          load:   --flash-attn
+0.24.104.364 I srv          load:   on
+0.24.104.364 I srv          load:   --fit
+0.24.104.365 I srv          load:   off
+0.24.104.365 I srv          load:   --model
+0.24.104.365 I srv          load:   /tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf
+0.24.104.365 I srv          load:   --mmproj
+0.24.104.365 I srv          load:   /tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf
+0.24.104.365 I srv          load:   --n-gpu-layers
+0.24.104.365 I srv          load:   0
+0.24.104.365 I srv          load:   --parallel
+0.24.104.365 I srv          load:   1
+0.24.104.366 I srv          load:   --threads
+0.24.104.366 I srv          load:   6
+0.24.104.366 I srv          load:   --threads-batch
+0.24.104.366 I srv          load:   4
+0.24.104.366 I srv          load:   --ubatch-size
+0.24.104.366 I srv          load:   4096
+[53087] 0.00.020.639 I srv  llama_server: initializing ...
+[53087] 0.00.020.649 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+[53087] 0.00.020.739 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[53087] 0.00.022.218 I srv    load_model: loading model '/tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf'
+[53087] 0.00.210.188 W load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect
+[53087] 0.05.925.501 I cmn          init: llama threadpool init, n_threads = 6
+[53087] 0.06.046.819 W load_hparams: image max tokens is capped to 1024 by default, the model supports up to 4096
+[53087] 0.06.046.823 W load_hparams: use --image-max-tokens to raise it, this needs more memory
+[53087] 0.06.210.130 I srv    load_model: loaded multimodal model, '/tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf'
+[53087] 0.06.401.002 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'
+[53087] 0.06.403.200 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+[53087] 0.06.403.224 I srv  server_run_i: model loaded
+[53087] 0.06.403.417 I srv  server_on_li: listening on http://127.0.0.1:53087
+[53087] 0.06.403.437 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+[53087] 0.06.405.202 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+[53087] 0.06.405.225 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+[53087] 0.07.812.131 I slot print_timing: id  0 | task 0 | prompt eval time =    1012.42 ms /    16 tokens (   63.28 ms per token,    15.80 tokens per second)
+[53087] 0.07.812.135 I slot print_timing: id  0 | task 0 |        eval time =     394.46 ms /     4 tokens (  131.49 ms per token,     7.61 tokens per second)
+[53087] 0.07.812.135 I slot print_timing: id  0 | task 0 |       total time =    1406.88 ms /    20 tokens
+[53087] 0.07.812.137 I slot print_timing: id  0 | task 0 |    graphs reused =          2
+[53087] 0.07.812.137 I slot print_timing: id  0 | task 0 |   graph reallocs =          2    /     0        (same size) / (changed size)
+[53087] 0.07.812.160 I slot      release: id  0 | task 0 | stop processing: n_tokens = 19, truncated = 0
+[53087] 0.11.968.813 I slot save_slot_ch: id  0 | task -1 | appended 1 context checkpoint(s) (5.534 MiB) to '/home/dave/.cache/a3i-slot-test/Inkling-2-Mini-GGUF-d59a159e.b4fc166af28ec233.part'
+0.36.088.579 I srv          join: request for name=gemma-4-E4B_q4_0-it queued at position 1
+0.36.088.581 I srv          tick: evicting idle LRU name=Inkling-2-Mini-GGUF for a queued request
+0.36.088.586 I srv  ensure_model: waiting until model name=gemma-4-E4B_q4_0-it is fully loaded...
+[53087] 0.11.981.835 I srv    operator(): exit command received, exiting...
+[53087] 0.11.981.865 I srv    operator(): operator(): cleaning up before exit...
+0.36.700.371 I srv           run: instance name=Inkling-2-Mini-GGUF exited with status 0
+0.36.700.378 I srv  ensure_model: slot available, loading queued model name=gemma-4-E4B_q4_0-it
+0.36.700.435 I srv          load: spawning server instance with name=gemma-4-E4B_q4_0-it on port 52303
+0.36.700.448 I srv          load: spawning server instance with args:
+0.36.700.450 I srv          load:   /home/dave/a3i/lab/llama-paced/bin/llama-server
+0.36.700.450 I srv          load:   --host
+0.36.700.450 I srv          load:   127.0.0.1
+0.36.700.450 I srv          load:   --log-colors
+0.36.700.450 I srv          load:   off
+0.36.700.451 I srv          load:   --port
+0.36.700.451 I srv          load:   52303
+0.36.700.451 I srv          load:   --slot-save-path
+0.36.700.451 I srv          load:   /home/dave/.cache/a3i-slot-test
+0.36.700.451 I srv          load:   --alias
+0.36.700.451 I srv          load:   gemma-4-E4B_q4_0-it
+0.36.700.451 I srv          load:   --ctx-size
+0.36.700.451 I srv          load:   8192
+0.36.700.451 I srv          load:   --flash-attn
+0.36.700.451 I srv          load:   on
+0.36.700.452 I srv          load:   --fit
+0.36.700.452 I srv          load:   off
+0.36.700.452 I srv          load:   --model
+0.36.700.452 I srv          load:   /tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf
+0.36.700.452 I srv          load:   --n-gpu-layers
+0.36.700.453 I srv          load:   -1
+0.36.700.453 I srv          load:   --parallel
+0.36.700.453 I srv          load:   1
+[52303] 0.00.020.309 I srv  llama_server: initializing ...
+[52303] 0.00.020.319 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+[52303] 0.00.020.397 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[52303] 0.00.021.677 I srv    load_model: loading model '/tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf'
+[52303] 0.00.197.872 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+[52303] 0.00.197.901 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+[52303] 0.00.199.968 W load: '</s>' is a normal token here, removing it from EOG list
+[52303] 0.01.980.238 I cmn          init: llama threadpool init, n_threads = 10
+[52303] 0.02.088.508 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'
+[52303] 0.02.091.318 I srv  server_run_i: model loaded
+[52303] 0.02.091.494 I srv  server_on_li: listening on http://127.0.0.1:52303
+[52303] 0.02.091.517 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+[52303] 0.02.100.161 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+[52303] 0.02.100.188 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+[52303] 0.07.333.947 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2060, progress = 0.38, t =   5.23 s / 393.60 tokens per second
+[52303] 0.13.452.442 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4108, progress = 0.75, t =  11.35 s / 361.87 tokens per second
+[52303] 0.16.360.090 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4974, progress = 0.91, t =  14.26 s / 348.81 tokens per second
+[52303] 0.18.069.020 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   5474, progress = 1.00, t =  15.97 s / 342.79 tokens per second
+[52303] 0.18.078.250 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   5486, progress = 1.00, t =  15.98 s / 343.35 tokens per second
+[52303] 0.18.860.475 I slot print_timing: id  0 | task 0 | prompt eval time =   16337.23 ms /  5490 tokens (    2.98 ms per token,   336.04 tokens per second)
+[52303] 0.18.860.477 I slot print_timing: id  0 | task 0 |        eval time =     423.04 ms /    10 tokens (   47.00 ms per token,    21.27 tokens per second)
+[52303] 0.18.860.477 I slot print_timing: id  0 | task 0 |       total time =   16760.27 ms /  5500 tokens
+[52303] 0.18.860.479 I slot print_timing: id  0 | task 0 |    graphs reused =          9
+[52303] 0.18.860.480 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[52303] 0.18.860.627 I slot      release: id  0 | task 0 | stop processing: n_tokens = 5499, truncated = 0
+[52303] 0.18.894.515 I slot save_slot_ch: id  0 | task -1 | appended 4 context checkpoint(s) (60.489 MiB) to '/home/dave/.cache/a3i-slot-test/gemma-4-E4B_q4_0-it-adfb3910.7cfe4e4f44da0cee.part'
+0.55.672.221 I srv     make_room: limits reached, removing LRU name=gemma-4-E4B_q4_0-it
+0.55.672.224 I srv        unload: stopping model instance name=gemma-4-E4B_q4_0-it
+[52303] 0.18.969.422 I srv    operator(): exit command received, exiting...
+[52303] 0.18.969.460 I srv    operator(): operator(): cleaning up before exit...
+0.55.809.031 I srv           run: instance name=gemma-4-E4B_q4_0-it exited with status 0
+0.55.809.092 I srv          load: spawning server instance with name=Inkling-2-Mini-GGUF on port 58415
+0.55.809.106 I srv          load: spawning server instance with args:
+0.55.809.108 I srv          load:   /home/dave/a3i/lab/llama-paced/bin/llama-server
+0.55.809.108 I srv          load:   --host
+0.55.809.108 I srv          load:   127.0.0.1
+0.55.809.109 I srv          load:   --log-colors
+0.55.809.109 I srv          load:   off
+0.55.809.109 I srv          load:   --port
+0.55.809.109 I srv          load:   58415
+0.55.809.109 I srv          load:   --slot-save-path
+0.55.809.109 I srv          load:   /home/dave/.cache/a3i-slot-test
+0.55.809.110 I srv          load:   --alias
+0.55.809.110 I srv          load:   Inkling-2-Mini-GGUF
+0.55.809.110 I srv          load:   --batch-size
+0.55.809.110 I srv          load:   4096
+0.55.809.110 I srv          load:   --ctx-size
+0.55.809.110 I srv          load:   8192
+0.55.809.110 I srv          load:   --flash-attn
+0.55.809.110 I srv          load:   on
+0.55.809.110 I srv          load:   --fit
+0.55.809.110 I srv          load:   off
+0.55.809.111 I srv          load:   --model
+0.55.809.111 I srv          load:   /tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf
+0.55.809.111 I srv          load:   --mmproj
+0.55.809.111 I srv          load:   /tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf
+0.55.809.111 I srv          load:   --n-gpu-layers
+0.55.809.111 I srv          load:   0
+0.55.809.111 I srv          load:   --parallel
+0.55.809.111 I srv          load:   1
+0.55.809.111 I srv          load:   --threads
+0.55.809.111 I srv          load:   6
+0.55.809.112 I srv          load:   --threads-batch
+0.55.809.112 I srv          load:   4
+0.55.809.112 I srv          load:   --ubatch-size
+0.55.809.112 I srv          load:   4096
+[58415] 0.00.020.583 I srv  llama_server: initializing ...
+[58415] 0.00.020.594 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+[58415] 0.00.020.693 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[58415] 0.00.022.184 I srv    load_model: loading model '/tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf'
+[58415] 0.00.220.928 W load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect
+[58415] 0.05.926.830 I cmn          init: llama threadpool init, n_threads = 6
+[58415] 0.06.033.085 W load_hparams: image max tokens is capped to 1024 by default, the model supports up to 4096
+[58415] 0.06.033.087 W load_hparams: use --image-max-tokens to raise it, this needs more memory
+[58415] 0.06.339.658 I srv    load_model: loaded multimodal model, '/tmp/a3i-slot-test/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf'
+[58415] 0.06.520.298 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'
+[58415] 0.06.522.518 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+[58415] 0.06.522.543 I srv  server_run_i: model loaded
+[58415] 0.06.522.729 I srv  server_on_li: listening on http://127.0.0.1:58415
+[58415] 0.06.522.769 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+1.07.825.412 I srv     make_room: limits reached, removing LRU name=Inkling-2-Mini-GGUF
+1.07.825.414 I srv        unload: stopping model instance name=Inkling-2-Mini-GGUF
+[58415] 0.12.013.869 I srv    operator(): exit command received, exiting...
+[58415] 0.12.013.901 I srv    operator(): operator(): cleaning up before exit...
+1.08.454.038 I srv           run: instance name=Inkling-2-Mini-GGUF exited with status 0
+1.08.454.105 I srv          load: spawning server instance with name=gemma-4-E4B_q4_0-it on port 56997
+1.08.454.118 I srv          load: spawning server instance with args:
+1.08.454.120 I srv          load:   /home/dave/a3i/lab/llama-paced/bin/llama-server
+1.08.454.120 I srv          load:   --host
+1.08.454.121 I srv          load:   127.0.0.1
+1.08.454.121 I srv          load:   --log-colors
+1.08.454.121 I srv          load:   off
+1.08.454.121 I srv          load:   --port
+1.08.454.121 I srv          load:   56997
+1.08.454.121 I srv          load:   --slot-save-path
+1.08.454.121 I srv          load:   /home/dave/.cache/a3i-slot-test
+1.08.454.121 I srv          load:   --alias
+1.08.454.121 I srv          load:   gemma-4-E4B_q4_0-it
+1.08.454.122 I srv          load:   --ctx-size
+1.08.454.122 I srv          load:   8192
+1.08.454.122 I srv          load:   --flash-attn
+1.08.454.122 I srv          load:   on
+1.08.454.122 I srv          load:   --fit
+1.08.454.122 I srv          load:   off
+1.08.454.122 I srv          load:   --model
+1.08.454.122 I srv          load:   /tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf
+1.08.454.122 I srv          load:   --n-gpu-layers
+1.08.454.122 I srv          load:   -1
+1.08.454.126 I srv          load:   --parallel
+1.08.454.127 I srv          load:   1
+[56997] 0.00.020.462 I srv  llama_server: initializing ...
+[56997] 0.00.020.472 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+[56997] 0.00.020.565 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[56997] 0.00.021.875 I srv    load_model: loading model '/tmp/a3i-slot-test/models/gemma-4-E4B_q4_0-it.gguf'
+[56997] 0.00.240.388 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+[56997] 0.00.240.432 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+[56997] 0.00.242.649 W load: '</s>' is a normal token here, removing it from EOG list
+[56997] 0.02.023.190 I cmn          init: llama threadpool init, n_threads = 10
+[56997] 0.02.128.751 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'
+[56997] 0.02.131.591 I srv  server_run_i: model loaded
+[56997] 0.02.131.777 I srv  server_on_li: listening on http://127.0.0.1:56997
+[56997] 0.02.131.808 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+[56997] 0.06.072.398 I slot load_slot_ch: id  0 | task -1 | restored 4 context checkpoint(s) from '/home/dave/.cache/a3i-slot-test/gemma-4-E4B_q4_0-it-adfb3910.7cfe4e4f44da0cee.slot'
+[56997] 0.06.081.373 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.998
+[56997] 0.06.081.413 I slot launch_slot_: id  0 | task 2 | processing task, is_child = 0
+[56997] 0.07.803.330 I slot print_timing: id  0 | task 2 | prompt eval time =     356.64 ms /     5 tokens (   71.33 ms per token,    14.02 tokens per second)
+[56997] 0.07.803.333 I slot print_timing: id  0 | task 2 |        eval time =    1365.26 ms /    10 tokens (  151.70 ms per token,     6.59 tokens per second)
+[56997] 0.07.803.333 I slot print_timing: id  0 | task 2 |       total time =    1721.90 ms /    15 tokens
+[56997] 0.07.803.335 I slot print_timing: id  0 | task 2 |    graphs reused =          9
+[56997] 0.07.803.335 I slot print_timing: id  0 | task 2 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[56997] 0.07.803.493 I slot      release: id  0 | task 2 | stop processing: n_tokens = 5499, truncated = 0
+[56997] 0.21.024.746 I slot save_slot_ch: id  0 | task -1 | appended 5 context checkpoint(s) (80.456 MiB) to '/home/dave/.cache/a3i-slot-test/gemma-4-E4B_q4_0-it-adfb3910.7cfe4e4f44da0cee.part'
+[56997] 0.21.155.339 I srv    operator(): operator(): cleaning up before exit...
+1.29.613.499 I srv    operator(): operator(): cleaning up before exit...
+Received second interrupt, terminating immediately.

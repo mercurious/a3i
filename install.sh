@@ -26,6 +26,7 @@ LLAMA_REF=${A3I_LLAMA_REF:-b13019}   # the tag patch/ applies to
 LLAMA_SRC=${A3I_LLAMA_SRC:-}         # build from this llama.cpp tree instead of fetching one
 TOKEN=${A3I_TOKEN:-}
 MODELS=${A3I_MODELS:-}
+SLOT_CACHE=${A3I_SLOT_CACHE_GB:-}    # empty: leave the setting as it is
 RAW_URL=${A3I_RAW_URL:-https://raw.githubusercontent.com/${REPO#*://}/$REF/install.sh}
 
 DO_DEPS=1 DO_KERNEL=1 DO_BUILD=1 DO_SERVICES=1 DO_WIDGET=1 CHECK=0 YES=0
@@ -47,7 +48,8 @@ usage() {
 usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
                   [--llama-src DIR] [--models LIST | --no-models]
                   [--no-deps] [--no-kernel] [--no-build]
-                  [--no-services] [--no-widget] [--no-harnesses] [--check] [-y]
+                  [--slot-cache GB] [--no-services] [--no-widget] [--no-harnesses]
+                  [--check] [-y]
 
   --ref REF        repository branch or tag to install     (default main)
   --dir DIR        where the repository goes          (default ~/a3i)
@@ -60,6 +62,10 @@ usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
   --no-deps        do not install packages with dnf
   --no-kernel      do not touch the kernel command line
   --no-build       skip compilation and the automatic model prompt
+  --slot-cache GB  keep up to GB GiB of saved conversations on disk, so one that
+                   returns to a model after a switch or restart reads only what
+                   is new; 0 turns it off (also A3I_SLOT_CACHE_GB). Off unless
+                   given; an update keeps the setting.
   --no-services    do not enable or start the systemd user services
   --no-widget      do not install the Plasma panel widget
   --no-harnesses   skip omp and Pi configuration (also A3I_HARNESSES=0)
@@ -144,6 +150,8 @@ while [ $# -gt 0 ]; do
         --no-deps)     DO_DEPS=0; shift ;;
         --no-kernel)   DO_KERNEL=0; shift ;;
         --no-build)    DO_BUILD=0; shift ;;
+        --slot-cache)  [ -n "${2:-}" ] || die "--slot-cache needs GiB, 0 for off"
+                       SLOT_CACHE=$2; shift 2 ;;
         --no-services) DO_SERVICES=0; shift ;;
         --no-widget)   DO_WIDGET=0; shift ;;
         --no-harnesses) DO_HARNESSES=0; shift ;;
@@ -153,6 +161,11 @@ while [ $# -gt 0 ]; do
         *) usage >&2; exit 2 ;;
     esac
 done
+
+case "$SLOT_CACHE" in
+    ''|0|[1-9]|[1-9][0-9]|[1-9][0-9][0-9]|[1-9][0-9][0-9][0-9]) ;;
+    *) die "--slot-cache takes GiB, a whole number from 0 to 9999" ;;
+esac
 
 DIR=$(realpath -m "$DIR")
 STATE=$DIR/.a3i-install.env
@@ -240,6 +253,7 @@ else
 fi
 HEAP=$(( mem_kib * 1024 * 3 / 4 / 1048576 * 1048576 ))
 CONTEXT_CONF=$UNIT_DIR/a3i-llama.service.d/a3i-context.conf
+SLOT_CONF=$UNIT_DIR/a3i-governor.service.d/a3i-slot-cache.conf
 if [ -n "$CTX" ]; then
     say "memory: $(( (mem_kib + 524288) / 1048576 )) GiB, so $CTX tokens of context per model and a $(( HEAP / 1048576 )) MiB GPU heap"
 else
@@ -584,6 +598,11 @@ if [ "$CHECK" = 1 ]; then
         if [ -n "$CTX" ]; then
             say "write $CONTEXT_CONF: A3I_CTX=$CTX, HK_SYSMEM=$HEAP"
         fi
+        if [ "$SLOT_CACHE" = 0 ]; then
+            say "slot cache off: remove $SLOT_CONF"
+        elif [ -n "$SLOT_CACHE" ]; then
+            say "write $SLOT_CONF: A3I_SLOT_CACHE_GB=$SLOT_CACHE"
+        fi
     else
         say "services skipped: the units name %h/a3i, and --dir is $DIR"
     fi
@@ -816,6 +835,20 @@ if [ "$DO_SERVICES" = 1 ]; then
         printf '# Written by a3i install.sh for this machine'"'"'s RAM; uninstall.sh removes it.\n[Service]\nEnvironment=A3I_CTX=%s\nEnvironment=HK_SYSMEM=%s\n' \
             "$CTX" "$HEAP" >"$CONTEXT_CONF"
         say "context: $CTX tokens per model, GPU heap $(( HEAP / 1048576 )) MiB ($CONTEXT_CONF)"
+    fi
+    if [ "$SLOT_CACHE" = 0 ]; then
+        if [ -f "$SLOT_CONF" ]; then
+            rm -f "$SLOT_CONF"
+            rmdir "${SLOT_CONF%/*}" 2>/dev/null || true
+        fi
+        say "slot cache: off; saved slots stay in ~/.cache/a3i/slots until curl -X DELETE http://127.0.0.1:8088/a3i/slots or rm"
+    elif [ -n "$SLOT_CACHE" ]; then
+        mkdir -p "${SLOT_CONF%/*}"
+        printf '# Written by a3i install.sh --slot-cache; install.sh --slot-cache 0 or uninstall.sh removes it.\n[Service]\nEnvironment=A3I_SLOT_CACHE_GB=%s\n' \
+            "$SLOT_CACHE" >"$SLOT_CONF"
+        say "slot cache: up to $SLOT_CACHE GiB in ~/.cache/a3i/slots ($SLOT_CONF)"
+    elif [ -f "$SLOT_CONF" ]; then
+        say "slot cache: as set before ($SLOT_CONF)"
     fi
     if ! systemctl --user daemon-reload 2>/dev/null; then
         warn "no systemd user session to reach: run this inside the desktop session"

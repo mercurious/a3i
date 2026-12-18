@@ -1,0 +1,33 @@
+2026-12-17 22:32-22:40, lab router on 18733 (b13019 paced build, -c 16384, router over gemma-4-E4B_q4_0-it
+and Inkling-2-Mini-GGUF with the unit's presets), lab governor on 18735 with --slot-cache-gb 8.
+Slot dir: /tmp (tmpfs) for A-F, ~/.cache (btrfs on the internal SSD) after. Greedy, 10-token replies.
+
+python3 smoke-turns.py full   (slot dir on tmpfs)
+A-C: cold, warm, warm turn 3
+  gemma-4-E4B_q4_0-it: wall 22.42s prompt_n 5374 cache_n 0 prompt_ms 17188 predicted_n 67
+  gemma-4-E4B_q4_0-it: wall 2.81s prompt_n 20 cache_n 5440 prompt_ms 2237 predicted_n 13
+  gemma-4-E4B_q4_0-it: wall 0.84s prompt_n 18 cache_n 5472 prompt_ms 403 predicted_n 10
+D: switch to Inkling (saves gemma)
+  Inkling-2-Mini-GGUF: wall 9.43s prompt_n 14 cache_n 0 prompt_ms 752 predicted_n 8
+E: back to gemma, turn 3 restored
+  gemma-4-E4B_q4_0-it: wall 3.70s prompt_n 5 cache_n 5485 prompt_ms 116 predicted_n 10
+  restored reply == warm reply: True
+F: switch away, clear, back cold
+  Inkling-2-Mini-GGUF: wall 7.82s prompt_n 4 cache_n 10 prompt_ms 271 predicted_n 8
+  clear: {'removed': 2}
+  gemma-4-E4B_q4_0-it: wall 20.31s prompt_n 5490 cache_n 0 prompt_ms 16877 predicted_n 10
+  cold reply == warm reply: True
+
+Router restarted with --slot-save-path on the SSD; turn 3 cold, then POST /a3i/slots/save and SIGTERM:
+  gemma-4-E4B_q4_0-it: wall 19.82s prompt_n 5490 cache_n 0 prompt_ms 17089 predicted_n 10
+Router and governor restarted, the file dropped from the page cache (POSIX_FADV_DONTNEED), turn 3:
+  gemma-4-E4B_q4_0-it: wall 2.83s prompt_n 5 cache_n 5485 prompt_ms 119 predicted_n 10
+  reply == warm reply: True
+Router restarted, file truncated to 80,000,000 bytes, turn 3 (restore refused, file removed, cold):
+  gemma-4-E4B_q4_0-it: wall 19.45s prompt_n 5490 cache_n 0 prompt_ms 16769 predicted_n 10
+  reply == warm reply: True
+Router restarted with -c 8192 (new key), turn 3 cold, then a switch saves under the new key, drops the old:
+  gemma-4-E4B_q4_0-it: wall 20.18s prompt_n 5490 cache_n 0 prompt_ms 17566 predicted_n 10
+POST /models/load Inkling, POST /models/load gemma (no restore on load), then turn 3 (slot empty: restored):
+  gemma-4-E4B_q4_0-it: wall 1.77s prompt_n 5 cache_n 5485 prompt_ms 357 predicted_n 10
+  reply == warm reply: True

@@ -1,6 +1,6 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49, B2's driver A/B). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
 
 ## 1. Verdict
@@ -3565,6 +3565,55 @@ context of 8,192. Carried out of B2, as questions of their own and not of a regr
 frame rate at depth with a desktop that draws (93 FPS at 32,000 tokens), and a clean row at
 65,536 on a quiet desktop for the frame bar. No change to `patch/`, `systemd/` or the governor.
 
+### 4.52 B1 shipped opt-in: the governor's slot cache
+
+2026-12-17 22:32–22:40, `lab/results/slots/` (`smoke-turns.txt`, the governor's and the router's
+logs, the driver script). What §12.1 asked for, built in the governor rather than beside it:
+`--slot-cache-gb N` saves the loaded model's one slot through llama.cpp's own whole-slot save
+(`/slots/0?action=save`) before a request that loads another model, before `/models/unload`,
+when the governor stops and when `a3i-llama` stops (`ExecStop` asks the governor), and restores
+it with the first request for that model when it comes back. Off by default.
+
+- **When.** A save waits for the slot's task to end (the server defers it). A restore goes
+  through the router with the model's name, so it loads the model; a model loaded by
+  `/models/load` gets its slot restored on its first request, if the slot has had no task.
+  A warm conversation pays nothing: no disk round trip on turns to a loaded model, one
+  `GET /models` on localhost per request.
+- **Compatibility.** A file's name carries a hash of the arguments the router starts the
+  model with (but its port), and the size, inode and modification time of every file they name:
+  the weights, every shard, the projector, the server binary and every library beside it. A
+  changed context, cache type, model or build finds no file; the model's next save drops the
+  old one. The server reuses only the prefix the restored slot shares with the new prompt, as
+  for a slot that never left, so a restore cannot put one conversation's tokens into another's.
+- **Files.** Written under a temporary name, synced and renamed, so an interrupted save leaves
+  the old file; leftovers go at the next start. One file a model; least recently used files go
+  past the limit. A file the server refuses (400) is removed and the request runs cold.
+  `DELETE /a3i/slots` empties the cache; `/a3i/status` reports it.
+
+**Smoke run.** Lab router over gemma and Inkling at `-c 16384`, the lab governor on 18735,
+greedy 10-token replies to the third turn of a conversation over 5,490 tokens of this
+dossier. What else was at work on the desktop was not recorded, nor the frame rate.
+
+| gemma, third turn | Wall s | Prompt tokens read | Reply as warm |
+|---|---|---|---|
+| Warm, the model never left | 0.84 | 18 | — |
+| Cold after a switch, cache cleared | 20.31 | 5,490 | yes |
+| Restored after a switch, slot dir on tmpfs, with the load | 3.70 | 5 | yes |
+| Cold after a restart of router and governor, SSD | 19.82 | 5,490 | yes |
+| Restored after that restart, file out of the page cache | **2.83** | 5 | yes |
+| Restored on the first request after `/models/load` | 1.77 | 5 | yes |
+| File truncated: restore refused, file removed, cold | 19.45 | 5,490 | yes |
+
+- The slot was 166.5 MiB with four context checkpoints, 266.5–286.5 MiB with nine. Save
+  0.04–0.10 s on the SSD, 0.02–0.08 s of it the sync; restore 2.25 s with gemma's load after a
+  restart. Inkling's slot (19–21 tokens, 12.8 MiB) saved and restored with its projector loaded.
+- A router restarted with `-c 8192` found no file for gemma; the next switch saved under the
+  new key and dropped the old file.
+- **Not measured:** a slot at 65,536 tokens, the hybrid models' long slots, the frame rate
+  during a save or restore, and GPU halts by switch (§12.1). The turn ran 7× faster on return
+  here; §12.1's bar is the returning session including persistence costs, which this meets on
+  one model at 5,490 tokens.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -4125,6 +4174,9 @@ against that baseline. B4 can proceed without changing the installed driver,
 and may get its first case from B2.
 
 ### 12.1 B1. Persistent session caching
+
+**Shipped opt-in on 12-17 (§4.52):** `install.sh --slot-cache GB`. Steps 1's ladder at 65,536,
+the other two models and the frame and halt counts below remain open.
 
 **First release target: an opt-in return to a conversation through the governor.**
 After a Qwen4 restart, restoring a whole slot reused 1,696 of 1,730 tokens.

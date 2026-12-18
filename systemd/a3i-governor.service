@@ -7,7 +7,12 @@ After=graphical-session.target a3i-llama.service
 Wants=a3i-llama.service
 
 [Service]
-ExecStart=%h/a3i/governor/target/release/a3i-governor --ctl %t/a3i-pace
+# GiB of saved slots kept on disk, so a conversation that returns to a model after a switch or a
+# restart reads only what is new. 0: off, nothing is saved. install.sh --slot-cache GB writes a
+# drop-in, a3i-governor.service.d/a3i-slot-cache.conf, that overrides it.
+Environment=A3I_SLOT_CACHE_GB=0
+ExecStart=%h/a3i/governor/target/release/a3i-governor --ctl %t/a3i-pace \
+    --slot-dir %C/a3i/slots --slot-cache-gb ${A3I_SLOT_CACHE_GB}
 Restart=on-failure
 RestartSec=5
 

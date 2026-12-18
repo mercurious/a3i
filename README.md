@@ -190,7 +190,11 @@ What to expect:
 - A long context keeps the desktop's frames too: 112–120 FPS in the worst 5 s at 16,000 to
   60,000 tokens, read at 88–95% of the speed it had before 2026-12-14, when the two large models
   dropped the desktop to 82–100 FPS there (`DOSSIER.md` §4.30).
-- Asking for another model unloads the loaded one, and its prompt cache with it.
+- Asking for another model unloads the loaded one, and its prompt cache with it. With the
+  slot cache on (`install.sh --slot-cache 32`), the governor saves the model's last
+  conversation to `~/.cache/a3i/slots` first, and when you come back to it, or after a restart,
+  only what is new is read: 2.8 s instead of 19.8 s for a 5,490-token conversation on the 5 GB
+  model, load included (`DOSSIER.md` §4.52). Off by default.
 
 ```sh
 systemctl --user status a3i-llama a3i-governor
@@ -236,6 +240,7 @@ If you already have a config, or install the harness later:
 | Slots (1), models loaded at once (1) | `ExecStart` of `systemd/a3i-llama.service` |
 | Budget while the desktop is in use (8 ms; 3 ms was the default until 2026-12-12) | `--budget-us` on the `ExecStart` of `systemd/a3i-governor.service`; `GGML_VK_PACE_BUDGET_US` in `a3i-llama.service` is what holds with the governor stopped |
 | When the desktop counts as idle (10 s), and the budget then (16 ms; 0 is full speed) | `--idle-s` and `--idle-budget-us`, same place |
+| Saved conversations on disk (off; GiB to keep) | `install.sh --slot-cache GB` writes `A3I_SLOT_CACHE_GB` to `~/.config/systemd/user/a3i-governor.service.d/a3i-slot-cache.conf`; `--slot-cache 0` removes it. `curl -X DELETE http://127.0.0.1:8088/a3i/slots` empties `~/.cache/a3i/slots` |
 | Ports (8080 the server, 8088 the governor) | `--port` in `a3i-llama.service`; `--listen` and `--upstream` on the governor |
 | How omp names a model and asks it to think | `modelOverrides` of the `llama.cpp` provider in `~/.omp/agent/models.yml` |
 | Pi router connection | `/login llama.cpp` in Pi; `LLAMA_BASE_URL` under `llama.cpp.env` in `~/.pi/agent/auth.json` |
