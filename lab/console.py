@@ -68,7 +68,9 @@ def rows(evs):
             continue
         split = e["t"] - (e["predicted_ms"] or 0) / 1e3
         r = {"request": e["request"], "prompt_n": e["prompt_n"], "prompt_tps": round(e["prompt_per_second"] or 0, 1),
-             "predicted_n": e["predicted_n"], "predicted_tps": round(e["predicted_per_second"] or 0, 2),
+             # a warm-up generates one token and the server gives it 0 t/s: no generation speed to show
+             "predicted_n": e["predicted_n"],
+             "predicted_tps": round(e["predicted_per_second"], 2) if (e["predicted_n"] or 0) > 1 else None,
              "prompt_s": round(e["prompt_ms"] / 1e3, 1)}
         for phase, (a, b) in (("prefill", (split - e["prompt_ms"] / 1e3, split)), ("decode", (split, e["t"]))):
             w = windows(fps, a, b)
@@ -112,13 +114,16 @@ def insights(rs, evs):
         if len(same) < 2:
             continue
         for key, label in (("prompt_tps", "prompt"), ("predicted_tps", "generation")):
-            xs = [r[key] for r in same]
+            timed = [r for r in same if r[key]]
+            xs = [r[key] for r in timed]
+            if len(xs) < 2:
+                continue
             out.append(f"{label.capitalize()} speed over {len(xs)} requests of {n:,} tokens: {min(xs):,.1f}-{max(xs):,.1f} t/s "
                        f"({spread(xs):.0%} spread)" + ("." if spread(xs) < 0.05 else ", over 5%: look at what differs."))
             drift = xs[-1] / xs[0] - 1
             if len(xs) >= 3 and abs(drift) >= 0.05:
-                out.append(f"{label.capitalize()} in request {same[-1]['request']} is {drift:+.0%} on request "
-                           f"{same[0]['request']} at the same prompt: a drift, not noise, if it holds.")
+                out.append(f"{label.capitalize()} in request {timed[-1]['request']} is {drift:+.0%} on request "
+                           f"{timed[0]['request']} at the same prompt: a drift, not noise, if it holds.")
     for phase, label in (("prefill", "prompt"), ("decode", "generation")):
         mhz = [r[phase]["mhz"] for r in rs if r[phase]["mhz"]]
         w = [r[phase]["gpu_w"] for r in rs if r[phase]["gpu_w"]]
