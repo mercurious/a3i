@@ -914,8 +914,11 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
     // block, or has put its environment's values into this one.
     gov.ctl_set();
 
-    // The router takes the model from a POST's JSON body and from a GET's query.
-    if let Some(cache) = gov.slots.as_ref().filter(|cache| cache.on()) {
+    // The router takes the model from a POST's JSON body and from a GET's query. With
+    // `autoload=false` it loads nothing (the panel widget polls `/slots` so), so nothing is saved for
+    // it either, and nothing restored: a restore would load the model.
+    let autoload = query_param(&parts.uri, "autoload").is_none_or(|a| a == "true" || a == "1");
+    if let Some(cache) = gov.slots.as_ref().filter(|cache| cache.on() && autoload) {
         let name = if parts.method == Method::POST {
             let bytes = match body.collect().await {
                 Ok(collected) => collected.to_bytes(),
