@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>a3i</title>
+<!-- The a3i dashboard (../../DOSSIER.md §12.7). One page with two sources:
+       served by the governor at /a3i/dashboard: /a3i/requests, /a3i/status and /models
+       served by lab/console.py: /state, what a lab run keeps through lab/progress.py
+     A card is drawn when its source has data for it. Cards sit in a grid that folds to one column,
+     a rail, at any width. Redrawn once a second with no animation or transition: a browser drawing
+     beside the server loads the GPU too. Curves are monotone cubic splines (Fritsch-Carlson, as d3's
+     curveMonotoneX): smooth, and never above or below the readings. Nothing is fetched from elsewhere. -->
+<style>
+  :root {
+    color-scheme: light dark;
+    --muted: #8a8a8a; --line: #8884; --card: #8881; --bad: #e0473c; --ok: #2fa37a; --warn: #d9a21b;
+    --c1: #3b8fd9; --c2: #c9852b; --c3: #2fa37a; --c4: #9a6bd1;
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  .theme { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .theme label { padding: 1px 7px; cursor: pointer; font-size: 11px; color: var(--muted); }
+  .theme input { display: none; }
+  .theme label:has(input:checked) { background: var(--line); color: CanvasText; }
+  body { font: 13px/1.4 -apple-system, system-ui, sans-serif; margin: 10px; }
+  .mono, pre, .num { font-family: ui-monospace, Menlo, monospace; }
+  .grid { display: grid; gap: 10px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  .card { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+  .wide { grid-column: 1 / -1; }
+  .label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex;
+           justify-content: space-between; gap: 8px; }
+  .big { font: 600 26px/1.15 ui-monospace, Menlo, monospace; margin: 4px 0 2px; }
+  .big small { font-size: 13px; font-weight: normal; color: var(--muted); }
+  .sub { color: var(--muted); font-size: 12px; }
+  .bad { color: var(--bad); }
+  .meter { position: relative; height: 6px; border-radius: 3px; background: var(--line); margin: 6px 0 2px; }
+  .meter i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--c1); }
+  .meter b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: currentColor; opacity: .55; }
+  .scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  svg.spark { display: block; width: 100%; height: 56px; margin-top: 6px; overflow: visible; }
+  svg.spark path.line { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+  svg.spark path.area { stroke: none; opacity: .12; }
+  svg.spark line { stroke: var(--bad); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; opacity: .7; }
+  svg.hist { display: block; width: 100%; height: 48px; margin-top: 6px; }
+  #status { font-weight: 600; text-transform: none; letter-spacing: 0; }
+  #status.running, #status.in-use { color: var(--ok); }
+  #script { word-break: break-all; margin: 4px 0; }
+  .req { display: grid; gap: 2px 10px; grid-template-columns: 2.2em minmax(70px, 1fr) minmax(70px, 1fr);
+         align-items: center; padding: 5px 0; border-top: 1px solid var(--line); }
+  .req:first-child { border-top: 0; }
+  .req.warm { opacity: .45; }
+  .req .n { font-weight: 600; }
+  .req .meter { margin: 2px 0 0; }
+  .req .facts { grid-column: 2 / -1; color: var(--muted); font-size: 12px; }
+  .req .v { font-size: 12px; }
+  ul { margin: 6px 0 0; padding-left: 16px; }
+  li { margin: 3px 0; }
+  #notes { white-space: pre-wrap; margin: 8px 0 0; font-size: 12px; }
+  .talk { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 8px; }
+  .talk pre { white-space: pre-wrap; word-break: break-word; margin: 4px 0; max-height: 45vh; overflow-y: auto; font-size: 12px; }
+  .talk summary { color: var(--muted); cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="grid">
+
+  <section class="card">
+    <div class="label"><span id="run-title">a3i</span><span id="status">connecting</span></div>
+    <div class="theme" role="radiogroup" aria-label="theme" style="margin-top:6px">
+      <label><input type="radio" name="theme" value="system">system</label>
+      <label><input type="radio" name="theme" value="light">light</label>
+      <label><input type="radio" name="theme" value="dark">dark</label>
+    </div>
+    <div id="script" class="mono sub"></div>
+    <div id="run-meter">
+      <div class="meter"><i id="runbar"></i></div>
+      <div class="scale"><span id="count"></span><span id="clock"></span></div>
+    </div>
+    <div id="phase" class="sub" style="margin-top:6px"></div>
+  </section>
+
+  <section class="card" id="pp-card" hidden>
+    <div class="label"><span>Prompt</span><span id="pp-src"></span></div>
+    <div class="big"><span id="pp">–</span> <small>t/s</small></div>
+    <div class="meter"><i id="pp-bar"></i></div>
+    <div class="scale"><span>0</span><span id="pp-scale"></span></div>
+    <svg class="spark" id="pp-spark" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
+    <div id="pp-range" class="sub num"></div>
+  </section>
+
+  <section class="card" id="tg-card" hidden>
+    <div class="label"><span>Generation</span><span>last request</span></div>
+    <div class="big"><span id="tg">–</span> <small>t/s</small></div>
+    <div class="meter"><i id="tg-bar" style="background:var(--c2)"></i></div>
+    <div class="scale"><span>0</span><span id="tg-scale"></span></div>
+    <svg class="spark" id="tg-spark" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
+    <div id="tg-range" class="sub num"></div>
+  </section>
+
+  <section class="card" id="pace-card" hidden>
+    <div class="label"><span>Pacing</span><span id="pace-src"></span></div>
+    <div class="big"><span id="busy">–</span> <small>% busy</small> <span id="rate"></span> <small>submits/s</small></div>
+    <div class="meter"><i id="busy-bar" style="background:var(--c4)"></i></div>
+    <div class="scale"><span>GPU time in paced submissions</span><span>of the wall clock</span></div>
+    <svg class="spark" id="busy-spark" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
+    <svg class="hist" id="hist" viewBox="0 0 320 48" preserveAspectRatio="none"></svg>
+    <div class="scale"><span>&lt;0.25 ms</span><span id="hist-label">submissions by length since this page opened</span><span>≥64 ms</span></div>
+    <div id="pace-range" class="sub num" style="margin-top:4px"></div>
+  </section>
+
+  <section class="card" id="fps-card" hidden>
+    <div class="label"><span>Frames</span><span>last window</span></div>
+    <div class="big"><span id="fps">–</span> <small>FPS</small></div>
+    <div class="meter"><i id="fps-bar" style="background:var(--c3)"></i><b id="fps-tick"></b></div>
+    <div class="scale"><span>0</span><span>105 bar · 120 Hz</span></div>
+    <svg class="spark" id="fps-spark" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
+    <div id="fps-range" class="sub num"></div>
+  </section>
+
+  <section class="card" id="gpu-card" hidden>
+    <div class="label"><span id="gpu-title">GPU</span><span>last second</span></div>
+    <div class="big"><span id="mhz">–</span> <small id="mhz-unit">MHz</small> <span id="watts"></span> <small>W</small></div>
+    <div class="meter"><i id="mhz-bar" style="background:var(--c4)"></i></div>
+    <div class="scale"><span>clock</span><span id="mhz-scale">of 1,296 MHz</span></div>
+    <div class="meter"><i id="w-bar" style="background:var(--c2)"></i></div>
+    <div class="scale"><span>power</span><span id="w-scale"></span></div>
+    <svg class="spark" id="gpu-spark" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
+  </section>
+
+  <section class="card">
+    <div class="label"><span>Insights</span></div>
+    <ul id="insights"></ul>
+    <pre id="notes"></pre>
+  </section>
+
+  <section class="card wide">
+    <div class="label"><span>Requests</span><span>bars on the best at the same prompt size</span></div>
+    <div id="rows" class="sub">none yet</div>
+  </section>
+
+  <section class="card wide" id="talks-card" hidden>
+    <div class="label"><span>Texts</span><label><input type="checkbox" id="follow" checked> follow</label></div>
+    <div id="talks"></div>
+  </section>
+
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const GOVERNOR = location.pathname.startsWith("/a3i/");  // else lab/console.py
+const BAR = 105, HZ = 120, TOP_MHZ = 1296;
+/* vk_pace_hist_edges_us in patch/ggml-vulkan-pace.patch: the lower edge of each of the 16 buckets. */
+const HIST_EDGES_US = [0, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 12000, 16000, 24000, 32000, 64000];
+const NS = "http://www.w3.org/2000/svg";
+document.title = GOVERNOR ? "a3i" : "a3i lab console";
+$("run-title").textContent = GOVERNOR ? "a3i" : "a3i lab run";
+
+/* System, light or dark, kept in this browser. "system" follows the OS through color-scheme. */
+function setTheme(t) {
+  if (t === "system") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = t;
+  localStorage.setItem("a3i-console-theme", t);
+  document.querySelector(`.theme input[value="${t}"]`).checked = true;
+}
+document.querySelectorAll(".theme input").forEach((i) => i.addEventListener("change", () => setTheme(i.value)));
+setTheme(localStorage.getItem("a3i-console-theme") || "system");
+
+const fmt = (v, d = 0) => v == null ? "–" : Number(v).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (v, top) => `${Math.max(0, Math.min(100, (v || 0) / top * 100)).toFixed(1)}%`;
+const clockOf = (secs) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, "0")}`;
+const timeOf = (t) => new Date(t * 1000).toLocaleTimeString();
+const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+/* Monotone cubic spline through points sorted by x (Fritsch-Carlson tangents). */
+function spline(pts) {
+  pts = pts.filter((p, i) => i === 0 || p[0] > pts[i - 1][0]);
+  const n = pts.length;
+  if (!n) return "";
+  if (n === 1) return `M${pts[0][0]},${pts[0][1]}h0.01`;
+  const dx = [], m = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = pts[i + 1][0] - pts[i][0]; m[i] = (pts[i + 1][1] - pts[i][1]) / dx[i]; }
+  const t = [m[0]];
+  for (let i = 1; i < n - 1; i++)
+    t[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
+  t[n - 1] = m[n - 2];
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += `C${pts[i][0] + h},${pts[i][1] + h * t[i]} ${pts[i + 1][0] - h},${pts[i + 1][1] - h * t[i + 1]} ${pts[i + 1][0]},${pts[i + 1][1]}`;
+  }
+  return d;
+}
+
+function svgEl(name, attrs) {
+  const el = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+/* Several curves on one x axis, [{pts: [[x, y]], color}], y from 0 to top; the area is filled under a
+   lone curve only; an optional dashed reference at y = ref. */
+function sparks(svg, curves, top, ref) {
+  curves = curves.map((c) => ({ ...c, pts: c.pts.filter(([, y]) => y != null) })).filter((c) => c.pts.length);
+  const xs = curves.flatMap((c) => c.pts.map(([x]) => x));
+  const x0 = Math.min(...xs), span = Math.max(...xs) - x0;
+  const nodes = [];
+  for (const { pts, color } of curves) {
+    const xy = pts.map(([x, y]) => [span ? (x - x0) / span * 300 : 300, 54 - Math.min(y, top) / top * 50]);
+    const line = spline(xy);
+    if (curves.length === 1)
+      nodes.push(svgEl("path", { class: "area", fill: color, d: `${line}L${xy[xy.length - 1][0]},56L${xy[0][0]},56Z` }));
+    const [lx, ly] = xy[xy.length - 1];
+    nodes.push(svgEl("path", { class: "line", stroke: color, d: line }), svgEl("circle", { cx: lx, cy: ly, r: 2.5, fill: color }));
+  }
+  if (ref != null) {
+    const y = 54 - ref / top * 50;
+    nodes.push(svgEl("line", { x1: 0, x2: 300, y1: y, y2: y }));
+  }
+  svg.replaceChildren(...nodes);
+}
+const spark = (svg, series, top, color, ref) => sparks(svg, [{ pts: series, color }], top, ref);
+
+function stats(xs, d) {
+  xs = xs.filter((x) => x != null);
+  if (!xs.length) return "";
+  return `min ${fmt(Math.min(...xs), d)} · avg ${fmt(mean(xs), d)} · max ${fmt(Math.max(...xs), d)} · ${xs.length} req`;
+}
+
+/* One curve per prompt size: speeds are only comparable at the same size. Colors by first appearance. */
+const SIZE_COLORS = ["var(--c1)", "var(--c4)", "var(--c3)", "var(--c2)", "#d1609a", "#7a8a99"];
+let sizes = [];
+const sizeColor = (n) => {
+  if (!sizes.includes(n)) sizes.push(n);
+  return SIZE_COLORS[sizes.indexOf(n) % SIZE_COLORS.length];
+};
+
+/* A speed card: the value now, its bar on the best at the same prompt size, a curve and a range line per size. */
+function speedCard(id, rows, key, live) {
+  const groups = new Map();
+  const add = (n, pt) => (groups.get(n) || groups.set(n, []).get(n)).push(pt);
+  for (const r of rows) if (r[key]) add(r.prompt_n, [r.request, r[key]]);
+  if (live) {  // the log's total is read / share, rounded: take a size already seen within 1%
+    live = { ...live, of: sizes.find((n) => Math.abs(n - live.of) <= 0.01 * n) ?? live.of };
+    add(live.of, [live.request, live.rate]);
+  }
+  const lastRow = rows.filter((x) => x[key]).pop();
+  const [n, now] = live ? [live.of, live.rate] : lastRow ? [lastRow.prompt_n, lastRow[key]] : [null, null];
+  $(`${id}-card`).hidden = n == null;
+  if (n == null) return;
+  const best = Math.max(...groups.get(n).map(([, v]) => v));
+  const top = Math.max(1, ...[...groups.values()].flat().map(([, v]) => v));
+  $(id).textContent = fmt(now, 1);
+  $(`${id}-bar`).style.width = pct(now, best || 1);
+  $(`${id}-bar`).style.background = sizeColor(n);
+  $(`${id}-scale`).textContent = `best at ${fmt(n)} tok ${fmt(best, 1)}`;
+  sparks($(`${id}-spark`), [...groups].map(([size, pts]) => ({ pts, color: sizeColor(size) })), top * 1.1);
+  $(`${id}-range`).replaceChildren(...[...groups].map(([size]) => {
+    const div = document.createElement("div");
+    div.innerHTML = `<span style="color:${sizeColor(size)}">■</span> ${fmt(size)} tok · ` +
+      stats(rows.filter((r) => r.prompt_n === size).map((r) => r[key]), 1);
+    return div;
+  }));
+}
+
+/* ---------------------------------------------------------------- what the readings show */
+
+/* Each rule names what it compares; none fires on fewer readings than it needs. */
+function insights(v) {
+  const out = [], rows = v.rows, fps = v.fps || [];
+  if (fps.length) {
+    const worst = fps.reduce((a, b) => (b[1] < a[1] ? b : a));
+    const r = rows.find((r) => r.prefill.fps_min === worst[1] || r.decode.fps_min === worst[1]);
+    const where = r ? `in request ${r.request}'s ${r.prefill.fps_min === worst[1] ? "prefill" : "decode"}` : "between requests or in one not yet timed";
+    out.push(`Worst frame window so far: ${fmt(worst[1], 1)} FPS, ${where}; ${worst[1] < BAR ? "under" : "above"} the ${BAR} bar (of ${fps.length} windows).`);
+    const gaps = fps.map((f) => f[2]).filter((g) => g != null);
+    if (gaps.length && Math.max(...gaps) > 50)
+      out.push(`Longest gap between presented frames: ${fmt(Math.max(...gaps))} ms (one frame at 120 Hz is 8.3 ms).`);
+    const hot = fps.filter((f) => f[3] > 0);
+    if (hot.length) {
+      const top = Math.max(...hot.map((f) => f[3]));
+      out.push(`Thermal state rose to ${top} (0 nominal, 3 critical) at ${timeOf(hot.find((f) => f[3] === top)[0])}.`);
+    }
+  }
+  const bySize = new Map();
+  for (const r of rows) (bySize.get(r.prompt_n) || bySize.set(r.prompt_n, []).get(r.prompt_n)).push(r);
+  for (const [n, same] of bySize) {
+    for (const [key, label] of [["prompt_tps", "Prompt"], ["predicted_tps", "Generation"]]) {
+      const timed = same.filter((r) => r[key]), xs = timed.map((r) => r[key]);
+      if (xs.length < 2) continue;
+      const spread = (Math.max(...xs) - Math.min(...xs)) / mean(xs);
+      out.push(`${label} speed over ${xs.length} requests of ${fmt(n)} tokens: ${fmt(Math.min(...xs), 1)}–${fmt(Math.max(...xs), 1)} t/s ` +
+        `(${fmt(spread * 100)}% spread)` + (spread < 0.05 ? "." : ", over 5%: look at what differs."));
+      const drift = xs[xs.length - 1] / xs[0] - 1;
+      if (xs.length >= 3 && Math.abs(drift) >= 0.05)
+        out.push(`${label} in request ${timed[timed.length - 1].request} is ${drift > 0 ? "+" : ""}${fmt(drift * 100)}% on request ` +
+          `${timed[0].request} at the same prompt: a drift, not noise, if it holds.`);
+    }
+  }
+  for (const [phase, label] of [["prefill", "prompt"], ["decode", "generation"]]) {
+    const mhz = rows.map((r) => r[phase].mhz).filter(Boolean), w = rows.map((r) => r[phase].gpu_w).filter(Boolean);
+    const sw = rows.map((r) => r[phase].system_w).filter(Boolean);
+    if (mhz.length) out.push(`GPU during ${label}: ${fmt(mean(mhz))} MHz mean while on, ${fmt(mean(w), 1)} W (1,296 MHz is its top clock).`);
+    else if (sw.length) out.push(`Machine during ${label}: ${fmt(mean(sw), 1)} W total system power.`);
+  }
+  const cached = rows.filter((r) => r.cache_n);
+  if (cached.length) {
+    const reused = cached.reduce((a, r) => a + r.cache_n, 0), read = rows.reduce((a, r) => a + r.prompt_n, 0);
+    out.push(`Prompt tokens taken from the cache: ${fmt(reused)}, against ${fmt(read)} read (${fmt(reused / (reused + read) * 100)}% reused).`);
+  }
+  if (v.pace) out.push(...paceInsights(v.pace));
+  if (!GOVERNOR && rows.length && !fps.length) out.push("No frame windows: this run has no frame counter beside it (no desktop block).");
+  return out;
+}
+
+function paceInsights(p) {
+  const out = [], hist = p.histSince, n = hist.reduce((a, b) => a + b, 0);
+  if (n) {
+    const over = hist.reduce((a, c, i) => a + (HIST_EDGES_US[i] >= p.budget_us ? c : 0), 0);
+    out.push(`Paced submissions since this page opened: ${fmt(n)}, ${fmt(over)} of them ${fmt(p.budget_us / 1000)} ms (the budget) or longer.`);
+  }
+  if (p.max_us) out.push(`Longest paced submission since the server started: ${fmt(p.max_us / 1000, 1)} ms, ` +
+    `${p.max_us > p.budget_us ? "over" : "within"} the ${fmt(p.budget_us / 1000)} ms budget in force.`);
+  if (p.desktop === "idle") out.push(p.budget_us ? `Nobody at the desktop: the prompt runs with the idle budget of ${fmt(p.budget_us / 1000)} ms.`
+                                                   : "Nobody at the desktop: pacing is off.");
+  return out;
+}
+
+/* ---------------------------------------------------------------- cards */
+
+function drawRun(v) {
+  $("status").textContent = v.status;
+  $("status").className = v.status.replace(" ", "-");
+  $("script").textContent = v.script || "";
+  $("run-meter").hidden = !v.total;
+  if (v.total) {
+    const live = v.live || {};
+    const share = Math.min(1, (v.done + (v.done < v.total && live.phase === "reading" ? 0.9 * live.share : 0)) / v.total);
+    $("runbar").style.width = pct(v.status === "ended" ? 1 : share, 1);
+    $("count").textContent = `${v.done}/${v.total} requests`;
+    const end = v.status === "running" ? v.now : (v.ended || v.now);
+    $("clock").textContent = clockOf(Math.max(0, end - (v.started || end)));
+  }
+  const live = v.live || {};
+  $("phase").textContent = {
+    reading: `reading ${fmt(live.read)} of ${fmt(live.of)} tokens · ${fmt(live.rate)} t/s · ${fmt(live.seconds)} s`,
+    generating: `generating, after ${fmt(live.read)} tokens`,
+    between: "between requests", loading: "loading the model", "no log": "no server yet",
+  }[live.phase] || v.line || "";
+}
+
+function drawFrames(v) {
+  const f = v.fps || [];
+  $("fps-card").hidden = !f.length;
+  if (!f.length) return;
+  const last = f[f.length - 1][1], worst = Math.min(...f.map((x) => x[1]));
+  $("fps").textContent = fmt(last, 1);
+  $("fps").className = last < BAR ? "bad" : "";
+  $("fps-bar").style.width = pct(last, HZ);
+  $("fps-bar").style.background = last < BAR ? "var(--bad)" : "var(--c3)";
+  $("fps-tick").style.left = pct(BAR, HZ);
+  spark($("fps-spark"), f.map(([t, x]) => [t, x]), HZ * 1.05, "var(--c3)", BAR);
+  $("fps-range").innerHTML = `worst <span class="${worst < BAR ? "bad" : ""}">${fmt(worst, 1)}</span> · ${f.length} windows`;
+}
+
+function drawGpu(v) {
+  const gpu = v.gpu || [], power = v.power || [];
+  $("gpu-card").hidden = !gpu.length && !power.length;
+  if (gpu.length) {
+    const [, mhz, w] = gpu[gpu.length - 1];
+    const wTop = Math.max(40, ...gpu.map((x) => x[2] || 0));
+    $("gpu-title").textContent = "GPU";
+    $("mhz").textContent = fmt(mhz);
+    $("watts").textContent = fmt(w, 1);
+    $("mhz-bar").style.width = pct(mhz, TOP_MHZ);
+    $("w-bar").style.width = pct(w, wTop);
+    $("w-scale").textContent = `of ${fmt(wTop)} W`;
+    spark($("gpu-spark"), gpu.map(([t, m]) => [t, m]), TOP_MHZ * 1.05, "var(--c4)");
+  } else if (power.length) {  // Asahi: the GPU's clock cannot be read, the machine's power stands for it
+    const w = power[power.length - 1][1], wTop = Math.max(80, ...power.map((x) => x[1] || 0));
+    $("gpu-title").textContent = "Machine power";
+    $("mhz").textContent = "";
+    $("mhz-unit").textContent = "";
+    $("watts").textContent = fmt(w, 1);
+    $("mhz-bar").style.width = "0";
+    $("mhz-scale").textContent = "GPU clock not readable";
+    $("w-bar").style.width = pct(w, wTop);
+    $("w-scale").textContent = `of ${fmt(wTop)} W`;
+    spark($("gpu-spark"), power, wTop * 1.05, "var(--c2)");
+  }
+}
+
+function drawPace(v) {
+  const p = v.pace;
+  $("pace-card").hidden = !p;
+  if (!p) return;
+  const last = p.series[p.series.length - 1];
+  $("busy").textContent = last ? fmt(last[1] * 100) : "–";
+  $("rate").textContent = last ? fmt(last[2], 1) : "–";
+  $("busy-bar").style.width = pct(last ? last[1] : 0, 1);
+  $("pace-src").textContent = p.budget_us ? `budget ${fmt(p.budget_us / 1000)} ms` : "pacing off";
+  spark($("busy-spark"), p.series.map(([t, b]) => [t, b * 100]), 105, "var(--c4)");
+  const top = Math.max(1, ...p.histSince.map((c) => Math.log1p(c)));
+  const w = 320 / p.histSince.length;
+  $("hist").replaceChildren(...p.histSince.map((c, i) => {
+    const h = Math.log1p(c) / top * 46;
+    const over = p.budget_us && HIST_EDGES_US[i] >= p.budget_us;
+    return svgEl("rect", { x: i * w + 1, y: 48 - h, width: w - 2, height: Math.max(h, c ? 1 : 0),
+                           fill: over ? "var(--warn)" : "var(--c4)", opacity: .8 });
+  }));
+  $("pace-range").textContent = `longest since the server started ${fmt(p.max_us / 1000, 1)} ms · ${fmt(p.submits)} submissions in all`;
+}
+
+function meterCell(value, top, color, digits) {
+  const div = document.createElement("div");
+  div.innerHTML = `<div class="v num">${fmt(value, digits)} <span class="sub">t/s</span></div>` +
+    `<div class="meter"><i style="width:${pct(value, top)};background:${color}"></i></div>`;
+  return div;
+}
+
+function drawRows(rows) {
+  if (!rows.length) return;
+  const best = (key, n) => Math.max(1, ...rows.filter((r) => r.prompt_n === n).map((r) => r[key] || 0));
+  $("rows").className = "";
+  $("rows").replaceChildren(...rows.slice(-50).reverse().map((r) => {
+    const warm = !r.predicted_tps;
+    const div = document.createElement("div");
+    div.className = "req" + (warm ? " warm" : "");
+    const n = Object.assign(document.createElement("div"), { className: "n num", textContent: `#${r.request}` });
+    const fps = (x) => x == null ? "–" : `<span class="${x < BAR ? "bad" : ""}">${fmt(x, 1)}</span>`;
+    const w = (p) => r[p].gpu_w ?? r[p].system_w;
+    const facts = document.createElement("div");
+    facts.className = "facts num";
+    facts.innerHTML = (warm ? "warm-up · " : "") + `${fmt(r.prompt_n)} tok in ${fmt(r.prompt_s, 1)} s` +
+      (r.cache_n ? ` · ${fmt(r.cache_n)} cached` : "") +
+      (r.model ? ` · ${r.model}` : "") + (r.t ? ` · ${timeOf(r.t)}` : "") +
+      (r.prefill.fps_min != null || r.decode.fps_min != null ? ` · FPS ${fps(r.prefill.fps_min)} / ${fps(r.decode.fps_min)}` : "") +
+      (r.prefill.mhz ? ` · ${fmt(r.prefill.mhz)} / ${fmt(r.decode.mhz)} MHz` : "") +
+      (w("prefill") ? ` · ${fmt(w("prefill"), 1)} / ${fmt(w("decode"), 1)} W` : "") +
+      (r.prefill.gap_ms > 50 ? ` · gap <span class="bad">${fmt(r.prefill.gap_ms)} ms</span>` : "") +
+      (r.prefill.fps_min != null || r.prefill.mhz || w("prefill") ? ` <span class="sub">(prefill / decode)</span>` : "");
+    const color = sizeColor(r.prompt_n);
+    div.append(n, meterCell(r.prompt_tps, best("prompt_tps", r.prompt_n), color, 1),
+      warm ? Object.assign(document.createElement("div"), { className: "sub", textContent: `${fmt(r.predicted_n)} token` })
+           : meterCell(r.predicted_tps, best("predicted_tps", r.prompt_n), color, 1), facts);
+    return div;
+  }));
+}
+
+let answer = null;
+function newTalk(n, prompt, chars) {
+  const div = document.createElement("div");
+  div.className = "talk";
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = `request ${n} · prompt of ${chars.toLocaleString()} characters` +
+    (prompt.length < chars ? `, first ${prompt.length.toLocaleString()} shown` : "");
+  const pre = document.createElement("pre");
+  pre.textContent = prompt;
+  details.append(summary, pre);
+  answer = document.createElement("pre");
+  div.append(details, answer);
+  $("talks").prepend(div);
+  while ($("talks").children.length > 12) $("talks").lastChild.remove();
+}
+
+function draw(v) {
+  drawRun(v);
+  const live = v.live || {};
+  const reading = live.phase === "reading" && live.rate ? { of: live.of, rate: live.rate, request: v.request } : null;
+  $("pp-src").textContent = reading ? "reading now" : "last request";
+  speedCard("pp", v.rows, "prompt_tps", reading);
+  speedCard("tg", v.rows, "predicted_tps", null);
+  drawPace(v);
+  drawFrames(v);
+  drawGpu(v);
+  drawRows(v.rows);
+  $("insights").replaceChildren(...insights(v).map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+  $("notes").textContent = v.notes ? "notes\n" + v.notes : "";
+}
+
+/* ---------------------------------------------------------------- sources */
+
+/* lab/console.py: /state has the run, its rows and readings, and the texts by offset. */
+const lab = { request: "", said: 0, started: 0 };
+async function pollLab() {
+  const s = await (await fetch("/state?" + new URLSearchParams(lab))).json();
+  if (s.status === "waiting") {
+    $("status").textContent = "waiting";
+    $("phase").textContent = "waiting for a lab run …";
+    return;
+  }
+  if (s.started !== lab.started) {  // another run: its texts start afresh
+    lab.started = s.started;
+    sizes = [];
+    $("talks").replaceChildren();
+    $("rows").textContent = "none yet";
+    answer = null;
+  }
+  draw(s);
+  $("talks-card").hidden = s.request == null;
+  if (s.prompt !== undefined) {
+    lab.request = String(s.request);
+    newTalk(s.request, s.prompt, s.prompt_chars);
+  }
+  if (s.said && answer) {
+    answer.textContent += s.said;
+    if ($("follow").checked) answer.scrollTop = answer.scrollHeight;
+  }
+  if (s.said_offset !== undefined) lab.said = s.said_offset;
+}
+
+/* The governor: /a3i/requests for the completions since the last poll, /a3i/status for the desktop and
+   the control block, /models (every fifth poll) for what is loaded. */
+const gov = { last: 0, rows: [], status: null, prev: null, firstHist: null, series: [], models: [], polls: 0 };
+const NO_PHASE = { fps_min: null, gap_ms: null, mhz: null, gpu_w: null, system_w: null };
+async function pollGovernor() {
+  const [reqs, status] = await Promise.all([
+    fetch(`/a3i/requests?since=${gov.last}`).then((r) => r.json()),
+    fetch("/a3i/status").then((r) => r.json()),
+  ]);
+  if (gov.polls++ % 5 === 0)
+    gov.models = await fetch("/models").then((r) => r.ok ? r.json() : { data: [] }).then((m) => m.data || []).catch(() => []);
+  if (reqs.last < gov.last) {  // the governor restarted
+    gov.rows = [];
+    sizes = [];
+  }
+  gov.last = reqs.last;
+  for (const r of reqs.requests) {
+    const t = r.timings;
+    gov.rows.push({
+      request: r.id, t: r.t, model: typeof r.model === "string" ? r.model.split("/").pop() : null,
+      prompt_n: t.prompt_n, prompt_tps: t.prompt_per_second, prompt_s: t.prompt_ms / 1000, cache_n: t.cache_n,
+      predicted_n: t.predicted_n, predicted_tps: t.predicted_n > 1 ? t.predicted_per_second : null,
+      prefill: NO_PHASE, decode: NO_PHASE,
+    });
+  }
+  gov.rows = gov.rows.slice(-500);
+  const p = status.pace, now = Date.now() / 1000;
+  if (gov.prev && p.busy_us >= gov.prev.busy_us) {  // a server restarted in between starts its counters at 0
+    const dt = now - gov.prev.t;
+    gov.series.push([now, Math.min(1, (p.busy_us - gov.prev.busy_us) / (dt * 1e6)), (p.submits - gov.prev.submits) / dt]);
+    gov.series = gov.series.slice(-600);
+  }
+  if (!gov.firstHist || p.submits < gov.prev.submits) gov.firstHist = p.hist;
+  gov.prev = { t: now, busy_us: p.busy_us, submits: p.submits };
+  // The router gives each model a status; a server of one model gives none, and its model is loaded.
+  const state = (m) => (m.status || {}).value;
+  const loaded = gov.models.filter((m) => state(m) === undefined || ["loaded", "loading", "sleeping"].includes(state(m)));
+  const lastRow = gov.rows[gov.rows.length - 1];
+  draw({
+    status: status.desktop, rows: gov.rows,
+    script: loaded.length ? loaded.map((m) => m.id.split("/").pop() + (state(m) ? ` (${state(m)})` : "")).join(", ") : "no model loaded",
+    line: lastRow ? `last completion at ${timeOf(lastRow.t)}` : "no completion since the governor started",
+    pace: { ...p, desktop: status.desktop, series: gov.series, histSince: p.hist.map((c, i) => c - gov.firstHist[i]) },
+  });
+}
+
+async function poll() {
+  try {
+    await (GOVERNOR ? pollGovernor() : pollLab());
+  } catch (e) {
+    $("status").textContent = GOVERNOR ? "governor not answering" : "console.py not answering";
+    console.error(e);
+  } finally {
+    setTimeout(poll, 1000);
+  }
+}
+poll();
+</script>
+</body>
+</html>

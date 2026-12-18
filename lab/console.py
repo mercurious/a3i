@@ -5,7 +5,9 @@
                                    it waits for a run, shows it, and keeps the last one on screen until the next
 
 What progress.py keeps is all it reads, so nothing is switched on in the run (progress.py says what is kept).
-The page is cards in a grid that folds to one column, a rail, at any width:
+The page is the governor's dashboard, ../governor/src/dashboard.html, which the governor serves at
+/a3i/dashboard from its own data (../DOSSIER.md section 12.7): here it reads /state, and draws the cards
+that have data. It is cards in a grid that folds to one column, a rail, at any width:
   run          the script, requests done of those planned, time, and what the server is doing (its log); the
                theme, system, light or dark, kept in the browser
   prompt       t/s now while a prompt is read (the log), else the last request's; a bar on the best at the
@@ -14,8 +16,8 @@ The page is cards in a grid that folds to one column, a rail, at any width:
   frames       the last frame window, a bar on 120 Hz with the 105 bar marked, a curve of every window
   GPU          the last second's clock (a bar on 1,296 MHz) and power, a curve of the clock (macos/gpufreq);
                under Asahi the machine's power (run.Power) in its place
-  insights     rules over the rows and readings, each saying what it compares (`insights`), then the notes
-               written with `progress.py note`, by an agent or by hand
+  insights     rules over the rows and readings, each saying what it compares (the page's `insights`), then
+               the notes written with `progress.py note`, by an agent or by hand
   requests     newest first: prompt and generation t/s as bars on the best at the same prompt size (its colour),
                and within each phase the worst frame window, the GPU's mean clock and power
   texts        newest first: each request's prompt (folded) and its answer as it comes; an answer that is not
@@ -37,8 +39,7 @@ import urllib.parse
 import progress
 
 PORT = 18737  # 18733 llama-server, 18734 gate0's page, 18735 the governor, 18736 Splash
-PAGE = pathlib.Path(__file__).resolve().parent / "console.html"
-FPS_BAR = 105.0  # gate 1's bar for the frame rate under prefill (DOSSIER.md section 8)
+PAGE = pathlib.Path(__file__).resolve().parent.parent / "governor/src/dashboard.html"
 
 
 def events():
@@ -92,59 +93,6 @@ def rows(evs):
     return out
 
 
-def spread(xs):
-    return (max(xs) - min(xs)) / statistics.fmean(xs) if len(xs) > 1 and statistics.fmean(xs) else 0.0
-
-
-def insights(rs, evs):
-    """What the readings show so far. Each rule names what it compares; none fires on fewer readings than it needs."""
-    out = []
-    fps = [e for e in evs if e["kind"] == "fps"]
-    if fps:
-        worst = min(fps, key=lambda e: e["fps"])
-        where = next((f"in request {r['request']}'s {ph}" for r in rs for ph in ("prefill", "decode")
-                      if r[ph]["fps_min"] == worst["fps"]), "between requests or in one not yet timed")
-        bar = f"under the {FPS_BAR:.0f} bar" if worst["fps"] < FPS_BAR else f"above the {FPS_BAR:.0f} bar"
-        out.append(f"Worst frame window so far: {worst['fps']:.1f} FPS, {where}; {bar} (of {len(fps)} windows).")
-        gaps = [e["max_gap_ms"] for e in fps if "max_gap_ms" in e]
-        if gaps and max(gaps) > 50:
-            out.append(f"Longest gap between presented frames: {max(gaps):.0f} ms (one frame at 120 Hz is 8.3 ms).")
-        thermal = [e["thermal"] for e in fps if "thermal" in e]
-        if thermal and max(thermal) > 0:
-            first = next(e for e in fps if e.get("thermal", 0) == max(thermal))
-            out.append(f"Thermal state rose to {max(thermal)} (0 nominal, 3 critical) "
-                       f"{time.strftime('%H:%M:%S', time.localtime(first['t']))}.")
-    by_n = {}
-    for r in rs:
-        by_n.setdefault(r["prompt_n"], []).append(r)
-    for n, same in by_n.items():
-        if len(same) < 2:
-            continue
-        for key, label in (("prompt_tps", "prompt"), ("predicted_tps", "generation")):
-            timed = [r for r in same if r[key]]
-            xs = [r[key] for r in timed]
-            if len(xs) < 2:
-                continue
-            out.append(f"{label.capitalize()} speed over {len(xs)} requests of {n:,} tokens: {min(xs):,.1f}-{max(xs):,.1f} t/s "
-                       f"({spread(xs):.0%} spread)" + ("." if spread(xs) < 0.05 else ", over 5%: look at what differs."))
-            drift = xs[-1] / xs[0] - 1
-            if len(xs) >= 3 and abs(drift) >= 0.05:
-                out.append(f"{label.capitalize()} in request {timed[-1]['request']} is {drift:+.0%} on request "
-                           f"{timed[0]['request']} at the same prompt: a drift, not noise, if it holds.")
-    for phase, label in (("prefill", "prompt"), ("decode", "generation")):
-        mhz = [r[phase]["mhz"] for r in rs if r[phase]["mhz"]]
-        w = [r[phase]["gpu_w"] for r in rs if r[phase]["gpu_w"]]
-        sw = [r[phase]["system_w"] for r in rs if r[phase]["system_w"]]
-        if mhz:
-            out.append(f"GPU during {label}: {statistics.fmean(mhz):,.0f} MHz mean while on, {statistics.fmean(w):.1f} W "
-                       f"(1,296 MHz is its top clock, DOSSIER.md section 4.20).")
-        elif sw:
-            out.append(f"Machine during {label}: {statistics.fmean(sw):.1f} W total system power (run.Power).")
-    if rs and not fps:
-        out.append("No frame windows: this run has no frame counter beside it (no desktop block).")
-    return out
-
-
 def seconds(evs, kind):
     """gpufreq's readings (every 250 ms) as one a second, [t, mean MHz while on, W], the last ten minutes."""
     out = {}
@@ -175,8 +123,9 @@ def state(query):
     rs = rows(evs)
     out.update(script=s.get("script"), started=s.get("started"), ended=s.get("ended"), rows=rs,
                done=s.get("done", 0), total=s.get("total", 0),
-               insights=insights(rs, evs), notes=progress.NOTES.read_text() if has_events and progress.NOTES.exists() else "",
-               fps=[[e["t"], e["fps"]] for e in evs if e["kind"] == "fps"][-300:], gpu=seconds(evs, "gpu"),
+               notes=progress.NOTES.read_text() if has_events and progress.NOTES.exists() else "",
+               fps=[[e["t"], e["fps"], e.get("max_gap_ms"), e.get("thermal")] for e in evs if e["kind"] == "fps"][-300:],
+               gpu=seconds(evs, "gpu"),
                power=[[e["t"], e.get("Total System Power")] for e in evs if e["kind"] == "power"][-600:])
     if status == "running":
         out["line"] = progress.render(s)

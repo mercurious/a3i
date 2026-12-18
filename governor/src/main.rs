@@ -18,8 +18,8 @@
 //! backend's counters and histogram, for the panel widget (`../plasmoid`) and the dashboard.
 //! `GET /a3i/chat` is a one-page chat client for the models behind it (`chat.html`, built into
 //! the binary). `GET /a3i/requests` lists the completions passed back lately with the server's
-//! `timings`, read from each answer on its way through (`Watched`), for the dashboard
-//! (`../DOSSIER.md` §12.7).
+//! `timings`, read from each answer on its way through (`Watched`), for the dashboard,
+//! `GET /a3i/dashboard` (`dashboard.html`, built in too; `../DOSSIER.md` §12.7).
 //!
 //! With `--slot-cache-gb` the governor keeps what a model's slot held on disk when the model goes:
 //! before a request that loads another model, before `/models/unload`, and when it stops. A
@@ -95,6 +95,7 @@ const CTL_HIST: usize = 16;
 /// Answered by the governor itself; every other path goes upstream.
 const STATUS_PATH: &str = "/a3i/status";
 const CHAT_PATH: &str = "/a3i/chat";
+const DASHBOARD_PATH: &str = "/a3i/dashboard";
 /// `?since=<id>`: the completions after that one.
 const REQUESTS_PATH: &str = "/a3i/requests";
 /// How many completions `/a3i/requests` keeps.
@@ -112,6 +113,9 @@ const SLOTS_MAX_GB: u64 = 9999;
 
 /// The chat page. It talks to the API on its own origin, so it needs no CORS and no address.
 const CHAT_PAGE: &str = include_str!("chat.html");
+/// The dashboard, on the same origin as the chat page. `lab/console.py` serves the same file with a
+/// lab run's readings.
+const DASHBOARD_PAGE: &str = include_str!("dashboard.html");
 
 /// `VK_PACE_HEAVY_GRAPHS` in ggml-vulkan-types.h: a graph without a heavy node is not paced.
 const HEAVY_GRAPHS: u32 = 2;
@@ -1001,8 +1005,8 @@ fn requests(gov: &Governor, uri: &Uri) -> Response<BoxedBody> {
     json_response(json!({"last": requests.last, "requests": after}))
 }
 
-fn chat() -> Response<BoxedBody> {
-    let mut response = Response::new(full(CHAT_PAGE));
+fn page(html: &'static str) -> Response<BoxedBody> {
+    let mut response = Response::new(full(html));
     response.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"));
     response
 }
@@ -1047,7 +1051,8 @@ async fn slots(gov: &Governor, action: SlotsAction) -> Response<BoxedBody> {
 async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Response<BoxedBody>, Infallible> {
     match (request.method(), request.uri().path()) {
         (&Method::GET, STATUS_PATH) => return Ok(status(&gov)),
-        (&Method::GET, CHAT_PATH) => return Ok(chat()),
+        (&Method::GET, CHAT_PATH) => return Ok(page(CHAT_PAGE)),
+        (&Method::GET, DASHBOARD_PATH) => return Ok(page(DASHBOARD_PAGE)),
         (&Method::GET, REQUESTS_PATH) => return Ok(requests(&gov, request.uri())),
         (&Method::POST, SLOTS_SAVE_PATH) => return Ok(slots(&gov, SlotsAction::Save).await),
         (&Method::POST, SLOTS_LIMIT_PATH) => return Ok(slots(&gov, SlotsAction::Limit(request)).await),

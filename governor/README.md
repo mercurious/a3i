@@ -104,6 +104,14 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   way back, which goes to the client unchanged: from the body, or from a stream's last event.
   `?since=<id>` gives those after an id; `last` is the newest id. For the dashboard
   (`../DOSSIER.md` §12.7).
+- `GET /a3i/dashboard` is a one-page dashboard (`src/dashboard.html`, built into the binary):
+  the desktop and the loaded models; prompt and generation speed with a bar on the best at the
+  same prompt size and a curve for each size; pacing, as the share of the time in paced
+  submissions, submissions a second, their lengths since the page was opened and the longest
+  since the server started; insights over those; each completion with its tokens, speeds and
+  cached tokens. It reads `/a3i/requests`, `/a3i/status` and `/models` once a second, without
+  animation. `../lab/console.py` serves the same page with a lab run's readings, where frames and
+  the GPU's clock have cards too.
 - `GET /a3i/chat` is a one-page chat client (`src/chat.html`, built into the binary): pick a
   model, talk to it, stop an answer. It uses `/models` and `/v1/chat/completions` on the same
   origin, so it works in any browser pointed at the governor. Sending to a model that is not

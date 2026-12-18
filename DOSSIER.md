@@ -4839,6 +4839,13 @@ through the governor as direct. The chat and Anthropic routes do carry
 `timings` on b13019, streamed too. D1's speed and frame check is left for
 the next Asahi boot.
 
+D2, 12-18 under macOS: `governor/src/dashboard.html` at `/a3i/dashboard`,
+and `lab/console.py` serving it. The insights moved into the page, one
+implementation for both sources, with three more: the share of prompt tokens
+taken from the cache, the paced submissions at or over the budget since the
+page opened, and the longest since the server started. The pacing card is the
+governor's alone; frames and the GPU's clock are the lab's.
+
 **Steps, each committed and checked before the next:**
 
 1. **D1. Governor: requests and pacing as data.** The answer of a
