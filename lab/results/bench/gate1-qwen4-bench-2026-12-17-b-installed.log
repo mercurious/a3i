@@ -1,0 +1,146 @@
+2026-12-17T19:49:50-05:00 systemd[1031]: Starting a3i-llama.service - a3i: paced llama-server on the GPU, router over ~/models...
+2026-12-17T19:49:50-05:00 llama-server[164804]: 0.00.000.540 I srv  llama_server: initializing ...
+2026-12-17T19:49:50-05:00 llama-server[164804]: 0.00.033.205 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+2026-12-17T19:49:50-05:00 llama-server[164804]: 0.00.033.211 I srv  server_run_r: starting server in router mode. models will be automatically loaded on-demand
+2026-12-17T19:49:51-05:00 llama-server[164804]: 0.00.185.052 I srv    operator(): Available models (3):
+2026-12-17T19:49:51-05:00 llama-server[164804]: 0.00.185.058 I srv    operator():   [    preset] Inkling-2-Mini-GGUF
+2026-12-17T19:49:51-05:00 llama-server[164804]: 0.00.185.058 I srv    operator():   [    preset] Qwen4-35B-A3B-GGUF
+2026-12-17T19:49:51-05:00 llama-server[164804]: 0.00.185.058 I srv    operator():   [models_dir] gemma-4-E4B_q4_0-it
+2026-12-17T19:49:51-05:00 llama-server[164804]: 0.00.185.139 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+2026-12-17T19:49:51-05:00 llama-server[164804]: 0.00.185.148 W srv  server_setup: security: router mode enabled - do not expose to untrusted environments
+2026-12-17T19:49:51-05:00 llama-server[164804]: 0.00.186.451 I srv  server_on_li: listening on http://127.0.0.1:8080
+2026-12-17T19:49:51-05:00 systemd[1031]: Started a3i-llama.service - a3i: paced llama-server on the GPU, router over ~/models.
+2026-12-17T19:49:51-05:00 systemd[1031]: Started a3i-governor.service - a3i: governor in front of llama-server, port 8088.
+2026-12-17T19:49:51-05:00 a3i-governor[164831]: [    0.000] listening on 127.0.0.1:8088, upstream http://127.0.0.1:8080, control /run/user/1000/a3i-pace
+2026-12-17T19:49:51-05:00 a3i-governor[164831]: [    0.000] after 10 s without input: budget 16000 us
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.355 I srv          join: request for name=Qwen4-35B-A3B-GGUF queued at position 1
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.357 I srv  ensure_model: waiting until model name=Qwen4-35B-A3B-GGUF is fully loaded...
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.360 I srv  ensure_model: slot available, loading queued model name=Qwen4-35B-A3B-GGUF
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.388 I srv          load: spawning server instance with name=Qwen4-35B-A3B-GGUF on port 43591
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.400 I srv          load: spawning server instance with args:
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.402 I srv          load:   /home/dave/a3i/lab/llama-paced/bin/llama-server
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.402 I srv          load:   --host
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.402 I srv          load:   127.0.0.1
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.403 I srv          load:   --log-colors
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.403 I srv          load:   off
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.403 I srv          load:   --port
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.403 I srv          load:   43591
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.403 I srv          load:   --alias
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.403 I srv          load:   Qwen4-35B-A3B-GGUF
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.403 I srv          load:   --batch-size
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.403 I srv          load:   4096
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.403 I srv          load:   --ctx-size
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.403 I srv          load:   65536
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.404 I srv          load:   --flash-attn
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.404 I srv          load:   on
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.404 I srv          load:   --fit
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.404 I srv          load:   off
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.404 I srv          load:   --model
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.404 I srv          load:   /home/dave/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.404 I srv          load:   --n-gpu-layers
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.404 I srv          load:   0
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.405 I srv          load:   --parallel
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.406 I srv          load:   1
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.406 I srv          load:   --threads
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.406 I srv          load:   6
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.406 I srv          load:   --threads-batch
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.406 I srv          load:   4
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.406 I srv          load:   --ubatch-size
+2026-12-17T19:49:52-05:00 llama-server[164804]: 0.01.513.406 I srv          load:   4096
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.019.957 I srv  llama_server: initializing ...
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.019.968 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.020.059 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.021.334 I srv    load_model: loading model '/home/dave/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf'
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.055 W model has unused tensor blk.40.hc_attn_norm.weight (size = 32768 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.064 W model has unused tensor blk.40.hc_attn_up.weight (size = 1441792 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.074 W model has unused tensor blk.40.hc_attn_down_inject.weight (size = 1464320 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.103 W model has unused tensor blk.40.hc_ffn_norm.weight (size = 32768 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.106 W model has unused tensor blk.40.hc_ffn_up.weight (size = 1441792 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.116 W model has unused tensor blk.40.hc_ffn_down_inject.weight (size = 1464320 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.156 W model has unused tensor blk.40.attn_q.weight (size = 11534336 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.167 W model has unused tensor blk.40.attn_k.weight (size = 720896 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.178 W model has unused tensor blk.40.attn_v.weight (size = 720896 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.195 W model has unused tensor blk.40.attn_output.weight (size = 5767168 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.206 W model has unused tensor blk.40.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.209 W model has unused tensor blk.40.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.212 W model has unused tensor blk.40.indexer.q_proj.weight (size = 2097152 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.223 W model has unused tensor blk.40.indexer.k_proj.weight (size = 524288 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.235 W model has unused tensor blk.40.indexer.q_norm.weight (size = 512 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.239 W model has unused tensor blk.40.indexer.k_norm.weight (size = 512 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.241 W model has unused tensor blk.40.ffn_gate_inp.weight (size = 2097152 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.252 W model has unused tensor blk.40.ffn_down_exps.weight (size = 184549376 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.272 W model has unused tensor blk.40.ffn_gate_exps.weight (size = 184549376 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.284 W model has unused tensor blk.40.ffn_up_exps.weight (size = 184549376 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.296 W model has unused tensor blk.40.ffn_gate_inp_shexp.weight (size = 8192 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.308 W model has unused tensor blk.40.ffn_gate_shexp.weight (size = 720896 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.320 W model has unused tensor blk.40.ffn_up_shexp.weight (size = 720896 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.331 W model has unused tensor blk.40.ffn_down_shexp.weight (size = 720896 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.343 W model has unused tensor blk.40.nextn.eh_proj.weight (size = 5767168 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.355 W model has unused tensor blk.40.nextn.enorm.weight (size = 8192 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.359 W model has unused tensor blk.40.nextn.hnorm.weight (size = 32768 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.362 W model has unused tensor blk.40.nextn.hc_head_norm.weight (size = 32768 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.365 W model has unused tensor blk.40.nextn.hc_head_down.weight (size = 1441792 bytes) -- ignoring
+2026-12-17T19:49:52-05:00 llama-server[164804]: [43591] 0.00.168.376 W model has unused tensor blk.40.nextn.hc_head_up.weight (size = 1441792 bytes) -- ignoring
+2026-12-17T19:50:02-05:00 a3i-governor[164831]: [   10.162] no input: budget 16000 us
+2026-12-17T19:50:04-05:00 llama-server[164804]: [43591] 0.12.148.878 I cmn          init: llama threadpool init, n_threads = 6
+2026-12-17T19:50:04-05:00 llama-server[164804]: [43591] 0.12.415.332 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 65536, kv_unified = 'false'
+2026-12-17T19:50:04-05:00 llama-server[164804]: [43591] 0.12.417.982 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+2026-12-17T19:50:04-05:00 llama-server[164804]: [43591] 0.12.418.007 I srv  server_run_i: model loaded
+2026-12-17T19:50:04-05:00 llama-server[164804]: [43591] 0.12.418.207 I srv  server_on_li: listening on http://127.0.0.1:43591
+2026-12-17T19:50:04-05:00 llama-server[164804]: [43591] 0.12.418.239 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+2026-12-17T19:50:04-05:00 llama-server[164804]: [43591] 0.12.420.609 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+2026-12-17T19:50:04-05:00 llama-server[164804]: [43591] 0.12.420.643 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+2026-12-17T19:50:22-05:00 llama-server[164804]: [43591] 0.29.967.599 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   3042, progress = 1.00, t =  17.55 s / 173.36 tokens per second
+2026-12-17T19:50:22-05:00 llama-server[164804]: [43591] 0.30.148.739 I slot print_timing: id  0 | task 0 | prompt eval time =   17728.06 ms /  3046 tokens (    5.82 ms per token,   171.82 tokens per second)
+2026-12-17T19:50:22-05:00 llama-server[164804]: [43591] 0.30.148.744 I slot print_timing: id  0 | task 0 |        eval time =       0.00 ms /     1 tokens (    0.00 ms per token,     0.00 tokens per second)
+2026-12-17T19:50:22-05:00 llama-server[164804]: [43591] 0.30.148.744 I slot print_timing: id  0 | task 0 |       total time =   17728.06 ms /  3047 tokens
+2026-12-17T19:50:22-05:00 llama-server[164804]: [43591] 0.30.148.746 I slot print_timing: id  0 | task 0 |    graphs reused =          1
+2026-12-17T19:50:22-05:00 llama-server[164804]: [43591] 0.30.148.746 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+2026-12-17T19:50:22-05:00 llama-server[164804]: [43591] 0.30.148.844 I slot      release: id  0 | task 0 | stop processing: n_tokens = 3046, truncated = 0
+2026-12-17T19:50:27-05:00 llama-server[164804]: [43591] 0.35.209.844 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 1.000
+2026-12-17T19:50:27-05:00 llama-server[164804]: [43591] 0.35.209.875 I slot launch_slot_: id  0 | task 14 | processing task, is_child = 0
+2026-12-17T19:50:46-05:00 llama-server[164804]: [43591] 0.53.669.574 I slot print_timing: id  0 | task 14 | prompt processing, n_tokens =   3042, progress = 1.00, t =  18.46 s / 164.79 tokens per second
+2026-12-17T19:50:52-05:00 llama-server[164804]: [43591] 1.00.485.862 I slot print_timing: id  0 | task 14 | n_gen =    100, tg =  14.98 t/s, tg_3s =  15.13 t/s
+2026-12-17T19:50:55-05:00 llama-server[164804]: [43591] 1.03.529.487 I slot print_timing: id  0 | task 14 | n_gen =    145, tg =  14.92 t/s, tg_3s =  14.78 t/s
+2026-12-17T19:50:58-05:00 llama-server[164804]: [43591] 1.06.552.166 I slot print_timing: id  0 | task 14 | n_gen =    190, tg =  14.91 t/s, tg_3s =  14.89 t/s
+2026-12-17T19:50:59-05:00 llama-server[164804]: [43591] 1.06.684.538 I slot print_timing: id  0 | task 14 | prompt eval time =   18667.29 ms /  3046 tokens (    6.13 ms per token,   163.17 tokens per second)
+2026-12-17T19:50:59-05:00 llama-server[164804]: [43591] 1.06.684.542 I slot print_timing: id  0 | task 14 |        eval time =   12807.36 ms /   192 tokens (   67.05 ms per token,    14.91 tokens per second)
+2026-12-17T19:50:59-05:00 llama-server[164804]: [43591] 1.06.684.542 I slot print_timing: id  0 | task 14 |       total time =   31474.65 ms /  3238 tokens
+2026-12-17T19:50:59-05:00 llama-server[164804]: [43591] 1.06.684.543 I slot print_timing: id  0 | task 14 |    graphs reused =        189
+2026-12-17T19:50:59-05:00 llama-server[164804]: [43591] 1.06.684.543 I slot print_timing: id  0 | task 14 |   graph reallocs =          2    /     0        (same size) / (changed size)
+2026-12-17T19:50:59-05:00 llama-server[164804]: [43591] 1.06.684.636 I slot      release: id  0 | task 14 | stop processing: n_tokens = 3237, truncated = 0
+2026-12-17T19:51:00-05:00 llama-server[164804]: [43591] 1.08.203.046 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.941
+2026-12-17T19:51:00-05:00 llama-server[164804]: [43591] 1.08.203.077 I slot launch_slot_: id  0 | task 224 | processing task, is_child = 0
+2026-12-17T19:51:19-05:00 llama-server[164804]: [43591] 1.26.829.488 I slot print_timing: id  0 | task 224 | prompt processing, n_tokens =   3042, progress = 1.00, t =  18.63 s / 163.32 tokens per second
+2026-12-17T19:51:26-05:00 llama-server[164804]: [43591] 1.34.115.922 I slot print_timing: id  0 | task 224 | n_gen =    100, tg =  14.01 t/s, tg_3s =  14.15 t/s
+2026-12-17T19:51:29-05:00 llama-server[164804]: [43591] 1.37.174.372 I slot print_timing: id  0 | task 224 | n_gen =    144, tg =  14.12 t/s, tg_3s =  14.39 t/s
+2026-12-17T19:51:32-05:00 llama-server[164804]: [43591] 1.40.201.456 I slot print_timing: id  0 | task 224 | n_gen =    188, tg =  14.22 t/s, tg_3s =  14.54 t/s
+2026-12-17T19:51:32-05:00 llama-server[164804]: [43591] 1.40.480.201 I slot print_timing: id  0 | task 224 | prompt eval time =   18847.18 ms /  3046 tokens (    6.19 ms per token,   161.62 tokens per second)
+2026-12-17T19:51:32-05:00 llama-server[164804]: [43591] 1.40.480.204 I slot print_timing: id  0 | task 224 |        eval time =   13429.92 ms /   192 tokens (   70.31 ms per token,    14.22 tokens per second)
+2026-12-17T19:51:32-05:00 llama-server[164804]: [43591] 1.40.480.205 I slot print_timing: id  0 | task 224 |       total time =   32277.11 ms /  3238 tokens
+2026-12-17T19:51:32-05:00 llama-server[164804]: [43591] 1.40.480.205 I slot print_timing: id  0 | task 224 |    graphs reused =        377
+2026-12-17T19:51:32-05:00 llama-server[164804]: [43591] 1.40.480.206 I slot print_timing: id  0 | task 224 |   graph reallocs =          4    /     0        (same size) / (changed size)
+2026-12-17T19:51:32-05:00 llama-server[164804]: [43591] 1.40.480.301 I slot      release: id  0 | task 224 | stop processing: n_tokens = 3237, truncated = 0
+2026-12-17T19:51:34-05:00 llama-server[164804]: [43591] 1.41.997.790 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.941
+2026-12-17T19:51:34-05:00 llama-server[164804]: [43591] 1.41.997.822 I slot launch_slot_: id  0 | task 435 | processing task, is_child = 0
+2026-12-17T19:51:53-05:00 llama-server[164804]: [43591] 2.00.787.192 I slot print_timing: id  0 | task 435 | prompt processing, n_tokens =   3042, progress = 1.00, t =  18.79 s / 161.90 tokens per second
+2026-12-17T19:52:00-05:00 llama-server[164804]: [43591] 2.08.237.534 I slot print_timing: id  0 | task 435 | n_gen =    100, tg =  13.72 t/s, tg_3s =  13.86 t/s
+2026-12-17T19:52:03-05:00 llama-server[164804]: [43591] 2.11.304.183 I slot print_timing: id  0 | task 435 | n_gen =    143, tg =  13.81 t/s, tg_3s =  14.02 t/s
+2026-12-17T19:52:06-05:00 llama-server[164804]: [43591] 2.14.344.679 I slot print_timing: id  0 | task 435 | n_gen =    186, tg =  13.88 t/s, tg_3s =  14.14 t/s
+2026-12-17T19:52:07-05:00 llama-server[164804]: [43591] 2.14.770.323 I slot print_timing: id  0 | task 435 | prompt eval time =   19022.92 ms /  3046 tokens (    6.25 ms per token,   160.12 tokens per second)
+2026-12-17T19:52:07-05:00 llama-server[164804]: [43591] 2.14.770.325 I slot print_timing: id  0 | task 435 |        eval time =   13749.56 ms /   192 tokens (   71.99 ms per token,    13.89 tokens per second)
+2026-12-17T19:52:07-05:00 llama-server[164804]: [43591] 2.14.770.326 I slot print_timing: id  0 | task 435 |       total time =   32772.49 ms /  3238 tokens
+2026-12-17T19:52:07-05:00 llama-server[164804]: [43591] 2.14.770.326 I slot print_timing: id  0 | task 435 |    graphs reused =        565
+2026-12-17T19:52:07-05:00 llama-server[164804]: [43591] 2.14.770.327 I slot print_timing: id  0 | task 435 |   graph reallocs =          6    /     0        (same size) / (changed size)
+2026-12-17T19:52:07-05:00 llama-server[164804]: [43591] 2.14.770.431 I slot      release: id  0 | task 435 | stop processing: n_tokens = 3237, truncated = 0
+2026-12-17T19:52:10-05:00 systemd[1031]: Stopping a3i-governor.service - a3i: governor in front of llama-server, port 8088...
+2026-12-17T19:52:10-05:00 systemd[1031]: Stopped a3i-governor.service - a3i: governor in front of llama-server, port 8088.
+2026-12-17T19:52:10-05:00 systemd[1031]: Stopping a3i-llama.service - a3i: paced llama-server on the GPU, router over ~/models...
+2026-12-17T19:52:10-05:00 llama-server[164804]: [43591] 2.18.289.529 I srv    operator(): operator(): cleaning up before exit...
+2026-12-17T19:52:10-05:00 llama-server[164804]: 2.19.805.292 I srv    operator(): operator(): cleaning up before exit...
+2026-12-17T19:52:10-05:00 llama-server[164804]: 2.19.805.347 I srv    unload_all: stopping model instance name=Qwen4-35B-A3B-GGUF
+2026-12-17T19:52:10-05:00 llama-server[164804]: [43591] 2.18.289.712 I srv    operator(): exit command received, exiting...
+2026-12-17T19:52:10-05:00 llama-server[164804]: [43591] 2.18.289.963 W ~llama_context:    Vulkan0 compute buffer size of 894.7276 MiB, does not match expectation of 1861.9063 MiB
+2026-12-17T19:52:11-05:00 llama-server[164804]: 2.20.398.915 I srv           run: instance name=Qwen4-35B-A3B-GGUF exited with status 0
+2026-12-17T19:52:11-05:00 systemd[1031]: Stopped a3i-llama.service - a3i: paced llama-server on the GPU, router over ~/models.
+2026-12-17T19:52:11-05:00 systemd[1031]: a3i-llama.service: Consumed 7min 21.611s CPU time over 2min 20.424s wall clock time, 43.1G memory peak.

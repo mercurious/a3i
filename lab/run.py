@@ -111,22 +111,28 @@ class Power:
     """macsmc_hwmon's power readings for the whole run, sampled every 250 ms; the SMC renews them about
     once a second. Under Asahi the GPU's clock cannot be read, and what the machine draws tells it:
     under macOS the GPU alone takes 17-37 W at 1,296 MHz and 1-5 W at 388.8-650 MHz (DOSSIER.md
-    section 4.20)."""
+    section 4.20). Beside them the fans (rpm), the SMC's temperatures (degrees C) and the panel's
+    backlight (% of its maximum): the heat the machine is in and a draw that is not the SoC's, neither
+    of which the rows to 12-17 recorded (DOSSIER.md section 4.49)."""
 
     def __init__(self, period=0.25):
         name = next((p for p in pathlib.Path("/sys/class/hwmon").glob("hwmon*/name")
                      if p.read_text().strip() == "macsmc_hwmon"), None)
         if name is None:
             raise RuntimeError("no macsmc_hwmon under /sys/class/hwmon")
-        self.inputs = {p.read_text().strip(): p.with_name(p.name.replace("_label", "_input"))
-                       for p in sorted(name.parent.glob("power*_label"))}
-        self.samples = []  # (time, {label: watts})
+        self.inputs = {}  # label -> (input file, divisor)
+        for kind, label, scale in (("power", "{}", 1e6), ("fan", "{} rpm", 1), ("temp", "{} C", 1e3)):
+            for p in sorted(name.parent.glob(f"{kind}*_label")):
+                self.inputs[label.format(p.read_text().strip())] = (p.with_name(p.name.replace("_label", "_input")), scale)
+        for bl in sorted(pathlib.Path("/sys/class/backlight").glob("*/brightness")):
+            self.inputs[f"Backlight {bl.parent.name} %"] = (bl, int((bl.parent / "max_brightness").read_text()) / 100)
+        self.samples = []  # (time, {label: value})
         threading.Thread(target=self._read, args=(period,), daemon=True).start()
 
     def _read(self, period):
         while True:
             try:
-                watts = {label: int(p.read_text()) / 1e6 for label, p in self.inputs.items()}
+                watts = {label: int(p.read_text()) / scale for label, (p, scale) in self.inputs.items()}
                 self.samples.append((time.monotonic(), watts))
             except (OSError, ValueError):  # a read the SMC did not answer
                 pass
