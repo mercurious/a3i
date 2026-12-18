@@ -46,7 +46,8 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   the desktop, and restarts once no model is loaded or nobody has been at the desktop for ten
   minutes. The panel widget's frame is orange while it does, and stays orange when a release
   needs your password (new packages, the kernel argument), with Apply update to run the
-  installer in a terminal. Off in the widget's settings, or with `install.sh --no-auto-update`.
+  installer in a terminal. Off with the widget's "Update a3i automatically" switch (in its popup
+  and its settings), or with `install.sh --no-auto-update`.
 
 ### Changed
 
