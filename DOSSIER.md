@@ -4550,10 +4550,12 @@ curl -q --fail --location --continue-at - -O \
 sha256sum Qwen3.8-27B-UD-Q4_K_XL.gguf
 ```
 
-**Before the first request.** The download first: it is the longest step. A terminal with Reduce
-Motion on (§4.50). `systemctl --user stop a3i-llama a3i-governor`. The power the machine is on,
-as it is: §4.55's Metal row was taken on battery. The boot's age, suspends and halts are in every
-row; what else was at work is said with the numbers.
+**Before the first request.** Verify the file above. Keep the governor running. Open
+`lab/console.py` at `http://127.0.0.1:18737/` in Tern with Reduce Motion on (§4.50): `tune`
+runs on port 18733 with its own control file, so the installed dashboard on 8088 does not see
+its requests. Release the router's loaded model through the governor before loading a lab
+model (§4.51). The power the machine is on, as it is: §4.55's Metal row was taken on battery.
+Record the boot's age, suspends and halts, and what else was at work beside the server.
 
 **Steps**, from `lab/`, two rounds a cell (§11.4), each read before the next is started:
 
@@ -4583,7 +4585,7 @@ CPU: minutes, at §4.2's 18 t/s.
 **Stop.** A GPU halt or a kill for want of memory ends the arm it came in; the other arm goes on.
 A server that has run away gets a budget of 0 in the control file before it is stopped (§4.29). A
 row slower than its neighbours is first put against the GPU mailbox's interrupt rate
-(`lab/results/tern/a3i-damage.sh`), then repeated.
+(`lab/results/tern/a3i-damage.sh`). Keep the row; a repeat for a condition is a separate run.
 
 **What each outcome sends next.**
 
@@ -4601,10 +4603,10 @@ kind and the owner's word.
 
 **Under macOS, before the boot: taken, §4.55.** llama.cpp's Metal on the same GGUF reads the
 parity prompt at 80.0 t/s and generates at 7.3 t/s, 6,575 tokens in 83.4 s and 23,184 in 320.0 s.
-That is the bar for steps 2 and 4; Splash's 135 t/s in the table below is the further one.
+That is the bar for steps 2 and 4; Splash's 135 t/s in the table above is the further one.
 
-**Afterwards.** `results/bench/tune-qwen38.json` and the server logs are committed with a §4.56,
-a line in `lab/README.md` (Runs), and §4.54's "no Vulkan row" corrected.
+**Record.** `lab/results/bench/tune-qwen38.json`, the server logs, the comparison in §4
+and the run in `lab/README.md`. This is the first measurement of B6 (§13.1).
 
 ## 12. Delivery plan: from A1–A6 to B1–B4
 
@@ -4935,3 +4937,107 @@ Released as v2026.12.18.6; B5 is done.
 
 Not in B5: history across restarts of the governor (the ring is memory
 only), and frame counting on an installation.
+
+## 13. Roadmap after the dashboard: working with an agent
+
+2026-12-18. **B6 first.** The time from a tool result to the next useful
+answer, and the frames the desktop loses while waiting. The cold numbers
+stay cold: they measure the cost of a read, not how often an agent pays it.
+B7 and B8 start from the same model profile; neither is a prerequisite for
+improving a conversation. B9 needs presentation times, not just the pacing
+card. §11.4 and §12.5 apply throughout: name the workload first, two rounds
+for a first look, three for a quoted number, at least 5% on the intended
+work before shipping a speed change. Keep the cold bench, correctness and
+desktop gates. No change of installed driver, preset or cache policy from
+a lab row.
+
+### 13.1 B6. Where the wait between turns goes
+
+On the Mac, 92.4% of input tokens reused still left 45% of the model's time
+in prefill. Sixteen of 159 requests accounted for 61% of it (§4.54). In the
+Asahi boot repair, generation alone took 74% of elapsed time (§4.56). A
+cache percentage cannot tell those workloads apart.
+
+1. **Qwen3.8 parity (§11.6).** Match §4.55's b13019, GGUF, corpus, lengths
+   and contexts. Compare hybrid against all GPU: the size rule that picks
+   hybrid for this dense 27B was measured on two routed models. Choose by
+   time to finish the same request, with prompt and generation shown apart,
+   and check frames, memory and halts. Splash is a reference, not the control:
+   different weights, cache, Neural Engine work and drafting. A slow phase
+   goes to the per-op profile before choosing a kernel to change.
+2. **Account for a wait.** Extend `lab/session.py` first, then the shared
+   dashboard (§12.7). On one monotonic clock: send, admission where observed,
+   first useful stream delta (text, reasoning or tool call, not a role or
+   progress event), finish. Distinguish time to a sampled token from time to
+   a visible answer. A non-streamed reply gives no client first-token time.
+   Report model load, slot save and restore, prefill and generation separately
+   where measured. Do not call the unexplained remainder a queue.
+3. **Account for a miss.** On the selected state, record the common token
+   prefix including generated tokens, the point actually resumed from, and
+   the tokens evaluated. Distinguish a changed suffix from matching tokens
+   read again after rollback, and the one token needed for logits on a full
+   match. Name the source (live slot, RAM, disk or cold) and checkpoint
+   decision only when observed. Loading a file does not mean its tokens
+   were reused. b13019 already makes these decisions in `server-slot-sched.cpp`
+   and `server-context.cpp`; `timings` alone gives `cache_n` and `prompt_n`,
+   not the cause. No prompt comparison by the governor, no `/slots` polling.
+   Keep installation telemetry counts and times in memory, independent of
+   `--no-texts`. Show the expensive requests by cause and model, not just
+   the mean hit rate.
+4. **Gate 4 (§11.5).** Fixed chat turns, not a fresh agent answer as each
+   arm's next input. Warm continuation, old tool result replaced, summary as
+   a fresh prompt versus appended, compaction retaining the system and tools,
+   a title request between and during turns, switch and return. Compare the
+   agent's 32,768 and 65,536 policies separately from the engine's capacity:
+   Splash started with 256K (`lab/results/voxel/splash-requests.log`), the
+   agents compacted at 24,576. Count the summary through the first resumed
+   token, the end of the task, tool correctness, memory, worst frame windows
+   and late Chrome frames. An isolated live agent run is a different result.
+5. **Change one decision.** If the history changed, test preserving the
+   prefix in the client. If matching tokens were lost, locate the checkpoint
+   or selection decision first. A whole-slot return already works (§4.53);
+   more files or shared blocks need a measured miss that they would fix.
+
+Two controls matter. §4.53's halfway branch was on raw token ids. In chat
+b13019 can checkpoint at user-message boundaries: §4.33's branch matched
+1,701 and resumed at 1,698. Also `server_prompt_cache::find_better` skips
+a RAM candidate retaining less than a quarter of its **old** tokens. With
+6,400 shared tokens the boundary is 25,600 old tokens; with 1,536 it is
+6,144. Test both sides after a side request, with the unit's RAM cache on
+(§4.33 had it off). This is not a general cutoff on a live slot, nor evidence
+that a particular compaction missed.
+
+### 13.2 B7. Dense products and the driver
+
+If dense products dominate Qwen3.8, compare the exported products against
+the CPU, then time them at their graph counts on Fedora and on a private
+Honeykrisp ICD, scalar and cooperative with the same eight-warp tile. The
+earlier gain was on dense products, not routed experts (§4.34), and the
+server comparison used a slow control (§4.36, §4.50). Keep cooperative
+attention's `node_1208` compiler failure a separate upstream case (§12.4).
+For small ops isolate the G13X barrier word with flush policy held fixed,
+then measure a complete token: §4.35 timed repeated ops, not a fused graph.
+Only the lab process gets the other driver. No desktop driver replacement.
+
+### 13.3 B8. What a verification pass costs
+
+Before adding a draft, feed fixed continuations to the same target at widths
+1, 2, 4, 8 and 16, on CPU and GPU. Record actual placement, time per pass
+including synchronisation, logits and greedy differences (§4.31). The
+Metal log of the parity GGUF reports unused `blk.64.nextn.*` tensors
+(`lab/results/metal/gate1-qwen38-qwen38-metal.log`); this does not establish
+a working MTP path. Try native MTP, then DFlash2 separately, only if a pass
+can cost less than generating the tokens it would deliver. Include draft
+work, rejected proposals and replays, and test code, prose and tool calls.
+Tokens per cycle alone did not predict speed on the hybrids (§4.32).
+
+### 13.4 B9. Frames during an unavoidable rebuild
+
+Join Gate 4's rebuilds to actual presentations as in §4.41. Long gaps
+clustered in runs of wide attention even when every intersecting submission
+was under budget. Neither the longest submission nor a hit rate measures
+frames. Locate the delay relative to compositor work before changing the
+pacer. Do not repeat §4.42's fixed gap. Compare any adaptive policy against
+the shipped active and idle budgets at equal work, including a cold first
+visit, a return and a foreground GPU workload. A faster answer that stalls
+the desktop is not a win.
