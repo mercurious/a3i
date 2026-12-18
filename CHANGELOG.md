@@ -68,6 +68,8 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   clone's history down to the newest commit; it now leaves it whole.
 - `uninstall.sh` takes the panel widget off the panels and the desktop as well as removing it,
   instead of leaving an error box where it was.
+- After `uninstall.sh` had left something in place (the kernel argument, the packages), the next
+  `install.sh` took itself for an update and did not offer the model downloads; it offers them.
 
 ### Updating from before this entry
 

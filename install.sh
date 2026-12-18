@@ -373,8 +373,19 @@ fi
 # ours across a reboot, so uninstall still takes it out.
 prev_kernel_state=''
 prev_packages=''
+# uninstall.sh keeps the record while anything it accounts for stays (the kernel argument, the
+# packages), so that it is still known as a3i's; its own record, written after, says that what
+# the record describes is gone. Then this is a new install, which offers the models.
+installed=0
+if [ -f "$STATE" ] && ! [ "$STATE.uninstalled" -nt "$STATE" ]; then
+    installed=1
+fi
 if [ -f "$STATE" ]; then
-    say "earlier install recorded in $STATE"
+    if [ "$installed" = 1 ]; then
+        say "earlier install recorded in $STATE"
+    else
+        say "earlier install recorded in $STATE, uninstalled since"
+    fi
     prev_kernel_state=$(sed -n 's/^kernel_arg=//p' "$STATE")
     prev_packages=$(sed -n 's/^packages=//p' "$STATE")
     for agent in omp pi; do
@@ -477,7 +488,7 @@ if [ -z "$MODELS" ]; then
     MODELS=none
     if [ "$CHECK" = 1 ]; then
         choose_models
-    elif [ "$YES" = 0 ] && [ "$DO_BUILD" = 1 ] && [ ! -f "$STATE" ] \
+    elif [ "$YES" = 0 ] && [ "$DO_BUILD" = 1 ] && [ "$installed" = 0 ] \
         && ! compgen -G "$HOME/models/*.gguf" >/dev/null \
         && ! compgen -G "$HOME/models/*/*.gguf" >/dev/null \
         && { exec 3</dev/tty; } 2>/dev/null; then
