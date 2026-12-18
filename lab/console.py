@@ -6,7 +6,8 @@
 
 What progress.py keeps is all it reads, so nothing is switched on in the run (progress.py says what is kept).
 The page is cards in a grid that folds to one column, a rail, at any width:
-  run          the script, requests done of those planned, time, and what the server is doing (its log)
+  run          the script, requests done of those planned, time, and what the server is doing (its log); the
+               theme, system, light or dark, kept in the browser
   prompt       t/s now while a prompt is read (the log), else the last request's; a bar on the best at the
                same prompt size; a curve and a min, mean, max for each prompt size, as speeds compare only there
   generation   the same for the last request's generation (warm-ups of one token are left out)

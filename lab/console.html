@@ -13,7 +13,13 @@
     --muted: #8a8a8a; --line: #8884; --card: #8881; --bad: #e0473c; --ok: #2fa37a;
     --c1: #3b8fd9; --c2: #c9852b; --c3: #2fa37a; --c4: #9a6bd1;
   }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
   * { box-sizing: border-box; }
+  .theme { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .theme label { padding: 1px 7px; cursor: pointer; font-size: 11px; color: var(--muted); }
+  .theme input { display: none; }
+  .theme label:has(input:checked) { background: var(--line); color: CanvasText; }
   body { font: 13px/1.4 -apple-system, system-ui, sans-serif; margin: 10px; }
   .mono, pre, .num { font-family: ui-monospace, Menlo, monospace; }
   .grid { display: grid; gap: 10px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
@@ -58,6 +64,11 @@
 
   <section class="card">
     <div class="label"><span>a3i lab run</span><span id="status">connecting</span></div>
+    <div class="theme" role="radiogroup" aria-label="theme" style="margin-top:6px">
+      <label><input type="radio" name="theme" value="system">system</label>
+      <label><input type="radio" name="theme" value="light">light</label>
+      <label><input type="radio" name="theme" value="dark">dark</label>
+    </div>
     <div id="script" class="mono sub"></div>
     <div class="meter"><i id="runbar"></i></div>
     <div class="scale"><span id="count"></span><span id="clock"></span></div>
@@ -120,6 +131,16 @@
 </div>
 <script>
 const $ = (id) => document.getElementById(id);
+
+/* System, light or dark, kept in this browser. "system" follows the OS through color-scheme. */
+function setTheme(t) {
+  if (t === "system") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = t;
+  localStorage.setItem("a3i-console-theme", t);
+  document.querySelector(`.theme input[value="${t}"]`).checked = true;
+}
+document.querySelectorAll(".theme input").forEach((i) => i.addEventListener("change", () => setTheme(i.value)));
+setTheme(localStorage.getItem("a3i-console-theme") || "system");
 const BAR = 105, HZ = 120, TOP_MHZ = 1296;
 const NS = "http://www.w3.org/2000/svg";
 let request = "", said = 0, started = 0, answer = null;
