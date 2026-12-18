@@ -108,7 +108,7 @@
   </section>
 
   <section class="card wide">
-    <div class="label"><span>Requests</span><span>bars relative to the run's best</span></div>
+    <div class="label"><span>Requests</span><span>bars on the best at the same prompt size</span></div>
     <div id="rows" class="sub">none yet</div>
   </section>
 
@@ -149,16 +149,25 @@ function spline(pts) {
 
 /* A sparkline: series [[x, y]], y from 0 to top, an optional dashed reference, the last point marked. */
 function spark(svg, series, top, color, ref) {
-  const pts = series.filter(([, y]) => y != null);
+  sparks(svg, [{ pts: series, color }], top, ref);
+}
+
+/* Several curves on one x axis, [{pts: [[x, y]], color}]; the area is filled under a lone curve only. */
+function sparks(svg, curves, top, ref) {
+  curves = curves.map((c) => ({ ...c, pts: c.pts.filter(([, y]) => y != null) })).filter((c) => c.pts.length);
+  const xs = curves.flatMap((c) => c.pts.map(([x]) => x));
+  const x0 = Math.min(...xs), span = Math.max(...xs) - x0;
   const nodes = [];
-  if (pts.length) {
-    const x0 = pts[0][0], span = Math.max(pts[pts.length - 1][0] - x0, 1e-9);
-    const xy = pts.map(([x, y]) => [pts.length === 1 ? 300 : (x - x0) / span * 300, 54 - Math.min(y, top) / top * 50]);
+  for (const { pts, color } of curves) {
+    const xy = pts.map(([x, y]) => [span ? (x - x0) / span * 300 : 300, 54 - Math.min(y, top) / top * 50]);
     const line = spline(xy);
-    const area = document.createElementNS(NS, "path");
-    area.setAttribute("class", "area");
-    area.setAttribute("fill", color);
-    area.setAttribute("d", `${line}L${xy[xy.length - 1][0]},56L${xy[0][0]},56Z`);
+    if (curves.length === 1) {
+      const area = document.createElementNS(NS, "path");
+      area.setAttribute("class", "area");
+      area.setAttribute("fill", color);
+      area.setAttribute("d", `${line}L${xy[xy.length - 1][0]},56L${xy[0][0]},56Z`);
+      nodes.push(area);
+    }
     const path = document.createElementNS(NS, "path");
     path.setAttribute("class", "line");
     path.setAttribute("stroke", color);
@@ -166,7 +175,7 @@ function spark(svg, series, top, color, ref) {
     const dot = document.createElementNS(NS, "circle");
     const [lx, ly] = xy[xy.length - 1];
     Object.entries({ cx: lx, cy: ly, r: 2.5, fill: color }).forEach(([k, v]) => dot.setAttribute(k, v));
-    nodes.push(area, path, dot);
+    nodes.push(path, dot);
   }
   if (ref != null) {
     const l = document.createElementNS(NS, "line");
@@ -182,6 +191,39 @@ function stats(xs, d) {
   if (!xs.length) return "";
   const avg = xs.reduce((a, b) => a + b, 0) / xs.length;
   return `min ${fmt(Math.min(...xs), d)} · avg ${fmt(avg, d)} · max ${fmt(Math.max(...xs), d)} · ${xs.length} req`;
+}
+
+/* One curve per prompt size: speeds are only comparable at the same size. Colors by first appearance. */
+const SIZE_COLORS = ["var(--c1)", "var(--c4)", "var(--c3)", "var(--c2)", "#d1609a", "#7a8a99"];
+let sizes = [];  // prompt sizes of this run in order of appearance
+const sizeColor = (n) => {
+  if (!sizes.includes(n)) sizes.push(n);
+  return SIZE_COLORS[sizes.indexOf(n) % SIZE_COLORS.length];
+};
+
+/* A speed card: the value now, its bar on the best at the same prompt size, a curve and a range line per size. */
+function speedCard(id, rows, key, live) {
+  const groups = new Map();
+  for (const r of rows) if (r[key]) (groups.get(r.prompt_n) || groups.set(r.prompt_n, []).get(r.prompt_n)).push([r.request, r[key]]);
+  if (live) {  // the log's total is read / share, rounded: take a size already seen within 1%
+    live = { ...live, of: sizes.find((n) => Math.abs(n - live.of) <= 0.01 * n) ?? live.of };
+    (groups.get(live.of) || groups.set(live.of, []).get(live.of)).push([live.request, live.rate]);
+  }
+  const last = live ? [live.of, live.rate] : (() => { const r = rows.filter((x) => x[key]).pop(); return r ? [r.prompt_n, r[key]] : [null, null]; })();
+  const [n, now] = last;
+  const best = n == null ? 0 : Math.max(...groups.get(n).map(([, v]) => v));
+  const top = Math.max(1, ...[...groups.values()].flat().map(([, v]) => v));
+  $(id).textContent = fmt(now, 1);
+  $(`${id}-bar`).style.width = pct(now, best || 1);
+  $(`${id}-bar`).style.background = n == null ? "" : sizeColor(n);
+  $(`${id}-scale`).textContent = n == null ? "" : `best at ${fmt(n)} tok ${fmt(best, 1)}`;
+  sparks($(`${id}-spark`), [...groups].map(([size, pts]) => ({ pts, color: sizeColor(size) })), top * 1.1);
+  $(`${id}-range`).replaceChildren(...[...groups].map(([size, pts]) => {
+    const div = document.createElement("div");
+    div.innerHTML = `<span style="color:${sizeColor(size)}">■</span> ${fmt(size)} tok · ` +
+      stats(rows.filter((r) => r.prompt_n === size).map((r) => r[key]), 1);
+    return div;
+  }));
 }
 
 function drawRun(s) {
@@ -203,27 +245,11 @@ function drawRun(s) {
 }
 
 function drawSpeeds(s) {
-  const timed = s.rows;
-  const pp = timed.map((r) => r.prompt_tps), tg = timed.filter((r) => r.predicted_tps).map((r) => r.predicted_tps);
   const live = s.live || {};
-  const reading = live.phase === "reading" && live.rate;
-  const ppNow = reading ? live.rate : pp[pp.length - 1];
-  const ppTop = Math.max(...pp, ppNow || 0, 1);
-  $("pp").textContent = fmt(ppNow, 1);
+  const reading = live.phase === "reading" && live.rate ? { of: live.of, rate: live.rate, request: s.request } : null;
   $("pp-src").textContent = reading ? "reading now" : "last request";
-  $("pp-bar").style.width = pct(ppNow, ppTop);
-  $("pp-scale").textContent = `run's best ${fmt(Math.max(...pp, 0), 1)}`;
-  const ppSeries = pp.map((v, i) => [i, v]);
-  if (reading) ppSeries.push([pp.length, live.rate]);
-  spark($("pp-spark"), ppSeries, ppTop * 1.1, "var(--c1)");
-  $("pp-range").textContent = stats(pp, 1);
-
-  const tgNow = tg[tg.length - 1], tgTop = Math.max(...tg, 1);
-  $("tg").textContent = fmt(tgNow, 1);
-  $("tg-bar").style.width = pct(tgNow, tgTop);
-  $("tg-scale").textContent = `run's best ${fmt(Math.max(...tg, 0), 1)}`;
-  spark($("tg-spark"), tg.map((v, i) => [i, v]), tgTop * 1.1, "var(--c2)");
-  $("tg-range").textContent = stats(tg, 1);
+  speedCard("pp", s.rows, "prompt_tps", reading);
+  speedCard("tg", s.rows, "predicted_tps", null);
 }
 
 function drawFrames(s) {
@@ -273,8 +299,7 @@ function meterCell(value, top, color, digits) {
 
 function drawRows(rows) {
   if (!rows.length) return;
-  const ppTop = Math.max(...rows.map((r) => r.prompt_tps), 1);
-  const tgTop = Math.max(...rows.map((r) => r.predicted_tps || 0), 1);
+  const best = (key, n) => Math.max(1, ...rows.filter((r) => r.prompt_n === n).map((r) => r[key] || 0));
   $("rows").className = "";
   $("rows").replaceChildren(...rows.slice().reverse().map((r) => {
     const warm = !r.predicted_tps;
@@ -291,9 +316,10 @@ function drawRows(rows) {
       (w("prefill") ? ` · ${fmt(w("prefill"), 1)} / ${fmt(w("decode"), 1)} W` : "") +
       (r.prefill.gap_ms > 50 ? ` · gap <span class="bad">${fmt(r.prefill.gap_ms)} ms</span>` : "") +
       ` <span class="sub">(prefill / decode)</span>`;
-    div.append(n, meterCell(r.prompt_tps, ppTop, "var(--c1)", 1),
+    const color = sizeColor(r.prompt_n);
+    div.append(n, meterCell(r.prompt_tps, best("prompt_tps", r.prompt_n), color, 1),
       warm ? Object.assign(document.createElement("div"), { className: "sub", textContent: "1 token" })
-           : meterCell(r.predicted_tps, tgTop, "var(--c2)", 1), facts);
+           : meterCell(r.predicted_tps, best("predicted_tps", r.prompt_n), color, 1), facts);
     return div;
   }));
 }
@@ -324,6 +350,7 @@ async function poll() {
     }
     if (s.started !== started) {  // another run: its texts start afresh
       started = s.started;
+      sizes = [];
       $("talks").replaceChildren();
       $("rows").textContent = "none yet";
       answer = null;
