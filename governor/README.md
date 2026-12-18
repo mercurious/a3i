@@ -47,7 +47,7 @@ Wayland session (it needs `WAYLAND_DISPLAY`), or it cannot tell an idle desktop 
 | `--idle-s N` | 10 | Seconds without input until the desktop counts as idle; 0: never |
 | `--idle-budget-us N` | 16000 | Budget while it is idle; 0: pacing off |
 | `--slot-dir DIR` | none | The server's `--slot-save-path`, where saved slots go |
-| `--slot-cache-gb N` | 0 | GiB of saved slots kept in `--slot-dir`; 0: none are saved |
+| `--slot-cache-gb N` | 0 | GiB of saved slots kept in `--slot-dir`, at most 9999; 0: none are saved. `POST /a3i/slots/limit {"gb": N}` changes it while running |
 
 ## As services
 
@@ -123,7 +123,12 @@ another model or a restart reads only what is new (`../DOSSIER.md` §4.52). Off 
   never left: another client's request gets none of the saved conversation past that prefix.
 - Files: `<model>-<hash>.<key>.slot` in `--slot-dir`, one a model, the least recently used going
   first past the limit; written under `.part`, synced and renamed. `DELETE /a3i/slots` removes
-  them all; `GET /a3i/status` has `slot_cache` with their number and bytes (`null` when off).
+  them all, the cache on or off; `GET /a3i/status` has `slot_cache` with the directory, the
+  limit (`limit_gb`, 0 when off), and the files' number and bytes; `null` without `--slot-dir`.
+- `POST /a3i/slots/limit` with `{"gb": N}` sets the limit at once, no restart: 0 turns the cache
+  off and keeps the files, a lower limit drops the least recently used past it. The setting
+  that holds across restarts is the drop-in `../systemd/a3i-slot-cache GB` writes, and that
+  script also sends this request; the panel widget's switch and size run it.
 - It needs the server's `--slot-save-path` to be the same directory; the unit sets both to
   `~/.cache/a3i/slots`. With one slot (`--parallel 1`) slot 0 is the conversation.
 

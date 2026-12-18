@@ -20,12 +20,22 @@ PlasmoidItem {
     readonly property bool horizontalPanel: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
 
     readonly property string unitsCommand: "systemctl --user show -p Id,LoadState,ActiveState,SubState,Result,ConditionResult a3i-llama.service a3i-governor.service"
+    // Writes the governor's drop-in and sets the running governor's limit; the units name ~/a3i too.
+    readonly property string slotCacheCommand: "\"$HOME/a3i/systemd/a3i-slot-cache\""
 
     // What the polls found.
     property bool governorUp: false
     property bool routerUp: false
     // The last /a3i/status answer, or null without one.
     property var pace: null
+    // The governor's slot cache, {dir, limit_gb, files, bytes}; null from a governor without one.
+    readonly property var slotCache: root.pace && root.pace.slot_cache ? root.pace.slot_cache : null
+    // A limit asked for that /a3i/status does not show yet; -1 none.
+    property int cacheAsked: -1
+    // GiB the cache may take, 0 when it is off.
+    readonly property int cacheLimit: root.cacheAsked >= 0 ? root.cacheAsked : root.slotCache ? root.slotCache.limit_gb : 0
+    // Bytes free on the cache's file system, from df; -1 unknown.
+    property real diskFree: -1
     property var prevPace: null
     property real prevPaceAt: 0
     property var models: []
@@ -200,6 +210,29 @@ PlasmoidItem {
         return "";
     }
 
+    function formatGiB(bytes) {
+        var gib = bytes / 1073741824;
+        return Number(gib).toLocaleString(Qt.locale(), 'f', gib >= 10 ? 0 : 1);
+    }
+
+    function cacheLine() {
+        var cache = root.slotCache;
+        if (!cache) {
+            return "";
+        }
+        var parts = [cache.files > 0
+            ? i18np("%1 conversation saved, %2 GiB", "%1 conversations saved, %2 GiB", cache.files, root.formatGiB(cache.bytes))
+            : i18n("Nothing saved")];
+        if (root.diskFree >= 0) {
+            parts.push(i18n("%1 GiB free on disk", root.formatGiB(root.diskFree)));
+        }
+        return parts.join(" · ");
+    }
+
+    // The limit is more than the disk could still hold.
+    readonly property bool cacheTooLarge: root.cacheLimit > 0 && root.diskFree >= 0 && !!root.slotCache
+        && root.cacheLimit * 1073741824 > root.diskFree + root.slotCache.bytes
+
     function paceLine() {
         if (!root.pace) {
             return "";
@@ -304,6 +337,9 @@ PlasmoidItem {
             root.prevPaceAt = now;
             root.pace = parsed;
             root.governorUp = true;
+            if (root.cacheAsked >= 0 && parsed.slot_cache && parsed.slot_cache.limit_gb === root.cacheAsked) {
+                root.cacheAsked = -1;
+            }
         } else if (code === 0 || code === 502) {
             root.governorUp = false;
             root.pace = null;
@@ -433,6 +469,36 @@ PlasmoidItem {
         actionSource.connectSource(command);
     }
 
+    // Turns the cache on with `gb` GiB, or off with 0, now and for the governor's next start.
+    function setSlotCache(gb) {
+        root.cacheAsked = gb;
+        cacheSource.connectSource(root.slotCacheCommand + " " + gb);
+    }
+
+    function clearSlotCache() {
+        root.http("DELETE", "/a3i/slots", null, function (code, text) {
+            var removed = -1;
+            try {
+                removed = JSON.parse(text).removed;
+            } catch (error) {
+            }
+            if (code === 200 && removed >= 0) {
+                root.showMessage(i18np("Deleted %1 saved conversation", "Deleted %1 saved conversations", removed), false);
+            } else {
+                root.showMessage(code === 0 ? i18n("Governor not reachable") : i18n("Deleting failed: HTTP %1", code), true);
+            }
+            root.poll();
+            root.pollDisk();
+        }, "clear");
+    }
+
+    function pollDisk() {
+        if (root.slotCache) {
+            var dir = String(root.slotCache.dir).replace(/'/g, "'\\''");
+            diskSource.connectSource("df -B1 --output=avail -- '" + dir + "'");
+        }
+    }
+
     function restartServices() {
         root.runAction("systemctl --user restart a3i-llama.service a3i-governor.service");
     }
@@ -523,7 +589,10 @@ PlasmoidItem {
         }, "benchmark", 0);
     }
 
-    onExpandedChanged: if (root.expanded) root.pollServices()
+    onExpandedChanged: if (root.expanded) {
+        root.pollServices();
+        root.pollDisk();
+    }
 
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
@@ -590,6 +659,33 @@ PlasmoidItem {
     }
 
     Plasma5Support.DataSource {
+        id: cacheSource
+        engine: "executable"
+        connectedSources: []
+        onNewData: function (sourceName, data) {
+            disconnectSource(sourceName);
+            if (data["exit code"] !== 0) {
+                root.cacheAsked = -1;
+                root.showMessage(String(data.stderr || "").trim() || i18n("Command failed"), true);
+            }
+            root.poll();
+            root.pollDisk();
+        }
+    }
+
+    Plasma5Support.DataSource {
+        id: diskSource
+        engine: "executable"
+        connectedSources: []
+        onNewData: function (sourceName, data) {
+            disconnectSource(sourceName);
+            var lines = String(data.stdout || "").trim().split("\n");
+            var free = lines.length > 1 ? Number(lines[1].trim()) : NaN;
+            root.diskFree = isNaN(free) ? -1 : free;
+        }
+    }
+
+    Plasma5Support.DataSource {
         id: actionSource
         engine: "executable"
         connectedSources: []
@@ -616,7 +712,12 @@ PlasmoidItem {
         repeat: true
         running: true
         triggeredOnStart: true
-        onTriggered: root.pollServices()
+        onTriggered: {
+            root.pollServices();
+            if (root.expanded) {
+                root.pollDisk();
+            }
+        }
     }
 
     Timer {
@@ -805,6 +906,94 @@ PlasmoidItem {
                         text: i18n("No models under ~/models")
                         color: Kirigami.Theme.disabledTextColor
                         wrapMode: Text.WordWrap
+                    }
+                }
+            }
+
+            ColumnLayout {
+                id: cache
+                Layout.fillWidth: true
+                spacing: 2
+                visible: !!root.slotCache
+                // What the size box shows: the governor's limit while the cache is on, the
+                // widget's setting while it is off. A change by hand ends the binding; it is set
+                // again once the change has gone out.
+                readonly property int shownSize: root.cacheLimit > 0 ? root.cacheLimit : Plasmoid.configuration.slotCacheGb
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    QQC2.Switch {
+                        id: cacheSwitch
+                        Layout.fillWidth: true
+                        text: i18n("Keep conversations on disk")
+                        checked: root.cacheLimit > 0
+                        QQC2.ToolTip.text: i18n("Saves a model's last conversation when another model is loaded or a3i stops, so coming back to it reads only what is new")
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        onToggled: {
+                            root.setSlotCache(checked ? cacheSize.value : 0);
+                            checked = Qt.binding(function () {
+                                return root.cacheLimit > 0;
+                            });
+                        }
+                    }
+
+                    QQC2.SpinBox {
+                        id: cacheSize
+                        from: 1
+                        to: 9999
+                        editable: true
+                        value: cache.shownSize
+                        textFromValue: function (value) {
+                            return i18nc("gibibytes", "%1 GiB", value);
+                        }
+                        valueFromText: function (text) {
+                            return parseInt(text, 10) || cache.shownSize;
+                        }
+                        QQC2.ToolTip.text: i18n("Disk space the saved conversations may take; the least recently used go first")
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        onValueModified: {
+                            Plasmoid.configuration.slotCacheGb = value;
+                            if (root.cacheLimit > 0) {
+                                sizeApply.restart();
+                            } else {
+                                value = Qt.binding(function () {
+                                    return cache.shownSize;
+                                });
+                            }
+                        }
+                    }
+
+                    IconButton {
+                        icon.name: "edit-clear-history"
+                        text: i18n("Delete the saved conversations")
+                        enabled: !!root.slotCache && root.slotCache.files > 0
+                        onClicked: root.clearSlotCache()
+                    }
+                }
+
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    text: root.cacheTooLarge
+                        ? root.cacheLine() + " · " + i18n("more than the disk has free")
+                        : root.cacheLine()
+                    color: root.cacheTooLarge ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
+                    font.pixelSize: 10
+                    elide: Text.ElideRight
+                }
+
+                // Typing or holding an arrow sends one change, after a pause.
+                Timer {
+                    id: sizeApply
+                    interval: 800
+                    onTriggered: {
+                        root.setSlotCache(cacheSize.value);
+                        cacheSize.value = Qt.binding(function () {
+                            return cache.shownSize;
+                        });
                     }
                 }
             }

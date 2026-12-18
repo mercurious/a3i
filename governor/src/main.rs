@@ -35,7 +35,7 @@ use std::os::unix::fs::{DirBuilderExt, FileExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
 use http_body_util::combinators::BoxBody;
@@ -73,6 +73,7 @@ a3i-governor --ctl FILE [options]
   --idle-budget-us N    budget while it is idle; 0: pacing off      [16000]
   --slot-dir DIR        llama-server's --slot-save-path
   --slot-cache-gb N     GiB of saved slots kept in --slot-dir; 0: none are saved [0]
+                        (POST /a3i/slots/limit {\"gb\": N} changes it while running)
 ";
 
 /// `sizeof(vk_pace_control)` in ggml-vulkan-types.h. The governor writes the first three fields:
@@ -89,9 +90,12 @@ const CTL_HEAD: usize = 48;
 const STATUS_PATH: &str = "/a3i/status";
 const CHAT_PATH: &str = "/a3i/chat";
 /// `DELETE` empties the slot cache; `POST …/save` saves the slots of the loaded models now, which
-/// a3i-llama.service asks for before it stops.
+/// a3i-llama.service asks for before it stops; `POST …/limit` sets the limit, 0 turning it off.
 const SLOTS_PATH: &str = "/a3i/slots";
 const SLOTS_SAVE_PATH: &str = "/a3i/slots/save";
+const SLOTS_LIMIT_PATH: &str = "/a3i/slots/limit";
+/// The most `--slot-cache-gb` and the limit endpoint take.
+const SLOTS_MAX_GB: u64 = 9999;
 
 /// The chat page. It talks to the API on its own origin, so it needs no CORS and no address.
 const CHAT_PAGE: &str = include_str!("chat.html");
@@ -121,7 +125,7 @@ struct Config {
     gap_us: u32,
     idle_ms: u32,
     idle_budget_us: u32,
-    /// The slot cache's directory and its limit in bytes, if it is on.
+    /// The slot cache's directory, given with `--slot-dir`, and its limit in GiB, 0 when it is off.
     slots: Option<(PathBuf, u64)>,
 }
 
@@ -150,10 +154,11 @@ impl Config {
                 _ => return Err(format!("unknown argument {arg}")),
             }
         }
-        let slots = match (slot_dir, slot_cache_gb) {
-            (_, 0) => None,
+        let slots = match (slot_dir, u64::from(slot_cache_gb)) {
+            (_, gb) if gb > SLOTS_MAX_GB => return Err(format!("--slot-cache-gb: at most {SLOTS_MAX_GB}")),
+            (None, 0) => None,
             (None, _) => return Err("--slot-cache-gb needs --slot-dir".into()),
-            (Some(dir), gb) => Some((dir, u64::from(gb) << 30)),
+            (Some(dir), gb) => Some((dir, gb)),
         };
         if budget_us == 0 {
             return Err("--budget-us must be above 0".into());
@@ -241,7 +246,8 @@ impl Governor {
 /// the files (`--slot-save-path`); the governor names them, puts them in place, and drops them.
 struct SlotCache {
     dir: PathBuf,
-    limit: u64,
+    /// GiB; 0: off, nothing is saved or restored, and the files stay until cleared.
+    limit_gb: AtomicU64,
     /// Held from the look at the router's models to the last save or restore that look calls
     /// for, so two requests do not switch models under each other. It holds the loaded instances
     /// whose slot has been looked at since they were loaded, as model and port.
@@ -361,22 +367,31 @@ fn slot_commit(dir: &Path, part: &str, file: &str, stem: &str, limit: u64) -> io
     File::open(dir)?.sync_all()?;
     let own = format!("{stem}.");
     let mut dropped = Vec::new();
+    for entry in std::fs::read_dir(dir)? {
+        let entry = entry?;
+        let Ok(name) = entry.file_name().into_string() else { continue };
+        if name.ends_with(".slot") && name != file && name.starts_with(&own) {
+            std::fs::remove_file(entry.path())?;
+            dropped.push(name);
+        }
+    }
+    dropped.extend(slot_evict(dir, limit)?);
+    Ok(dropped)
+}
+
+/// Drops the least recently used files until the cache takes `limit` bytes or less.
+fn slot_evict(dir: &Path, limit: u64) -> io::Result<Vec<String>> {
     let mut kept = Vec::new();
     for entry in std::fs::read_dir(dir)? {
         let entry = entry?;
         let Ok(name) = entry.file_name().into_string() else { continue };
-        if !name.ends_with(".slot") {
-            continue;
+        if name.ends_with(".slot") {
+            let meta = entry.metadata()?;
+            kept.push((meta.modified()?, meta.len(), name));
         }
-        if name != file && name.starts_with(&own) {
-            std::fs::remove_file(entry.path())?;
-            dropped.push(name);
-            continue;
-        }
-        let meta = entry.metadata()?;
-        kept.push((meta.modified()?, meta.len(), name));
     }
     kept.sort();
+    let mut dropped = Vec::new();
     let mut total: u64 = kept.iter().map(|k| k.1).sum();
     for (_, len, name) in kept {
         if total <= limit {
@@ -464,6 +479,14 @@ fn error_message(answer: &Value) -> String {
 }
 
 impl SlotCache {
+    fn on(&self) -> bool {
+        self.limit_gb.load(Ordering::Relaxed) > 0
+    }
+
+    fn limit(&self) -> u64 {
+        self.limit_gb.load(Ordering::Relaxed) << 30
+    }
+
     fn file(model: &Model) -> (String, String, String) {
         let stem = slot_stem(&model.id);
         let key = slot_key(&model.args);
@@ -578,7 +601,7 @@ impl SlotCache {
             return gov.log(format_args!("slot cache: {id}: slot empty, nothing saved"));
         }
         let written = Instant::now();
-        let (dir, limit) = (self.dir.clone(), self.limit);
+        let (dir, limit) = (self.dir.clone(), self.limit());
         let commit = {
             let file = file.clone();
             tokio::task::spawn_blocking(move || slot_commit(&dir, &part, &file, &stem, limit)).await
@@ -633,9 +656,12 @@ impl SlotCache {
         }
     }
 
-    /// Saves the slots of every loaded model; returns how many.
+    /// Saves the slots of every loaded model; returns how many. Nothing while the cache is off.
     async fn save_loaded(&self, gov: &Governor) -> u64 {
         let _checked = self.checked.lock().await;
+        if !self.on() {
+            return 0;
+        }
         let models = match self.models(gov).await {
             Ok(models) => models,
             Err(e) => {
@@ -653,9 +679,39 @@ impl SlotCache {
 
     async fn clear(&self, gov: &Governor) -> io::Result<u64> {
         let _checked = self.checked.lock().await;
-        let removed = slot_remove(&self.dir, &[".slot", ".part"])?;
+        let removed = match slot_remove(&self.dir, &[".slot", ".part"]) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => 0,
+            result => result?,
+        };
         gov.log(format_args!("slot cache: cleared, {removed} files"));
         Ok(removed)
+    }
+
+    /// Sets the limit; a lower one drops the least recently used files at once. Returns how many.
+    async fn set_limit(&self, gov: &Governor, gb: u64) -> io::Result<usize> {
+        let _checked = self.checked.lock().await;
+        self.limit_gb.store(gb, Ordering::Relaxed);
+        let dropped = if gb > 0 {
+            DirBuilder::new().recursive(true).mode(0o700).create(&self.dir)?;
+            slot_evict(&self.dir, gb << 30)?
+        } else {
+            Vec::new()
+        };
+        gov.log(format_args!("slot cache: {}", self.setting()));
+        for name in &dropped {
+            gov.log(format_args!("slot cache: dropped {name}"));
+        }
+        Ok(dropped.len())
+    }
+
+    /// The limit, for the log.
+    fn setting(&self) -> String {
+        let (files, bytes) = slot_usage(&self.dir);
+        let held = format!("{files} files of {:.1} MiB in {}", mib(bytes), self.dir.display());
+        match self.limit_gb.load(Ordering::Relaxed) {
+            0 => format!("off, {held}"),
+            gb => format!("up to {gb} GiB, {held}"),
+        }
     }
 }
 
@@ -776,7 +832,7 @@ fn status(gov: &Governor) -> Response<BoxedBody> {
     };
     let slot_cache = gov.slots.as_ref().map_or(Value::Null, |cache| {
         let (files, bytes) = slot_usage(&cache.dir);
-        json!({"dir": cache.dir, "limit_gb": cache.limit >> 30, "files": files, "bytes": bytes})
+        json!({"dir": cache.dir, "limit_gb": cache.limit_gb.load(Ordering::Relaxed), "files": files, "bytes": bytes})
     });
     let body = format!(
         "{{\"desktop\":\"{desktop}\",\"budget_us\":{},\"gap_us\":{},\"idle_s\":{},\"idle_budget_us\":{},\
@@ -811,16 +867,33 @@ fn json_response(value: Value) -> Response<BoxedBody> {
     response
 }
 
-/// `/a3i/slots`: clear the cache, or save the loaded models' slots now.
-async fn slots(gov: &Governor, save: bool) -> Response<BoxedBody> {
+/// What `/a3i/slots` is asked to do.
+enum SlotsAction {
+    Save,
+    Clear,
+    Limit(Request<Incoming>),
+}
+
+async fn slots(gov: &Governor, action: SlotsAction) -> Response<BoxedBody> {
     let Some(cache) = &gov.slots else {
-        return plain(StatusCode::NOT_FOUND, "a3i-governor: the slot cache is off (--slot-cache-gb)\n".into());
+        return plain(StatusCode::NOT_FOUND, "a3i-governor: no slot cache (--slot-dir)\n".into());
     };
-    if save {
-        return json_response(json!({"saved": cache.save_loaded(gov).await}));
-    }
-    match cache.clear(gov).await {
-        Ok(removed) => json_response(json!({"removed": removed})),
+    let result = match action {
+        SlotsAction::Save => return json_response(json!({"saved": cache.save_loaded(gov).await})),
+        SlotsAction::Clear => cache.clear(gov).await.map(|removed| json!({"removed": removed})),
+        SlotsAction::Limit(request) => {
+            let gb = match request.into_body().collect().await {
+                Ok(body) => serde_json::from_slice::<Value>(&body.to_bytes()).ok().and_then(|v| v["gb"].as_u64()),
+                Err(_) => None,
+            };
+            let Some(gb) = gb.filter(|&gb| gb <= SLOTS_MAX_GB) else {
+                return plain(StatusCode::BAD_REQUEST, format!("a3i-governor: want {{\"gb\": 0 to {SLOTS_MAX_GB}}}\n"));
+            };
+            cache.set_limit(gov, gb).await.map(|dropped| json!({"limit_gb": gb, "dropped": dropped}))
+        }
+    };
+    match result {
+        Ok(answer) => json_response(answer),
         Err(e) => plain(StatusCode::INTERNAL_SERVER_ERROR, format!("a3i-governor: {}: {e}\n", cache.dir.display())),
     }
 }
@@ -829,8 +902,9 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
     match (request.method(), request.uri().path()) {
         (&Method::GET, STATUS_PATH) => return Ok(status(&gov)),
         (&Method::GET, CHAT_PATH) => return Ok(chat()),
-        (&Method::POST, SLOTS_SAVE_PATH) => return Ok(slots(&gov, true).await),
-        (&Method::DELETE, SLOTS_PATH) => return Ok(slots(&gov, false).await),
+        (&Method::POST, SLOTS_SAVE_PATH) => return Ok(slots(&gov, SlotsAction::Save).await),
+        (&Method::POST, SLOTS_LIMIT_PATH) => return Ok(slots(&gov, SlotsAction::Limit(request)).await),
+        (&Method::DELETE, SLOTS_PATH) => return Ok(slots(&gov, SlotsAction::Clear).await),
         _ => {}
     }
     let (mut parts, body) = request.into_parts();
@@ -841,7 +915,7 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
     gov.ctl_set();
 
     // The router takes the model from a POST's JSON body and from a GET's query.
-    if let Some(cache) = &gov.slots {
+    if let Some(cache) = gov.slots.as_ref().filter(|cache| cache.on()) {
         let name = if parts.method == Method::POST {
             let bytes = match body.collect().await {
                 Ok(collected) => collected.to_bytes(),
@@ -887,11 +961,19 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
     let mut connector = HttpConnector::new();
     connector.set_nodelay(true);
     let slots = match &cfg.slots {
-        Some((dir, limit)) => {
-            DirBuilder::new().recursive(true).mode(0o700).create(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-            // What a save cut short left behind.
-            slot_remove(dir, &[".part"]).map_err(|e| format!("{}: {e}", dir.display()))?;
-            Some(SlotCache { dir: dir.clone(), limit: *limit, checked: tokio::sync::Mutex::new(HashSet::new()) })
+        Some((dir, gb)) => {
+            let at = |e: io::Error| format!("{}: {e}", dir.display());
+            DirBuilder::new().recursive(true).mode(0o700).create(dir).map_err(at)?;
+            // What a save cut short left behind, and what a lower limit than the last one drops.
+            slot_remove(dir, &[".part"]).map_err(at)?;
+            if *gb > 0 {
+                slot_evict(dir, gb << 30).map_err(at)?;
+            }
+            Some(SlotCache {
+                dir: dir.clone(),
+                limit_gb: AtomicU64::new(*gb),
+                checked: tokio::sync::Mutex::new(HashSet::new()),
+            })
         }
         None => None,
     };
@@ -907,13 +989,7 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
     ctl_write(&gov.cfg.ctl, &paced).map_err(|e| format!("{}: {e}", gov.cfg.ctl.display()))?;
     gov.log(format_args!("listening on {}, upstream {}, control {}", gov.cfg.listen, gov.cfg.upstream, gov.cfg.ctl.display()));
     if let Some(cache) = &gov.slots {
-        let (files, bytes) = slot_usage(&cache.dir);
-        gov.log(format_args!(
-            "slot cache: {}, up to {} GiB, {files} files of {:.1} MiB",
-            cache.dir.display(),
-            cache.limit >> 30,
-            mib(bytes)
-        ));
+        gov.log(format_args!("slot cache: {}", cache.setting()));
     }
     if gov.cfg.idle_ms > 0 {
         match idle_connect(gov.cfg.idle_ms) {

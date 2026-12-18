@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# a3i-slot-cache GB: how many GiB of saved conversations the governor keeps in ~/.cache/a3i/slots;
+# 0 turns the cache off and leaves the files (DELETE /a3i/slots removes them). It writes the
+# governor's drop-in, so the setting holds across restarts, and tells the running governor, which
+# takes it at once: no restart, so a running request goes on. The panel widget and
+# install.sh --slot-cache call it; --write-only leaves the governor alone, for install.sh, which
+# restarts it.
+set -euo pipefail
+
+apply=1
+if [ "${1:-}" = --write-only ]; then
+    apply=0
+    shift
+fi
+if [ $# -ne 1 ] || ! [[ $1 =~ ^(0|[1-9][0-9]{0,3})$ ]]; then
+    echo "usage: a3i-slot-cache [--write-only] GB    (0 to 9999; 0: off)" >&2
+    exit 2
+fi
+gb=$1
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/a3i-governor.service.d/a3i-slot-cache.conf
+
+if [ "$gb" = 0 ]; then
+    rm -f "$conf"
+    rmdir "${conf%/*}" 2>/dev/null || true
+else
+    mkdir -p "${conf%/*}"
+    printf '# Written by a3i-slot-cache (the panel widget, install.sh --slot-cache); uninstall.sh removes it.\n[Service]\nEnvironment=A3I_SLOT_CACHE_GB=%s\n' \
+        "$gb" >"$conf.tmp"
+    mv "$conf.tmp" "$conf"
+fi
+systemctl --user daemon-reload 2>/dev/null || true
+
+if [ "$apply" = 1 ] && systemctl --user -q is-active a3i-governor.service 2>/dev/null; then
+    if ! curl -sf -o /dev/null --max-time 60 -X POST -H 'content-type: application/json' \
+            -d "{\"gb\": $gb}" http://127.0.0.1:8088/a3i/slots/limit; then
+        echo "a3i: the governor did not take it; it will at its next start (systemctl --user restart a3i-governor)" >&2
+        exit 1
+    fi
+fi

@@ -836,16 +836,13 @@ if [ "$DO_SERVICES" = 1 ]; then
             "$CTX" "$HEAP" >"$CONTEXT_CONF"
         say "context: $CTX tokens per model, GPU heap $(( HEAP / 1048576 )) MiB ($CONTEXT_CONF)"
     fi
+    # The same script the panel widget's switch runs; the restart below brings it into effect.
+    if [ -n "$SLOT_CACHE" ]; then
+        "$DIR/systemd/a3i-slot-cache" --write-only "$SLOT_CACHE"
+    fi
     if [ "$SLOT_CACHE" = 0 ]; then
-        if [ -f "$SLOT_CONF" ]; then
-            rm -f "$SLOT_CONF"
-            rmdir "${SLOT_CONF%/*}" 2>/dev/null || true
-        fi
         say "slot cache: off; saved slots stay in ~/.cache/a3i/slots until curl -X DELETE http://127.0.0.1:8088/a3i/slots or rm"
     elif [ -n "$SLOT_CACHE" ]; then
-        mkdir -p "${SLOT_CONF%/*}"
-        printf '# Written by a3i install.sh --slot-cache; install.sh --slot-cache 0 or uninstall.sh removes it.\n[Service]\nEnvironment=A3I_SLOT_CACHE_GB=%s\n' \
-            "$SLOT_CACHE" >"$SLOT_CONF"
         say "slot cache: up to $SLOT_CACHE GiB in ~/.cache/a3i/slots ($SLOT_CONF)"
     elif [ -f "$SLOT_CONF" ]; then
         say "slot cache: as set before ($SLOT_CONF)"

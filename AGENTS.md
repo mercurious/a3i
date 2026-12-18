@@ -67,7 +67,7 @@ gcc -O2 -Iproto -o vkprobe vkprobe.c wlvsync.c proto/xdg-shell-protocol.c proto/
     -lvulkan -lwayland-client -lpthread -lm
 
 # Static checks (no project-defined lint; use these)
-bash -n install.sh uninstall.sh systemd/a3i-presets; shellcheck install.sh uninstall.sh systemd/a3i-presets
+bash -n install.sh uninstall.sh systemd/a3i-presets systemd/a3i-slot-cache; shellcheck install.sh uninstall.sh systemd/a3i-presets systemd/a3i-slot-cache
 cd governor && cargo check && cargo clippy
 systemd-analyze --user verify systemd/*.service
 ```
@@ -105,8 +105,9 @@ Note: README "Build" mirrors `install.sh`; change both together. `patch/README.m
 - `governor/src/main.rs` — the whole governor (`Config`, `pattern()`, `ctl_*`, `Governor`, `idle_watch`, `forward`, `run`).
 - `patch/README.md` — env knobs (`GGML_VK_PACE_CTL`, `_BUDGET_US`, `_GAP_US`, `_ALL`, `_HEAVY_GRAPHS`, `_TRACE_US`, `_ROUND_WGS`, `_PROBE_MIN_US`, `GGML_VK_QUEUE_PRIORITY_LOW`) and control-block table.
 - `systemd/a3i-presets` — run by the unit before each start; writes `$XDG_RUNTIME_DIR/a3i-models.ini`, the router's preset file: `-ngl -1` for all, and `-ngl 0 -b 4096 -ub 4096 -t <performance cores less two> -tb <half of the performance cores>` for each model under `~/models` of `A3I_HYBRID_MIN_GB` GiB or more (hybrid, DOSSIER §4.16, §4.28; `HYBRID` in `lab/bench.py` mirrors it).
+- `systemd/a3i-slot-cache GB` — the governor's slot cache (DOSSIER §4.52): writes `a3i-governor.service.d/a3i-slot-cache.conf` (`A3I_SLOT_CACHE_GB`; 0 removes it) and sets the running governor through `POST /a3i/slots/limit`. The panel widget's switch and `install.sh --slot-cache` (`--write-only`) run it.
 - `systemd/a3i-llama.service` — router mode: `--models-dir %h/models --models-preset %t/a3i-models.ini --models-max 1 -c ${A3I_CTX} --parallel 1 --flash-attn on --port 8080`, pace env vars, `GGML_OP_OFFLOAD_MIN_BATCH=512`, `A3I_HYBRID_MIN_GB=12`. No `-ngl` on the command line: it would overrule the preset file. `A3I_CTX=65536` in the unit; `install.sh` writes `~/.config/systemd/user/a3i-llama.service.d/a3i-context.conf` (32768 under 28 GB RAM, 16384 under 12 GB, plus `HK_SYSMEM` = ¾ of RAM: Honeykrisp caps a process's GPU allocations at a half-of-RAM heap), `uninstall.sh` removes it.
-- `systemd/a3i-governor.service` — passes only `--ctl %t/a3i-pace`; defaults apply.
+- `systemd/a3i-governor.service` — passes `--ctl %t/a3i-pace --slot-dir %C/a3i/slots --slot-cache-gb ${A3I_SLOT_CACHE_GB}` (0, off, unless `a3i-slot-cache.conf`); otherwise defaults apply. `a3i-llama.service` has the same `--slot-save-path` and asks the governor to save on stop (`ExecStop`).
 - `install.sh` / `uninstall.sh` — canonical build and install path.
 - `DOSSIER.md` — design rationale; §4 measurements, §8 gate plan, §9 recommended setup, §10 unknowns, §11 the plan from Metal to Vulkan: what the second macOS boot answered (§4.20–§4.23) and the Asahi work left; §12 the delivery plan, B1–B4, which begins with B2 as a driver A/B: the shipped numbers are Mesa 26.2.8's, and since 12-16 the setup has read slower and under its frame bar (§4.48); the A/B found the server's Vulkan driver is not the cause (§4.49); it was the terminal the runs were started from, drawing working animations at 60 frames a second (§4.50), and B2 is closed: with them still the bench reads 96–98% of 12-14's prompt at 65,536, with the frame rate at depth left open (93 FPS on gemma at 32,000 tokens, §4.51). A lab run is started from a terminal with Reduce Motion on (`reduce_motion: "on"` in Tern's settings), and a slow row is first put against the GPU mailbox's interrupt rate (`lab/results/tern/a3i-damage.sh`).
 - `lab/README.md` — instruments, run log, Results table.

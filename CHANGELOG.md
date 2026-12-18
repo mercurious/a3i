@@ -47,6 +47,9 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   what is new. On the 5 GB model, a 5,490-token conversation answered in 2.8 s after a restart
   instead of 19.8 s, with the same reply (`DOSSIER.md` §4.52). Off unless asked for;
   `--slot-cache 0` turns it off and `curl -X DELETE http://127.0.0.1:8088/a3i/slots` empties it.
+- The panel widget turns the slot cache on and off, sets how many GiB it may take, shows what it
+  holds and the disk's free space, and deletes the saved conversations. A change takes effect at
+  once, without restarting anything, and holds across restarts.
 
 ### Updating from before this entry
 

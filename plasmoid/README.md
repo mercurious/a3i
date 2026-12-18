@@ -41,6 +41,11 @@ second, and only while something happens; with animations off each state is one 
 - Models: every model the router lists, with Load or Eject and its last benchmark. Loading one
   unloads the loaded one (`--models-max 1`). While a request runs, an action that would stop it
   needs a second click.
+- Conversations on disk: a switch for the governor's slot cache (`../governor/README.md` "Slot
+  cache"), the GiB it may take (32 unless set), and a button that deletes what it holds. Below
+  them, what it holds and what the disk has free, in red when the limit is more than that. The
+  switch and the size run `~/a3i/systemd/a3i-slot-cache`, which takes effect at once, without a
+  restart, and holds across restarts. Hidden with a governor that has no slot cache.
 - Footer: the state of `a3i-llama` and `a3i-governor`, Restart, and Stop or Start. Stop gives the
   model's memory back.
 - Right-click: Eject, Chat, Benchmark, Copy API URL, Restart, Stop or Start, Show log.
@@ -63,7 +68,8 @@ Every `--pollSeconds` (2 s) it asks the governor (`http://127.0.0.1:8088`, setta
 | `GET /models` | The router's models and their status |
 | `GET /slots?model=…&autoload=false` | The loaded model's slot: reading or writing, token counts. Sent only for a loaded model; without `autoload=false` the router would load it |
 
-`systemctl --user show` on both units every 10 s, and when the popup opens. Load and eject are
-`POST /models/load` and `/models/unload`.
+`systemctl --user show` on both units every 10 s, and when the popup opens; `df` on the slot
+cache's directory then too, while the popup is open. Load and eject are `POST /models/load` and
+`/models/unload`; deleting saved conversations is `DELETE /a3i/slots`.
 
 A governor older than `/a3i/status` still works; the pace line is then missing.
