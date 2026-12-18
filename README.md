@@ -7,7 +7,10 @@ slices of a few milliseconds while somebody is using the machine for light-to-me
 - Installs a patched llama.cpp, a Rust HTTP proxy governor, a plasmoid widget, and router configs for [omp](https://omp.sh) and [Pi](https://pi.dev).
 - Use in a harness (`/model`), built-in local chat, or over local API
 - Built-in benchmark tool for read/write speeds in tok/sec
+- Dashboard server for rendering model analytics
 
+## Proven Use Case Examples
+- After a macOS software update, Asahi Linux loses its default boot. After restarting into Asahi Linux, Qwen4 on a3i in Pi was able to use ASKPASS and find the `asahi-bless` package to restore the desired default boot in about 15 minutes. The user only had to enter the prompt for help and their `sudo` password at the prompt.
 
 ## Benchmarks
 a3i is faster than stock llama.cpp on Vulkan in Asahi Linux but macOS on Metal remains faster.
