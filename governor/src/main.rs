@@ -14,9 +14,12 @@
 //! its next dispatch. An unpaced one has its batch queued on the GPU already and takes it up
 //! with the next batch, seconds later; the idle budget is for that.
 //!
-//! `GET /a3i/status` reports the desktop state, the budgets, and the head of the control block,
-//! for the panel widget (`../plasmoid`). `GET /a3i/chat` is a one-page chat client for the
-//! models behind it (`chat.html`, built into the binary).
+//! `GET /a3i/status` reports the desktop state, the budgets, and the control block with the
+//! backend's counters and histogram, for the panel widget (`../plasmoid`) and the dashboard.
+//! `GET /a3i/chat` is a one-page chat client for the models behind it (`chat.html`, built into
+//! the binary). `GET /a3i/requests` lists the completions passed back lately with the server's
+//! `timings`, read from each answer on its way through (`Watched`), for the dashboard
+//! (`../DOSSIER.md` §12.7).
 //!
 //! With `--slot-cache-gb` the governor keeps what a model's slot held on disk when the model goes:
 //! before a request that loads another model, before `/models/unload`, and when it stops. A
@@ -24,7 +27,7 @@
 //! reads only what is new (`../DOSSIER.md` §4.33, §12.1). The server reuses what the restored
 //! slot shares with the new prompt and nothing else, as it does for a slot that never left.
 
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::convert::Infallible;
 use std::error::Error;
 use std::fs::{DirBuilder, File, OpenOptions};
@@ -33,14 +36,16 @@ use std::net::SocketAddr;
 use std::os::fd::AsFd;
 use std::os::unix::fs::{DirBuilderExt, FileExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
+use std::pin::Pin;
 use std::process::ExitCode;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::{Duration, Instant, SystemTime};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::task::{Context, Poll};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use http_body_util::combinators::BoxBody;
 use http_body_util::{BodyExt, Full};
-use hyper::body::{Bytes, Incoming};
+use hyper::body::{Body, Bytes, Frame, Incoming, SizeHint};
 use hyper::header::{CONNECTION, CONTENT_TYPE, HOST, HeaderMap, HeaderValue, UPGRADE};
 use hyper::server::conn::http1;
 use hyper::service::service_fn;
@@ -83,12 +88,20 @@ const PATTERN_LEN: usize = 12;
 type Pattern = [u8; PATTERN_LEN];
 
 /// The fields ahead of `hist`: the pattern, `light_graphs`, and the backend's four counters
-/// (submits, busy_us, idle_us, max_us).
+/// (submits, busy_us, idle_us, max_us). `hist` follows: 16 u64 to the end of the block.
 const CTL_HEAD: usize = 48;
+const CTL_HIST: usize = 16;
 
 /// Answered by the governor itself; every other path goes upstream.
 const STATUS_PATH: &str = "/a3i/status";
 const CHAT_PATH: &str = "/a3i/chat";
+/// `?since=<id>`: the completions after that one.
+const REQUESTS_PATH: &str = "/a3i/requests";
+/// How many completions `/a3i/requests` keeps.
+const REQUESTS_KEPT: usize = 500;
+/// The longest line of an answer read for its `timings`: a whole answer that is not streamed is
+/// one line. A longer one is passed on unread.
+const WATCH_LINE_MAX: usize = 16 << 20;
 /// `DELETE` empties the slot cache; `POST …/save` saves the slots of the loaded models now, which
 /// a3i-llama.service asks for before it stops; `POST …/limit` sets the limit, 0 turning it off.
 const SLOTS_PATH: &str = "/a3i/slots";
@@ -214,6 +227,128 @@ struct Governor {
     /// The compositor connection for idle notifications is up.
     idle_watching: AtomicBool,
     slots: Option<SlotCache>,
+    /// A std mutex: held for a push or a copy, never across an await, and taken where an answer's
+    /// body is dropped, which is not async.
+    requests: Mutex<Requests>,
+}
+
+/// The completions passed back lately, oldest first, each `{"id", "t", "path", "model", "timings"}`
+/// with the server's `timings` as it gave them. Memory only: a restart starts it empty.
+#[derive(Default)]
+struct Requests {
+    /// The id of the newest; ids count from 1.
+    last: u64,
+    kept: VecDeque<Value>,
+}
+
+/// A completion route of llama-server's: its answer carries `timings`, in the body or, streamed,
+/// in the last event.
+fn completion_path(path: &str) -> bool {
+    ["/completion", "/completions", "/messages", "/infill"].iter().any(|end| path.ends_with(end))
+}
+
+/// An answer passed back unchanged and read on the way: of each line, which is a server-sent event
+/// or a whole answer that is not streamed, the one with `timings` is kept, and when the body is
+/// done (dropped) it goes into `Governor::requests`.
+struct Watched {
+    inner: BoxedBody,
+    gov: Arc<Governor>,
+    path: String,
+    /// The bytes since the last newline.
+    line: Vec<u8>,
+    /// A line longer than WATCH_LINE_MAX is being passed over to its end.
+    skipping: bool,
+    /// The newest `timings`, and the model the same event names.
+    found: Option<(Value, Value)>,
+}
+
+impl Watched {
+    fn new(gov: Arc<Governor>, path: String, inner: BoxedBody) -> Self {
+        Self { inner, gov, path, line: Vec::new(), skipping: false, found: None }
+    }
+
+    fn feed(&mut self, mut data: &[u8]) {
+        while let Some(end) = data.iter().position(|&b| b == b'\n') {
+            if self.skipping {
+                self.skipping = false;
+            } else if self.line.is_empty() {
+                self.read_line(&data[..end]);
+            } else {
+                let mut line = std::mem::take(&mut self.line);
+                line.extend_from_slice(&data[..end]);
+                self.read_line(&line);
+                line.clear();
+                self.line = line;
+            }
+            data = &data[end + 1..];
+        }
+        if self.skipping {
+            return;
+        }
+        if self.line.len() + data.len() > WATCH_LINE_MAX {
+            self.line = Vec::new();
+            self.skipping = true;
+        } else {
+            self.line.extend_from_slice(data);
+        }
+    }
+
+    /// Only a line with `"timings"` in it is parsed. Inside a JSON string the quotes would be
+    /// escaped, so an answer that talks of timings is not taken for one.
+    fn read_line(&mut self, line: &[u8]) {
+        const KEY: &[u8] = b"\"timings\"";
+        if !line.windows(KEY.len()).any(|w| w == KEY) {
+            return;
+        }
+        let json = line.strip_prefix(b"data: ").unwrap_or(line);
+        if let Ok(mut event) = serde_json::from_slice::<Value>(json)
+            && event.get("timings").is_some_and(Value::is_object)
+        {
+            self.found = Some((event["timings"].take(), event["model"].take()));
+        }
+    }
+}
+
+impl Body for Watched {
+    type Data = Bytes;
+    type Error = hyper::Error;
+
+    fn poll_frame(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Result<Frame<Bytes>, hyper::Error>>> {
+        let this = &mut *self;
+        let polled = Pin::new(&mut this.inner).poll_frame(cx);
+        if let Poll::Ready(Some(Ok(frame))) = &polled
+            && let Some(data) = frame.data_ref()
+        {
+            this.feed(data);
+        }
+        polled
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.inner.is_end_stream()
+    }
+
+    fn size_hint(&self) -> SizeHint {
+        self.inner.size_hint()
+    }
+}
+
+impl Drop for Watched {
+    fn drop(&mut self) {
+        if !self.skipping && !self.line.is_empty() {
+            let line = std::mem::take(&mut self.line);
+            self.read_line(&line);
+        }
+        let Some((timings, model)) = self.found.take() else { return };
+        let t = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
+        let mut requests = self.gov.requests.lock().unwrap_or_else(PoisonError::into_inner);
+        requests.last += 1;
+        let id = requests.last;
+        requests.kept.push_back(json!({"id": id, "t": t, "path": self.path, "model": model, "timings": timings}));
+        if requests.kept.len() > REQUESTS_KEPT {
+            requests.kept.pop_front();
+        }
+    }
 }
 
 impl Governor {
@@ -817,7 +952,7 @@ fn plain(status: StatusCode, message: String) -> Response<BoxedBody> {
 /// Reads the block only: a status poll does not write the pattern.
 fn status(gov: &Governor) -> Response<BoxedBody> {
     let cfg = &gov.cfg;
-    let mut head = [0u8; CTL_HEAD];
+    let mut head = [0u8; CTL_SIZE as usize];
     if let Err(e) = ctl_file(&cfg.ctl).and_then(|file| file.read_exact_at(&mut head, 0)) {
         return plain(StatusCode::INTERNAL_SERVER_ERROR, format!("a3i-governor: {}: {e}\n", cfg.ctl.display()));
     }
@@ -834,10 +969,11 @@ fn status(gov: &Governor) -> Response<BoxedBody> {
         let (files, bytes) = slot_usage(&cache.dir);
         json!({"dir": cache.dir, "limit_gb": cache.limit_gb.load(Ordering::Relaxed), "files": files, "bytes": bytes})
     });
+    let hist: Vec<u64> = (0..CTL_HIST).map(|i| u64_at(CTL_HEAD + 8 * i)).collect();
     let body = format!(
         "{{\"desktop\":\"{desktop}\",\"budget_us\":{},\"gap_us\":{},\"idle_s\":{},\"idle_budget_us\":{},\
-         \"pace\":{{\"budget_us\":{},\"gap_us\":{},\"flags\":{},\"submits\":{},\"busy_us\":{},\"idle_us\":{},\"max_us\":{}}},\
-         \"slot_cache\":{slot_cache}}}\n",
+         \"pace\":{{\"budget_us\":{},\"gap_us\":{},\"flags\":{},\"submits\":{},\"busy_us\":{},\"idle_us\":{},\"max_us\":{},\
+         \"hist\":{}}},\"slot_cache\":{slot_cache}}}\n",
         cfg.budget_us,
         cfg.gap_us,
         cfg.idle_ms / 1000,
@@ -849,10 +985,20 @@ fn status(gov: &Governor) -> Response<BoxedBody> {
         u64_at(24),
         u64_at(32),
         u64_at(40),
+        json!(hist),
     );
     let mut response = plain(StatusCode::OK, body);
     response.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
     response
+}
+
+/// The completions after `?since=<id>` (all that are kept without it), and the newest id, which
+/// the next poll gives as `since`.
+fn requests(gov: &Governor, uri: &Uri) -> Response<BoxedBody> {
+    let since = query_param(uri, "since").and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+    let requests = gov.requests.lock().unwrap_or_else(PoisonError::into_inner);
+    let after: Vec<&Value> = requests.kept.iter().filter(|r| r["id"].as_u64().is_some_and(|id| id > since)).collect();
+    json_response(json!({"last": requests.last, "requests": after}))
 }
 
 fn chat() -> Response<BoxedBody> {
@@ -902,6 +1048,7 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
     match (request.method(), request.uri().path()) {
         (&Method::GET, STATUS_PATH) => return Ok(status(&gov)),
         (&Method::GET, CHAT_PATH) => return Ok(chat()),
+        (&Method::GET, REQUESTS_PATH) => return Ok(requests(&gov, request.uri())),
         (&Method::POST, SLOTS_SAVE_PATH) => return Ok(slots(&gov, SlotsAction::Save).await),
         (&Method::POST, SLOTS_LIMIT_PATH) => return Ok(slots(&gov, SlotsAction::Limit(request)).await),
         (&Method::DELETE, SLOTS_PATH) => return Ok(slots(&gov, SlotsAction::Clear).await),
@@ -939,6 +1086,7 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
         }
     }
 
+    let watch = (parts.method == Method::POST && completion_path(parts.uri.path())).then(|| parts.uri.path().to_string());
     let target = parts.uri.path_and_query().map_or("/", |t| t.as_str());
     let Ok(uri) = format!("{}{target}", gov.cfg.upstream).parse::<Uri>() else {
         return Ok(plain(StatusCode::BAD_REQUEST, "a3i-governor: bad request target\n".into()));
@@ -951,7 +1099,10 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
     match gov.client.request(Request::from_parts(parts, body)).await {
         Ok(mut response) => {
             strip_hop_headers(response.headers_mut());
-            Ok(response.map(BodyExt::boxed))
+            match watch {
+                Some(path) => Ok(response.map(|body| Watched::new(gov.clone(), path, body.boxed()).boxed())),
+                None => Ok(response.map(BodyExt::boxed)),
+            }
         }
         Err(e) => Ok(plain(StatusCode::BAD_GATEWAY, format!("a3i-governor: {}: {e}\n", gov.cfg.upstream))),
     }
@@ -986,6 +1137,7 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
         user_idle: AtomicBool::new(false),
         idle_watching: AtomicBool::new(false),
         slots,
+        requests: Mutex::new(Requests::default()),
         cfg,
     });
     let paced = pattern(gov.cfg.budget_us, gov.cfg.gap_us);

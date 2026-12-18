@@ -95,8 +95,15 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
 - On SIGINT or SIGTERM the control block is put back as it was found.
 - `GET /a3i/status` is answered by the governor itself, for the panel widget (`../plasmoid`):
   the desktop (`in use`, `idle`, or `unknown` without idle detection), the budgets it was given,
-  and what the control block holds now, with the backend's counters of paced submissions. It
-  reads the block and writes nothing. Other methods on that path go upstream.
+  and what the control block holds now, with the backend's counters of paced submissions and
+  `hist`, their histogram of 16 buckets. It reads the block and writes nothing. Other methods on
+  that path go upstream.
+- `GET /a3i/requests` lists the completions passed back lately, the last 500 in memory: each
+  with an id, its time, the path, the model and the server's `timings` (tokens and t/s of the
+  prompt and the generation, tokens taken from the cache). They are read from the answer on its
+  way back, which goes to the client unchanged: from the body, or from a stream's last event.
+  `?since=<id>` gives those after an id; `last` is the newest id. For the dashboard
+  (`../DOSSIER.md` §12.7).
 - `GET /a3i/chat` is a one-page chat client (`src/chat.html`, built into the binary): pick a
   model, talk to it, stop an answer. It uses `/models` and `/v1/chat/completions` on the same
   origin, so it works in any browser pointed at the governor. Sending to a model that is not

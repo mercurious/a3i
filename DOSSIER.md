@@ -4829,6 +4829,16 @@ governor serves the page and is its source.
 The longest submission stands where the frame rate stood. That it tracks
 lost frames on the desktop is `[INFERENCE]` until D1's check below.
 
+**Done so far.** D1's code, 12-18 under macOS: `GET /a3i/requests` and `hist`
+in `/a3i/status`. The governor builds on macOS without idle detection; in
+front of the Metal server on gemma, all six completion routes
+(`/completion`, `/v1/chat/completions`, `/v1/messages`, each streamed and
+not) were recorded with their `timings`, `/tokenize` was not, `since`
+returned the later ids, and a stream at temperature 0 read the same
+through the governor as direct. The chat and Anthropic routes do carry
+`timings` on b13019, streamed too. D1's speed and frame check is left for
+the next Asahi boot.
+
 **Steps, each committed and checked before the next:**
 
 1. **D1. Governor: requests and pacing as data.** The answer of a
@@ -4855,9 +4865,9 @@ lost frames on the desktop is `[INFERENCE]` until D1's check below.
 3. **D3. Texts.** `GET /a3i/live?offset=<n>` gives the request in flight
    and its answer so far, held in memory only, never written to disk.
    The governor listens on 127.0.0.1 (`--listen`), so only the machine's own
-   users see them; whether the texts are on by default is the owner's call,
-   with a governor option and a switch on the card. Check: a streamed and a
-   non-streamed chat seen whole on the card.
+   users see them. On by default (the owner, 12-18: localhost only), with a
+   governor option to turn them off. Check: a streamed and a non-streamed chat
+   seen whole on the card.
 4. **D4. The widget's button.** An `IconButton` beside Chat in the popup's
    row (`plasmoid/package/contents/ui/main.qml`), opening
    `baseUrl + "/a3i/dashboard"`; enabled while the governor answers, not only
