@@ -4,6 +4,7 @@
     bench.py run <label> [small|mid|qwen4 ...]     the shipped setup: results/bench/<label>.json
     bench.py installed <label> [small|mid|qwen4 ...]   the installed services alone, into the same file
     bench.py tune <model> <name>[:key=value,...] ...   variants side by side: results/bench/tune-<model>.json
+                                                   (also qwen38, Qwen3.8 27B: DOSSIER.md section 11.6)
     bench.py clock [small|mid|qwen4 ...]           the GPU's clock by power: results/bench/clock.json, clock-<model>.json
     bench.py depth [small|mid|qwen4 ...]           the context ladder: results/bench/depth-<model>.json
     bench.py table                                 every label of `run`: results/bench/table.md
@@ -98,6 +99,10 @@ INSTALLED = "http://127.0.0.1:8088"  # a3i-governor.service
 GPU = {}
 HYBRID = {"ngl": "0", "b": "4096", "ub": "4096", "t": "6", "tb": "4", "min_batch": "512"}
 SETUP = {"small": GPU, "mid": HYBRID, "qwen4": HYBRID}
+# Qwen3.8 27B UD-Q4_K_XL, the model of the macOS agent trace (DOSSIER.md sections 4.54, 11.6): a key for
+# `tune` alone. Not a parity model and not in SETUP, so `run`, `installed` and `depth` leave it out; 16.4 GiB,
+# which a3i-presets would start hybrid.
+TUNE_ONLY = {"qwen38": ("Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf", HYBRID)}
 ARGS = ("ngl", "b", "ub", "t", "tb")
 LOW = {"GGML_VK_QUEUE_PRIORITY_LOW": "1"}
 BLOCKS = [*parity.BLOCKS, ("load", None)]
@@ -130,7 +135,8 @@ def busy_seconds():
 def variant(model_key, spec):
     name, _, rest = spec.partition(":")
     given = dict(item.split("=", 1) for item in rest.split(",") if item)
-    base = {"gpu": GPU, "hybrid": HYBRID}[given.pop("setup")] if "setup" in given else SETUP[model_key]
+    own = SETUP[model_key] if model_key in SETUP else TUNE_ONLY[model_key][1]
+    base = {"gpu": GPU, "hybrid": HYBRID}[given.pop("setup")] if "setup" in given else own
     v = {"budget": str(BUDGET_US), "c": str(CTX), **base, **given}
     return name, v
 
@@ -511,6 +517,10 @@ def main():
     elif mode == "installed":
         bench_installed(args[1], args[2:] or list(SETUP))
     elif mode == "tune":
+        if args[1] in TUNE_ONLY:
+            run.MODELS[args[1]] = parity.MODELS_DIR / TUNE_ONLY[args[1]][0]
+            gate1.PROMPT_CHARS[args[1]] = gate1.PROMPT_CHARS["mid"]
+            gate1.DECODE_TOKENS[args[1]] = gate1.DECODE_TOKENS["mid"]
         tune(args[1], args[2:] or ["shipped"])
     elif mode == "clock":
         clock()

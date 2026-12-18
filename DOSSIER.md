@@ -4436,7 +4436,7 @@ governor change. After §11.3's depth ladder, on the installed single-slot serve
   a reason (appended, changed at token k, unrelated), time to first token with the queue apart,
   rates, and the worst frame window. Long reads are listed by cause, not averaged.
 - First the matched number §4.54 lacks: a Qwen3.8 27B GGUF on the shipped setup, the parity
-  request and 192 tokens, all on the GPU and hybrid.
+  request and 192 tokens, all on the GPU and hybrid. Planned in §11.6.
 
 **What to expose if useful.** Last request's prefix reuse, new tokens, time to first token
 and decode rate beside the Plasma widget's pace budget. Label completed measurements as
@@ -4450,6 +4450,97 @@ Keep §4.11's heavy-graph decision in the backend and the governor's active/idle
 Do not reinstate `/slots` polling. If a rebuild needs a different budget, the earliest
 useful signal is the matched prefix after tokenization and before prefill, not the previous
 request's hit rate. Compare at equal desktop responsiveness under §11.4.
+
+### 11.6 Qwen3.8 27B under Asahi: the run for the next boot
+
+2026-12-18, planned under macOS; nothing here has run. `bench.py` has the key `qwen38` for
+`tune`, written and not started on the machine it is for.
+
+**Question.** What the shipped setup does with the model of §4.54: prompt and generation t/s on
+the parity request, the first token of that trace's long reads, and the frames beside them, which
+the Mac did not record. And which setup the model wants: it is dense, 16.4 GiB, and
+`a3i-presets` would start it hybrid, a split chosen on two routed models (§4.16).
+
+**Beside what.** Splash on the Mac, another engine, quantisation, KV type and a draft: a row
+beside, not parity.
+
+| | Mac, §4.54 |
+|---|---|
+| Long reads, t/s | 135–185, 156 over the sixteen |
+| First token, 6,575 tokens from nothing | 37.6 s |
+| First token, 23,184 tokens from nothing | 150.4 s |
+| Generation, drafted, 4.6 tokens a cycle | 24.5 t/s |
+| Generation, one token a step | about 9.3 t/s `[INFERENCE]`, not measured |
+| Under Asahi so far: Ollama on the CPU (§4.2) | 18.0 and 3.0 t/s |
+
+**The file.** `unsloth/Qwen3.8-27B-GGUF` at `4af51b3542f775b0a8e4b310bfb3f17e01c306c9`,
+`Qwen3.8-27B-UD-Q4_K_XL.gguf`, 17,659,407,264 bytes, SHA-256
+`2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211` (the Hub's listing on 12-18),
+the quantisation of the other two large models. In `~/models` the router lists it and the widget
+shows it; that is what a user who fetched it would have.
+
+```sh
+mkdir -p ~/models/Qwen3.8-27B-GGUF && cd ~/models/Qwen3.8-27B-GGUF
+curl -q --fail --location --continue-at - -O \
+  https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/4af51b3542f775b0a8e4b310bfb3f17e01c306c9/Qwen3.8-27B-UD-Q4_K_XL.gguf
+sha256sum Qwen3.8-27B-UD-Q4_K_XL.gguf
+```
+
+**Before the first request.** The download first: it is the longest step. A terminal with Reduce
+Motion on (§4.50). `systemctl --user stop a3i-llama a3i-governor`. AC power. The boot's age,
+suspends and halts are in every row; what else was at work is said with the numbers.
+
+**Steps**, from `lab/`, two rounds a cell (§11.4), each read before the next is started:
+
+1. **Does b13019 load it.** No row of ours has this architecture on llama.cpp: §4.2's was Ollama's
+   engine. `python3 bench.py tune qwen38 cpu:device=none,ngl=0,c=8192,chars=2000,n=16`. If it does
+   not load, the run ends there and is written up; the llama.cpp reference is not moved for a lab
+   model.
+2. **The matched number, small first.** The parity request, 3,046 tokens of prompt by Qwen4's
+   count and 192 generated, at 8,192:
+   `python3 bench.py tune qwen38 hyb8k:c=8192 gpu8k:setup=gpu,c=8192`. All on the GPU is an
+   untried shape at this size: 16.4 GiB of weights in a heap of half the RAM, the lab's servers
+   having no `HK_SYSMEM`. Read `mem_available_gb`, the kernel log's GPU lines and `boot.gpu_halts`
+   after its first round before the second.
+3. **Generation long enough for its frames.** The faster setup of step 2 (both, if within 5%):
+   `python3 bench.py tune qwen38 gen:c=8192,n=512` (with `setup=gpu` if that won).
+4. **The trace's reads at the trace's window**, clean and beside Chrome, on that setup:
+   `BENCH_BLOCKS=clean,scroll python3 bench.py tune qwen38 r6k:c=32768,tokens=6575,n=64 r13k:c=32768,tokens=12795,n=64 r23k:c=32768,tokens=23184,n=64`.
+   These are read from nothing. The Mac's 12,795 were read from 6,400 to 19,195, so that rung
+   compares by rate and the other two by seconds as well.
+5. **The unit's context**, if step 4 left memory: `python3 bench.py tune qwen38 shipped`, the
+   parity request at 65,536.
+
+`[INFERENCE]` At 100 t/s step 4 is about 7 minutes of reading in each of its four passes, and
+the whole run under two hours after the download. Step 1 warms up with the parity prompt on the
+CPU: minutes, at §4.2's 18 t/s.
+
+**Stop.** A GPU halt or a kill for want of memory ends the arm it came in; the other arm goes on.
+A server that has run away gets a budget of 0 in the control file before it is stopped (§4.29). A
+row slower than its neighbours is first put against the GPU mailbox's interrupt rate
+(`lab/results/tern/a3i-damage.sh`), then repeated.
+
+**What each outcome sends next.**
+
+| Outcome | Next |
+|---|---|
+| The prompt at 135 t/s or more with the frames kept | The read is level with the Mac's on this model. §11.5's replay runs on it: the distance is generation and rebuilds |
+| The prompt well under, or the frames lost by 23,184 | The per-op profile of this model (`perop.py` needs it as a parity model first) before any replay: a dense 27B puts its time in other products than the routed models |
+| All on the GPU faster than hybrid by 5% or more, clean and beside Chrome | `A3I_HYBRID_MIN_GB` decides by size alone: a rule by architecture is the question, through `bench.py run` on the three shipped models before the presets change |
+| Generation near 9 t/s | Level with the Mac's undrafted step; what is missing is the draft. Whether this GGUF carries an MTP head is read from its metadata, then §4.32's question on it: a verification batch's cost by its width |
+| Generation near 3–5 t/s | The token's own path first (§4.17's decode profile), as for Inkling |
+
+**Not in this run.** Drafting, the slot cache, the replay of §11.5, `bench.py run` (the model is
+none of the three it quotes), and offering the model in `install.sh`: that needs rows of a quoting
+kind and the owner's word.
+
+**Under macOS, before the boot, if wanted.** llama.cpp's Metal on the same GGUF
+(`build-metal`, the parity request) is the row that would make step 2 parity in §4.15's sense.
+It needs the same 17.7 GB on the macOS side and the model as a parity key in `metal.py`. Not
+started.
+
+**Afterwards.** `results/bench/tune-qwen38.json` and the server logs are committed with a §4.55,
+a line in `lab/README.md` (Runs), and §4.54's "no Vulkan row" corrected.
 
 ## 12. Delivery plan: from A1–A6 to B1–B4
 
