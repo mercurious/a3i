@@ -7,6 +7,8 @@
     python3 progress.py text     no bar: each request's prompt and answer as text, a line of progress before each;
                                  the prompt cut to its first and last 300 characters; waits like the bar
     python3 progress.py text full   the same with the whole prompt
+    python3 progress.py note <text> a line for the console's notes (an agent's or yours), kept until the next run
+    python3 console.py           all of it in a browser: see console.py
 
 Nothing to switch on. gate1.server tells this module which log its llama-server writes, and a script that
 knows how many requests it will send says so (`plan`, then `step` after each: bench.py and metal.py do).
@@ -25,6 +27,10 @@ bench.py, metal.py, idle.py and every warm-up), kept for the request in flight a
 results/.progress-prompt.txt and .progress-response.txt. A streamed answer is written as it arrives; an
 answer that is not streamed arrives whole when the request ends, and no request is streamed for the
 watching. A prompt sent as token ids has no text on the client's side and is said to be that.
+
+For the console, a run also keeps results/.progress-events.jsonl, one reading a line with its wall time
+(`event`): each request asked and its timings, each frame window of es2gears or macos/frames, each
+reading of macos/gpufreq and, once a second, of run.Power. Notes are in results/.progress-notes.md.
 """
 import atexit
 import json
@@ -40,6 +46,8 @@ RES = pathlib.Path(__file__).resolve().parent / "results"
 STATE = RES / ".progress.json"
 PROMPT = RES / ".progress-prompt.txt"
 RESPONSE = RES / ".progress-response.txt"
+EVENTS = RES / ".progress-events.jsonl"
+NOTES = RES / ".progress-notes.md"
 WIDTH = 30
 state = {}
 shown = False  # the bar is on the terminal's last line
@@ -56,6 +64,8 @@ def begin():
         return
     state.update(pid=os.getpid(), script=" ".join([pathlib.Path(sys.argv[0]).name, *sys.argv[1:]]), started=time.time(),
                  done=0, total=0, log=None)
+    EVENTS.write_text("")
+    NOTES.write_text("")
     atexit.register(end)
     if sys.stderr.isatty():
         sys.stdout = Clearing(sys.stdout)
@@ -96,6 +106,20 @@ def asked(body):
     RESPONSE.write_text("")
     state["request"] = state.get("request", 0) + 1
     write()
+    event("asked", request=state["request"], n_predict=body.get("n_predict"))
+
+
+def event(kind, **values):
+    """A reading for the console, with its wall time."""
+    begin()
+    with open(EVENTS, "a") as f:
+        f.write(json.dumps({"t": round(time.time(), 3), "kind": kind, **values}) + "\n")
+
+
+def timed(timings):
+    """The server's timings of the request that has just ended."""
+    event("timed", request=state.get("request"), **{k: timings.get(k) for k in (
+        "prompt_n", "prompt_ms", "prompt_per_second", "predicted_n", "predicted_ms", "predicted_per_second")})
 
 
 def said(text):
@@ -109,6 +133,8 @@ def answered(reply):
     """The reply to a request that was not streamed, as /completion or the chat API gives it."""
     choices = reply.get("choices") or [{}]
     said(reply.get("content") or (choices[0].get("message") or {}).get("content") or choices[0].get("text") or "")
+    if "timings" in reply:
+        timed(reply["timings"])
 
 
 class Stream:
@@ -122,9 +148,12 @@ class Stream:
         for line in lines:
             if line.startswith(b"data: {"):
                 try:
-                    said(json.loads(line[6:]).get("content"))
+                    piece = json.loads(line[6:])
                 except ValueError:
-                    pass
+                    continue
+                said(piece.get("content"))
+                if "timings" in piece and piece.get("stop"):
+                    timed(piece["timings"])
 
 
 def end():
@@ -263,6 +292,10 @@ def main():
         if s is None:
             sys.exit("progress.py: no lab run in flight")
         print(f"{s['script']}\n{render(s)}")
+        return
+    if args[:1] == ["note"] and len(args) > 1:
+        with open(NOTES, "a") as f:
+            f.write(f"{time.strftime('%H:%M:%S')} {' '.join(args[1:])}\n")
         return
     if args and args not in (["text"], ["text", "full"]):
         sys.exit(__doc__)

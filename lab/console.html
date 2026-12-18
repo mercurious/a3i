@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>a3i lab console</title>
+<!-- console.py serves this page. Redrawn once a second, text and one chart, no animation: see console.py. -->
+<style>
+  :root { color-scheme: light dark; --muted: #888; --line: #8884; --bad: #d33; --fps: #2a8; --mhz: #c80; }
+  body { font: 13px/1.45 ui-monospace, Menlo, monospace; margin: 12px 16px; max-width: 1400px; }
+  h1 { font-size: 14px; margin: 0 0 4px; }
+  h2 { font-size: 13px; margin: 18px 0 6px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  #status { font-weight: bold; }
+  #line { white-space: pre; overflow-x: auto; padding: 6px 8px; border: 1px solid var(--line); }
+  table { border-collapse: collapse; }
+  th, td { padding: 2px 10px 2px 0; text-align: right; white-space: nowrap; }
+  th { color: var(--muted); font-weight: normal; border-bottom: 1px solid var(--line); }
+  td.bad { color: var(--bad); font-weight: bold; }
+  ul { margin: 0; padding-left: 18px; }
+  #notes { white-space: pre-wrap; margin: 6px 0 0; }
+  .talk { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 10px; }
+  .talk pre { white-space: pre-wrap; word-break: break-word; margin: 4px 0; max-height: 40vh; overflow-y: auto; }
+  .talk summary { color: var(--muted); cursor: pointer; }
+  .muted { color: var(--muted); }
+  svg { width: 100%; height: 120px; border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<h1>a3i lab console <span id="status" class="muted">connecting</span></h1>
+<div id="script" class="muted"></div>
+<div id="line"></div>
+
+<h2>Frames and GPU clock <span class="muted">· <span style="color:var(--fps)">FPS</span> per window, dashed the 105 bar ·
+  <span style="color:var(--mhz)">MHz</span> while on, of 1,296</span></h2>
+<svg id="chart" viewBox="0 0 1000 120" preserveAspectRatio="none">
+  <line x1="0" x2="1000" y1="15" y2="15" stroke="currentColor" stroke-opacity=".25"/>
+  <line id="bar" x1="0" x2="1000" stroke="var(--bad)" stroke-dasharray="6 6" stroke-opacity=".6"/>
+  <polyline id="mhz" fill="none" stroke="var(--mhz)" stroke-width="1"/>
+  <polyline id="fps" fill="none" stroke="var(--fps)" stroke-width="1.5"/>
+</svg>
+
+<h2>Requests</h2>
+<table>
+  <thead>
+    <tr><th>#</th><th>prompt tok</th><th>prompt t/s</th><th>prompt s</th><th>gen tok</th><th>gen t/s</th>
+      <th>FPS min prefill</th><th>FPS min decode</th><th>MHz prefill</th><th>MHz decode</th><th>W prefill</th><th>W decode</th></tr>
+  </thead>
+  <tbody id="rows"><tr><td colspan="12" class="muted" style="text-align:left">none yet</td></tr></tbody>
+</table>
+
+<h2>Insights</h2>
+<ul id="insights"></ul>
+<pre id="notes"></pre>
+
+<h2>Texts <label class="muted"><input type="checkbox" id="follow" checked> follow</label></h2>
+<div id="talks"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const FPS_TOP = 130, BAR = 105, MHZ_TOP = 1296;
+let request = "", said = 0, started = 0, answer = null;
+
+function cell(v, digits, bad) {
+  const td = document.createElement("td");
+  td.textContent = v == null ? "" : Number(v).toLocaleString(undefined, { maximumFractionDigits: digits });
+  if (bad) td.className = "bad";
+  return td;
+}
+
+function drawRows(rows) {
+  const body = $("rows");
+  if (!rows.length) return;
+  body.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement("tr");
+    const w = (p) => r[p].gpu_w ?? r[p].system_w;
+    tr.append(cell(r.request, 0), cell(r.prompt_n, 0), cell(r.prompt_tps, 1), cell(r.prompt_s, 1),
+      cell(r.predicted_n, 0), cell(r.predicted_tps, 2),
+      cell(r.prefill.fps_min, 1, r.prefill.fps_min != null && r.prefill.fps_min < BAR),
+      cell(r.decode.fps_min, 1, r.decode.fps_min != null && r.decode.fps_min < BAR),
+      cell(r.prefill.mhz, 0), cell(r.decode.mhz, 0), cell(w("prefill"), 1), cell(w("decode"), 1));
+    return tr;
+  }));
+}
+
+function drawChart(fps, gpu, now) {
+  const t0 = Math.min(fps.length ? fps[0][0] : now, gpu.length ? gpu[0][0] : now);
+  const span = Math.max(now - t0, 60);
+  const x = (t) => ((t - (now - span)) / span * 1000).toFixed(1);
+  const y = (v, top) => (120 - Math.min(v, top) / top * 105).toFixed(1);
+  $("fps").setAttribute("points", fps.map(([t, v]) => `${x(t)},${y(v, FPS_TOP)}`).join(" "));
+  $("mhz").setAttribute("points", gpu.filter(([, v]) => v != null).map(([t, v]) => `${x(t)},${y(v, MHZ_TOP)}`).join(" "));
+  const b = y(BAR, FPS_TOP);
+  $("bar").setAttribute("y1", b);
+  $("bar").setAttribute("y2", b);
+}
+
+function newTalk(n, prompt, chars) {
+  const div = document.createElement("div");
+  div.className = "talk";
+  const head = document.createElement("div");
+  head.textContent = `request ${n}`;
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = `prompt, ${chars.toLocaleString()} characters` + (prompt.length < chars ? `, first ${prompt.length.toLocaleString()} shown` : "");
+  const pre = document.createElement("pre");
+  pre.textContent = prompt;
+  details.append(summary, pre);
+  answer = document.createElement("pre");
+  div.append(head, details, answer);
+  $("talks").append(div);
+  while ($("talks").children.length > 12) $("talks").firstChild.remove();
+}
+
+async function poll() {
+  try {
+    const q = new URLSearchParams({ request, said, started });
+    const s = await (await fetch("/state?" + q)).json();
+    $("status").textContent = s.status;
+    if (s.status === "waiting") {
+      $("line").textContent = "waiting for a lab run …";
+      return;
+    }
+    $("script").textContent = s.script + (s.started ? ` · started ${new Date(s.started * 1000).toLocaleTimeString()}` : "");
+    $("line").textContent = s.line;
+    if (s.started !== started) {  // another run: its texts start afresh
+      started = s.started;
+      $("talks").replaceChildren();
+      $("rows").innerHTML = '<tr><td colspan="12" class="muted" style="text-align:left">none yet</td></tr>';
+      answer = null;
+    }
+    drawRows(s.rows);
+    drawChart(s.fps, s.gpu, s.status === "running" ? s.now : (s.ended || s.now));
+    $("insights").replaceChildren(...s.insights.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+    $("notes").textContent = s.notes ? "notes\n" + s.notes : "";
+    if (s.prompt !== undefined) {
+      request = String(s.request);
+      newTalk(s.request, s.prompt, s.prompt_chars);
+    }
+    if (s.said && answer) {
+      answer.textContent += s.said;
+      if ($("follow").checked) {
+        answer.scrollTop = answer.scrollHeight;
+        answer.parentElement.scrollIntoView({ block: "end" });
+      }
+    }
+    if (s.said_offset !== undefined) said = s.said_offset;
+  } catch (e) {
+    $("status").textContent = "console.py not answering";
+  } finally {
+    setTimeout(poll, 1000);
+  }
+}
+poll();
+</script>
+</body>
+</html>

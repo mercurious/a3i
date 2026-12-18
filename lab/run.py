@@ -96,6 +96,7 @@ class Gears:
             m = re.search(r"frames in ([\d.]+) seconds = ([\d.]+) FPS", line)
             if m:
                 self.windows.append((time.monotonic(), float(m[1]), float(m[2])))
+                progress.event("fps", seconds=float(m[1]), fps=float(m[2]))
 
     def within(self, t0, t1):
         out = []
@@ -132,10 +133,14 @@ class Power:
         threading.Thread(target=self._read, args=(period,), daemon=True).start()
 
     def _read(self, period):
+        shown = 0.0
         while True:
             try:
                 watts = {label: int(p.read_text()) / scale for label, (p, scale) in self.inputs.items()}
                 self.samples.append((time.monotonic(), watts))
+                if time.monotonic() - shown >= 1:  # the SMC renews them about once a second
+                    shown = time.monotonic()
+                    progress.event("power", **watts)
             except (OSError, ValueError):  # a read the SMC did not answer
                 pass
             time.sleep(period)

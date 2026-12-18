@@ -87,9 +87,13 @@ class GpuFreq:
         threading.Thread(target=self._read, daemon=True).start()
 
     def _read(self):
+        mhz = self.table["mhz"]
         for line in self.proc.stdout:
             s = json.loads(line)
             self.samples.append((time.monotonic(), s["s"], s["states"], s["gpu_w"]))
+            on = 1 - s["states"]["OFF"]
+            progress.event("gpu", seconds=s["s"], gpu_w=s["gpu_w"], off=round(s["states"]["OFF"], 3),
+                           mhz=round(sum(f * s["states"][f"P{i + 1}"] for i, f in enumerate(mhz)) / on) if on > 0 else None)
 
     def within(self, t0, t1):
         """Over the samples that lie inside the span: the share of the time the GPU was off, the share

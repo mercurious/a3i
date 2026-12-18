@@ -53,6 +53,7 @@ import urllib.error
 import gate0
 import gate1
 import gate2
+import progress
 import run
 
 CORPUS = run.LAB / "macos/corpus.txt"
@@ -134,6 +135,7 @@ class Frames(run.Gears):
                 end = time.monotonic()
                 self.windows.append((end, float(m[1]), float(m[2])))
                 self.extra.append((end, float(m[1]), float(m[3]), int(m[4])))
+                progress.event("fps", seconds=float(m[1]), fps=float(m[2]), max_gap_ms=float(m[3]), thermal=int(m[4]))
 
     def details(self, t0, t1):
         inside = [(gap, thermal) for end, secs, gap, thermal in list(self.extra)
