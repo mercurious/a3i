@@ -31,9 +31,10 @@ stock server's speed (5 GB, 17.6 GB and 36 GB model) at 119–120 FPS, where sto
 and 64. Generation is at 94–104% of stock. Metal on the same machine is still 1.4–2.6× as fast
 on the prompt (§4.15).
 
-Those are numbers on Mesa 26.2.8. Since Fedora's update to 26.3.2 on 12-16 the same setup has
-read the same prompt at 73–80% of them, at 104–114 FPS, in every run made (§4.48). What did it
-is not established; §12.2 is the test, and it comes before anything else is built.
+From 12-16 the same setup read the same prompt at 73–80% of those numbers, at 104–114 FPS, in
+every run made (§4.48). It was not Mesa (§4.49). It was the terminal the runs were started from,
+drawing its working animations at 60 frames a second beside the server: with them still, gemma
+reads 323.0–329.3 t/s and generates 19.8–20.0 again (§4.50).
 
 | Idea | Call | Deciding evidence |
 |---|---|---|
@@ -3441,6 +3442,72 @@ power, so the next rows can be put against each other on heat.
 No change to `patch/`, `systemd/` or the governor. The README's and `CHANGELOG.md`'s numbers stay
 those of 12-14 until a sitting reads them again.
 
+### 4.50 What kept the GPU busy: the terminal's working animations
+
+2026-12-17, 21:00–21:30, the boot of §4.49 (18:07), the desktop in use: Tern 0.9.60 with this
+session and a second agent in another tab, Firefox, the Plasma panel. Nothing of the lab running
+at the start, load average 0.04.
+
+**The GPU was at work with the desktop idle.** The GPU firmware mailbox's receive interrupts
+(`406408000.mbox-recv` in `/proc/interrupts`) came at 2,000–2,400 a second, heatpipe power at
+23–34 W against §4.24's 17.0, KWin at 2.5–3% of a core. The driver keeps no per-client times in
+`fdinfo`, so the client was found by its damage: a KWin script counting `damaged` on every
+window for ten seconds (`lab/results/tern/a3i-damage.*`).
+
+| Window | Damage in 10 s |
+|---|---|
+| Tern, 2016×1214 | 571 and 684 |
+| Plasma panel, 2016×62 | 4 and 40 |
+| Firefox, the desktop, the video bridge | 0 |
+
+Tern's own `ctl stats` names what asks for the frames: the shimmer on the working row of an
+agent's chat, the working tab's face and name, the agents widget's dots, the caret. It had drawn
+629,649 frames in 10,973 s of the boot, 57 a second, and draws 60 a second while an agent works
+in a visible tab. Every lab row since 12-16 was started by an agent in that window. Not the
+window's glass: at an opacity of 100 it draws the same 60 frames for the same 2,130 interrupts.
+
+**By op**, the nine products of §4.48 under the shipped tile (`tiles.py`, `TILES_MIN_SHARE=0.1`),
+Tern's motion on and off in turn (`tern ctl reduce-motion`), then capped at 30 frames a second
+(`frame_rate`), `a3i-llama` stopped for it. ms a batch, with the frames Tern drew meanwhile:
+
+| Tern | gemma | Inkling | Qwen4 | Frames a second |
+|---|---|---|---|---|
+| Motion, as it was | 834.3 / 823.2 | 2,035.9 / 2,000.8 | 1,029.9 / 1,015.0 | 54 / 52 |
+| Capped at 30 | 796.0 / 789.6 | 1,984.1 / 1,979.0 | 971.9 / 971.6 | 30 / 29 |
+| Reduce Motion | 722.3 / 700.5 | 1,809.8 / 1,772.1 | 893.2 / 873.7 | 13 / 4 |
+| 12-12, 02:39, a quiet night (`q-m256c`) | 695 | 1,752 | 867 | – |
+
+- 13–15% of the products' time, in every model, and the still rows are the quiet night's within
+  1–4%. Half the frames give back a quarter of it: it is not in proportion to the frames.
+- With Reduce Motion the mailbox reads 800–1,360 interrupts a second against 2,160–4,035, and
+  the heatpipe 12.6–13.2 W against 16.2–24.4 (ten-second means, the other agent at work or not).
+
+**Through the bench**, gemma, Reduce Motion on in Tern's settings:
+
+| | Motion, earlier that evening (§4.49) | Reduce Motion | 12-14 (§4.28, a context of 8,192) |
+|---|---|---|---|
+| Installed units, governor idle at 16 ms, one round | 253.5–259.4 / 14.1–14.2, 108 FPS | 329.3 / 19.8, 113 FPS | – |
+| `bench.py tune small still`, clean, 8 ms, two rounds | 234.1–239.6 / 14.3 | 323.0 (318.6–327.4) / 20.0, 115 FPS | 329.8 / 20.1, 120 FPS |
+
+The prompt is at 98% of 12-14's and generation at 100%. The frames are at 113–115, where §4.26's
+rows at 65,536 read 108–116; Inkling and Qwen4 were not run again.
+
+- **What it was.** A window redrawn at 60 frames a second takes 25–30% of a prompt and of a
+  token on the GPU, and 6–14 FPS, from a server paced to leave the desktop alone. The pacer
+  yields to the compositor by design; what the compositor does with the time is not its to see.
+- **Why from 12-16.** `omp` 19.7.0 was installed at 23:36 on 12-16, a minute after the reboot
+  and ten minutes before the first slow row; Tern itself was replaced on 12-17 at 08:59.
+  `[INFERENCE]` A working indicator that became an endless animation in that update. Which
+  version ran on 12-14 was not found.
+- **§4.49's leftovers.** The 10 W at idle and the Chrome block faster than the clean one (Chrome's
+  window covers Tern's) are this.
+- **What it does to §4.31–§4.47.** Their controls were slow for this reason; §4.48's reading of
+  them stands, and what §12.3 measures again is measured with the terminal still.
+
+Changed: `reduce_motion: "on"` in `~/.config/tern/settings.json`, outside the repository. No
+change to `patch/`, `systemd/` or the governor. The lab does not yet record the frames of the
+windows beside a run; the mailbox's interrupt rate before a run is the cheap reading of it.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -4089,6 +4156,11 @@ attributed yet. In the next session, in this order:
    Not the server's driver. `gate0.py` and `run.py synthetic` match the
    preempted runs of 12-07. Next: the desktop's side, which needs the owner
    (step 4's second branch).**
+
+   **Found 12-17 (§4.50): the terminal's working animations, 60 frames a
+   second beside the server. With Reduce Motion on, gemma is back at 98% of
+   12-14's prompt and 100% of its generation. Left of B2: `bench.py run` on
+   all three models with the terminal still, and step 5.**
 4. **Read it.**
    - The 26.2.8 arm is back at 12-14's level and the 26.3.2 arm is not: it
      is the server's Vulkan driver. Then the nine products of §4.48 and the

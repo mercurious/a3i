@@ -1,0 +1,175 @@
+{
+ "models": {
+  "small": {
+   "blocks": {
+    "installed": [
+     {
+      "server_cpu_cores": 0.72,
+      "first_body_byte_s": 46.467,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 20628.204,
+       "prompt_per_token_ms": 3.0371325088339223,
+       "prompt_per_second": 329.25794218439955,
+       "predicted_n": 512,
+       "predicted_ms": 25827.27,
+       "predicted_per_token_ms": 50.54260273972603,
+       "predicted_per_second": 19.78528896007979
+      },
+      "prefill": {
+       "tok_s": 329.26,
+       "seconds": 20.63,
+       "gears_fps_windows": [
+        113.777,
+        115.0,
+        114.103,
+        113.019
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 69.57,
+        "AC Input Power": 58.49,
+        "3.8 V Rail Power": 11.28,
+        "Heatpipe Power": 43.99,
+        "Fan 1 rpm": 5779.24,
+        "Fan 2 rpm": 6242.07,
+        "NAND Flash Temperature C": 36.35,
+        "Battery Hotspot C": 30.9,
+        "Charge Regulator Temp C": 53.98,
+        "WiFi/BT Module Temp C": 58.12,
+        "Backlight apple-panel-bl %": 100.0,
+        "samples": 82
+       }
+      },
+      "decode": {
+       "tok_s": 19.79,
+       "seconds": 25.84,
+       "gears_fps_windows": [
+        120.112,
+        120.0,
+        120.0,
+        120.0,
+        120.0
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 62.76,
+        "AC Input Power": 59.62,
+        "3.8 V Rail Power": 17.39,
+        "Heatpipe Power": 39.88,
+        "Fan 1 rpm": 5776.0,
+        "Fan 2 rpm": 6238.69,
+        "NAND Flash Temperature C": 36.15,
+        "Battery Hotspot C": 30.88,
+        "Charge Regulator Temp C": 53.69,
+        "WiFi/BT Module Temp C": 58.41,
+        "Backlight apple-panel-bl %": 100.0,
+        "samples": 102
+       }
+      },
+      "other_cpu_cores": 0.23,
+      "server_rss_gb": 2.41,
+      "mem_available_gb": 45.28,
+      "boot": {
+       "boot_s": 11757,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4
+      },
+      "governor": [
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       },
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       }
+      ]
+     }
+    ]
+   },
+   "installed": {
+    "model": "gemma-4-E4B_q4_0-it",
+    "rounds": 1,
+    "environment": [
+     "GGML_VK_QUEUE_PRIORITY_LOW=1",
+     "GGML_VK_PACE_CTL=/run/user/1000/a3i-pace",
+     "GGML_VK_PACE_BUDGET_US=8000",
+     "GGML_VK_PACE_HEAVY_GRAPHS=1",
+     "A3I_CTX=65536",
+     "A3I_HYBRID_MIN_GB=12",
+     "GGML_OP_OFFLOAD_MIN_BATCH=512"
+    ],
+    "args": [
+     "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+     "--host",
+     "127.0.0.1",
+     "--log-colors",
+     "off",
+     "--port",
+     "43599",
+     "--alias",
+     "gemma-4-E4B_q4_0-it",
+     "--ctx-size",
+     "65536",
+     "--flash-attn",
+     "on",
+     "--fit",
+     "off",
+     "--model",
+     "/home/dave/models/gemma-4-E4B_q4_0-it.gguf",
+     "--n-gpu-layers",
+     "-1",
+     "--parallel",
+     "1"
+    ],
+    "server_libs": {
+     "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+     "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e"
+    },
+    "gpu_timeouts": 0
+   }
+  }
+ },
+ "label": "2026-12-17-still",
+ "machine": {
+  "chrome_version": "Google Chrome 159.0.8154.107",
+  "kernel": "7.3.4-dpalt6.asahi.fc45.aarch64+16k",
+  "preemption": true,
+  "mesa": "Mesa 26.3.2",
+  "mesa_rpm": "mesa-vulkan-drivers-26.3.2-2.fc45.aarch64",
+  "boot": {
+   "boot_s": 11681,
+   "suspended_s": 0,
+   "suspends": 0,
+   "gpu_halts": 4
+  },
+  "llama_server_stock": "version: 1.1.1-dev (build 13019, commit 2b6867fad)",
+  "llama_server_paced": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "paced_vulkan_sha256": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+  "a3i_commit": "6bbaecc",
+  "governor_commit": "38f4faa"
+ },
+ "budget_us": 8000,
+ "rounds": 3,
+ "icd": null,
+ "driver": {
+  "driverVersion": "26.3.2",
+  "deviceName": "Apple M1 Max (G13C C0)",
+  "driverName": "Honeykrisp",
+  "driverInfo": "Mesa 26.3.2"
+ },
+ "llama_server": "version: 1.1.1-dev (build 1, commit 7f6ead1)"
+}
