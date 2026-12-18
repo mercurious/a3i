@@ -5,17 +5,23 @@
                                    it waits for a run, shows it, and keeps the last one on screen until the next
 
 What progress.py keeps is all it reads, so nothing is switched on in the run (progress.py says what is kept).
-The page has four parts:
-  the line     progress.py's bar line: requests done of those planned, the prompt being read, time left
-  requests     one row a request: prompt and generation (tokens, t/s), and within each of the two phases the
-               worst frame window, the GPU's mean clock and power (macos/gpufreq) or the system's (run.Power)
+The page is cards in a grid that folds to one column, a rail, at any width:
+  run          the script, requests done of those planned, time, and what the server is doing (its log)
+  prompt       t/s now while a prompt is read (the log), else the last request's; a bar on the run's best;
+               a curve a request; min, mean, max
+  generation   the same for the last request's generation (warm-ups of one token are left out)
+  frames       the last frame window, a bar on 120 Hz with the 105 bar marked, a curve of every window
+  GPU          the last second's clock (a bar on 1,296 MHz) and power, a curve of the clock (macos/gpufreq);
+               under Asahi the machine's power (run.Power) in its place
   insights     rules over the rows and readings, each saying what it compares (`insights`), then the notes
                written with `progress.py note`, by an agent or by hand
-  texts        each request's prompt (folded) and its answer as it comes; an answer that is not streamed
-               arrives whole when its request ends
-A chart of the frame windows and the GPU's clock runs above the rows.
+  requests     newest first: prompt and generation t/s as bars on the run's best, and within each phase the
+               worst frame window, the GPU's mean clock and power
+  texts        newest first: each request's prompt (folded) and its answer as it comes; an answer that is not
+               streamed arrives whole when its request ends
+Curves are monotone cubic splines, drawn by the page itself: no library is fetched.
 
-The page is redrawn once a second, text and one chart, with no animation: a browser drawing beside the server is
+The page is redrawn once a second, text and its curves, with no animation: a browser drawing beside the server is
 a load on the GPU all the same (a terminal's animations alone cost 20-27% of prompt speed, DOSSIER.md section
 4.50), so a run watched in the console is a run with the console open, and is said to be.
 """
@@ -138,6 +144,16 @@ def insights(rs, evs):
     return out
 
 
+def seconds(evs, kind):
+    """gpufreq's readings (every 250 ms) as one a second, [t, mean MHz while on, W], the last ten minutes."""
+    out = {}
+    for e in evs:
+        if e["kind"] == kind:
+            out.setdefault(int(e["t"]), []).append(e)
+    return [[sec + 0.5, mean(e["mhz"] for e in group), mean(e["gpu_w"] for e in group)]
+            for sec, group in sorted(out.items())][-600:]
+
+
 def current():
     s = progress.watched()
     if s is not None:
@@ -157,11 +173,13 @@ def state(query):
     evs = events() if has_events else []
     rs = rows(evs)
     out.update(script=s.get("script"), started=s.get("started"), ended=s.get("ended"), rows=rs,
+               done=s.get("done", 0), total=s.get("total", 0),
                insights=insights(rs, evs), notes=progress.NOTES.read_text() if has_events and progress.NOTES.exists() else "",
-               fps=[[e["t"], e["fps"]] for e in evs if e["kind"] == "fps"][-300:],
-               gpu=[[e["t"], e["mhz"]] for e in evs if e["kind"] == "gpu"][-1200:])
+               fps=[[e["t"], e["fps"]] for e in evs if e["kind"] == "fps"][-300:], gpu=seconds(evs, "gpu"),
+               power=[[e["t"], e.get("Total System Power")] for e in evs if e["kind"] == "power"][-600:])
     if status == "running":
         out["line"] = progress.render(s)
+        out["live"] = progress.reading(s["log"]) if s.get("log") else {"phase": "no log"}
     elif s.get("ended"):
         out["line"] = (f"ended {time.strftime('%H:%M:%S', time.localtime(s['ended']))}, {s.get('done', 0)}/{s.get('total', 0)} "
                        f"requests in {progress.clock(s['ended'] - s['started'])}")

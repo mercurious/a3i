@@ -193,23 +193,33 @@ def draw():
         shown = True
 
 
-def in_flight(log):
-    """(share of the request's prompt read, what the server is doing), from the end of its log."""
+def reading(log):
+    """What the server is doing, from the end of its log: {"phase": no log|loading|between|reading|generating},
+    and while it reads or after, the tokens read, of how many, at what rate, for how long."""
     try:
         with open(log, "rb") as f:
             f.seek(max(0, os.path.getsize(log) - 65536))
             lines = [s for s in f.read().decode(errors="replace").splitlines() if "print_timing" in s]
     except OSError:
-        return 0.0, "no server log"
+        return {"phase": "no log"}
     if not lines:
-        return 0.0, "loading the model"
+        return {"phase": "loading"}
     m = re.search(r"prompt processing, n_tokens = *(\d+), progress = *([\d.]+), t = *([\d.]+) s / *([\d.]+) tokens", lines[-1])
     if not m:
-        return 0.0, "between requests"
+        return {"phase": "between"}
     read, share, seconds, rate = int(m[1]), float(m[2]), float(m[3]), float(m[4])
-    if share >= 1:
-        return 1.0, f"generating, after {read:,} tokens at {rate:.0f} t/s"
-    return share, f"reading {read:,} of {round(read / share):,} tokens, {rate:.0f} t/s, {seconds:.0f} s"
+    return {"phase": "generating" if share >= 1 else "reading", "read": read, "of": round(read / share) if share else 0,
+            "share": min(share, 1.0), "seconds": seconds, "rate": rate}
+
+
+def in_flight(log):
+    """(share of the request's prompt read, what the server is doing), from the end of its log."""
+    r = reading(log)
+    if r["phase"] == "reading":
+        return r["share"], f"reading {r['read']:,} of {r['of']:,} tokens, {r['rate']:.0f} t/s, {r['seconds']:.0f} s"
+    if r["phase"] == "generating":
+        return 1.0, f"generating, after {r['read']:,} tokens at {r['rate']:.0f} t/s"
+    return 0.0, {"no log": "no server log", "loading": "loading the model", "between": "between requests"}[r["phase"]]
 
 
 def clock(seconds):
