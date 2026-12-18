@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""Progress of the lab run in flight: a bar, in the run's own terminal and in any other.
+
+    python3 progress.py          the bar, redrawn every second until the run ends
+    python3 progress.py once     one line and out
+    python3 progress.py text     no bar: each request's prompt and answer as text, a line of progress before each;
+                                 the prompt cut to its first and last 300 characters
+    python3 progress.py text full   the same with the whole prompt
+
+Nothing to switch on. gate1.server tells this module which log its llama-server writes, and a script that
+knows how many requests it will send says so (`plan`, then `step` after each: bench.py and metal.py do).
+The state is in results/.progress.json; the request in flight is read from the server's log, which has a
+line for every batch of a prompt (tokens read, share of the prompt, tokens a second) and none while it
+generates. A run started in a terminal draws the bar on its last line itself; a run started elsewhere (by
+an agent, under tee, in the background) is watched with `progress.py` from any terminal. With no state,
+the newest server log under results/ that was written in the last minute is read instead: the request in
+flight alone, no count.
+
+The estimate of the time left is the time since the plan over the requests done: loads, warm-ups and
+idle readings are in it, so it is rough until a few requests are in.
+
+The texts are those of requests sent through run.http_json and gate2.complete (gate 1 and 2, parity.py,
+bench.py, metal.py, idle.py and every warm-up), kept for the request in flight alone in
+results/.progress-prompt.txt and .progress-response.txt. A streamed answer is written as it arrives; an
+answer that is not streamed arrives whole when the request ends, and no request is streamed for the
+watching. A prompt sent as token ids has no text on the client's side and is said to be that.
+"""
+import atexit
+import json
+import os
+import pathlib
+import re
+import shutil
+import sys
+import threading
+import time
+
+RES = pathlib.Path(__file__).resolve().parent / "results"
+STATE = RES / ".progress.json"
+PROMPT = RES / ".progress-prompt.txt"
+RESPONSE = RES / ".progress-response.txt"
+WIDTH = 30
+state = {}
+shown = False  # the bar is on the terminal's last line
+
+
+def write():
+    tmp = STATE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state))
+    os.replace(tmp, STATE)
+
+
+def begin():
+    if state:
+        return
+    state.update(pid=os.getpid(), script=" ".join([pathlib.Path(sys.argv[0]).name, *sys.argv[1:]]), started=time.time(),
+                 done=0, total=0, log=None)
+    atexit.register(end)
+    if sys.stderr.isatty():
+        sys.stdout = Clearing(sys.stdout)
+        threading.Thread(target=draw, daemon=True).start()
+
+
+def plan(requests):
+    """So many more requests are coming. A script may plan more than once: the counts add up."""
+    begin()
+    state.setdefault("planned", time.time())
+    state["total"] += requests
+    write()
+
+
+def step():
+    """One planned request is over."""
+    begin()
+    state["done"] += 1
+    write()
+
+
+def server(log):
+    """A llama-server has been started and writes this log."""
+    begin()
+    state["log"] = str(log)
+    write()
+
+
+def asked(body):
+    """A completion request is about to be sent."""
+    begin()
+    prompt = body.get("prompt", body.get("messages", ""))
+    if isinstance(prompt, list) and prompt and isinstance(prompt[0], int):
+        prompt = f"({len(prompt):,} token ids: no text on the client's side)"
+    elif isinstance(prompt, list):
+        prompt = "\n".join(f"[{m.get('role')}] {m.get('content')}" if isinstance(m, dict) else str(m) for m in prompt)
+    PROMPT.write_text(str(prompt))
+    RESPONSE.write_text("")
+    state["request"] = state.get("request", 0) + 1
+    write()
+
+
+def said(text):
+    """A piece of the answer, or all of it."""
+    if text:
+        with open(RESPONSE, "a") as f:
+            f.write(text)
+
+
+def answered(reply):
+    """The reply to a request that was not streamed, as /completion or the chat API gives it."""
+    choices = reply.get("choices") or [{}]
+    said(reply.get("content") or (choices[0].get("message") or {}).get("content") or choices[0].get("text") or "")
+
+
+class Stream:
+    """The pieces of a streamed /completion, taken from its server-sent events as they arrive."""
+
+    def __init__(self):
+        self.rest = b""
+
+    def feed(self, data):
+        *lines, self.rest = (self.rest + data).split(b"\n")
+        for line in lines:
+            if line.startswith(b"data: {"):
+                try:
+                    said(json.loads(line[6:]).get("content"))
+                except ValueError:
+                    pass
+
+
+def end():
+    state["ended"] = time.time()
+    write()
+    clear()
+
+
+def clear():
+    global shown
+    if shown:
+        sys.stderr.write("\r\033[K")
+        sys.stderr.flush()
+        shown = False
+
+
+class Clearing:
+    """Standard output that takes the bar off the last line before it writes there."""
+
+    def __init__(self, out):
+        self.out = out
+
+    def write(self, text):
+        clear()
+        return self.out.write(text)
+
+    def __getattr__(self, name):
+        return getattr(self.out, name)
+
+
+def draw():
+    global shown
+    while "ended" not in state:
+        time.sleep(1)
+        sys.stderr.write("\r" + render(state)[:shutil.get_terminal_size().columns - 1] + "\033[K")
+        sys.stderr.flush()
+        shown = True
+
+
+def in_flight(log):
+    """(share of the request's prompt read, what the server is doing), from the end of its log."""
+    try:
+        with open(log, "rb") as f:
+            f.seek(max(0, os.path.getsize(log) - 65536))
+            lines = [s for s in f.read().decode(errors="replace").splitlines() if "print_timing" in s]
+    except OSError:
+        return 0.0, "no server log"
+    if not lines:
+        return 0.0, "loading the model"
+    m = re.search(r"prompt processing, n_tokens = *(\d+), progress = *([\d.]+), t = *([\d.]+) s / *([\d.]+) tokens", lines[-1])
+    if not m:
+        return 0.0, "between requests"
+    read, share, seconds, rate = int(m[1]), float(m[2]), float(m[3]), float(m[4])
+    if share >= 1:
+        return 1.0, f"generating, after {read:,} tokens at {rate:.0f} t/s"
+    return share, f"reading {read:,} of {round(read / share):,} tokens, {rate:.0f} t/s, {seconds:.0f} s"
+
+
+def clock(seconds):
+    return f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
+
+
+def render(s):
+    share, doing = in_flight(s["log"]) if s.get("log") else (0.0, "no server yet")
+    name = pathlib.Path(s["log"]).stem if s.get("log") else ""
+    if s.get("total"):
+        done, total = s["done"], s["total"]
+        part = min(1.0, (done + 0.9 * share * (done < total)) / total)
+        left = f"  about {clock((time.time() - s['planned']) / done * (total - done))} left" if 0 < done < total else ""
+        count = f"{part:4.0%}  {done}/{total} requests{left}"
+    else:
+        part, count = share, "this request"
+    bar = "#" * int(part * WIDTH)
+    return f"[{bar:{WIDTH}s}] {count}  {clock(time.time() - s['started'])}  {name}: {doing}"
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
+    return True
+
+
+def watched():
+    """The state a run left, or with none in flight the newest server log that is still being written."""
+    try:
+        s = json.loads(STATE.read_text())
+        if "ended" not in s and alive(s["pid"]):
+            return s
+    except (OSError, ValueError):
+        pass
+    logs = [(p.stat().st_mtime, p) for p in RES.rglob("gate1-*.log")]
+    mtime, log = max(logs, default=(0, None))
+    return {"log": str(log), "started": log.stat().st_birthtime if hasattr(log.stat(), "st_birthtime") else mtime,
+            "script": "a run without a plan"} if time.time() - mtime < 60 else None
+
+
+def texts(full):
+    """Each request's prompt and answer as they come, for as long as a run is in flight."""
+    request, offset = None, 0
+    while (s := watched()) is not None:
+        if s.get("request") != request and "request" in s:
+            request, offset = s["request"], 0
+            prompt = PROMPT.read_text(errors="replace")
+            if not full and len(prompt) > 700:
+                prompt = f"{prompt[:300]}\n  … {len(prompt) - 600:,} characters …\n{prompt[-300:]}"
+            print(f"\n\n{render(s)}\n── request {request}, prompt of {len(PROMPT.read_bytes()):,} bytes\n{prompt}\n── answer", flush=True)
+        try:
+            with open(RESPONSE, errors="replace") as f:
+                f.seek(offset)
+                new = f.read()
+                offset = f.tell()
+        except OSError:
+            new = ""
+        sys.stdout.write(new)
+        sys.stdout.flush()
+        time.sleep(0.5)
+    print("\nthe run has ended")
+
+
+def main():
+    args = sys.argv[1:]
+    once = args == ["once"]
+    if args and not once and args not in (["text"], ["text", "full"]):
+        sys.exit(__doc__)
+    s = watched()
+    if s is None:
+        sys.exit("progress.py: no lab run in flight")
+    print(s["script"])
+    if args[:1] == ["text"]:
+        if "pid" not in s:
+            sys.exit("progress.py: this run was started before it kept its texts")
+        texts(args == ["text", "full"])
+        return
+    while s is not None:
+        text = render(s)
+        if once:
+            print(text)
+            return
+        sys.stdout.write("\r" + text[:shutil.get_terminal_size().columns - 1] + "\033[K")
+        sys.stdout.flush()
+        time.sleep(1)
+        s = watched()
+    print("\nthe run has ended")
+
+
+if __name__ == "__main__":
+    main()

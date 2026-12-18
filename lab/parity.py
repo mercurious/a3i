@@ -72,6 +72,10 @@ FILES = {
               ("Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf", 11520258240,
                "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4")],
 }
+# Models outside the parity table, for `bench.py tune` and `metal.py run` alone: nothing iterates over them.
+# qwen38 is the model of the macOS agent trace (DOSSIER.md sections 4.54, 11.6).
+EXTRA = {"qwen38": [("Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf", 17659407264,
+                     "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211")]}
 HYBRID_ROWS = ["hybrid", "hybrid-off", "hybrid-governor"]
 HYBRID_CLANG_ROWS = ["hybrid-off-clang", "hybrid-governor-clang"]
 ROWS = {"asahi": ["stock", "off", "governor", *HYBRID_ROWS, *HYBRID_CLANG_ROWS], "macos": ["metal", "splash"]}
@@ -89,6 +93,15 @@ run.MODELS["qwen4"] = MODELS_DIR / FILES["qwen4"][0][0]
 gate1.PROMPT_CHARS["qwen4"] = gate1.PROMPT_CHARS["mid"]
 gate1.DECODE_TOKENS["qwen4"] = gate1.DECODE_TOKENS["mid"]
 gate1.SERVER_ARGS["qwen4"] = ["-ot", "per_layer_token_embd=CPU"]
+
+
+def register(model_key):
+    """Makes a model of EXTRA known to this process, with the mid model's lengths as qwen4 has them."""
+    if model_key in EXTRA:
+        FILES[model_key] = EXTRA[model_key]
+        run.MODELS[model_key] = MODELS_DIR / EXTRA[model_key][0][0]
+        gate1.PROMPT_CHARS[model_key] = gate1.PROMPT_CHARS["mid"]
+        gate1.DECODE_TOKENS[model_key] = gate1.DECODE_TOKENS["mid"]
 
 
 def prompt_text(chars):

@@ -33,6 +33,7 @@ import time
 import urllib.error
 
 import gate0
+import progress
 import run
 
 PACED_DIR = run.LAB / "llama-paced"
@@ -104,6 +105,7 @@ def server(model_key, kind, extra_env=None, paced=None, extra_args=()):
         env.update(GGML_VK_PACE_CTL=str(CTL), LD_LIBRARY_PATH=str(PACED_DIR / "bin"))
     log = open(run.RES / f"gate1-{model_key}-{kind}.log", "w")
     srv = subprocess.Popen(argv, stdout=log, stderr=subprocess.STDOUT, env=env)
+    progress.server(log.name)
     try:
         deadline = time.monotonic() + 600
         while True:

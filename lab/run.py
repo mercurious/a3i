@@ -33,6 +33,8 @@ import time
 import urllib.error
 import urllib.request
 
+import progress
+
 LAB = pathlib.Path(__file__).resolve().parent
 RES = LAB / "results"
 HZ = 120
@@ -413,8 +415,14 @@ def synthetic():
 def http_json(url, payload=None, timeout=1800):
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+    asking = payload is not None and url.endswith(("/completion", "/chat/completions"))
+    if asking:
+        progress.asked(payload)
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read())
+        reply = json.loads(r.read())
+    if asking:
+        progress.answered(reply)
+    return reply
 
 
 def prompt_text(chars):

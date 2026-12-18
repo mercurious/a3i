@@ -6,6 +6,7 @@
     metal.py depth [small|qwen4 ...]           results/metal/depth.json
     metal.py mvk [small|mid|qwen4 ...]         results/metal/mvk.json
     metal.py run <file> <model> <name>[:key=value,...] ...   results/metal/<file>.json
+                                               (<model> also of parity.EXTRA: qwen38, Qwen3.8 27B)
 
 What bench.py tune is under Asahi: the parity request (DOSSIER.md section 4.15) against a server under
 macOS, one entry per name, each with its environment and arguments. Clean desktop, METAL_ROUNDS rounds
@@ -52,6 +53,7 @@ import gate1
 import gate2
 import parity
 import perop
+import progress
 import run
 
 RES = run.LAB / "results/metal"
@@ -225,6 +227,7 @@ def backend_log(v):
 
 def run_variants(out, save_as, model_key, specs):
     variants = dict(variant(spec) for spec in specs)
+    progress.plan(ROUNDS * len(variants))
     m = out["models"].setdefault(model_key, {})
     groups = {}
     for name, v in variants.items():
@@ -241,6 +244,7 @@ def run_variants(out, save_as, model_key, specs):
                         for name in names:
                             m[name]["rounds"].append(request(model_key, srv.pid, variants[name]))
                             run.save(save_as, out)
+                            progress.step()
             for name in names:
                 m[name].update(footprint_loaded_mb=loaded, backend_log=backend_log(variants[name]))
                 print(f"{model_key:6s} " + line(name, m[name]), flush=True)
@@ -349,6 +353,8 @@ def main():
     mode = args[0]
     save_as = args[1] if mode == "run" else "clock-powermetrics" if mode == "clock" and POWERMETRICS else mode
     models = [args[2]] if mode == "run" else args[1:] or modes[mode]
+    if mode == "run":
+        parity.register(args[2])
     unknown = [m for m in models if m not in parity.FILES]
     if unknown:
         sys.exit(f"metal.py: unknown model {', '.join(unknown)}; one of {', '.join(parity.FILES)}")

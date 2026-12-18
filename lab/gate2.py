@@ -50,6 +50,7 @@ import time
 
 import gate0
 import gate1
+import progress
 import run
 
 GOVERNOR = run.LAB.parent / "governor/target/release/a3i-governor"
@@ -101,17 +102,29 @@ def route(pattern, save_as):
 
 def complete(port, body, stream):
     """One /completion. Returns the timings and when the first byte of the answer's body arrived."""
+    progress.asked(body)
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=1800)
     conn.request("POST", "/completion", json.dumps({**body, "stream": stream}), {"Content-Type": "application/json"})
     resp = conn.getresponse()
     data = resp.read1(1)
     first = time.monotonic()
-    data += resp.read()
+    if stream and resp.status == 200:  # the answer to progress.py as it comes
+        pieces = progress.Stream()
+        pieces.feed(data)
+        while chunk := resp.read1(65536):
+            data += chunk
+            pieces.feed(chunk)
+    else:
+        data += resp.read()
     conn.close()
     if resp.status != 200:
         raise RuntimeError(f"/completion answered {resp.status}: {data[:200]!r}")
     text = data.decode()
-    return json.loads(text.strip().rsplit("data: ", 1)[-1] if stream else text)["timings"], first
+    if stream:
+        return json.loads(text.strip().rsplit("data: ", 1)[-1])["timings"], first
+    reply = json.loads(text)
+    progress.answered(reply)
+    return reply["timings"], first
 
 
 def pace_counts(before):

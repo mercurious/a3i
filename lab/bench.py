@@ -86,6 +86,7 @@ import gate1
 import gate2
 import metal
 import parity
+import progress
 import run
 
 RES = run.LAB / "results/bench"
@@ -99,10 +100,9 @@ INSTALLED = "http://127.0.0.1:8088"  # a3i-governor.service
 GPU = {}
 HYBRID = {"ngl": "0", "b": "4096", "ub": "4096", "t": "6", "tb": "4", "min_batch": "512"}
 SETUP = {"small": GPU, "mid": HYBRID, "qwen4": HYBRID}
-# Qwen3.8 27B UD-Q4_K_XL, the model of the macOS agent trace (DOSSIER.md sections 4.54, 11.6): a key for
-# `tune` alone. Not a parity model and not in SETUP, so `run`, `installed` and `depth` leave it out; 16.4 GiB,
-# which a3i-presets would start hybrid.
-TUNE_ONLY = {"qwen38": ("Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf", HYBRID)}
+# parity.EXTRA's models, for `tune` alone: not in SETUP, so `run`, `installed` and `depth` leave them out.
+# Qwen3.8 27B is 16.4 GiB, which a3i-presets would start hybrid.
+TUNE_ONLY = {"qwen38": HYBRID}
 ARGS = ("ngl", "b", "ub", "t", "tb")
 LOW = {"GGML_VK_QUEUE_PRIORITY_LOW": "1"}
 BLOCKS = [*parity.BLOCKS, ("load", None)]
@@ -135,7 +135,7 @@ def busy_seconds():
 def variant(model_key, spec):
     name, _, rest = spec.partition(":")
     given = dict(item.split("=", 1) for item in rest.split(",") if item)
-    own = SETUP[model_key] if model_key in SETUP else TUNE_ONLY[model_key][1]
+    own = SETUP[model_key] if model_key in SETUP else TUNE_ONLY[model_key]
     base = {"gpu": GPU, "hybrid": HYBRID}[given.pop("setup")] if "setup" in given else own
     v = {"budget": str(BUDGET_US), "c": str(CTX), **base, **given}
     return name, v
@@ -243,6 +243,7 @@ def idle_power(seconds=12):
 def tune(model_key, specs, stem="tune", default_blocks="clean"):
     variants = dict(variant(model_key, spec) for spec in specs)
     rounds = int(os.environ.get("BENCH_ROUNDS", "2"))
+    progress.plan(len(blocks(default_blocks)) * rounds * len(variants))
     path = RES / f"{stem}-{model_key}.json"
     out = json.loads(path.read_text()) if path.exists() else {}
     for name in variants:
@@ -274,6 +275,7 @@ def tune(model_key, specs, stem="tune", default_blocks="clean"):
                                 r = request(model_key, srv.pid, run.PORT, v)
                                 out[name]["blocks"].setdefault(block, []).append(r)
                                 run.save(path.stem, out)
+                                progress.step()
                     for name in names:
                         print(line(name, block, out[name]["blocks"][block]), flush=True)
         except Exception as e:  # a variant that does not load is a result too
@@ -344,6 +346,7 @@ def open_label(label):
 def bench(label, models):
     out = open_label(label)
     gate2.PATTERN = (BUDGET_US, 0, 0)
+    progress.plan(len(models) * len(parity.BLOCKS) * parity.ROUNDS)
     for model_key in models:
         setup = {**SETUP[model_key], "c": str(CTX)}
         out["models"][model_key] = m = {"setup": setup, "blocks": {}}
@@ -359,6 +362,7 @@ def bench(label, models):
                             r = request(model_key, srv.pid, port, {})
                         m["blocks"].setdefault(block, []).append(r)
                         run.save(label, out)
+                        progress.step()
                 print(line(f"{label} {model_key}", block, m["blocks"][block]), flush=True)
         m["gpu_timeouts"] = gpu_timeouts() - before
         if not ICD:
@@ -517,10 +521,7 @@ def main():
     elif mode == "installed":
         bench_installed(args[1], args[2:] or list(SETUP))
     elif mode == "tune":
-        if args[1] in TUNE_ONLY:
-            run.MODELS[args[1]] = parity.MODELS_DIR / TUNE_ONLY[args[1]][0]
-            gate1.PROMPT_CHARS[args[1]] = gate1.PROMPT_CHARS["mid"]
-            gate1.DECODE_TOKENS[args[1]] = gate1.DECODE_TOKENS["mid"]
+        parity.register(args[1])
         tune(args[1], args[2:] or ["shipped"])
     elif mode == "clock":
         clock()

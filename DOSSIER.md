@@ -3794,12 +3794,45 @@ before Pi's run included: 164 requests, 92.0% reused, 1,604 s and 2,335 s.
   above is read from those lines. llama-server returns `cache_n` and `prompt_n` with a reply and
   the governor forwards it unread.
 
+**llama.cpp's Metal on the same model is §4.55:** 80.0 and 7.3 t/s, so Splash reads that model
+at about twice Metal's speed and generates at 3.3×.
+
 **Read.** On the same M1 Max the distance in speed is as large as it looked, and larger for
 generation than for the prompt. But a quarter of this trace's model time (941 s) was long reads
 that the clients caused and a cache with restore points only shortened, and that share is open to
 a3i without a faster dispatch: a restore point at the end of the fixed prefix, a miss that is
 visible when it happens, and the frames a rebuild costs, which the Mac did not have to count.
 §11.5 takes the additions to the replay.
+
+### 4.55 Qwen3.8 27B on Metal: the row for §11.6
+
+2026-12-18 14:11–14:52, macOS 27.2.1, `metal.py run qwen38 qwen38 …`, `lab/results/metal/qwen38.json`
+(`qwen38.log`, `qwen38-preconditions.txt`, the two server logs). b13019 on Metal, all on the GPU,
+`unsloth/Qwen3.8-27B-GGUF` UD-Q4_K_XL (§11.6 has the file). Three rounds a row, `macos/frames`
+beside it. The laptop as it was: on battery, Tern open with this session in it, oMLX and Splash
+idle with their own copy of the model loaded (about 8 GB resident), load average 5.0, 3 h 52 min after
+boot. The GPU drew 32–33 W and its mean clock while on was 1,156–1,164 MHz for the prompt and
+933–992 MHz generating; §4.20 read 1,296 MHz in both on AC.
+
+| Request | Prompt t/s | Generation t/s | First token | Worst frame window | Footprint |
+|---|---|---|---|---|---|
+| Parity: 3,046 tokens, 192 generated, context 8,192 | 80.0 (79.5–83.2) | 7.3 (7.2–7.5) | 38.1 s | 110 | 1,135 MB |
+| The same, 512 generated | 80.8 (76.1–82.8) | 7.5 (7.3–7.5) | 37.7 s | 105 | 1,135 MB |
+| 6,575 tokens, 64 generated, context 32,768 | 78.8 (77.8–79.1) | 7.5 (7.2–7.6) | 83.4 s | 116 | 5,869 MB |
+| 12,795 tokens | 75.6 (74.9–77.9) | 7.5 (7.4–7.5) | 169.2 s | 114 | 5,478 MB |
+| 23,184 tokens | 72.4 (72.3–73.5) | 7.1 (7.0–7.2) | 320.0 s | 111 | 4,829 MB |
+
+- **Splash against llama.cpp's Metal, the same model and machine** (another quantisation, an int8
+  KV cache, the Neural Engine and a draft on Splash's side, §4.54): 6,575 tokens in 37.6 s against
+  83.4 s, 23,184 in 150.4 s against 320.0 s, so 2.1–2.2× on the read; 24.5 t/s drafted against
+  7.3–7.5, 3.3×. `[INFERENCE]` Splash's step without a draft, about 9.3 t/s, would be 1.2–1.3×.
+- **The prompt loses a tenth from 3,046 to 23,184 tokens**, 80.0 to 72.4 t/s; generation does not
+  move. The server used 0.01–0.03 of a core: all of it is the GPU.
+- The third-party 131 and 12.3 t/s for a 27B Q4_K_M on this chip (§4.3) were not met: 61% and 59%
+  of them. On battery and at a lower clock than §4.20's; how much of the distance that is was not
+  measured.
+- **For §11.6** this is the parity bar in §4.15's sense: 80.0 and 7.3 t/s. a3i's installed setup
+  reads its three models at 38–71% of Metal's prompt (§11.1).
 
 ## 5. Prior art
 
@@ -4487,8 +4520,9 @@ sha256sum Qwen3.8-27B-UD-Q4_K_XL.gguf
 ```
 
 **Before the first request.** The download first: it is the longest step. A terminal with Reduce
-Motion on (§4.50). `systemctl --user stop a3i-llama a3i-governor`. AC power. The boot's age,
-suspends and halts are in every row; what else was at work is said with the numbers.
+Motion on (§4.50). `systemctl --user stop a3i-llama a3i-governor`. The power the machine is on,
+as it is: §4.55's Metal row was taken on battery. The boot's age, suspends and halts are in every
+row; what else was at work is said with the numbers.
 
 **Steps**, from `lab/`, two rounds a cell (§11.4), each read before the next is started:
 
@@ -4534,12 +4568,11 @@ row slower than its neighbours is first put against the GPU mailbox's interrupt 
 none of the three it quotes), and offering the model in `install.sh`: that needs rows of a quoting
 kind and the owner's word.
 
-**Under macOS, before the boot, if wanted.** llama.cpp's Metal on the same GGUF
-(`build-metal`, the parity request) is the row that would make step 2 parity in §4.15's sense.
-It needs the same 17.7 GB on the macOS side and the model as a parity key in `metal.py`. Not
-started.
+**Under macOS, before the boot: taken, §4.55.** llama.cpp's Metal on the same GGUF reads the
+parity prompt at 80.0 t/s and generates at 7.3 t/s, 6,575 tokens in 83.4 s and 23,184 in 320.0 s.
+That is the bar for steps 2 and 4; Splash's 135 t/s in the table below is the further one.
 
-**Afterwards.** `results/bench/tune-qwen38.json` and the server logs are committed with a §4.55,
+**Afterwards.** `results/bench/tune-qwen38.json` and the server logs are committed with a §4.56,
 a line in `lab/README.md` (Runs), and §4.54's "no Vulkan row" corrected.
 
 ## 12. Delivery plan: from A1–A6 to B1–B4
