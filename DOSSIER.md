@@ -1,6 +1,6 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49, B2's driver A/B). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
 
 ## 1. Verdict
@@ -3302,6 +3302,8 @@ prompt is read, clean desktop unless it says otherwise:
   (§4.34): a direction and not a measure. On the same nine the PR's eight-warp cooperative
   tile takes 584, 1,733 and 751 ms, which is 0.84, 0.99 and 0.87 of 26.2.8's time, where
   §4.34 has it at 1.36×, 1.19× and 1.23× the speed of 26.3.2 over all 41.
+  (§4.49: the two drivers time these the same in one boot; `q-m256c` was a quiet night's
+  reading, and 12-13's on 26.2.8 with the desktop in use is within 3% of today's.)
 - **Not shown: that the driver did it.** Chrome changed in the same transaction, the desktop
   draws through the same Mesa, and no row but the last is the installed binary. The Vulkan
   driver is the first thing to test because the products alone, with no desktop in the
@@ -3359,6 +3361,85 @@ round on a busy desktop: it says the installed binary is with the lab builds abo
 far.
 
 No change to `patch/`, `systemd/` or the governor. What to run is §12.2.
+
+### 4.49 B2, the driver A/B: it is not the server's Vulkan driver
+
+2026-12-17, 18:22–20:50, §12.2 steps 1–4 on a fresh boot (18:07; no suspend in it). The desktop
+in use as on any evening: the owner's terminal, Firefox and the agent's own session beside the
+server, 0.27–0.46 cores at work in the clean blocks against 0.20–0.22 on 12-14. Backlight at 100%.
+
+**The second driver.** Fedora's `mesa-vulkan-drivers-26.2.8-1.fc45.aarch64`, no longer in the
+repositories, from Koji (header and payload digests good, unsigned: Koji's copy), unpacked under
+`deps/mesa-26.2.8/` with an ICD file naming its `libvulkan_asahi.so` (`f7211d9b…`; the installed
+26.3.2 is `9db58d81…`). `vulkaninfo` through it: Honeykrisp, Mesa 26.2.8. `test-backend-ops test
+-o MUL_MAT` and `-o FLASH_ATTN_EXT` on the shipped backend (`build-a3i`, `342d5694…`) through it:
+2,909/2,909 and 6,034/6,034 against the CPU (`lab/results/mesa2628/test-*.log`).
+
+**The bench, three arms in one boot.** `bench.py run`, the installed binary at 65,536. Prompt /
+generation t/s, worst FPS while the prompt is read, with the share of 12-14's row (§4.28,
+Mesa 26.2.8, a context of 8,192):
+
+| Model, block | 26.3.2, 18:23–18:54 | 26.2.8 (`BENCH_ICD`), 19:00–19:19 | 26.3.2 again, 19:20–19:52 |
+|---|---|---|---|
+| gemma, clean | 252.7 / 14.8, 110 FPS (77%, 73%) | 245.7 / 14.3, 104 FPS (75%, 71%) | 247.6 / 14.3, 112 FPS (75%, 71%) |
+| gemma, beside Chrome | 262.8 / 15.5, 115 FPS (85%, 82%) | 262.7 / 15.4, 113 FPS (85%, 81%) | 261.6 / 15.4, 115 FPS (85%, 82%) |
+| gemma, installed units | 262.9 / 14.3, 108 FPS (80%, 71%) | – | 258.3 / 14.2, 108 FPS (78%, 71%) |
+| Inkling, clean | 93.1 / 6.5, 107 FPS (84%, 85%) | 80.0 / 5.7, 104 FPS (72%, 75%) | 79.5 / 5.8, 106 FPS (72%, 76%) |
+| Inkling, beside Chrome | 101.7 / 6.6, 114 FPS (98%, 92%) | 84.2 / 5.7, 109 FPS (81%, 81%) | 83.8 / 6.0, 110 FPS (81%, 85%) |
+| Inkling, installed units | 87.8 / 5.6, 97 FPS (79%, 73%) | – | 81.1 / 5.4, 96 FPS (73%, 72%) |
+| Qwen4, clean | 155.7 / 13.9, 107 FPS (73%, 90%) | 156.0 / 14.5, 106 FPS (73%, 93%) | 154.8 / 13.7, 107 FPS (72%, 88%) |
+| Qwen4, beside Chrome | 160.0 / 13.4, 108 FPS (80%, 86%) | 163.6 / 13.9, 109 FPS (82%, 89%) | 163.8 / 14.0, 110 FPS (82%, 90%) |
+| Qwen4, installed units | 191.5 / 14.0, 106 FPS (89%, 90%) | – | 161.6 / 14.2, 100 FPS (75%, 91%) |
+
+`server_libs` in each file names the Honeykrisp library each server loaded; the 26.2.8 arm's is
+the private one in all three models.
+
+- **The drivers read the same.** gemma and Qwen4 are within 3% of each other in every block;
+  Inkling's first 26.3.2 arm is the arm out of line, not the 26.2.8 one: the repeat of 26.3.2
+  reads 79.5 where 26.2.8 read 80.0.
+- **By op, the same too.** `tiles.py` on the nine products of §4.48 under the shipped tile
+  (`TILES_MIN_SHARE=0.1`), each driver twice, alternating, 20:20–20:24: 810 / 811 ms on 26.3.2
+  and 805 / 804 on 26.2.8 for gemma's, 1,992 / 1,993 and 1,986 / 2,015 for Inkling's, 988 / 981
+  and 1,041 / 985 for Qwen4's (`b2-m256c*` in `perop/tiles.json`).
+- **§4.48's by-op comparison was across desktop states, not drivers.** Its 26.2.8 side,
+  `q-m256c`, ran at 02:39 on 12-12. `a0-m256c`, the same products on 26.2.8 on 12-13 with the
+  desktop in use (§4.24), read 783, 1,944 and 961 ms: today's are 1.03×, 1.02× and 1.03× that.
+- **Not the context.** `bench.py tune small`, gemma alone, clean, two rounds each, at 8,192
+  and 65,536, then the same in reverse order: 267.5, 235.4 and 236.9 (8,192 on 26.2.8), then
+  239.6 (8,192 on 26.2.8), 234.1 and 238.4. Only the first variant of the first set stands
+  out, after a pause; the second set has the two contexts within 2%.
+- **Not the desktop's scheduling of compute.** `gate0.py`: pass in all seven blocks, a 2 ms
+  job with 0.5 ms gap at 0.68–0.78 duty and 111–120 FPS. `run.py synthetic` with the probe on
+  either driver matches §4.9's run with preemption on (12-07): 111–118 FPS from 0.5 to 4 ms
+  jobs, the same dispatch counts within 3% (8,552 and 7,814 2 ms jobs in 16 s against 8,494),
+  calibration 0.83–0.85 µs an iteration against 0.80 (`lab/results/mesa2628/`). §4.7's table,
+  before preemption, is no control for it.
+- **What differs from 12-14 that was measured.** The machine draws more for less work. During
+  gemma's prompt, 74.5–76.0 W total and 50.6–54.6 W heatpipe against 63.7 and 49.7 on 12-14;
+  during its generation, 68.2–70.3 W against 57.3. Idle at 20:45, with fans back at their floor
+  (2,316 / 2,501 rpm) and 0.14 cores at work: 36.3 W total and 26.8 W heatpipe, where §4.24's
+  idle read 32.6 and 17.0 on 12-13. `[INFERENCE]` About 10 W more in the SoC with nothing of
+  the lab running: a GPU or CPU client on the desktop, or a state the SoC no longer leaves. The
+  rows to 12-17 kept no fans, temperatures or backlight, so this cannot be put against 12-14's.
+- **The Chrome block is faster than the clean one** in every model and arm (gemma 262 against
+  248–253), where 12-14's was slower (309 against 330). `[INFERENCE]` A window over the
+  desktop's other windows stops their drawing; something under them was drawing.
+- **GPU halts.** None in the first two arms. Four later, each a job cancelled on DRM scheduler
+  teardown as a server or probe exited: 19:31:28 and 19:45:14 at the end of the repeat's
+  installed blocks for gemma and Inkling, 19:56:56 during `gate0.py`, 20:27:12 at the end of
+  the first context variant. Rows after the first carry it in `boot`.
+
+**Answer to B2's question.** The slowdown since 12-16 is not the server's Vulkan driver: the
+same binary on 26.2.8 and 26.3.2, in the same boot, reads the same by request and by op.
+The plan's other branch applies (§12.2, step 4): the desktop's side, or the machine's. What is
+left changed the desktop's or the machine's state on 12-16: the desktop's Mesa (GL, EGL, GBM),
+Chrome, glibc, and the owner's session (backlight, windows open). Each needs the owner: the
+desktop's Mesa or Chrome put back for a sitting, or a sitting with the session's own windows
+closed. `run.Power` now records the fans, the SMC's temperatures and the backlight beside the
+power, so the next rows can be put against each other on heat.
+
+No change to `patch/`, `systemd/` or the governor. The README's and `CHANGELOG.md`'s numbers stay
+those of 12-14 until a sitting reads them again.
 
 ## 5. Prior art
 
@@ -4003,6 +4084,11 @@ attributed yet. In the next session, in this order:
    The server alone gets the driver, never the session; `server_libs` in the
    result says which library it loaded. Then the first arm's lab blocks
    again, so that drift between the arms shows.
+
+   **Done 12-17 (§4.49): both arms slow, the same by request and by op.
+   Not the server's driver. `gate0.py` and `run.py synthetic` match the
+   preempted runs of 12-07. Next: the desktop's side, which needs the owner
+   (step 4's second branch).**
 4. **Read it.**
    - The 26.2.8 arm is back at 12-14's level and the 26.3.2 arm is not: it
      is the server's Vulkan driver. Then the nine products of §4.48 and the
