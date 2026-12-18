@@ -4585,7 +4585,8 @@ server, not the driver. Now **B1**: the largest saving for an agent
 came from not reading the same tokens again, and it needs B2's baseline for
 its frame gate. B3 tests two changes separately, once their gains are restated
 against that baseline. B4 can proceed without changing the installed driver,
-and may get its first case from B2.
+and may get its first case from B2. B5 (§12.7, planned 12-18) is the
+dashboard the governor serves, opened from the panel widget.
 
 ### 12.1 B1. Persistent session caching
 
@@ -4801,3 +4802,72 @@ here. Whether they are dropped is the owner's to say:
   16 ms idle. A GPU-heavy foreground was never put beside the shipped setup
   (§10), and B2's loss of frames is the first case where a loop would have
   had something to do.
+
+### 12.7 B5. The a3i dashboard, served by the governor
+
+Planned 12-18. `lab/console.py` (lab/README.md, Instruments) showed a run as
+cards: speed with bars on a scale and a curve per prompt size, insights over
+the rows, the texts as they stream, a theme switch. The owner wants the same
+surface for whoever runs a3i, opened from the panel widget. The lab console
+cannot be it: it reads only what the lab scripts keep in
+`lab/results/.progress*`, and an installation runs no lab script.
+Every request of an installation passes through the governor, so the
+governor serves the page and is its source.
+
+**What the dashboard shows, and from where:**
+
+| Card | Source | Lab console |
+|---|---|---|
+| Speed, prompt and generation, a curve per prompt size | each completion's `timings`, read by the governor from the answer it passes back | `progress.timed` |
+| Pacing: submissions, share of time busy, longest submission, histogram | the control block (`submits`, `busy_us`, `idle_us`, `max_us`, `hist[16]`), read per poll; rates from the change between polls | none |
+| Desktop: in use or idle, the budget in force | `/a3i/status` as the widget reads it | none |
+| Model, context, slot cache | the router's `/models`, `/a3i/status` | the run's script |
+| Insights | the console's rules over the rows, plus pacing ones (busy share, longest submission over the budget) | `console.insights` |
+| Texts: the prompt and the answer in flight | the request body and the answer, as they pass | `.progress-prompt.txt`, `.progress-response.txt` |
+| Frames, GPU clock | none on an installation: no frame counter runs there, and the GPU's clock cannot be read under Asahi (§4.20) | `macos/frames`, es2gears, `gpufreq` |
+
+The longest submission stands where the frame rate stood. That it tracks
+lost frames on the desktop is `[INFERENCE]` until D1's check below.
+
+**Steps, each committed and checked before the next:**
+
+1. **D1. Governor: requests and pacing as data.** The answer of a
+   completion (`/completion`, `/v1/chat/completions`, `/v1/messages`,
+   streamed or not) is passed through a body wrapper that hands each piece
+   on unchanged and keeps the last `timings` it sees; non-streamed answers
+   carry them in the body, streamed ones in the last event (`[INFERENCE]`
+   for the chat and Anthropic routes on b13019: D1 reads them first). A
+   ring of the last 500 records (time, model, prompt and generated tokens,
+   both rates, cached tokens) behind a `tokio::sync::Mutex`, as the slot
+   cache's `checked` is. `GET /a3i/requests?since=<id>` returns the records
+   after an id; `/a3i/status` gains `hist`. Check: `cargo check`, `clippy`;
+   under Asahi, `bench.py installed <date>` against 12-17-c's installed
+   block (§4.51), where the wrapper's cost on a streamed answer must stay
+   under §11.4's 5%, and the longest submission read beside the frame
+   windows of that run, to settle the `[INFERENCE]` above.
+2. **D2. One page for both.** `lab/console.html` moves to
+   `governor/src/dashboard.html`, built in with `include_str!` as
+   `chat.html` is, and served at `GET /a3i/dashboard`. A card is drawn when
+   its data is there: frames and GPU clock from the lab, pacing from the
+   governor. `lab/console.py` serves the same file, so the lab and the
+   installation keep one page. Check: the page in a browser from both
+   sources, at a rail's width and a wide one, light and dark.
+3. **D3. Texts.** `GET /a3i/live?offset=<n>` gives the request in flight
+   and its answer so far, held in memory only, never written to disk.
+   The governor listens on 127.0.0.1 (`--listen`), so only the machine's own
+   users see them; whether the texts are on by default is the owner's call,
+   with a governor option and a switch on the card. Check: a streamed and a
+   non-streamed chat seen whole on the card.
+4. **D4. The widget's button.** An `IconButton` beside Chat in the popup's
+   row (`plasmoid/package/contents/ui/main.qml`), opening
+   `baseUrl + "/a3i/dashboard"`; enabled while the governor answers, not only
+   with a model loaded, so a load in progress can be watched. Check: the
+   popup's screenshot in `plasmoid/screenshots/`, the button opening the
+   page under Plasma.
+5. **Release.** A `CHANGELOG.md` entry under Added (the dashboard, its
+   button, D3's option if there is one), the routes in `governor/README.md`
+   and the root README, then a tag with the owner's word. No `### Measured`
+   table unless D1's check moves speed.
+
+Not in B5: history across restarts of the governor (the ring is memory
+only), and frame counting on an installation.
