@@ -67,7 +67,9 @@ and beside the scrolling Chrome unless BENCH_BLOCKS says otherwise. GPU timeouts
 of memory are counted from the kernel log. 64 tokens are over before es2gears has a window, so a
 rung's generation has no FPS.
 
-No pass bar. Stop a3i-llama and a3i-governor first, but for `installed`. The desktop may be in use, as
+No pass bar. Keep the governor up and the dashboard open; use console.py for the lab's servers.
+Release any loaded router model before `tune`. A GPU halt or OOM kill during a `tune` ends that
+server's arm before the next request, keeping the rows already taken. The desktop may be in use, as
 it is on most days: every row says how many cores were at work beside the server (`other_cpu_cores`)
 and what the machine drew before the request, so a row taken beside its owner's work can be told from
 one taken on a quiet desktop.
@@ -240,6 +242,13 @@ def idle_power(seconds=12):
     return {**run.POWER.within(t0, time.monotonic()), "system_cpu_cores": round((busy_seconds() - busy) / seconds, 2)}
 
 
+def check_arm(before, now):
+    """§11.6: don't send another request to a server after a GPU halt or an OOM kill."""
+    if now["gpu_halts"] > before["gpu_halts"] or now["oom_kills"] > before["oom_kills"]:
+        raise RuntimeError(f"arm stopped: GPU halts {before['gpu_halts']} → {now['gpu_halts']}, "
+                           f"OOM kills {before['oom_kills']} → {now['oom_kills']}")
+
+
 def tune(model_key, specs, stem="tune", default_blocks="clean"):
     variants = dict(variant(model_key, spec) for spec in specs)
     rounds = int(os.environ.get("BENCH_ROUNDS", "2"))
@@ -252,15 +261,18 @@ def tune(model_key, specs, stem="tune", default_blocks="clean"):
     for name, v in variants.items():
         groups.setdefault(server_key(v), []).append(name)
     for names in groups.values():
-        timeouts, kills, free = gpu_timeouts(), oom_kills(), mem_available_gb()
+        before, timeouts, free = run.boot_state(), gpu_timeouts(), mem_available_gb()
         try:
+            progress.note(f"{model_key} · {', '.join(names)}: loading and warming up")
             with server(model_key, f"{stem}-{names[0]}", variants[names[0]]) as srv:
+                check_arm(before, run.boot_state())
                 gate1.pace_set(BUDGET_US, 0, gate1.PACE_HEAVY_GRAPHS)
                 parity.warm_up(model_key)
                 ran_on = {"machine": parity.machine(), "driver": run.driver(icd(variants[names[0]])),
                           "server_libs": run.mapped(srv.pid)}
                 for name in names:
                     out[name].update(ran_on)
+                check_arm(before, ran_on["machine"]["boot"])
                 for block, mode in blocks(default_blocks):
                     with gate1.desktop(mode), cores_taken(block):
                         idle = idle_power()
@@ -268,21 +280,26 @@ def tune(model_key, specs, stem="tune", default_blocks="clean"):
                             out[name]["idle_power"][block] = idle
                         print(f"  {block}, beside the loaded server: {idle.get(SYSTEM_W)} W, "
                               f"{idle['system_cpu_cores']} cores at work", flush=True)
-                        for _ in range(rounds):
+                        for i in range(rounds):
                             for name in names:
                                 v = variants[name]
+                                progress.note(f"{name} · {block} · round {i + 1}/{rounds}")
                                 gate1.pace_set(int(v["budget"]), 0, gate1.PACE_HEAVY_GRAPHS)
                                 r = request(model_key, srv.pid, run.PORT, v)
                                 out[name]["blocks"].setdefault(block, []).append(r)
                                 run.save(path.stem, out)
                                 progress.step()
+                                print(f"  {name} {block} {i + 1}/{rounds}: {r['mem_available_gb']} GB left, "
+                                      f"{r['boot']['gpu_halts']} GPU halts this boot", flush=True)
+                                check_arm(before, r["boot"])
                     for name in names:
                         print(line(name, block, out[name]["blocks"][block]), flush=True)
         except Exception as e:  # a variant that does not load is a result too
+            progress.note(f"{', '.join(names)}: {e}")
             for name in names:
                 out[name]["error"] = str(e)
                 print(f"{name:28s} error: {e}", flush=True)
-        timeouts, kills = gpu_timeouts() - timeouts, oom_kills() - kills
+        timeouts, kills = gpu_timeouts() - timeouts, oom_kills() - before["oom_kills"]
         for name in names:
             out[name].update(gpu_timeouts=timeouts, oom_kills=kills, mem_available_before_gb=free)
         if timeouts or kills:

@@ -215,7 +215,8 @@ def boot_state():
     halts = [int(m[1]) for m in (re.search(r"halt count: (\d+)", line) for line in log if "asahi" in line) if m]
     boot = time.clock_gettime(time.CLOCK_BOOTTIME)
     return {"boot_s": round(boot), "suspended_s": round(boot - time.monotonic()),
-            "suspends": sum("pm: suspend entry" in line for line in log), "gpu_halts": max(halts, default=0)}
+            "suspends": sum("pm: suspend entry" in line for line in log), "gpu_halts": max(halts, default=0),
+            "oom_kills": sum("out of memory: killed process" in line for line in log)}
 
 
 def sha256(path):

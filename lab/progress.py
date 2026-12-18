@@ -116,6 +116,12 @@ def event(kind, **values):
         f.write(json.dumps({"t": round(time.time(), 3), "kind": kind, **values}) + "\n")
 
 
+def note(text):
+    """A line beside the dashboard's insights, kept until the next run."""
+    with open(NOTES, "a") as f:
+        f.write(f"{time.strftime('%H:%M:%S')} {text}\n")
+
+
 def timed(timings):
     """The server's timings of the request that has just ended."""
     event("timed", request=state.get("request"), **{k: timings.get(k) for k in (
@@ -304,8 +310,7 @@ def main():
         print(f"{s['script']}\n{render(s)}")
         return
     if args[:1] == ["note"] and len(args) > 1:
-        with open(NOTES, "a") as f:
-            f.write(f"{time.strftime('%H:%M:%S')} {' '.join(args[1:])}\n")
+        note(" ".join(args[1:]))
         return
     if args and args not in (["text"], ["text", "full"]):
         sys.exit(__doc__)
