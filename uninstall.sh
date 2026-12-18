@@ -3,12 +3,12 @@
 #
 #   ~/a3i/uninstall.sh [--yes] [--check] [--keep-packages]
 #
-# Stops and disables the two user services, unlinks their units from
+# Stops and disables the two user services and the update timer, unlinks their units from
 # ~/.config/systemd/user and removes the context drop-in install.sh wrote there, removes the
 # Plasma panel widget, unchanged harness configs created by install.sh, what install.sh
 # built (build-src, build-a3i, lab/llama-paced, governor/target, deps), the lab's own
 # build (build-a3i-clang, lab/llama-paced-clang), the
-# pace control block and the router's preset file, the kernel
+# pace control block, the router's preset file, the update state, the kernel
 # argument if install.sh added it, and the packages install.sh installed. The checkout itself,
 # ~/models and the lab results are left: delete the checkout when you are done with it.
 #
@@ -17,7 +17,7 @@
 set -euo pipefail
 
 KERNEL_ARG='asahi.debug_flags=281474976710656'
-UNITS=(a3i-llama.service a3i-governor.service)
+UNITS=(a3i-llama.service a3i-governor.service a3i-update.timer a3i-update.service)
 WIDGET_ID=io.github.mercurious.a3i
 BUILT_PATHS=(build-src build-src.part build-a3i build-a3i-clang deps lab/llama-paced lab/llama-paced-clang
              governor/target)
@@ -147,6 +147,7 @@ for u in "${UNITS[@]}"; do
     # -L as well as -e: a link left dangling by a moved checkout is a3i's too.
     if [ -e "$UNIT_DIR/$u" ] || [ -L "$UNIT_DIR/$u" ] \
        || [ -e "$UNIT_DIR/graphical-session.target.wants/$u" ] || [ -L "$UNIT_DIR/graphical-session.target.wants/$u" ] \
+       || [ -L "$UNIT_DIR/timers.target.wants/$u" ] \
        || [ -e "$UNIT_DIR/$u.d/a3i-context.conf" ] || [ -e "$UNIT_DIR/$u.d/a3i-slot-cache.conf" ]; then
         linked+=("$u")
     fi
@@ -162,7 +163,7 @@ if [ ${#linked[@]} -gt 0 ]; then
         fi
         systemctl --user daemon-reload 2>/dev/null || true
         for u in "${linked[@]}"; do
-            for link in "$UNIT_DIR/$u" "$UNIT_DIR/graphical-session.target.wants/$u"; do
+            for link in "$UNIT_DIR/$u" "$UNIT_DIR/graphical-session.target.wants/$u" "$UNIT_DIR/timers.target.wants/$u"; do
                 [ -L "$link" ] || continue
                 case "$(readlink -f "$link" 2>/dev/null)" in
                     "$DIR/systemd/$u")
@@ -196,6 +197,11 @@ if [ ${#linked[@]} -gt 0 ]; then
         if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -e "$XDG_RUNTIME_DIR/a3i-models.ini" ]; then
             rm -f "$XDG_RUNTIME_DIR/a3i-models.ini"
             say "removed $XDG_RUNTIME_DIR/a3i-models.ini (the router's preset file)"
+        fi
+        state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/a3i
+        if [ -d "$state_dir" ]; then
+            rm -rf -- "$state_dir"
+            say "removed $state_dir (the update state)"
         fi
     elif [ "$CHECK" = 1 ]; then
         say "would stop, disable and unlink ${linked[*]}"

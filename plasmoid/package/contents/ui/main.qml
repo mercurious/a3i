@@ -21,7 +21,11 @@ PlasmoidItem {
 
     // ConditionResult reads "no" until the condition is first checked (timestamp 0): at login
     // the panel is up seconds before graphical-session.target starts a3i-llama.
-    readonly property string unitsCommand: "systemctl --user show -p Id,LoadState,ActiveState,SubState,Result,ConditionResult,ConditionTimestampMonotonic a3i-llama.service a3i-governor.service"
+    // Then install.sh's update state as one more block, with alive=1 while the run that wrote it
+    // is still going: a state it left behind when killed is not shown.
+    readonly property string unitsCommand: "systemctl --user show -p Id,LoadState,ActiveState,SubState,Result,ConditionResult,ConditionTimestampMonotonic a3i-llama.service a3i-governor.service a3i-update.timer;"
+        + " f=\"${XDG_STATE_HOME:-$HOME/.local/state}/a3i/update\"; printf '\\nId=a3i-update-state\\n'; cat \"$f\" 2>/dev/null;"
+        + " p=$(sed -n 's/^pid=//p' \"$f\" 2>/dev/null); [ -n \"$p\" ] && kill -0 \"$p\" 2>/dev/null && echo alive=1; true"
     // Writes the governor's drop-in and sets the running governor's limit; the units name ~/a3i too.
     readonly property string slotCacheCommand: "\"$HOME/a3i/systemd/a3i-slot-cache\""
 
@@ -88,6 +92,36 @@ PlasmoidItem {
 
     readonly property var llamaUnit: root.units["a3i-llama.service"] || null
     readonly property var governorUnit: root.units["a3i-governor.service"] || null
+    readonly property var updateTimer: root.units["a3i-update.timer"] || null
+    readonly property bool updateInstalled: !!root.updateTimer && root.updateTimer.LoadState === "loaded"
+    // install.sh's update state (state, release, from, reason, alive). An update holds the frame
+    // orange from the moment it changes the checkout until the services are back, over the red
+    // their restart would show; one that needs root holds it orange until someone runs it.
+    readonly property var update: root.units["a3i-update-state"] || {}
+    readonly property bool updating: root.update.alive === "1"
+        && (root.update.state === "applying" || root.update.state === "waiting")
+    readonly property bool updateNeedsPermission: root.update.state === "needs-permission"
+    readonly property bool updateFailed: root.update.state === "failed" && root.update.alive !== "1"
+    readonly property string updateLine: {
+        if (root.updating && root.update.state === "waiting") {
+            return i18n("a3i %1 is built; it restarts once no model is loaded or nobody is at the desktop", root.update.release);
+        }
+        if (root.updating) {
+            return i18n("Updating a3i to %1…", root.update.release);
+        }
+        if (root.updateNeedsPermission) {
+            return i18n("a3i %1 needs your password (%2): Apply update", root.update.release, root.update.reason);
+        }
+        if (root.updateFailed) {
+            return i18n("Update to %1 failed: %2", root.update.release, root.update.reason);
+        }
+        return "";
+    }
+    // The icon's frame: an error, or an update that is going on or waits for a password.
+    readonly property string rim: root.updating ? "update"
+        : root.phase === "error" || root.updateFailed ? "error"
+        : root.updateNeedsPermission ? "update"
+        : ""
     // Running, or not known yet.
     readonly property bool llamaRunning: !root.llamaUnit || !root.llamaUnit.ActiveState
         || ["active", "activating", "reloading"].indexOf(root.llamaUnit.ActiveState) !== -1
@@ -142,7 +176,7 @@ PlasmoidItem {
         return { phase: "empty", headline: i18n("No model loaded") };
     }
     readonly property string phase: root.stateInfo.phase
-    readonly property string headline: root.stateInfo.headline
+    readonly property string headline: root.updating ? root.updateLine : root.stateInfo.headline
     readonly property bool busy: root.phase === "reading" || root.phase === "writing"
 
     // Resident and loading models first, the rest in the router's order.
@@ -169,11 +203,11 @@ PlasmoidItem {
     }
 
     Plasmoid.icon: "cpu"
-    Plasmoid.status: root.phase === "error" ? PlasmaCore.Types.NeedsAttentionStatus
+    Plasmoid.status: root.rim !== "" ? PlasmaCore.Types.NeedsAttentionStatus
         : ["loading", "reading", "writing"].indexOf(root.phase) !== -1 ? PlasmaCore.Types.ActiveStatus
         : PlasmaCore.Types.PassiveStatus
     toolTipMainText: "a3i"
-    toolTipSubText: [root.headline, root.activityLine(), root.paceLine()].filter(function (line) {
+    toolTipSubText: [root.headline, root.updating ? "" : root.updateLine, root.activityLine(), root.paceLine()].filter(function (line) {
         return line.length > 0;
     }).join("\n")
 
@@ -520,6 +554,17 @@ PlasmoidItem {
         root.runAction("systemctl --user start a3i-llama.service a3i-governor.service");
     }
 
+    // In Konsole, where sudo can ask for the password: the newest release, as from the
+    // README's install line.
+    function applyUpdate() {
+        root.runAction("setsid -f konsole -e bash -c '\"$HOME/a3i/install.sh\"; echo; read -rp \"a3i: Enter closes this window \"'");
+    }
+
+    function checkForUpdates() {
+        root.runAction("systemctl --user start --no-block a3i-update.service");
+        root.showMessage(i18n("Looking for a new release…"), false);
+    }
+
     function openLogs() {
         // setsid -f returns at once, so the data source does not wait on Konsole.
         root.runAction("setsid -f konsole -e journalctl --user -f -u a3i-llama.service -u a3i-governor.service");
@@ -648,6 +693,23 @@ PlasmoidItem {
             text: i18n("Show log")
             icon.name: "utilities-terminal"
             onTriggered: root.openLogs()
+        },
+        PlasmaCore.Action {
+            isSeparator: true
+        },
+        PlasmaCore.Action {
+            text: root.updateNeedsPermission || root.updateFailed
+                ? i18n("Apply update %1…", root.update.release) : i18n("Update a3i…")
+            icon.name: "system-software-update"
+            enabled: !root.updating
+            onTriggered: root.applyUpdate()
+        },
+        PlasmaCore.Action {
+            text: i18n("Check for updates")
+            icon.name: "view-refresh"
+            visible: root.updateInstalled
+            enabled: !root.updating
+            onTriggered: root.checkForUpdates()
         }
     ]
 
@@ -756,6 +818,7 @@ PlasmoidItem {
         Glyph {
             anchors.centerIn: parent
             phase: root.phase
+            rim: root.rim
             size: Math.max(8, 2 * Math.floor((Math.min(compact.width, compact.height) - 2 * Kirigami.Units.smallSpacing) / 2))
         }
 
@@ -793,6 +856,7 @@ PlasmoidItem {
                 Glyph {
                     size: 28
                     phase: root.phase
+                    rim: root.rim
                 }
 
                 ColumnLayout {
@@ -1004,6 +1068,25 @@ PlasmoidItem {
                             return cache.shownSize;
                         });
                     }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                visible: root.updateLine.length > 0 && !root.updating
+
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    text: root.updateLine
+                    color: root.updateFailed ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.neutralTextColor
+                    wrapMode: Text.WordWrap
+                }
+
+                QQC2.Button {
+                    icon.name: "system-software-update"
+                    text: i18n("Apply update…")
+                    onClicked: root.applyUpdate()
                 }
             }
 

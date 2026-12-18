@@ -9,17 +9,22 @@
 # less context on a Mac with less than 28 GB of RAM, and restart them; install the Plasma
 # panel widget and the router configuration for omp and Pi. uninstall.sh takes it out again.
 #
-# Run it again to update an installation: it moves the checkout to the newest revision and
-# hands over to that revision's installer, which moves llama.cpp if the pin moved, applies
-# patches that changed, builds afresh if the build recipe changed, and restarts the services
-# on the new binaries and units.
+# Run it again to update an installation: it moves the checkout to the newest release (the
+# newest tag vYYYY.MM.DD, or main while there is none) and hands over to that revision's
+# installer, which moves llama.cpp if the pin moved, applies patches that changed, builds
+# afresh if the build recipe changed, and restarts the services on the new binaries and units.
+#
+# a3i-update.timer runs it as `install.sh --auto` after login and daily: the same update,
+# only when a newer release is out, without a question or a password, and with the restart
+# held back until it interrupts nobody. A release that needs root (new packages, the kernel
+# argument) is left for a run from a terminal. --no-auto-update turns the timer off.
 set -euo pipefail
 
 ARGS=("$@")
 
 KERNEL_ARG='asahi.debug_flags=281474976710656'
 REPO=${A3I_REPO:-https://github.com/mercurious/a3i}
-REF=${A3I_REF:-main}
+REF=${A3I_REF:-}                     # empty: the newest release
 DIR=${A3I_DIR:-$HOME/a3i}
 LLAMA_REPO=${A3I_LLAMA_REPO:-https://github.com/ggml-org/llama.cpp}
 LLAMA_REF=${A3I_LLAMA_REF:-b13019}   # the tag patch/ applies to
@@ -27,9 +32,15 @@ LLAMA_SRC=${A3I_LLAMA_SRC:-}         # build from this llama.cpp tree instead of
 TOKEN=${A3I_TOKEN:-}
 MODELS=${A3I_MODELS:-}
 SLOT_CACHE=${A3I_SLOT_CACHE_GB:-}    # empty: leave the setting as it is
-RAW_URL=${A3I_RAW_URL:-https://raw.githubusercontent.com/${REPO#*://}/$REF/install.sh}
+RAW_URL=${A3I_RAW_URL:-https://raw.githubusercontent.com/${REPO#*://}/main/install.sh}
+AUTO_UPDATE=${A3I_AUTO_UPDATE:-}     # empty: leave the timer as it is (on for a new install)
+QUIET_S=${A3I_QUIET_S:-600}          # --auto: seconds nobody is at the desktop before a restart
+UPDATE_STATE=${XDG_STATE_HOME:-$HOME/.local/state}/a3i/update
+UPDATE_FROM=${A3I_UPDATE_FROM:-}     # the release, or commit, this update started from
 
-DO_DEPS=1 DO_KERNEL=1 DO_BUILD=1 DO_SERVICES=1 DO_WIDGET=1 CHECK=0 YES=0
+DO_DEPS=1 DO_KERNEL=1 DO_BUILD=1 DO_SERVICES=1 DO_WIDGET=1 CHECK=0 YES=0 AUTO=0
+REF_IS_TAG=0
+DIED=''
 DO_HARNESSES=${A3I_HARNESSES:-1}
 declare -A harness_sha=([omp]='' [pi]='')
 NEEDPKG=()          # packages missing now; those installed here are recorded for uninstall
@@ -39,7 +50,7 @@ CARGO=''
 
 say()  { printf 'a3i: %s\n' "$*"; }
 warn() { printf 'a3i: warning: %s\n' "$*" >&2; }
-die()  { printf 'a3i: error: %s\n' "$*" >&2; exit 1; }
+die()  { DIED=$*; printf 'a3i: error: %s\n' "$*" >&2; exit 1; }
 step() { printf '\na3i: == %s\n' "$*"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
@@ -49,9 +60,10 @@ usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
                   [--llama-src DIR] [--models LIST | --no-models]
                   [--no-deps] [--no-kernel] [--no-build]
                   [--slot-cache GB] [--no-services] [--no-widget] [--no-harnesses]
-                  [--check] [-y]
+                  [--auto-update | --no-auto-update] [--check] [-y] [--auto]
 
-  --ref REF        repository branch or tag to install     (default main)
+  --ref REF        repository branch or tag to install (default the newest
+                   release, vYYYY.MM.DD; main while there is none)
   --dir DIR        where the repository goes          (default ~/a3i)
   --token TOKEN    GitHub token, for a private repository, or $A3I_TOKEN
   --llama-ref TAG  llama.cpp to patch                    (default b13019)
@@ -69,12 +81,20 @@ usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
   --no-services    do not enable or start the systemd user services
   --no-widget      do not install the Plasma panel widget
   --no-harnesses   skip omp and Pi configuration (also A3I_HARNESSES=0)
+  --no-auto-update do not update to new releases by itself (a3i-update.timer;
+                   also A3I_AUTO_UPDATE=0). On unless given; an update keeps
+                   the setting. --auto-update turns it on again.
   --check          say what is missing and what would be done, change nothing
   -y, --yes        do not ask; no model download unless explicitly selected
+  --auto           what a3i-update.timer runs: update only to a newer release,
+                   never ask or use sudo, restart once nobody is at the desktop
 EOF
 }
 
 ask() {
+    if [ "$AUTO" = 1 ]; then
+        return 1
+    fi
     if [ "$YES" = 1 ]; then
         return 0
     fi
@@ -155,6 +175,9 @@ while [ $# -gt 0 ]; do
         --no-services) DO_SERVICES=0; shift ;;
         --no-widget)   DO_WIDGET=0; shift ;;
         --no-harnesses) DO_HARNESSES=0; shift ;;
+        --auto-update) AUTO_UPDATE=1; shift ;;
+        --no-auto-update) AUTO_UPDATE=0; shift ;;
+        --auto)        AUTO=1; shift ;;
         --check)       CHECK=1; shift ;;
         -y|--yes)      YES=1; shift ;;
         -h|--help)     usage; exit 0 ;;
@@ -166,6 +189,16 @@ case "$SLOT_CACHE" in
     ''|0|[1-9]|[1-9][0-9]|[1-9][0-9][0-9]|[1-9][0-9][0-9][0-9]) ;;
     *) die "--slot-cache takes GiB, a whole number from 0 to 9999" ;;
 esac
+case "$AUTO_UPDATE" in
+    ''|0|1) ;;
+    *) die "A3I_AUTO_UPDATE takes 0 or 1" ;;
+esac
+# Unattended: no model downloads, no new harness configs, no kernel argument (it needs sudo),
+# and the timer stays as the user set it.
+if [ "$AUTO" = 1 ]; then
+    [ "$CHECK" = 0 ] || die "--auto and --check do not go together"
+    MODELS=none DO_HARNESSES=0 DO_KERNEL=0 YES=0 AUTO_UPDATE=''
+fi
 
 DIR=$(realpath -m "$DIR")
 STATE=$DIR/.a3i-install.env
@@ -175,6 +208,106 @@ UNIT_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 find_cargo
 if [ -n "$TOKEN" ]; then
     git_auth=(-c "http.extraHeader=authorization: bearer $TOKEN")
+fi
+
+# ---- the release ----------------------------------------------------------
+
+# What the panel widget shows (its frame turns orange while state is applying or waiting with
+# the run alive, or needs-permission): state current, applying, waiting, needs-permission,
+# failed or skipped; the release being installed; the one installed before; why, if it did
+# not go through; and the pid of the run, which says whether it is still going.
+update_state() {   # update_state <state> [reason]
+    local release=$REF
+    if [ "$1" = current ]; then
+        release=$(git -C "$DIR" describe --tags --exact-match HEAD 2>/dev/null \
+            || git -C "$DIR" rev-parse --short HEAD 2>/dev/null || echo)
+    fi
+    mkdir -p "${UPDATE_STATE%/*}"
+    printf 'state=%s\nrelease=%s\nfrom=%s\nreason=%s\npid=%s\nat=%s\n' "$1" "$release" \
+        "$UPDATE_FROM" "${2:-}" "$$" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$UPDATE_STATE.tmp"
+    mv -f "$UPDATE_STATE.tmp" "$UPDATE_STATE"
+}
+
+# A release is a tag vYYYY.MM.DD (.N for a second one that day) on the commit whose
+# CHANGELOG.md has that day's entry. One ls-remote lists them, oldest first.
+release_tags() {
+    git ${git_auth[@]+"${git_auth[@]}"} ls-remote --tags --refs "$REPO" 'refs/tags/v*' \
+        | sed 's#.*refs/tags/##' | { grep -E '^v[0-9]+(\.[0-9]+)*$' || true; } | sort -V
+}
+
+# Once the machine starts to change, a run that fails says so, and the widget shows it red.
+on_exit() {
+    local status=$?
+    if [ "$status" != 0 ]; then
+        update_state failed "${DIED:-install.sh stopped with status $status}"
+    fi
+}
+
+# Something only root can do: put the checkout back where the timer found it, so the
+# services keep running what they were built from, and leave it to a run from a terminal.
+needs_permission() {
+    if [ -n "${A3I_OLD_HEAD:-}" ]; then
+        git -C "$DIR" checkout -q --detach "$A3I_OLD_HEAD"
+        say "$DIR back at $UPDATE_FROM"
+    fi
+    update_state needs-permission "$1"
+    say "$REF needs $1, which takes sudo: run $DIR/install.sh from a terminal"
+    exit 0
+}
+
+# --auto, before anything else: is there a newer release, and is this a checkout it may move?
+# A checkout with local changes, from another repository, or ahead of the newest release is
+# someone's own, and stays. No answer from GitHub is no news: the next run asks again.
+if [ "$AUTO" = 1 ] && [ -z "${A3I_REEXEC:-}" ]; then
+    auto_skip() {
+        say "no update: $1"
+        update_state skipped "$1"
+        exit 0
+    }
+    if ! git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
+        auto_skip "$DIR is not a git checkout"
+    fi
+    origin=$(git -C "$DIR" remote get-url origin 2>/dev/null || echo)
+    if [ "${origin%.git}" != "${REPO%.git}" ]; then
+        auto_skip "$DIR comes from $origin, not $REPO"
+    fi
+    if [ -n "$(git -C "$DIR" status --porcelain --untracked-files=no)" ]; then
+        auto_skip "$DIR has local changes"
+    fi
+    UPDATE_FROM=$(git -C "$DIR" describe --tags --exact-match HEAD 2>/dev/null \
+        || git -C "$DIR" rev-parse --short HEAD)
+    if ! tags=$(release_tags); then
+        say "no answer from $REPO: asking again at the next run"
+        exit 0
+    fi
+    REF=$(printf '%s\n' "$tags" | tail -n 1)
+    if [ -z "$REF" ]; then
+        auto_skip "$REPO has no release yet"
+    fi
+    if [ "$REF" = "$UPDATE_FROM" ]; then
+        say "$REF is the newest release"
+        update_state current
+        exit 0
+    fi
+    # A clone that is shallow knows no history to compare against: the newer commit wins.
+    git ${git_auth[@]+"${git_auth[@]}"} -C "$DIR" fetch -q --depth 1 origin "+refs/tags/$REF:refs/tags/$REF"
+    if [ "$(git -C "$DIR" log -1 --format=%ct "refs/tags/$REF")" -le "$(git -C "$DIR" log -1 --format=%ct HEAD)" ]; then
+        auto_skip "$UPDATE_FROM is newer than the newest release $REF"
+    fi
+    REF_IS_TAG=1
+    say "updating from $UPDATE_FROM to $REF"
+    update_state applying
+    trap on_exit EXIT
+elif [ -z "$REF" ]; then
+    REF=$(release_tags 2>/dev/null | tail -n 1 || true)
+    if [ -n "$REF" ]; then
+        REF_IS_TAG=1
+    else
+        REF=main
+    fi
+elif [[ "$REF" =~ ^v[0-9]+(\.[0-9]+)*$ ]] \
+    || [ -n "$(git ${git_auth[@]+"${git_auth[@]}"} ls-remote --tags --refs "$REPO" "refs/tags/$REF" 2>/dev/null)" ]; then
+    REF_IS_TAG=1
 fi
 
 # ---- the machine ----------------------------------------------------------
@@ -216,7 +349,9 @@ if [ -r /etc/kernel/cmdline ]; then
         on_boot=1
     fi
 fi
-if [ "$on_cmdline" = 0 ]; then
+if [ "$on_cmdline" = 0 ] && [ "$AUTO" = 1 ]; then
+    say "kernel: $KERNEL_ARG is not on the command line; an update does not add it"
+elif [ "$on_cmdline" = 0 ]; then
     warn "kernel: $KERNEL_ARG is not on the command line"
 elif [ "$on_boot" = 0 ]; then
     warn "kernel: $KERNEL_ARG is on the running kernel but not in /etc/kernel/cmdline: gone after a reboot"
@@ -235,6 +370,12 @@ if [ -f "$STATE" ]; then
     for agent in omp pi; do
         harness_sha[$agent]=$(sed -n "s/^harness_$agent=//p" "$STATE")
     done
+fi
+# The argument was there when a3i was installed and this release does not find it on the boot
+# entries: a release that asks for another one, or it was taken out. Either way it takes root.
+if [ "$AUTO" = 1 ] && [ "$on_boot" = 0 ] \
+    && { [ "$prev_kernel_state" = present ] || [ "$prev_kernel_state" = added ]; }; then
+    needs_permission "the kernel argument $KERNEL_ARG"
 fi
 
 # The unit's 65,536 tokens of context assume RAM to spare. The GPU's heap is half of RAM: 3.7
@@ -495,7 +636,9 @@ if [ -z "$CARGO" ]; then
 fi
 
 if [ ${#NEEDPKG[@]} -gt 0 ]; then
-    if [ "$CHECK" = 1 ]; then
+    if [ "$AUTO" = 1 ]; then
+        needs_permission "packages: ${NEEDPKG[*]}"
+    elif [ "$CHECK" = 1 ]; then
         say "would run: sudo dnf install -y ${NEEDPKG[*]}"
     elif [ "$DO_DEPS" = 0 ]; then
         die "missing packages and --no-deps: sudo dnf install -y ${NEEDPKG[*]}"
@@ -581,6 +724,13 @@ if [ "$CHECK" = 1 ]; then
         fi
     fi
     say "clone or update $REPO at $REF in $DIR; if it changed, go on with its own install.sh"
+    if [ "$AUTO_UPDATE" = 0 ]; then
+        say "auto-update off: disable a3i-update.timer"
+    elif [ "$AUTO_UPDATE" = 1 ] || [ ! -L "$UNIT_DIR/a3i-update.timer" ]; then
+        say "auto-update on: enable a3i-update.timer (after login and daily)"
+    else
+        say "auto-update: as set before"
+    fi
     if [ -n "$LLAMA_SRC" ]; then
         say "patch the llama.cpp tree at $LLAMA_SRC"
     else
@@ -617,6 +767,12 @@ fi
 
 # ---- the repository -------------------------------------------------------
 
+# From here on the machine changes: the widget shows it orange, and red if the run fails.
+trap on_exit EXIT
+if [ "$AUTO" = 0 ]; then
+    update_state applying
+fi
+
 # The units name %h/a3i, so another --dir means services that cannot find the binaries.
 if [ "$DIR" != "$HOME/a3i" ] && [ "$DO_SERVICES" = 1 ]; then
     warn "the units in systemd/ name %h/a3i, so the services are skipped for --dir $DIR"
@@ -633,13 +789,27 @@ if git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
     else
         say "updating to $REF"
         old_head=$(git -C "$DIR" rev-parse HEAD)
-        git ${git_auth[@]+"${git_auth[@]}"} -C "$DIR" fetch --depth 1 origin "$REF"
-        git -C "$DIR" checkout -q -B "$REF" FETCH_HEAD
+        if [ -z "$UPDATE_FROM" ]; then
+            UPDATE_FROM=$(git -C "$DIR" describe --tags --exact-match HEAD 2>/dev/null \
+                || git -C "$DIR" rev-parse --short HEAD)
+        fi
+        if [ "$REF_IS_TAG" = 1 ]; then
+            # A release is checked out detached at its tag, which the next --auto reads back.
+            git ${git_auth[@]+"${git_auth[@]}"} -C "$DIR" fetch -q --depth 1 origin "+refs/tags/$REF:refs/tags/$REF"
+            git -C "$DIR" checkout -q --detach "refs/tags/$REF"
+        else
+            git ${git_auth[@]+"${git_auth[@]}"} -C "$DIR" fetch --depth 1 origin "$REF"
+            git -C "$DIR" checkout -q -B "$REF" FETCH_HEAD
+        fi
         # Nothing but the package step has changed the machine so far. The rest belongs to the
         # revision now checked out: its installer knows what its units and its build need.
-        if [ "$(git -C "$DIR" rev-parse HEAD)" != "$old_head" ] && [ -z "${A3I_REEXEC:-}" ]; then
+        # A3I_REEXEC names the revision handed over to, so an installer from before releases,
+        # which moved to main, hands over once more when this one moves to the release.
+        new_head=$(git -C "$DIR" rev-parse HEAD)
+        if [ "$new_head" != "$old_head" ] && [ "${A3I_REEXEC:-}" != "$new_head" ]; then
             say "a3i changed: going on with the installer of $(git -C "$DIR" rev-parse --short HEAD)"
-            A3I_REEXEC=1 A3I_PKGS_INSTALLED="${A3I_PKGS_INSTALLED:-} ${NEEDPKG[*]-}" \
+            A3I_REEXEC=$new_head A3I_OLD_HEAD=${A3I_OLD_HEAD:-$old_head} A3I_UPDATE_FROM=$UPDATE_FROM \
+                A3I_REF=$REF A3I_PKGS_INSTALLED="${A3I_PKGS_INSTALLED:-} ${NEEDPKG[*]-}" \
                 exec bash "$DIR/install.sh" ${ARGS[@]+"${ARGS[@]}"}
         fi
     fi
@@ -760,6 +930,34 @@ apply_patches() {
     done
 }
 
+# --auto restarts the services, which unloads the model and ends a running request. It waits
+# for a moment that costs nobody anything: no model loaded, or one at rest with nobody at the
+# desktop (the governor's idle, which counts input and inhibitors such as a video) for QUIET_S
+# seconds in a row.
+wait_quiet() {
+    local quiet=0 id status slots
+    update_state waiting
+    say "waiting for no model, or for nobody at the desktop for $QUIET_S s"
+    while :; do
+        # No router or no governor: nothing to interrupt, or nothing working to keep.
+        id=$(curl -sf --max-time 5 http://127.0.0.1:8080/models | sed 's/{"id":"/\n/g' \
+            | grep -E '"status":\{"value":"(loaded|sleeping|loading|downloading)"' | cut -d'"' -f1 | head -n 1) || true
+        [ -n "$id" ] || break
+        status=$(curl -sf --max-time 5 http://127.0.0.1:8088/a3i/status) || break
+        slots=$(curl -sf --max-time 5 -G --data-urlencode "model=$id" --data autoload=false \
+            http://127.0.0.1:8088/slots) || slots=''
+        if [[ "$status" == *'"desktop":"idle"'* ]] && [[ "$slots" != *'"is_processing":true'* ]]; then
+            quiet=$(( quiet + 30 ))
+            [ "$quiet" -lt "$QUIET_S" ] || break
+        else
+            quiet=0
+        fi
+        sleep 30
+    done
+    say "restarting now"
+    update_state applying
+}
+
 step "Patches"
 failed=''
 if ! apply_patches; then
@@ -801,6 +999,11 @@ if [ "$DO_BUILD" = 1 ]; then
     cmake -S "$SRC" -B "$BUILT" "${cmake_args[@]}"
     printf '%s\n' "$recipe" >"$BUILT/.a3i-recipe"
     cmake --build "$BUILT" --target llama-server
+    # The router starts a llama-server from lab/llama-paced/bin for each model it loads, so new
+    # binaries there would meet the old router. An update puts them there when it restarts.
+    if [ "$AUTO" = 1 ]; then
+        wait_quiet
+    fi
     mkdir -p "$DIR/lab/llama-paced/bin"
     rsync -a --delete "$BUILT/bin/" "$DIR/lab/llama-paced/bin/"
     if [ ! -x "$DIR/lab/llama-paced/bin/llama-server" ]; then
@@ -824,10 +1027,21 @@ if [ -z "$(ls -A "$HOME/models" 2>/dev/null)" ]; then
 fi
 
 services=none
+if [ "$AUTO" = 1 ]; then
+    services=$(sed -n 's/^services=//p' "$STATE" 2>/dev/null || true)
+fi
 if [ "$DO_SERVICES" = 1 ]; then
     step "Services"
+    # Auto-update is on for a new install and for one from before it existed; after that the
+    # timer's state is the setting, which the panel widget's settings switch too.
+    if [ -z "$AUTO_UPDATE" ] && [ "$AUTO" = 0 ]; then
+        AUTO_UPDATE=1
+        if [ -L "$UNIT_DIR/a3i-update.timer" ] && ! systemctl --user -q is-enabled a3i-update.timer 2>/dev/null; then
+            AUTO_UPDATE=0
+        fi
+    fi
     mkdir -p "$UNIT_DIR"
-    for u in "${UNITS[@]}"; do
+    for u in "${UNITS[@]}" a3i-update.service a3i-update.timer; do
         ln -sfn "$DIR/systemd/$u" "$UNIT_DIR/$u"
     done
     if [ -n "$CTX" ]; then
@@ -854,8 +1068,23 @@ if [ "$DO_SERVICES" = 1 ]; then
         # With the argument newly added it is not in effect yet, so starting now would only
         # let the units fail their Condition: enable, and they come up at the next login.
         # Otherwise restart, not start: services running since before this run still have the
-        # old binaries and units, and the loaded model goes with the restart.
-        if ! systemctl --user enable "${UNITS[@]}"; then
+        # old binaries and units, and the loaded model goes with the restart. An update by
+        # itself leaves stopped or disabled services as the user left them.
+        if [ "$AUTO_UPDATE" = 1 ]; then
+            if systemctl --user enable --now a3i-update.timer; then
+                say "auto-update: on (after login and daily; --no-auto-update or the widget's settings turn it off)"
+            else
+                warn "systemctl --user failed: systemctl --user enable --now a3i-update.timer"
+            fi
+        elif [ "$AUTO_UPDATE" = 0 ]; then
+            systemctl --user disable --now a3i-update.timer 2>/dev/null || true
+            say "auto-update: off (--auto-update or the widget's settings turn it on)"
+        fi
+        if [ "$AUTO" = 1 ]; then
+            if ! systemctl --user try-restart "${UNITS[@]}"; then
+                warn "systemctl --user failed: systemctl --user restart ${UNITS[*]}"
+            fi
+        elif ! systemctl --user enable "${UNITS[@]}"; then
             warn "systemctl --user failed: systemctl --user enable --now ${UNITS[*]}"
         elif [ "$reboot_needed" = 1 ]; then
             services=enabled
@@ -931,6 +1160,8 @@ umask 077
     printf 'unit_dir=%s\n'     "$UNIT_DIR"
     printf 'packages=%s\n'     "$packages"
 } >"$STATE"
+
+update_state current
 
 step "Done"
 say "record: $STATE (uninstall.sh reads it)"

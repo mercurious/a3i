@@ -6,11 +6,13 @@ import org.kde.kirigami as Kirigami
 
 // a3i's state as a 4×4 grid of segments in a rounded frame, drawn in the
 // theme's text colour. Motion is stepped, four frames a second, LCD-like,
-// and only while a model loads, reads a prompt or writes.
+// and only while a model loads, reads a prompt or writes. The frame turns
+// red for an error and orange for an update under way or waiting for a password.
 Item {
     id: glyph
 
     property string phase: "empty"
+    property string rim: phase === "error" ? "error" : ""
     property int size: 22
     property int frame: 0
 
@@ -18,7 +20,7 @@ Item {
     implicitHeight: size
     width: size
     height: size
-    opacity: phase === "offline" ? 0.4 : 1
+    opacity: phase === "offline" && rim !== "update" ? 0.4 : 1
 
     readonly property bool motion: Kirigami.Units.longDuration > 0
     readonly property bool animated: visible && motion
@@ -76,7 +78,9 @@ Item {
         color: "transparent"
         radius: Math.round(glyph.size * 0.18)
         border.width: glyph.border
-        border.color: glyph.phase === "error" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+        border.color: glyph.rim === "error" ? Kirigami.Theme.negativeTextColor
+            : glyph.rim === "update" ? Kirigami.Theme.neutralTextColor
+            : Kirigami.Theme.textColor
     }
 
     Repeater {

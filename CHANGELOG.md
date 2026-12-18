@@ -40,6 +40,23 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ## 2026-12-18
 
+### Added
+
+- a3i updates itself: after login and once a day it looks for a new release, builds it behind
+  the desktop, and restarts once no model is loaded or nobody has been at the desktop for ten
+  minutes. The panel widget's frame is orange while it does, and stays orange when a release
+  needs your password (new packages, the kernel argument), with Apply update to run the
+  installer in a terminal. Off in the widget's settings, or with `install.sh --no-auto-update`.
+
+### Changed
+
+- `install.sh` installs the newest release, a tag per changelog entry, instead of the newest
+  commit; `--ref main` gives the newest commit.
+- The slot cache, measured at the full 65,536 tokens on all three models: a 60,000-token
+  conversation answers its next turn after 4.4 s (Gemma), 19.4 s (Inkling) and 15.3 s (Qwen4)
+  instead of 9–18 minutes, with no lost frames or GPU halts (`DOSSIER.md` §4.53). It saves only the
+  latest conversation per model, using 0.3–3 GB of disk for each.
+
 ### Fixed
 
 - With the slot cache on, ejecting a model from the panel widget could load it again a moment
@@ -47,12 +64,11 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - At login the panel widget showed a red frame and "Kernel argument missing" for the few seconds
   before the services started; it now shows them as not started yet.
 
-### Changed
+### Updating from before this entry
 
-- The slot cache, measured at the full 65,536 tokens on all three models: a 60,000-token
-  conversation answers its next turn after 4.4 s (Gemma), 19.4 s (Inkling) and 15.3 s (Qwen4)
-  instead of 9–18 minutes, with no lost frames or GPU halts (`DOSSIER.md` §4.53). It saves only the
-  latest conversation per model, using 0.3–3 GB of disk for each.
+Run `~/a3i/install.sh` once: it installs the update timer, and from then on updates come by
+themselves. The widget shows the new settings switch and menu entries after the next login, or
+after `systemctl --user restart plasma-plasmashell`.
 
 ## 2026-12-17
 

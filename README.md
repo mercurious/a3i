@@ -92,11 +92,21 @@ kernel command line, patches and builds `llama-server` and the governor,
 enables the two services, installs the panel widget and configures detected harnesses. It takes
 about 20 minutes on the first run, most of it compiling llama.cpp, plus download time.
 
-**To update, run the same line again**, or `~/a3i/install.sh`. It moves `~/a3i` to the newest
-revision and goes on with that revision's installer: llama.cpp moves if the pinned tag did,
-changed patches are applied again, the build starts afresh if the way it is built changed, and
-both services are restarted, which unloads the loaded model. A checkout with local changes is
-built as it is.
+**Updates come by themselves.** Two minutes after login and once a day, `a3i-update.timer` looks
+for a newer release (a tag `vYYYY.MM.DD`, one per `CHANGELOG.md` entry) and, if there is one,
+moves `~/a3i` to it and goes on with that release's installer: llama.cpp moves if the pinned tag
+did, changed patches are applied again, the build starts afresh if the way it is built changed.
+The build runs at the lowest priority while the old services keep serving; the restart, which
+unloads the model, waits until no model is loaded or nobody has been at the desktop for ten
+minutes. The panel widget's frame is orange meanwhile. A release that needs new packages or the
+kernel argument needs your password: the update stops before changing anything, the frame stays
+orange, and the widget's Apply update runs the installer in a terminal. A checkout with local
+changes, or ahead of the newest release, is left alone. Turn it off in the widget's settings,
+or with `install.sh --no-auto-update`.
+
+**To update by hand, run the same line again**, or `~/a3i/install.sh`: the same steps, asking
+for the password where needed, and restarting both services at once. `--ref main` installs the
+newest commit instead of the newest release.
 
 `install.sh --help` lists the options (`--check` shows what it would do without doing it),
 and `~/a3i/uninstall.sh` takes it out again.
@@ -247,6 +257,7 @@ If you already have a config, or install the harness later:
 | Budget while the desktop is in use (8 ms; 3 ms was the default until 2026-12-12) | `--budget-us` on the `ExecStart` of `systemd/a3i-governor.service`; `GGML_VK_PACE_BUDGET_US` in `a3i-llama.service` is what holds with the governor stopped |
 | When the desktop counts as idle (10 s), and the budget then (16 ms; 0 is full speed) | `--idle-s` and `--idle-budget-us`, same place |
 | Saved conversations on disk (off; GiB to keep) | The panel widget's "Keep conversations on disk" switch and size, or `systemd/a3i-slot-cache GB` (0: off), or `install.sh --slot-cache GB`: all write `A3I_SLOT_CACHE_GB` to `~/.config/systemd/user/a3i-governor.service.d/a3i-slot-cache.conf`, and the first two also set the running governor. The widget's delete button, or `curl -X DELETE http://127.0.0.1:8088/a3i/slots`, empties `~/.cache/a3i/slots` |
+| Updating by itself (on) | The panel widget's settings, "Update a3i automatically", or `install.sh --no-auto-update` / `--auto-update`: all enable or disable `a3i-update.timer`, and an update keeps the setting. What the last update did: `~/.local/state/a3i/update`, `journalctl --user -u a3i-update` |
 | Ports (8080 the server, 8088 the governor) | `--port` in `a3i-llama.service`; `--listen` and `--upstream` on the governor |
 | How omp names a model and asks it to think | `modelOverrides` of the `llama.cpp` provider in `~/.omp/agent/models.yml` |
 | Pi router connection | `/login llama.cpp` in Pi; `LLAMA_BASE_URL` under `llama.cpp.env` in `~/.pi/agent/auth.json` |

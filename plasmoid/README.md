@@ -28,7 +28,8 @@ second, and only while something happens; with animations off each state is one 
 | Reading the prompt | one full column sweeping across: a time slice |
 | Writing | a stepped equaliser |
 | Stopped, or not reachable | empty, dimmed |
-| Error (a unit failed, the kernel argument is missing, a load failed) | empty, red frame |
+| Error (a unit failed, the kernel argument is missing, a load failed, an update failed) | empty, red frame |
+| Updating, or an update waits for your password | as the state underneath, orange frame, not dimmed |
 
 ## The popup and the menu
 
@@ -46,9 +47,15 @@ second, and only while something happens; with animations off each state is one 
   them, what it holds and what the disk has free, in red when the limit is more than that. The
   switch and the size run `~/a3i/systemd/a3i-slot-cache`, which takes effect at once, without a
   restart, and holds across restarts. Hidden with a governor that has no slot cache.
+- Update: while an update is built or waits to restart, the headline says so. One that needs
+  your password (new packages, the kernel argument) or failed shows a line with why, and Apply
+  update, which runs `~/a3i/install.sh` in Konsole, where sudo can ask.
 - Footer: the state of `a3i-llama` and `a3i-governor`, Restart, and Stop or Start. Stop gives the
   model's memory back.
-- Right-click: Eject, Chat, Benchmark, Copy API URL, Restart, Stop or Start, Show log.
+- Right-click: Eject, Chat, Benchmark, Copy API URL, Restart, Stop or Start, Show log, Update
+  a3i… (the installer in Konsole), Check for updates (starts `a3i-update.service`).
+- Settings: the governor's address, the refresh interval, and "Update a3i automatically", which
+  enables or disables `a3i-update.timer` at once.
 
 ## Benchmark
 
@@ -68,8 +75,10 @@ Every `--pollSeconds` (2 s) it asks the governor (`http://127.0.0.1:8088`, setta
 | `GET /models` | The router's models and their status |
 | `GET /slots?model=…&autoload=false` | The loaded model's slot: reading or writing, token counts. Sent only for a loaded model; without `autoload=false` the router would load it |
 
-`systemctl --user show` on both units every 10 s, and when the popup opens; `df` on the slot
-cache's directory then too, while the popup is open. Load and eject are `POST /models/load` and
-`/models/unload`; deleting saved conversations is `DELETE /a3i/slots`.
+`systemctl --user show` on both units and `a3i-update.timer` every 10 s, and when the popup
+opens, with `~/.local/state/a3i/update`, which `install.sh` writes (`state`, `release`, `from`,
+`reason`, `pid`); `df` on the slot cache's directory then too, while the popup is open. Load and
+eject are `POST /models/load` and `/models/unload`; deleting saved conversations is
+`DELETE /a3i/slots`.
 
 A governor older than `/a3i/status` still works; the pace line is then missing.

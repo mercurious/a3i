@@ -1,0 +1,14 @@
+[Unit]
+Description=a3i: look for a new release after login, then daily
+Documentation=file://%h/a3i/README.md
+# install.sh enables this unless --no-auto-update; the panel widget's settings switch it.
+
+[Timer]
+# Soon after login, while no model is loaded yet, so an update costs nothing; then each day,
+# or at the next wake if the machine slept through it.
+OnStartupSec=2min
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target
