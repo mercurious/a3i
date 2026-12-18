@@ -13,5 +13,18 @@
 | 2026-12-14 | mid | clean / scroll | 111.1 / 103.7 | 7.6 / 7.1 | 119 / 119 | 120 / 120 | 0.4 / 0.2 |
 | 2026-12-14 | qwen4 | clean / scroll | 214.4 / 200.3 | 15.6 / 15.6 | 118 / 118 | 120 / 120 | 1.1 / 0.3 |
 | 2026-12-17-installed | small | installed | 253.2 | 14.1 | 110 | 120 | – |
+| 2026-12-17 | small | clean / scroll / installed | 252.7 / 262.8 / 262.9 | 14.8 / 15.5 / 14.3 | 110 / 115 / 108 | 119 / 120 / 118 | 5.0 / 1.2 |
+| 2026-12-17 | mid | clean / scroll / installed | 93.1 / 101.7 / 87.8 | 6.5 / 6.6 / 5.6 | 107 / 114 / 97 | 110 / 111 / 113 | 3.7 / 9.3 |
+| 2026-12-17 | qwen4 | clean / scroll / installed | 155.7 / 160.0 / 191.5 | 13.9 / 13.4 / 14.0 | 107 / 108 / 106 | 116 / 112 / 110 | 9.1 / 5.9 |
+| 2026-12-17-mesa2628 | small | clean / scroll | 245.7 / 262.7 | 14.3 / 15.4 | 104 / 113 | 118 / 119 | 5.2 / 0.4 |
+| 2026-12-17-mesa2628 | mid | clean / scroll | 80.0 / 84.2 | 5.7 / 5.7 | 104 / 109 | 111 / 109 | 9.0 / 7.1 |
+| 2026-12-17-mesa2628 | qwen4 | clean / scroll | 156.0 / 163.6 | 14.5 / 13.9 | 106 / 109 | 115 / 115 | 8.4 / 5.4 |
+| 2026-12-17-b | small | clean / scroll / installed | 247.6 / 261.6 / 258.3 | 14.3 / 15.4 / 14.2 | 112 / 115 / 108 | 119 / 120 / 118 | 5.2 / 0.9 |
+| 2026-12-17-b | mid | clean / scroll / installed | 79.5 / 83.8 / 81.1 | 5.8 / 6.0 / 5.4 | 106 / 110 / 96 | 113 / 114 / 102 | 8.8 / 5.9 |
+| 2026-12-17-b | qwen4 | clean / scroll / installed | 154.8 / 163.8 / 161.6 | 13.7 / 14.0 / 14.2 | 107 / 110 / 100 | 115 / 115 / 114 | 8.4 / 6.0 |
+| 2026-12-17-still | small | installed | 329.3 | 19.8 | 113 | 120 | – |
+| 2026-12-17-c | small | clean / scroll / installed | 322.1 / 318.3 / 339.1 | 20.0 / 19.2 / 20.1 | 118 / 118 / 114 | 120 / 120 / 120 | 2.5 / 0.0 |
+| 2026-12-17-c | mid | clean / scroll / installed | 109.1 / 106.1 / 111.7 | 7.5 / 7.4 / 7.8 | 114 / 114 / 113 | 119 / 115 / 118 | 3.3 / 1.9 |
+| 2026-12-17-c | qwen4 | clean / scroll / installed | 206.1 / 199.2 / 209.1 | 15.2 / 15.7 / 15.8 | 111 / 113 / 110 | 119 / 117 / 119 | 5.1 / 1.8 |
 
 Cells are of the row's blocks in their order: clean, scroll (beside a scrolling Chrome), installed (through the installed units, clean). Median of the rounds, and the lowest 5 s FPS window of them.

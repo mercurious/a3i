@@ -33,8 +33,10 @@ on the prompt (§4.15).
 
 From 12-16 the same setup read the same prompt at 73–80% of those numbers, at 104–114 FPS, in
 every run made (§4.48). It was not Mesa (§4.49). It was the terminal the runs were started from,
-drawing its working animations at 60 frames a second beside the server: with them still, gemma
-reads 323.0–329.3 t/s and generates 19.8–20.0 again (§4.50).
+drawing its working animations at 60 frames a second beside the server (§4.50). With them still,
+the bench at the unit's context of 65,536 reads 322.1, 109.1 and 206.1 t/s, 96–98% of 12-14's, at
+118, 114 and 111 FPS, and generates at 97–100% (§4.51). What is not back is the frame rate at
+depth: gemma at 32,000 tokens reads at 97% of 12-14's speed and 93 FPS where it held 119.
 
 | Idea | Call | Deciding evidence |
 |---|---|---|
@@ -3498,7 +3500,10 @@ rows at 65,536 read 108–116; Inkling and Qwen4 were not run again.
 - **Why from 12-16.** `omp` 19.7.0 was installed at 23:36 on 12-16, a minute after the reboot
   and ten minutes before the first slow row; Tern itself was replaced on 12-17 at 08:59.
   `[INFERENCE]` A working indicator that became an endless animation in that update. Which
-  version ran on 12-14 was not found.
+  version ran on 12-14 was not found. It is not the whole of it: `depth-small.json`'s row at
+  8,192, taken at 01:16 on 12-14, is 247.8 / 14.2 t/s at 112 FPS, the slow state to the digit,
+  eight hours before §4.28 read 329.8 / 20.1 on a fresh boot. The state came and went with what
+  the terminal showed before 12-16 too, and §4.26's ladder was read in it.
 - **§4.49's leftovers.** The 10 W at idle and the Chrome block faster than the clean one (Chrome's
   window covers Tern's) are this.
 - **What it does to §4.31–§4.47.** Their controls were slow for this reason; §4.48's reading of
@@ -3507,6 +3512,58 @@ rows at 65,536 read 108–116; Inkling and Qwen4 were not run again.
 Changed: `reduce_motion: "on"` in `~/.config/tern/settings.json`, outside the repository. No
 change to `patch/`, `systemd/` or the governor. The lab does not yet record the frames of the
 windows beside a run; the mailbox's interrupt rate before a run is the cheap reading of it.
+
+### 4.51 B2 closed: the bench with the terminal still
+
+2026-12-17, 21:29–22:15, the boot of §4.49 (3.6–4.0 hours old, no suspend, four GPU halts before
+the run), Tern with Reduce Motion on (12–22 frames a second with this session at work, the GPU's
+mailbox at 470–730 interrupts a second), a second agent in another tab, 0.18–0.30 cores at work
+beside the server in the clean blocks. `bench.py run 2026-12-17-c`: the installed binary at
+65,536, three rounds a cell. Prompt / generation t/s, worst FPS while the prompt is read, Chrome's
+late frames; in brackets the share of 12-14's row (§4.28, a context of 8,192):
+
+| Model, block | Motion, 19:20–19:52 (§4.49) | Still, 21:29–22:02 | 12-14 |
+|---|---|---|---|
+| gemma, clean | 247.6 / 14.3, 112 FPS | 322.1 / 20.0, 118 FPS (98%, 100%) | 329.8 / 20.1, 120 FPS |
+| gemma, beside Chrome | 261.6 / 15.4, 115 FPS, 5.2% late | 318.3 / 19.2, 118 FPS, 2.5% late (103%, 102%) | 309.0 / 18.9, 120 FPS, 0.3% late |
+| gemma, installed units | 258.3 / 14.2, 108 FPS | 339.1 / 20.1, 114 FPS | – |
+| Inkling, clean | 79.5 / 5.8, 106 FPS | 109.1 / 7.5, 114 FPS (98%, 99%) | 111.1 / 7.6, 119 FPS |
+| Inkling, beside Chrome | 83.8 / 6.0, 110 FPS, 8.8% late | 106.1 / 7.4, 114 FPS, 3.3% late (102%, 104%) | 103.7 / 7.1, 119 FPS, 0.4% late |
+| Inkling, installed units | 81.1 / 5.4, 96 FPS | 111.7 / 7.8, 113 FPS | – |
+| Qwen4, clean | 154.8 / 13.7, 107 FPS | 206.1 / 15.2, 111 FPS (96%, 97%) | 214.4 / 15.6, 118 FPS |
+| Qwen4, beside Chrome | 163.8 / 14.0, 110 FPS, 8.4% late | 199.2 / 15.7, 113 FPS, 5.1% late (99%, 101%) | 200.3 / 15.6, 118 FPS, 1.1% late |
+| Qwen4, installed units | 161.6 / 14.2, 100 FPS | 209.1 / 15.8, 110 FPS | – |
+
+The governor was idle at 16 ms in the installed rounds of gemma and Inkling, and idle and in use
+(8 ms) in Qwen4's.
+
+- **The speed is back in all three**, by request as §4.50 had it by op: 96–98% of 12-14's prompt
+  clean, 99–103% beside Chrome, generation at 97–104%. The clean block is again the faster one.
+- **The frames are those of this context, not of 12-14's table.** 118 FPS on gemma, 114 and 111
+  on the hybrid models, 2.5–5.1% of Chrome's frames late. §11.4's bar, 118–120 and 0.2–1.1%, was
+  read at 8,192; at 65,536 on 12-14 the parity rows read 108–116 (§4.26), in the slow state
+  (§4.50). No row at 65,536 with a quiet desktop exists to say what of the 2–7 FPS is the
+  context and what the 12–22 frames the terminal still draws.
+- **At depth the frames are not back.** gemma at 32,000 tokens (`bench.py tune small
+  still-32k:c=65536,tokens=32000,n=64`, two rounds, 22:07–22:15): 171.1 t/s (170.6–171.6), 97%
+  of 12-14's 176.6, at a worst window of 93 and 94 FPS, 8 of 37 windows under 104 and a median
+  of 113, where 12-14 had none of 71 under 110 (§4.30) and §4.40 read 147.3 t/s at 57–59.
+  Generation 12.2 t/s at 120 FPS. `[INFERENCE]` Attention's round is 10.5 ms at this depth
+  (§4.29), longer than a frame, so what the desktop draws beside it costs a frame each time,
+  and the terminal still draws.
+- **One run lost, to the bench.** With `a3i-llama` running before the run, the router kept
+  Inkling after its installed block: 32 GB of shared memory with no process's name on it, and
+  Qwen4's lab server beside it was killed by the kernel for memory at 21:50:09. `bench.py` now
+  has a router that was running before unload its model when the block ends
+  (`unload_models`); Qwen4's rows are from a second call. One GPU halt in the run, the fifth of
+  the boot, in Qwen4's installed block.
+
+**B2's question is answered.** The slowdown was the terminal's animations, not Mesa, the kernel,
+the boot or the patches; with them still the shipped setup reads and generates at 96–100% of
+12-14's on all three models. The README's and `CHANGELOG.md`'s numbers stand as numbers of a
+context of 8,192. Carried out of B2, as questions of their own and not of a regression: the
+frame rate at depth with a desktop that draws (93 FPS at 32,000 tokens), and a clean row at
+65,536 on a quiet desktop for the frame bar. No change to `patch/`, `systemd/` or the governor.
 
 ## 5. Prior art
 
@@ -4057,10 +4114,11 @@ remain open under A3.
 
 ## 12. Delivery plan: from A1–A6 to B1–B4
 
-2026-12-17, reordered the same evening after §4.48. Start with **B2, as a
-driver A/B**: since Mesa 26.3.2 the shipped setup reads a prompt at 73–80% of
-its speed and under its frame bar, and every candidate below was judged
-against a control in that state. Then **B1**: the largest saving for an agent
+2026-12-17, reordered the same evening after §4.48. **B2 came first and is
+closed** (§4.49–§4.51): from 12-16 the shipped setup read a prompt at 73–80% of
+its speed and under its frame bar, every candidate below was judged against a
+control in that state, and the cause was the terminal's animations beside the
+server, not the driver. Now **B1**: the largest saving for an agent
 came from not reading the same tokens again, and it needs B2's baseline for
 its frame gate. B3 tests two changes separately, once their gains are restated
 against that baseline. B4 can proceed without changing the installed driver,
@@ -4159,8 +4217,13 @@ attributed yet. In the next session, in this order:
 
    **Found 12-17 (§4.50): the terminal's working animations, 60 frames a
    second beside the server. With Reduce Motion on, gemma is back at 98% of
-   12-14's prompt and 100% of its generation. Left of B2: `bench.py run` on
-   all three models with the terminal still, and step 5.**
+   12-14's prompt and 100% of its generation.**
+
+   **Closed 12-17 (§4.51): `bench.py run` with the terminal still reads
+   96–98% of 12-14's prompt and 97–100% of its generation on all three
+   models. Of step 5, the scrolling Chrome is in that run and the long
+   Gemma prompt reads 171.1 t/s at 93 FPS: the speed is back and the frames
+   at depth are not, and that leaves B2 as a question of its own.**
 4. **Read it.**
    - The 26.2.8 arm is back at 12-14's level and the 26.3.2 arm is not: it
      is the server's Vulkan driver. Then the nine products of §4.48 and the

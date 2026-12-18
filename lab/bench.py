@@ -394,9 +394,23 @@ def installed():
             time.sleep(0.5)
         yield int(systemctl("show", "-p", "MainPID", "--value", "a3i-llama").stdout)
     finally:
+        if "a3i-llama" not in stop:
+            unload_models()
         if stop:
             systemctl("stop", *stop)
             time.sleep(3)
+
+
+def unload_models():
+    """A router that was running before the block would keep the block's model: 30 GB of a hybrid model that
+    the next model's lab server then does not have (DOSSIER.md section 4.51)."""
+    try:
+        for x in run.http_json(f"{INSTALLED}/v1/models", timeout=5)["data"]:
+            if x["status"]["value"] == "loaded":
+                run.http_json(f"{INSTALLED}/models/unload", {"model": x["id"]}, timeout=60)
+    except (urllib.error.URLError, OSError, ValueError, KeyError):
+        return
+    time.sleep(3)
 
 
 def units_log(path, since):
