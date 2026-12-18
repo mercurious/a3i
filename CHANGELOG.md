@@ -63,6 +63,8 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   later: the widget's next poll restored the model's saved conversation, which loads the model.
 - At login the panel widget showed a red frame and "Kernel argument missing" for the few seconds
   before the services started; it now shows them as not started yet.
+- Run in a full clone of the repository rather than the one it made itself, `install.sh` cut the
+  clone's history down to the newest commit; it now leaves it whole.
 
 ### Updating from before this entry
 

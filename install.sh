@@ -235,6 +235,16 @@ release_tags() {
         | sed 's#.*refs/tags/##' | { grep -E '^v[0-9]+(\.[0-9]+)*$' || true; } | sort -V
 }
 
+# The installer's clone is shallow and stays so; a full clone, someone's own, keeps its history
+# (--depth on it would cut that history off at the fetched commit).
+fetch_a3i() {
+    local depth=()
+    if [ "$(git -C "$DIR" rev-parse --is-shallow-repository)" = true ]; then
+        depth=(--depth 1)
+    fi
+    git ${git_auth[@]+"${git_auth[@]}"} -C "$DIR" fetch -q ${depth[@]+"${depth[@]}"} origin "$@"
+}
+
 # Once the machine starts to change, a run that fails says so, and the widget shows it red.
 on_exit() {
     local status=$?
@@ -290,7 +300,7 @@ if [ "$AUTO" = 1 ] && [ -z "${A3I_REEXEC:-}" ]; then
         exit 0
     fi
     # A clone that is shallow knows no history to compare against: the newer commit wins.
-    git ${git_auth[@]+"${git_auth[@]}"} -C "$DIR" fetch -q --depth 1 origin "+refs/tags/$REF:refs/tags/$REF"
+    fetch_a3i "+refs/tags/$REF:refs/tags/$REF"
     if [ "$(git -C "$DIR" log -1 --format=%ct "refs/tags/$REF")" -le "$(git -C "$DIR" log -1 --format=%ct HEAD)" ]; then
         auto_skip "$UPDATE_FROM is newer than the newest release $REF"
     fi
@@ -795,10 +805,10 @@ if git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
         fi
         if [ "$REF_IS_TAG" = 1 ]; then
             # A release is checked out detached at its tag, which the next --auto reads back.
-            git ${git_auth[@]+"${git_auth[@]}"} -C "$DIR" fetch -q --depth 1 origin "+refs/tags/$REF:refs/tags/$REF"
+            fetch_a3i "+refs/tags/$REF:refs/tags/$REF"
             git -C "$DIR" checkout -q --detach "refs/tags/$REF"
         else
-            git ${git_auth[@]+"${git_auth[@]}"} -C "$DIR" fetch --depth 1 origin "$REF"
+            fetch_a3i "$REF"
             git -C "$DIR" checkout -q -B "$REF" FETCH_HEAD
         fi
         # Nothing but the package step has changed the machine so far. The rest belongs to the
