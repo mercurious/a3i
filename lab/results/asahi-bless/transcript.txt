@@ -1,0 +1,87 @@
+# Pi sessions of 2026-12-18 under Asahi, user and assistant turns and the commands run; tool output left out
+=== 2026-12-18T21-31-39-508Z_01a28b11-5874-7635-868c-350922ab5ae4.jsonl
+2026-12-18T21:31:39.626Z model gemma-4-E4B_q4_0-it
+2026-12-18T21:32:01.914Z system: 
+2026-12-18T21:32:01.914Z user: give me the command to bless the asahi linux boot as the default boot on this machine
+2026-12-18T21:32:13.456Z assistant: 
+$ asahi linux boot default
+2026-12-18T21:32:22.114Z assistant: 
+$ ls -l /boot
+2026-12-18T21:32:34.397Z assistant: 
+$ sudo efibootmgr
+2026-12-18T21:32:49.068Z assistant: 
+$ cat /etc/default/grub
+2026-12-18T21:33:32.036Z assistant: 
+As you are currently running within this environment, the operating system you are using (Asahi Linux) is already the active default boot option for this machine.
+
+If you have other operating systems installed and want to ensure Asahi Linux is the one selected as the default entry when the machine boots next, you generally need to ensure the GRUB configuration is up-to-date and that the boot manager is configured to "save" the current selection.
+
+Based on the files I inspected, your system uses **GRUB**.
+
+If you have made changes to `/etc/default/grub` and want to apply them immediately, you can run:
+
+```bash
+sudo grub2-mkconfig -o /boot/grub2/grub.cfg
+```
+
+This command generates the final GRUB configuration file (`grub.cfg`) based on the settings in `/etc/default/grub`, ensuring the desired defaults (like `GRUB_DEFAULT=saved` in your configuration) are active.
+
+**Goal Recap:** My goal is to provide the command to set Asahi Linux as the default boot option. Since you are currently running Asahi, it is already the default. If you need to apply changes to the GRUB configuration to ensure this state persists or to manage dual-boot entries, the `grub2-mkconfig` command is the appropriate action.
+=== 2026-12-18T21-33-41-992Z_01a28b13-36e8-733c-a10b-fff655409092.jsonl
+2026-12-18T21:33:42.030Z model gemma-4-E4B_q4_0-it
+2026-12-18T21:33:49.966Z model Qwen4-35B-A3B-GGUF
+2026-12-18T21:34:25.319Z system: 
+2026-12-18T21:34:25.320Z user: help me "bless" this asahi linux boot as the default boot rather than macOS. i updated macOS and so it made itself the default boot again, but I want this boot to be the default, blessed boot
+2026-12-18T21:37:21.860Z assistant: 
+$ uname -a; echo ---; cat /etc/os-release | head -5; echo ---; findmnt /boot /boot/efi /efi 2>/dev/null; echo ---; ls /boot/efi/EFI/ 2>/dev/null || ls /efi/EFI/ 2>/dev/null
+$ which efibootmgr nvram bless 2>/dev/null; echo ---; ls /sys/firmware/ 2>/dev/null; echo ---; cat /proc/device-tree/model 2>/dev/null; echo
+2026-12-18T21:37:43.700Z assistant: 
+You're on Fedora Asahi Remix 45 on an M1 Max MacBook Pro. Let me look at how the boot chain is set up.
+$ lsblk -f; echo ---; cat /etc/fstab; echo ---; ls /boot/ | head -30
+$ ls -la /boot/efi 2>/dev/null; echo ---; ls -la /efi 2>/dev/null; echo ---; grep -r efi /etc/fstab 2>/dev/null
+2026-12-18T21:38:13.959Z assistant: 
+$ ls -la /boot/efi/; echo ---; ls -la /boot/efi/EFI/ 2>/dev/null; echo ---; ls -la /boot/efi/EFI/*/ 2>/dev/null | head -40
+$ sudo efibootmgr -v 2>&1 | head -30; echo ---; grub2-editenv /boot/efi//efi/boot/grubenv.list 2>/dev/null; ls /boot/grub2/ 2>/dev/null; echo ---; cat /boot/grub2/grubenv 2>/dev/null | head; echo ---; ls /boot/loader 2>/dev/null
+2026-12-18T21:39:32.379Z assistant: 
+The ESP is mounted but root-only readable, and `efibootmgr` isn't installed. Let me check the EFI runtime variables and find the askpass setup for sudo.
+$ ls /sys/firmware/efi/efivars/ 2>/dev/null | head -40; echo ---; ls /boot/loader/entries/ 2>/dev/null; echo ---; ls -la /boot/grub2/ 2>/dev/null; echo ---; ls /boot/efi/../ 2>/dev/null
+$ ls ~/bin ~/.local/bin 2>/dev/null; echo ---; compgen -c | grep -i -E 'askpass|sudo' | sort -u | head; echo ---; echo $SUDO_ASKPASS
+2026-12-18T21:40:30.773Z assistant: 
+`SUDO_ASKPASS` is set to `ksshaskpass`, so I'll use that — a KDE prompt should pop up for sudo. Let me inspect the ESP and EFI boot variables.
+$ sudo -A ls -la /boot/efi/ /boot/efi/EFI/ 2>&1; echo ---; sudo -A ls -la /boot/grub2/ /boot/loader/ /boot/loader/entries/ 2>&1
+$ sudo -A sh -c 'for f in /sys/firmware/efi/efivars/Boot*; do echo "== $f"; cat "$f" | tail -c +5 | strings; done' 2>&1 | head -40
+2026-12-18T21:41:50.865Z assistant: 
+The ESP has Asahi's m1n1/U-Boot layout. The Boot variables didn't print — let me dump them properly and look at the Asahi boot files.
+$ sudo -A sh -c 'for f in /sys/firmware/efi/efivars/Boot*; do echo "== $(basename $f)"; hexdump -C "$f" | head -8; done' 2>&1
+$ sudo -A find /boot/efi/asahi /boot/efi/m1n1 /boot/efi/EFI /boot/efi/vendorfw -maxdepth 3 2>&1 | head -50
+2026-12-18T21:45:35.992Z assistant: 
+The situation is becoming clearer: Boot0003 = "Fedora" → `\EFI\fedora\shimaa64.efi`, and BootOrder is already `0003,0001,0002`. However, on Apple Silicon, the firmware doesn't just use BootOrder alone — there's also the concept of a "blessed" folder that macOS rewrites during updates. Let's check what the Asahi installer actually did, and how the chain is configured.
+$ sudo -A tail -50 /boot/efi/asahi/installer.log 2>&1; echo ---; rpm -qa | grep -iE 'asahi|m1n1|uboot|grub|shim|efiboot' 
+$ sudo -A cat /boot/efi/EFI/fedora/grub.cfg 2>&1 | head -30; echo ---; sudo -A grub2-editenv /boot/grub2/grubenv list 2>&1; echo ---; dmesg 2>/dev/null | grep -iE 'efi|boot' | head -10
+2026-12-18T21:47:14.182Z assistant: 
+Found it — the `asahi-bless` package is installed. That's precisely the tool for this purpose. Let me check how to use it.
+$ rpm -ql asahi-bless; echo ---; rpm -q --scripts asahi-bless | head -30
+$ asahi-bless --help 2>&1 || /usr/sbin/asahi-bless --help 2>&1 || find /usr -name '*bless*' 2>/dev/null
+2026-12-18T21:47:35.018Z assistant: 
+`asahi-bless` is exactly the right tool — it manages the Apple Silicon firmware's boot-volume selection. Let me see the current state and candidates:
+$ sudo -A asahi-bless --list-volumes 2>&1; echo ---; sudo -A asahi-bless --get-boot 2>&1; echo ---; sudo -A asahi-bless --get-boot --next 2>&1
+2026-12-18T21:48:10.919Z assistant: 
+The firmware's boot volume table shows the problem: **Macintosh HD** is currently selected (that's why macOS took over after the update), and **alx** (the Asahi/Fedora volume) is the alternative. Setting `alx` as the boot volume:
+$ sudo -A asahi-bless --set-boot alx -y 2>&1; echo ---; sudo -A asahi-bless --get-boot 2>&1
+2026-12-18T21:49:00.492Z assistant: 
+Done — Asahi is now the blessed default boot.
+
+**What was going on:** On Apple Silicon, the firmware boots whichever "volume" is selected in NVRAM, and macOS updates re-bless themselves. Your firmware's boot table had `Macintosh HD` selected even though the Asahi volume (`alx`) was present.
+
+**What I did:** Used the installed `asahi-bless` tool (Fedora Asahi's official tool for this):
+```
+sudo asahi-bless --set-boot alx
+```
+Verified: `--get-boot` now returns `alx`.
+
+**Goal recap:** You wanted this Asahi Linux boot to be the permanent default instead of macOS after your macOS update — that's delivered; the machine will boot into Fedora Asahi Remix by default from now on.
+
+Notes for the future:
+- If a macOS update steals the default again, the fix is one command: `sudo asahi-bless --set-boot alx` (there's no auto-rebless guard installed, so this is manual by design).
+- To boot macOS once without changing the default: hold the power button at startup to get the boot picker, or `sudo asahi-bless --next --set-boot-macos`.
+- To flip the default back to macOS permanently: `sudo asahi-bless --set-boot-macos`.

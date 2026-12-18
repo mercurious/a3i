@@ -3834,6 +3834,37 @@ boot. The GPU drew 32–33 W and its mean clock while on was 1,156–1,164 MHz f
 - **For §11.6** this is the parity bar in §4.15's sense: 80.0 and 7.3 t/s. a3i's installed setup
   reads its three models at 38–71% of Metal's prompt (§11.1).
 
+### 4.56 The machine's own boot repaired by a model on it
+
+2026-12-18 16:31–16:49, the first Asahi boot after the owner applied the pending macOS update under
+macOS. The update had blessed macOS as the default boot volume again, so the machine came up in
+macOS until Asahi was chosen at the boot picker. Back in Asahi, the owner asked Pi, an agent
+harness, running on the installed setup (governor on 8088, router, at 65,536) to make Asahi the
+default again. No network model was used. `lab/results/asahi-bless/`: `transcript.txt` (the turns
+and the commands run; their output left out), `server.log` (the server's timings and slot lines).
+No frame counter ran; the desktop was in use, the owner answering the sudo prompts.
+
+- **Gemma E4B failed it.** Four commands in its first session (16:32–16:33): it read
+  `/etc/default/grub`, found `GRUB_DEFAULT=saved` and answered that the running system was
+  already the default. On Apple Silicon the firmware picks the volume before GRUB runs.
+- **Qwen4 35B-A3B did it** in a second session, 16:33:50–16:49:00, 15 min: 18 commands over 11
+  turns. It found `SUDO_ASKPASS` set to `ksshaskpass` and ran every privileged command through
+  `sudo -A`, so a KDE password prompt came up for each; read the ESP, the EFI `Boot*` variables
+  and `BootOrder` (already Fedora's first) and said that on this machine `BootOrder` alone does
+  not decide; found the `asahi-bless` package installed (since 11-14), read its help, listed the
+  volumes (`Macintosh HD` selected, `alx` the other), ran `asahi-bless --set-boot alx -y` and
+  checked with `--get-boot`: `alx`. The two boots since came up in Asahi.
+- **Server side** (`server.log`): 11 generations, 10,114 tokens in 673.7 s, 15.0 t/s
+  (13.7–16.3); 14,805 prompt tokens read in 141.3 s, the largest read 5,720 tokens at 99.8 t/s;
+  every turn after the first took its slot by prefix (Pi counts 121,090 tokens taken from the
+  cache). Generation was 74% of the session's time, reading 15%; the rest was the commands and the
+  owner at the password prompts. Generation is 99% of §4.51's clean Qwen4 row, 15.2 t/s,
+  with the desktop in use (budget 8,000 µs).
+
+The machine was in use the whole time and the task was one a user would otherwise take to
+a network model or a forum: a firmware setting outside the operating system, behind root. It was
+done on the machine, by the machine, at 15 t/s.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
