@@ -19,7 +19,9 @@ PlasmoidItem {
     readonly property int pollMs: Math.max(1, Number(Plasmoid.configuration.pollSeconds) || 2) * 1000
     readonly property bool horizontalPanel: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
 
-    readonly property string unitsCommand: "systemctl --user show -p Id,LoadState,ActiveState,SubState,Result,ConditionResult a3i-llama.service a3i-governor.service"
+    // ConditionResult reads "no" until the condition is first checked (timestamp 0): at login
+    // the panel is up seconds before graphical-session.target starts a3i-llama.
+    readonly property string unitsCommand: "systemctl --user show -p Id,LoadState,ActiveState,SubState,Result,ConditionResult,ConditionTimestampMonotonic a3i-llama.service a3i-governor.service"
     // Writes the governor's drop-in and sets the running governor's limit; the units name ~/a3i too.
     readonly property string slotCacheCommand: "\"$HOME/a3i/systemd/a3i-slot-cache\""
 
@@ -96,6 +98,9 @@ PlasmoidItem {
         var governor = root.governorUnit || {};
         if (llama.LoadState === "not-found") {
             return { phase: "offline", headline: i18n("a3i services are not installed") };
+        }
+        if (llama.ActiveState === "inactive" && llama.ConditionTimestampMonotonic === "0") {
+            return { phase: "offline", headline: i18n("a3i has not started yet") };
         }
         if (llama.ConditionResult === "no") {
             return { phase: "error", headline: i18n("Kernel argument missing: a3i-llama will not start") };

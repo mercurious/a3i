@@ -44,6 +44,8 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 - With the slot cache on, ejecting a model from the panel widget could load it again a moment
   later: the widget's next poll restored the model's saved conversation, which loads the model.
+- At login the panel widget showed a red frame and "Kernel argument missing" for the few seconds
+  before the services started; it now shows them as not started yet.
 
 ### Changed
 
