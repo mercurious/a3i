@@ -5,7 +5,8 @@
 #
 # Stops and disables the two user services and the update timer, unlinks their units from
 # ~/.config/systemd/user and removes the context drop-in install.sh wrote there, removes the
-# Plasma panel widget, unchanged harness configs created by install.sh, what install.sh
+# Plasma panel widget and takes it off the panels, unchanged harness configs created by
+# install.sh, what install.sh
 # built (build-src, build-a3i, lab/llama-paced, governor/target, deps), the lab's own
 # build (build-a3i-clang, lab/llama-paced-clang), the
 # pace control block, the router's preset file, the update state, the kernel
@@ -215,14 +216,35 @@ fi
 
 # ---- the panel widget -----------------------------------------------------
 
+# Removing the package leaves each instance on a panel or the desktop in place, an error box
+# until it is taken off by hand. Plasma's scripting interface takes them off at once, in the
+# running shell and in its saved layout. Prints how many there were, or nothing without Plasma.
+plasma_widgets() {   # plasma_widgets count|remove
+    local act=''
+    if [ "$1" = remove ]; then
+        act='w.remove();'
+    fi
+    have gdbus || return 0
+    gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+        --method org.kde.PlasmaShell.evaluateScript \
+        "var n = 0; panels().concat(desktops()).forEach(function (c) { c.widgets('$WIDGET_ID').forEach(function (w) { n++; $act }); }); print(n);" \
+        2>/dev/null | grep -o '[0-9][0-9]*' | head -n 1 || true
+}
+
 widget=kept
 if have kpackagetool6 && kpackagetool6 --type Plasma/Applet --show "$WIDGET_ID" >/dev/null 2>&1; then
     if ask "remove the panel widget $WIDGET_ID?"; then
+        shown=$(plasma_widgets remove)
         kpackagetool6 --type Plasma/Applet --remove "$WIDGET_ID"
         widget=removed
-        say "removed the panel widget (an instance still on a panel shows an error until it is taken off)"
+        if [ -n "$shown" ]; then
+            say "removed the panel widget, and took $shown instance(s) of it off the panels and the desktop"
+        else
+            say "removed the panel widget; no Plasma session to reach, so an instance still on a panel shows an error until it is taken off"
+        fi
     elif [ "$CHECK" = 1 ]; then
-        say "would remove the panel widget $WIDGET_ID"
+        shown=$(plasma_widgets count)
+        say "would remove the panel widget $WIDGET_ID${shown:+, and take $shown instance(s) of it off the panels and the desktop}"
     else
         say "panel widget left installed"
         left=1

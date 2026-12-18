@@ -66,6 +66,8 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   before the services started; it now shows them as not started yet.
 - Run in a full clone of the repository rather than the one it made itself, `install.sh` cut the
   clone's history down to the newest commit; it now leaves it whole.
+- `uninstall.sh` takes the panel widget off the panels and the desktop as well as removing it,
+  instead of leaving an error box where it was.
 
 ### Updating from before this entry
 
