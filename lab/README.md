@@ -646,3 +646,14 @@ headroom and a fluid macOS desktop with no perceptible UI stalls. No frame
 times were recorded. For the Asahi replay, log desktop FPS and memory
 headroom alongside inference, browser rendering and encoding timestamps to
 distinguish an idle gap from simultaneous load.
+
+### By request
+
+`results/voxel/splash-requests.log` is Splash's log of both agents' runs
+(11:14–13:29, requests 1–171: 1–8 are trials, 9–94 Pi, 95–171 omp) and
+`results/voxel/omlx-stats.json` oMLX's counters at 13:24. Counts only, no
+prompts. Each request has a `Started` line (input, reused, why reuse ended), a
+`TTFT` line (own prefill and waits on other requests) and a `Done` line
+(output, t/s, tokens a cycle). `../DOSSIER.md` §4.54 reads them: 92.4% of
+2,658,754 input tokens reused, 16 of 159 requests holding 61% of the prefill
+time, and the cause of each.

@@ -3684,6 +3684,123 @@ the load and the restore, with no frame or halt regression, and the same answers
 needs checkpoints the server does not keep, the frame rate of the first cold read at depth (§4.51),
 and a second round on a desktop in use.
 
+### 4.54 The macOS agent trace by request: what 92% reuse leaves
+
+2026-12-18 11:41–13:25 by the log's clock, macOS, the runs of §11.5 and of
+`lab/README.md` "Voxel holiday card". Read from Splash's request log and oMLX's counters, kept in
+`lab/results/voxel/` (`splash-requests.log`, `omlx-stats.json`), and from the two agents' session
+files, which are not kept. No new run: one run a configuration, no frame trace, no Asahi row. Sums
+are over the log's `Done` lines for requests 9–170, Pi's and omp's two tasks each; three cancelled
+requests are left out. Prefill is the log's `own prefill`, generation is each request's output
+over its reported rate.
+
+| | Pi, card | Pi, video | omp, card | omp, video |
+|---|---:|---:|---:|---:|
+| Requests | 47 | 38 | 59 | 15 |
+| First request to last answer | 26:11 | 39:15 | 24:39 | 5:18 |
+| Input tokens | 628,698 | 679,149 | 1,020,439 | 330,468 |
+| Reused | 89.2% | 96.1% | 91.7% | 92.6% |
+| New tokens read | 67,834 | 26,349 | 84,279 | 24,420 |
+| Output tokens | 17,793 | 8,877 | 17,130 | 2,885 |
+| Prefill, s | 475.6 | 224.0 | 643.1 | 187.6 |
+| Generation, s (mean t/s) | 678.5 (26.2) | 381.5 (23.3) | 728.1 (23.5) | 114.2 (25.3) |
+| Model at work, share of the time | 73% | 26% | 93% | 95% |
+
+All 159 requests: 2,658,754 tokens in, 2,455,872 reused (92.4%), 202,882 read in 1,530 s, 46,685
+generated in 1,902 s at 4.6 tokens a decode cycle. oMLX's own counters at 13:24, the trial requests
+before Pi's run included: 164 requests, 92.0% reused, 1,604 s and 2,335 s.
+
+- **With 92% reused, reading is still 45% of the model's time, and a tenth of the requests hold
+  most of it.** By the tokens a request had to read:
+
+  | New tokens | Requests | Tokens read | Prefill, s | Share of prefill | Median first wait, s | t/s |
+  |---|---:|---:|---:|---:|---:|---:|
+  | Under 512 | 110 | 15,772 | 229.6 | 15% | 1.5 | 69 |
+  | 512–4,095 | 33 | 40,649 | 359.7 | 24% | 9.5 | 113 |
+  | 4,096 and more | 16 | 146,461 | 941.1 | 61% | 52.7 | 156 |
+
+  The 63 requests under 128 new tokens waited a median of 0.88 s at any depth to 24,500. A
+  screenshot is 1,047–1,071 tokens and 9.4–12.7 s; two are 15.6–19.6 s.
+- **The cold read is the ordinary part.** The 16 long reads ran at 135–185 t/s, the four that
+  began past 12,000 tokens at 135–138, with the Neural Engine taking part of the feed-forward layers (58.7 ms
+  against 75.8 ms on the GPU alone for a 768-row layer, by the engine's own calibration), an int8
+  KV cache and bf16 activations. The thermal state went between nominal and fair 20 times and no
+  further. a3i reads its three models at 110–331 t/s (§11.1), and reading a full window of 23,184
+  tokens took the Mac 150 s too. What is out of reach is the rest: a dense 27B model generating at
+  24.5 t/s on average, where the only row for that model under Asahi is Ollama on the CPU at 18.0
+  and 3.0 t/s (§4.2): 8.7× and 8.2×. Two of the three models a3i ships have 3–4B parameters active
+  a token by their names; the three generate at 7.6–20.2 t/s. On the two models both systems ran, Splash is 3.1–3.9×
+  a3i's prompt and 4.7–6.7× its generation (§4.15, §11.1; another engine and quantisation). No
+  Vulkan row for the 27B exists: it is the first matched number to take.
+- **Why drafting pays there and not here.** The warm-up measured a decode step at 107.8 ms for 2
+  rows, 132.5 ms for 8 and 208.3 ms for 16 (`Decode step costs of 1 lane`; the reading of its
+  fields is `[INFERENCE]`): four times the rows for 23% more time. Under a3i a verification pass of
+  two tokens on Qwen4 cost 1.9× a pass of one, and of three 2.4× (§4.31), with the small batch
+  placed on the CPU (§4.32). `[INFERENCE]` 24.5 t/s at 4.6 tokens a cycle is a cycle of 188 ms; a
+  step of 108 ms a token would give 9.3 t/s, so drafting is worth about 2.6× there. The cost of a
+  verification batch by its width is the measure to bring back, not the draft.
+- **Sixteen long reads, eight causes, none of them new work:**
+
+  | Cause | Requests | New tokens | Prefill, s |
+  |---|---|---:|---:|
+  | Pi's summary requests | 35, 36, 53, 78 | 23,990 | 137.8 |
+  | Pi's first request after a summary | 37, 54, 79 | 31,630 | 189.6 |
+  | Pi, one tool result of 5,969 tokens | 51 | 5,969 | 44.1 |
+  | omp's opening prompt | 95 | 6,575 | 37.6 |
+  | omp's first request after Snapcompact | 132, 167 | 24,661 | 163.9 |
+  | omp's handoff summary | 141 | 23,184 | 150.4 |
+  | omp's first request after the handoff | 142 | 6,039 | 39.0 |
+  | omp, history changed behind the last turn | 151, 153, 156 | 24,413 | 178.6 |
+
+  Managing a 32,768-token window cost 859 s of reading and 220 s of writing summaries: 31% of the
+  model's 3,433 s. §11.5's table has four of these rows.
+- **A summary asked as a new prompt is a full cold read.** omp's handoff sent the history as a new
+  prompt: `nothing matched`, 23,184 tokens, 150.4 s to the first token, 240 s in all. omp's own
+  composer predictions sent the same history with 288–310 tokens appended and had their first
+  token in 3.7–4.6 s at 8,000–21,000 of depth. Pi's summaries were new prompts too (32 tokens
+  matched) but of 4,955–8,213 tokens, 27.6–50.1 s. `[INFERENCE]` A summary requested as one more
+  turn of the cached conversation would wait about as long as a prediction did.
+- **Dropping one screenshot from history cost six times reading it.** Requests 151 and 153 came in
+  one and two images short of the request before plus its result, and reuse ended at 12,416 of
+  20,053 and 20,505 tokens: 55.3 and 59.1 s. omp's session file marks earlier reads of a file read
+  again `[Superseded by a newer read of this file]`; that this replacement is the edit is
+  `[INFERENCE]`. The next prompt, the user's video request, broke at the same place for 64.2 s
+  more, cause not read. About 3,100 tokens of room for 179 s.
+- **Reuse ends at a restore point, not at the first changed token.** The log gives both:
+  `KV matched 672 tokens past the last state`, `cached 12,416`. The prompts of 151, 153 and 156
+  agreed with the cache to about 13,088, 13,120 and 15,840 tokens and were read again from 12,416,
+  the end of the prompt that followed the handoff. After a compaction reuse fell to the agent's
+  fixed prefix of system prompt and tools, 1,536 tokens for Pi (opening prompt 1,647) and 6,400
+  for omp (6,575), so the engine holds a state inside the first prompt. That is §4.53's branch
+  under another engine: there llama.cpp reused nothing of 8,016 or 30,016 tokens for want of a
+  checkpoint at or before the branch. `[INFERENCE]` Under a3i a compaction would read the fixed
+  prefix again as well: three times 6,400 tokens for omp here, three times 1,536 for Pi.
+- **The two agents.** omp's fixed prefix is four times Pi's. It costs once (37.6 s against 12.3 s
+  to the first token) and is a quarter of the 24,576 tokens before compaction: Snapcompact left
+  19,195 and the next compaction came nine requests later. The card took omp 62% more input tokens
+  than Pi for the same output within 4%, and 24% more tokens read. omp was served for 93% of its
+  time, so its run is the model's speed; Pi's waited on the operator and on a 300 s timeout. omp
+  had read Pi's card first (§11.5): not a comparison of the agents' work.
+- **Side requests.** omp sent two title requests of 575 and 604 tokens that shared nothing with
+  the conversation, and the conversation's next request still found 7,072 of 7,728 tokens. Beside
+  them it waited 5.2 s on another request's prefill and 1.1 s on its decode; a cancelled
+  prediction still cost the video request 8.2 s. Whether the unit's one slot and its 8,192 MiB of
+  prompt cache in RAM (§12.1) bring a conversation back after such a request is not measured.
+- **What the engine's log has that ours lacks.** One line a request: input, reused, where and why
+  reuse ended (three reasons here: 144 `prompt parts from the cache`, 20 `KV matched … past the
+  last state`, 7 `nothing matched`), tokens matched past the restore point, the wait to the first
+  token split into its own prefill, another request's prefill and decode, tokens a second and a
+  cycle, a hash of the tool set that tells the clients apart, and the thermal state. Every finding
+  above is read from those lines. llama-server returns `cache_n` and `prompt_n` with a reply and
+  the governor forwards it unread.
+
+**Read.** On the same M1 Max the distance in speed is as large as it looked, and larger for
+generation than for the prompt. But a quarter of this trace's model time (941 s) was long reads
+that the clients caused and a cache with restore points only shortened, and that share is open to
+a3i without a faster dispatch: a restore point at the end of the fixed prefix, a miss that is
+visible when it happens, and the frames a rebuild costs, which the Mac did not have to count.
+§11.5 takes the additions to the replay.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -4300,6 +4417,26 @@ governor change. After §11.3's depth ladder, on the installed single-slot serve
    headroom, power and temperature. Mark browser rendering and video encoding separately.
    The operator saw no stalls during the Mac capture; there is no frame trace to compare
    against. Test whether the worst windows coincide with prefix rebuilds.
+
+**Added from the trace by request (§4.54).** The replay's sequence also carries:
+
+- A summary in both shapes: the history as a new prompt, and the same request appended to the
+  cached conversation. On the Mac the first cost 150.4 s to the first token and appended requests
+  of that depth 3.7–4.6 s.
+- A history edit behind the last turn at a known token (one old tool result replaced by a line),
+  and a rewritten history that keeps the system prompt and tools, at two prefix sizes (about
+  1,500 and 6,400 tokens). Record `cache_n` against the true common prefix: the difference is what
+  a missing checkpoint costs (§4.53). If it is the whole prefix, try a checkpoint at the end of
+  the fixed prefix before anything else.
+- An unrelated short request (a title, 600 tokens) between two turns, on the unit's single slot
+  with its prompt cache in RAM, and the same request arriving during a turn. Report the next
+  turn's reuse and each request's wait.
+- A screenshot's cost in tokens and seconds where the model takes images.
+- The recorder writes one line a request in the shape of Splash's: input, reused, common prefix,
+  a reason (appended, changed at token k, unrelated), time to first token with the queue apart,
+  rates, and the worst frame window. Long reads are listed by cause, not averaged.
+- First the matched number §4.54 lacks: a Qwen3.8 27B GGUF on the shipped setup, the parity
+  request and 192 tokens, all on the GPU and hybrid.
 
 **What to expose if useful.** Last request's prefix reuse, new tokens, time to first token
 and decode rate beside the Plasma widget's pace budget. Label completed measurements as
