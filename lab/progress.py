@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Progress of the lab run in flight: a bar, in the run's own terminal and in any other.
 
-    python3 progress.py          the bar, redrawn every second until the run ends
+    python3 progress.py          the bar, redrawn every second; with no run in flight it waits for the next,
+                                 and after a run for the one after: leave it open, Ctrl-C ends it
     python3 progress.py once     one line and out
     python3 progress.py text     no bar: each request's prompt and answer as text, a line of progress before each;
-                                 the prompt cut to its first and last 300 characters
+                                 the prompt cut to its first and last 300 characters; waits like the bar
     python3 progress.py text full   the same with the whole prompt
 
 Nothing to switch on. gate1.server tells this module which log its llama-server writes, and a script that
@@ -212,13 +213,15 @@ def alive(pid):
 
 def watched():
     """The state a run left, or with none in flight the newest server log that is still being written."""
+    dead = None  # the log of a run that left a state and is gone
     try:
         s = json.loads(STATE.read_text())
         if "ended" not in s and alive(s["pid"]):
             return s
+        dead = s.get("log")
     except (OSError, ValueError):
         pass
-    logs = [(p.stat().st_mtime, p) for p in RES.rglob("gate1-*.log")]
+    logs = [(p.stat().st_mtime, p) for p in RES.rglob("gate1-*.log") if str(p) != dead]
     mtime, log = max(logs, default=(0, None))
     return {"log": str(log), "started": log.stat().st_birthtime if hasattr(log.stat(), "st_birthtime") else mtime,
             "script": "a run without a plan"} if time.time() - mtime < 60 else None
@@ -227,7 +230,7 @@ def watched():
 def texts(full):
     """Each request's prompt and answer as they come, for as long as a run is in flight."""
     request, offset = None, 0
-    while (s := watched()) is not None:
+    while (s := watched()) is not None and "pid" in s:
         if s.get("request") != request and "request" in s:
             request, offset = s["request"], 0
             prompt = PROMPT.read_text(errors="replace")
@@ -244,33 +247,39 @@ def texts(full):
         sys.stdout.write(new)
         sys.stdout.flush()
         time.sleep(0.5)
-    print("\nthe run has ended")
+
+
+def bar():
+    while (s := watched()) is not None:
+        sys.stdout.write("\r" + render(s)[:shutil.get_terminal_size().columns - 1] + "\033[K")
+        sys.stdout.flush()
+        time.sleep(1)
 
 
 def main():
     args = sys.argv[1:]
-    once = args == ["once"]
-    if args and not once and args not in (["text"], ["text", "full"]):
-        sys.exit(__doc__)
-    s = watched()
-    if s is None:
-        sys.exit("progress.py: no lab run in flight")
-    print(s["script"])
-    if args[:1] == ["text"]:
-        if "pid" not in s:
-            sys.exit("progress.py: this run was started before it kept its texts")
-        texts(args == ["text", "full"])
-        return
-    while s is not None:
-        text = render(s)
-        if once:
-            print(text)
-            return
-        sys.stdout.write("\r" + text[:shutil.get_terminal_size().columns - 1] + "\033[K")
-        sys.stdout.flush()
-        time.sleep(1)
+    if args == ["once"]:
         s = watched()
-    print("\nthe run has ended")
+        if s is None:
+            sys.exit("progress.py: no lab run in flight")
+        print(f"{s['script']}\n{render(s)}")
+        return
+    if args and args not in (["text"], ["text", "full"]):
+        sys.exit(__doc__)
+    try:
+        while True:
+            sys.stdout.write("\rwaiting for a lab run …\033[K")
+            sys.stdout.flush()
+            while (s := watched()) is None or (args and "pid" not in s):
+                time.sleep(1)
+            print(f"\r{s['script']}\033[K")
+            if args:
+                texts(args == ["text", "full"])
+            else:
+                bar()
+            print("\nthe run has ended")
+    except KeyboardInterrupt:
+        print()
 
 
 if __name__ == "__main__":
