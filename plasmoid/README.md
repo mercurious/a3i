@@ -47,9 +47,10 @@ second, and only while something happens; with animations off each state is one 
   them, what it holds and what the disk has free, in red when the limit is more than that. The
   switch and the size run `~/a3i/systemd/a3i-slot-cache`, which takes effect at once, without a
   restart, and holds across restarts. Hidden with a governor that has no slot cache.
-- Update: while an update is built or waits to restart, the headline says so. One that needs
-  your password (new packages, the kernel argument) or failed shows a line with why, and Apply
-  update, which runs `~/a3i/install.sh` in Konsole, where sudo can ask.
+- Update: a switch, "Update a3i automatically", which enables or disables `a3i-update.timer` at
+  once, and Check for updates. While an update is built or waits to restart, the headline says
+  so. One that needs your password (new packages, the kernel argument) or failed shows a line
+  with why, and Apply update, which runs `~/a3i/install.sh` in Konsole, where sudo can ask.
 - Footer: the state of `a3i-llama` and `a3i-governor`, Restart, and Stop or Start. Stop gives the
   model's memory back.
 - Right-click: Eject, Chat, Benchmark, Copy API URL, Restart, Stop or Start, Show log, Update

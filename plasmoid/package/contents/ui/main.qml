@@ -23,7 +23,7 @@ PlasmoidItem {
     // the panel is up seconds before graphical-session.target starts a3i-llama.
     // Then install.sh's update state as one more block, with alive=1 while the run that wrote it
     // is still going: a state it left behind when killed is not shown.
-    readonly property string unitsCommand: "systemctl --user show -p Id,LoadState,ActiveState,SubState,Result,ConditionResult,ConditionTimestampMonotonic a3i-llama.service a3i-governor.service a3i-update.timer;"
+    readonly property string unitsCommand: "systemctl --user show -p Id,LoadState,ActiveState,SubState,Result,ConditionResult,ConditionTimestampMonotonic,UnitFileState a3i-llama.service a3i-governor.service a3i-update.timer;"
         + " f=\"${XDG_STATE_HOME:-$HOME/.local/state}/a3i/update\"; printf '\\nId=a3i-update-state\\n'; cat \"$f\" 2>/dev/null;"
         + " p=$(sed -n 's/^pid=//p' \"$f\" 2>/dev/null); [ -n \"$p\" ] && kill -0 \"$p\" 2>/dev/null && echo alive=1; true"
     // Writes the governor's drop-in and sets the running governor's limit; the units name ~/a3i too.
@@ -94,6 +94,11 @@ PlasmoidItem {
     readonly property var governorUnit: root.units["a3i-governor.service"] || null
     readonly property var updateTimer: root.units["a3i-update.timer"] || null
     readonly property bool updateInstalled: !!root.updateTimer && root.updateTimer.LoadState === "loaded"
+    // The setting is the timer itself, which install.sh reads too. A switch's change holds
+    // until systemctl show has the timer's new state.
+    property int autoUpdateAsked: -1
+    readonly property bool autoUpdate: root.autoUpdateAsked >= 0 ? root.autoUpdateAsked === 1
+        : root.updateInstalled && root.updateTimer.UnitFileState === "enabled"
     // install.sh's update state (state, release, from, reason, alive). An update holds the frame
     // orange from the moment it changes the checkout until the services are back, over the red
     // their restart would show; one that needs root holds it orange until someone runs it.
@@ -470,6 +475,10 @@ PlasmoidItem {
             }
         });
         root.units = found;
+        var timer = found["a3i-update.timer"];
+        if (root.autoUpdateAsked >= 0 && timer && (timer.UnitFileState === "enabled") === (root.autoUpdateAsked === 1)) {
+            root.autoUpdateAsked = -1;
+        }
     }
 
     function showMessage(text, isError) {
@@ -558,6 +567,11 @@ PlasmoidItem {
     // README's install line.
     function applyUpdate() {
         root.runAction("setsid -f konsole -e bash -c '\"$HOME/a3i/install.sh\"; echo; read -rp \"a3i: Enter closes this window \"'");
+    }
+
+    function setAutoUpdate(on) {
+        root.autoUpdateAsked = on ? 1 : 0;
+        root.runAction("systemctl --user " + (on ? "enable" : "disable") + " --now a3i-update.timer");
     }
 
     function checkForUpdates() {
@@ -706,7 +720,7 @@ PlasmoidItem {
         },
         PlasmaCore.Action {
             text: i18n("Check for updates")
-            icon.name: "view-refresh"
+            icon.name: "system-software-update"
             visible: root.updateInstalled
             enabled: !root.updating
             onTriggered: root.checkForUpdates()
@@ -763,6 +777,7 @@ PlasmoidItem {
         onNewData: function (sourceName, data) {
             disconnectSource(sourceName);
             if (data["exit code"] !== 0) {
+                root.autoUpdateAsked = -1;
                 root.showMessage(String(data.stderr || "").trim() || i18n("Command failed"), true);
             }
             root.pollServices();
@@ -1068,6 +1083,35 @@ PlasmoidItem {
                             return cache.shownSize;
                         });
                     }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                visible: root.updateInstalled
+
+                QQC2.Switch {
+                    id: updateSwitch
+                    Layout.fillWidth: true
+                    text: i18n("Update a3i automatically")
+                    checked: root.autoUpdate
+                    QQC2.ToolTip.text: i18n("After login and once a day, moves to a new release and restarts once no model is loaded or nobody is at the desktop")
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    onToggled: {
+                        root.setAutoUpdate(checked);
+                        checked = Qt.binding(function () {
+                            return root.autoUpdate;
+                        });
+                    }
+                }
+
+                IconButton {
+                    icon.name: "system-software-update"
+                    text: i18n("Check for updates")
+                    enabled: !root.updating
+                    onClicked: root.checkForUpdates()
                 }
             }
 
