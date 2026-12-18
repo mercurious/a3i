@@ -48,6 +48,11 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   needs your password (new packages, the kernel argument), with Apply update to run the
   installer in a terminal. Off with the widget's "Update a3i automatically" switch (in its popup
   and its settings), or with `install.sh --no-auto-update`.
+- A dashboard at `http://127.0.0.1:8088/a3i/dashboard`, opened from the panel widget's new
+  Dashboard button: each request's prompt and generation speed, the pacing (share of time the
+  GPU is busy, longest slice, slices by length), the model and context, insights over these, and
+  the prompt and answer in flight. The texts are held in the governor's memory only, never
+  written to disk; `--no-texts` on the governor turns them off.
 
 ### Changed
 

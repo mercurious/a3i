@@ -4891,6 +4891,7 @@ requests with texts on it used under a second (`ps`). `bench.py installed`
 runs on this boot (`2026-12-18-d1`, `-d1-notexts`) moved with the desktop
 beside them, 0.3–0.7 cores, by more than any such cost. D4, the same
 evening: the widget's Dashboard button, installed and in the popup's screenshots.
+Released as v2026.12.18.6; B5 is done.
 
 **Steps, each committed and checked before the next:**
 
