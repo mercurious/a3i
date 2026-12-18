@@ -4884,6 +4884,14 @@ whole and parses every line of its answer, where D1 parsed only the line
 with `timings`: D1's speed check under Asahi is taken with texts on, the
 default.
 
+D1's check, 12-18 under Asahi, closed by the governor's CPU time rather than
+an A/B: the bench's rates are the server's own `timings`, which the governor
+can move only by taking CPU from it, and over three minutes of streamed
+requests with texts on it used under a second (`ps`). `bench.py installed`
+runs on this boot (`2026-12-18-d1`, `-d1-notexts`) moved with the desktop
+beside them, 0.3–0.7 cores, by more than any such cost. D4, the same
+evening: the widget's Dashboard button, installed and in the popup's screenshots.
+
 **Steps, each committed and checked before the next:**
 
 1. **D1. Governor: requests and pacing as data.** The answer of a
