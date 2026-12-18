@@ -4231,6 +4231,89 @@ remain open under A3.
   tried before is tried small and tested first (§4.25): the lab shares the GPU with the desktop
   it is there to protect.
 
+### 11.5 Agent cache continuity: a replay after A0
+
+**Question.** How much of the wait between tool calls is time spent reading the same prompt
+again, and what does that reread cost the desktop? §4.23 measures speed at depth. This is a
+different axis: how much of that depth the server has to evaluate. Keep the cold tests cold:
+`lab/run.py` sends `cache_prompt: false` for its probe and `lab/parity.py` rejects cache hits.
+
+**One macOS trace, 2026-12-18.** M1 Max 64 GB, omp 19.8.2 with four tools, oMLX and Splash
+M1 1.8.2-m1, the Qwen3.8 27B target and DFlash2 draft of the
+[Pi voxel run](lab/README.md#voxel-holiday-card-macos-agent-workload-2026-12-18).
+Same prompt, thinking off, 32,768 context, 16,384 max output, compaction at 24,576.
+Pi opened at 1,647 input tokens, omp at 6,575. omp read the neighbouring Pi card and used
+its Playwright installation. Not a blind comparison of the two agents.
+
+**Isolation for repeat runs.** Separate working directories are not a sandbox. Before
+starting either agent, give it a fresh writable workspace and a private home, temporary
+directory and browser profile. Mount only the task inputs and the same read-only tools
+and browser dependencies. Deny access to sibling projects, prior sessions, shared
+scratch files and other runs' browser or package caches. Keep the same model endpoint
+and network policy. From inside each sandbox, check that a sibling canary cannot be
+listed or read by either the agent's file tools or a shell, and that Chromium and FFmpeg
+work. Record the checks with the run. Test deliberate access to a reference separately.
+
+| Splash request | Input | Cached prefix | Input less cached | Time to first token | Decode t/s |
+|---|---:|---:|---:|---:|---:|
+| 132, after Snapcompact | 19,195 | 6,400 | 12,795 | 84.9 s | 22.8 |
+| 139, warm tool continuation | 23,534 | 23,424 | 110 | 1.7 s | 30.5 |
+| 141, generate the handoff | 23,184 | 0 | 23,184 | 150.4 s | 19.5 |
+| 142, resume after handoff | 12,439 | 6,400 | 6,039 | 39.0 s | 21.9 |
+
+The longer input in 139 returned its first token about 50 times sooner than 132. The
+difference column is arithmetic, not a count of GPU work: Splash also reports deduplication
+(64 tokens on 132). Do not count a token as saved twice. These are different requests, not
+a controlled speedup, and not a Metal to Honeykrisp ratio.
+
+Count the pause through the first token of the resumed task. Snapcompact archived text
+locally (20,122 characters, no image frames) in about 2 s, then came the 84.9 s wait.
+omp estimated 24,688 → 18,570 tokens. The next compaction, a model handoff, cost 240 s
+including its own 150.4 s to first token, then 39.0 s to resume. It left more room:
+25,255 → 11,663 by omp's count. Use the server's next input, not the agent's estimate,
+for cache accounting. Include the summary request in total work, not just the turns the
+operator sees.
+
+**Proposed lab replay (gate 4, not a release gate).** Start with a client recorder, no
+governor change. After §11.3's depth ladder, on the installed single-slot server:
+
+1. Freeze a short, shareable sequence of rendered inputs: system and tools, short reply,
+   code, appended tool results, then a rewritten history and two more turns. Include a
+   summary request between the old and new prefixes in a separate branch. Replay fixed
+   messages, not each run's generated answer. Keep screenshots in a separate multimodal
+   cell where supported. Record model, GGUF, chat template, context, KV type, batch,
+   offload and pacing. Validate the common prefix in tokens, not characters.
+2. Warm the weights, start each sequence with an empty slot and verify zero reuse. Pair
+   reuse enabled with `cache_prompt: false` on the same inputs and output budget; verify
+   the counters, not just the switch. Hold the model resident. Include an early prefix
+   change as a miss control. Run clean and beside scrolling Chrome, with es2gears in
+   both. Follow §11.4 for repeats. Keep live end-to-end runs separate from the replay.
+3. Timestamp request start, first content token (not an empty stream event) and finish
+   on one monotonic clock. Save the final llama-server `timings`: `cache_n`, `prompt_n`,
+   `prompt_ms`, `predicted_n`, `predicted_ms`. Reuse over a run is
+   `sum(cache_n) / sum(cache_n + prompt_n)`. Report new tokens evaluated, prefill and
+   decode t/s, first-token latency by phase, compaction-to-resume time and whole-task
+   wall time. Show individual observations until there are enough turns for median and
+   p95. Separate model loads, queueing and browser time from prefill.
+4. Align those intervals with deltas of the pace block's submits, busy and idle time,
+   worst 5 s FPS, longest frame gap where available, Chrome late frames, memory
+   headroom, power and temperature. Mark browser rendering and video encoding separately.
+   The operator saw no stalls during the Mac capture; there is no frame trace to compare
+   against. Test whether the worst windows coincide with prefix rebuilds.
+
+**What to expose if useful.** Last request's prefix reuse, new tokens, time to first token
+and decode rate beside the Plasma widget's pace budget. Label completed measurements as
+such. `--metrics` is off in the unit; its aggregate prompt and speculative draft/accept
+counters can cross-check a lab run but cannot locate a prefix break. Log counts, not
+prompts, in service telemetry. A reason for a miss needs a backend observation.
+
+**[INFERENCE]** Preserving stable prefixes could narrow the perceived latency gap on warm
+turns without making a single Vulkan dispatch faster. Test that before changing policy.
+Keep §4.11's heavy-graph decision in the backend and the governor's active/idle budgets.
+Do not reinstate `/slots` polling. If a rebuild needs a different budget, the earliest
+useful signal is the matched prefix after tokenization and before prefill, not the previous
+request's hit rate. Compare at equal desktop responsiveness under §11.4.
+
 ## 12. Delivery plan: from A1–A6 to B1–B4
 
 2026-12-17, reordered the same evening after §4.48. **B2 came first and is

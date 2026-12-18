@@ -585,3 +585,64 @@ that switched pacing by the server's `/slots`. The governor now sets `VK_PACE_HE
 leaves the switch to the backend.
 
 `results/**/infer-*.log` and `results/**/gate1-*.log` are the last llama-server log for each config.
+
+## Voxel holiday card: macOS agent workload (2026-12-18)
+
+M1 Max, 64 GB, macOS. Pi 1.10.0 → oMLX → Splash M1 1.8.2-m1,
+`Jundot/Qwen3.8-27B-oQ4e-fp16-mtp` with `incoai/Qwen3.8-27B-DFlash2`.
+One run per configuration. This measures the whole agent loop, not llama.cpp
+throughput or desktop frame pacing. No matched Asahi run yet.
+
+Prompt, verbatim:
+
+> You are a famous voxel designer commissioned to design a holiday e-card for 2026 as a single HTML in three.js and you have full creative freedom to show off your skills. You're only limit is your 33k context window and the impact of auto-compaction but you'll do your best to be clever about it. You can ask questions before you start the project.
+
+With medium thinking, the first request spent all 8,192 output tokens on
+reasoning in 8 min 2 s. No tool call or HTML. The 32,768-token context was
+not full. Restarted with thinking off, 16,384 max output, 8,192 reserved for
+compaction and 8,192 recent tokens to keep. These changes were not isolated.
+
+| Pi milestone | Elapsed from prompt | Observation |
+|---|---:|---|
+| Questions | 0:26 | 1,647 input tokens, 251 output |
+| First `index.html` | 4:45 | 4,539 output tokens at 26.0 t/s |
+| First handoff | 5:58 | Two syntax checks, no browser test |
+| Final handoff | 26:11 | 47 tool results, including two errors; 14 image inputs; 15,105 tokens in context |
+
+Elapsed includes operator replies, dependency setup and browser runs. Answer
+to questions: `generic audience, your call to all the rest`. At the first
+handoff: `before I look at it your code, I want you to test it. You can use chrome with playright if you need to.`
+Pi then ran Playwright, inspected screenshots and revised the scene. The
+operator reported a simple, working card without manual debugging. The HTML
+imports Three.js from a CDN; single file does not mean offline.
+
+| Compaction | Pi tokens before | Next Splash input | Summary time | Next time to first token |
+|---|---:|---:|---:|---:|
+| 1 | 27,148 | 9,475 | 137 s | 49.8 s |
+| 2 | 24,587 | 13,681 | 67 s | 71.8 s |
+
+The first request after compaction reused only 1,536 cached tokens both
+times. For an Asahi replay, record prompt processing after each summary and
+worst desktop FPS during those prefills, not just decode t/s. Keep the
+browser follow-up separate from the unprompted checks. Counts come from Pi
+session events and Splash request logs; the two counters differ at tool boundaries.
+
+### Video capture follow-up
+
+Pi took 36 min 20 s from the capture request to handoff, including retries
+and one more compaction at 24,671 tokens. The first Playwright screenshot
+loop produced 95 frames before the 300 s timeout. Pi switched to WebGL
+`readPixels()` after each render in Chromium. FFmpeg flipped the raw RGBA
+frames vertically, wrote numbered PNGs and encoded one full camera orbit
+with `libx264` (CRF 19, medium preset).
+
+| Output (`ffprobe`) | Geometry | Frames | Playback | Codec | Bytes |
+|---|---|---:|---|---|---:|
+| `holiday-village.mp4` | 1280 × 800 | 540 | 18 s at 30 fps | H.264, yuv420p | 13,528,699 |
+
+30 fps is the playback rate, not capture throughput. Pi inspected a decoded
+frame at 9 s, not the whole clip. The operator reported about 20 GB of memory
+headroom and a fluid macOS desktop with no perceptible UI stalls. No frame
+times were recorded. For the Asahi replay, log desktop FPS and memory
+headroom alongside inference, browser rendering and encoding timestamps to
+distinguish an idle gap from simultaneous load.
