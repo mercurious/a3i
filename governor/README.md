@@ -48,6 +48,7 @@ Wayland session (it needs `WAYLAND_DISPLAY`), or it cannot tell an idle desktop 
 | `--idle-budget-us N` | 16000 | Budget while it is idle; 0: pacing off |
 | `--slot-dir DIR` | none | The server's `--slot-save-path`, where saved slots go |
 | `--slot-cache-gb N` | 0 | GiB of saved slots kept in `--slot-dir`, at most 9999; 0: none are saved. `POST /a3i/slots/limit {"gb": N}` changes it while running |
+| `--no-texts` | texts kept | Keep no prompt or answer for the dashboard: `GET /a3i/live` answers 404 |
 
 ## As services
 
@@ -112,6 +113,12 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   cached tokens. It reads `/a3i/requests`, `/a3i/status` and `/models` once a second, without
   animation. `../lab/console.py` serves the same page with a lab run's readings, where frames and
   the GPU's clock have cards too.
+- `GET /a3i/live` is the completion in flight, or the last one, for the dashboard's texts: its id,
+  path, start and whether it is done, its prompt as `[role] text` lines (the first 200,000 bytes),
+  and its answer as it arrives, reasoning included. `?id=<id>&offset=<n>` gives the answer from
+  byte `n` on, without the prompt again. One completion at a time, in memory only, never written
+  to disk; the governor listens on 127.0.0.1, so only the machine's own users can read it. Off
+  with `--no-texts`.
 - `GET /a3i/chat` is a one-page chat client (`src/chat.html`, built into the binary): pick a
   model, talk to it, stop an answer. It uses `/models` and `/v1/chat/completions` on the same
   origin, so it works in any browser pointed at the governor. Sending to a model that is not

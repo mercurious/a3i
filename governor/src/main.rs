@@ -19,7 +19,9 @@
 //! `GET /a3i/chat` is a one-page chat client for the models behind it (`chat.html`, built into
 //! the binary). `GET /a3i/requests` lists the completions passed back lately with the server's
 //! `timings`, read from each answer on its way through (`Watched`), for the dashboard,
-//! `GET /a3i/dashboard` (`dashboard.html`, built in too; `../DOSSIER.md` §12.7).
+//! `GET /a3i/dashboard` (`dashboard.html`, built in too; `../DOSSIER.md` §12.7). `GET /a3i/live`
+//! gives it the prompt and the answer of the completion in flight, held in memory only, unless
+//! `--no-texts`.
 //!
 //! With `--slot-cache-gb` the governor keeps what a model's slot held on disk when the model goes:
 //! before a request that loads another model, before `/models/unload`, and when it stops. A
@@ -79,6 +81,7 @@ a3i-governor --ctl FILE [options]
   --slot-dir DIR        llama-server's --slot-save-path
   --slot-cache-gb N     GiB of saved slots kept in --slot-dir; 0: none are saved [0]
                         (POST /a3i/slots/limit {\"gb\": N} changes it while running)
+  --no-texts            keep no prompt or answer for the dashboard (GET /a3i/live)
 ";
 
 /// `sizeof(vk_pace_control)` in ggml-vulkan-types.h. The governor writes the first three fields:
@@ -98,6 +101,10 @@ const CHAT_PATH: &str = "/a3i/chat";
 const DASHBOARD_PATH: &str = "/a3i/dashboard";
 /// `?since=<id>`: the completions after that one.
 const REQUESTS_PATH: &str = "/a3i/requests";
+/// `?id=<id>&offset=<n>`: the completion in flight, its answer from that byte on.
+const LIVE_PATH: &str = "/a3i/live";
+/// The most of a prompt `/a3i/live` sends; the length is sent whole.
+const LIVE_PROMPT_MAX: usize = 200_000;
 /// How many completions `/a3i/requests` keeps.
 const REQUESTS_KEPT: usize = 500;
 /// The longest line of an answer read for its `timings`: a whole answer that is not streamed is
@@ -144,6 +151,8 @@ struct Config {
     idle_budget_us: u32,
     /// The slot cache's directory, given with `--slot-dir`, and its limit in GiB, 0 when it is off.
     slots: Option<(PathBuf, u64)>,
+    /// The completion in flight is kept for `/a3i/live`; `--no-texts` turns it off.
+    texts: bool,
 }
 
 impl Config {
@@ -153,6 +162,7 @@ impl Config {
         let mut upstream = "http://127.0.0.1:8080".to_string();
         let (mut budget_us, mut gap_us, mut idle_s, mut idle_budget_us) = (8000u32, 0u32, 10u32, 16000u32);
         let (mut slot_dir, mut slot_cache_gb) = (None, 0u32);
+        let mut texts = true;
 
         let mut args = std::env::args().skip(1);
         while let Some(arg) = args.next() {
@@ -168,6 +178,7 @@ impl Config {
                 "--idle-budget-us" => idle_budget_us = number(value()?)?,
                 "--slot-dir" => slot_dir = Some(PathBuf::from(value()?)),
                 "--slot-cache-gb" => slot_cache_gb = number(value()?)?,
+                "--no-texts" => texts = false,
                 _ => return Err(format!("unknown argument {arg}")),
             }
         }
@@ -198,6 +209,7 @@ impl Config {
             idle_ms: idle_s.checked_mul(1000).ok_or("--idle-s is too long")?,
             idle_budget_us,
             slots,
+            texts,
         })
     }
 }
@@ -234,6 +246,83 @@ struct Governor {
     /// A std mutex: held for a push or a copy, never across an await, and taken where an answer's
     /// body is dropped, which is not async.
     requests: Mutex<Requests>,
+    /// The same kind of mutex, taken for each piece of an answer while texts are kept.
+    live: Mutex<Live>,
+}
+
+/// The completion in flight, or the last one, for `/a3i/live`. Memory only, and one at a time: a
+/// request that starts takes the place of the one before.
+#[derive(Default)]
+struct Live {
+    /// Counts from 1; 0: none yet.
+    id: u64,
+    path: String,
+    t: f64,
+    prompt: String,
+    answer: String,
+    /// The last piece of the answer was reasoning.
+    thinking: bool,
+    done: bool,
+}
+
+/// Seconds since the epoch.
+fn now() -> f64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64())
+}
+
+/// A request's text as a person would read it: `prompt` as it is (token ids are said to be that),
+/// or each message as `[role] text`, after the system prompt that `/v1/messages` gives apart.
+fn prompt_text(body: &Value) -> String {
+    fn text(content: &Value) -> String {
+        match content {
+            Value::String(s) => s.clone(),
+            Value::Array(parts) => parts
+                .iter()
+                .filter_map(|p| p.get("text").and_then(Value::as_str).or(p.as_str()))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            _ => String::new(),
+        }
+    }
+    if let Some(prompt) = body.get("prompt") {
+        return match prompt {
+            Value::Array(ids) if ids.first().is_some_and(Value::is_number) => {
+                format!("({} token ids: no text on the client's side)", ids.len())
+            }
+            other => text(other),
+        };
+    }
+    let mut lines = Vec::new();
+    if let Some(system) = body.get("system") {
+        lines.push(format!("[system] {}", text(system)));
+    }
+    for message in body["messages"].as_array().into_iter().flatten() {
+        lines.push(format!("[{}] {}", message["role"].as_str().unwrap_or("?"), text(&message["content"])));
+    }
+    lines.join("\n")
+}
+
+/// The answer's text in one event or body, as (reasoning, answer): `/completion`'s `content`; the
+/// chat API's `delta` or `message`; `/v1/completions`' `text`; the Anthropic API's `delta` or
+/// `content` blocks, `thinking` for its reasoning.
+fn answer_text(event: &Value) -> (String, String) {
+    let text = |v: &Value| v.as_str().unwrap_or("").to_string();
+    if let Some(s) = event.get("content").and_then(Value::as_str) {
+        return (String::new(), s.to_string());
+    }
+    if let Some(choice) = event["choices"].get(0) {
+        let part = if choice["delta"].is_object() { &choice["delta"] } else { &choice["message"] };
+        return (text(&part["reasoning_content"]), text(&part["content"]) + choice["text"].as_str().unwrap_or(""));
+    }
+    if event["delta"].is_object() {
+        return (text(&event["delta"]["thinking"]), text(&event["delta"]["text"]));
+    }
+    let blocks = event["content"].as_array().into_iter().flatten();
+    blocks.fold((String::new(), String::new()), |(mut r, mut a), b| {
+        r.push_str(b["thinking"].as_str().unwrap_or(""));
+        a.push_str(b["text"].as_str().unwrap_or(""));
+        (r, a)
+    })
 }
 
 /// The completions passed back lately, oldest first, each `{"id", "t", "path", "model", "timings"}`
@@ -258,6 +347,8 @@ struct Watched {
     inner: BoxedBody,
     gov: Arc<Governor>,
     path: String,
+    /// The `Live` id this answer's text goes to, while texts are kept.
+    live: Option<u64>,
     /// The bytes since the last newline.
     line: Vec<u8>,
     /// A line longer than WATCH_LINE_MAX is being passed over to its end.
@@ -267,8 +358,8 @@ struct Watched {
 }
 
 impl Watched {
-    fn new(gov: Arc<Governor>, path: String, inner: BoxedBody) -> Self {
-        Self { inner, gov, path, line: Vec::new(), skipping: false, found: None }
+    fn new(gov: Arc<Governor>, path: String, live: Option<u64>, inner: BoxedBody) -> Self {
+        Self { inner, gov, path, live, line: Vec::new(), skipping: false, found: None }
     }
 
     fn feed(&mut self, mut data: &[u8]) {
@@ -297,17 +388,25 @@ impl Watched {
         }
     }
 
-    /// Only a line with `"timings"` in it is parsed. Inside a JSON string the quotes would be
-    /// escaped, so an answer that talks of timings is not taken for one.
+    /// Without texts only a line with `"timings"` in it is parsed. Inside a JSON string the quotes
+    /// would be escaped, so an answer that talks of timings is not taken for one.
     fn read_line(&mut self, line: &[u8]) {
         const KEY: &[u8] = b"\"timings\"";
-        if !line.windows(KEY.len()).any(|w| w == KEY) {
+        let timed = line.windows(KEY.len()).any(|w| w == KEY);
+        if !timed && self.live.is_none() {
             return;
         }
         let json = line.strip_prefix(b"data: ").unwrap_or(line);
-        if let Ok(mut event) = serde_json::from_slice::<Value>(json)
-            && event.get("timings").is_some_and(Value::is_object)
-        {
+        if !json.starts_with(b"{") {
+            return;
+        }
+        let Ok(mut event) = serde_json::from_slice::<Value>(json) else { return };
+        if let Some(id) = self.live {
+            let (reasoning, answer) = answer_text(&event);
+            self.gov.live_said(id, &reasoning, true);
+            self.gov.live_said(id, &answer, false);
+        }
+        if timed && event.get("timings").is_some_and(Value::is_object) {
             self.found = Some((event["timings"].take(), event["model"].take()));
         }
     }
@@ -343,12 +442,17 @@ impl Drop for Watched {
             let line = std::mem::take(&mut self.line);
             self.read_line(&line);
         }
+        if let Some(id) = self.live {
+            let mut live = self.gov.live.lock().unwrap_or_else(PoisonError::into_inner);
+            if live.id == id {
+                live.done = true;
+            }
+        }
         let Some((timings, model)) = self.found.take() else { return };
-        let t = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
         let mut requests = self.gov.requests.lock().unwrap_or_else(PoisonError::into_inner);
         requests.last += 1;
         let id = requests.last;
-        requests.kept.push_back(json!({"id": id, "t": t, "path": self.path, "model": model, "timings": timings}));
+        requests.kept.push_back(json!({"id": id, "t": now(), "path": self.path, "model": model, "timings": timings}));
         if requests.kept.len() > REQUESTS_KEPT {
             requests.kept.pop_front();
         }
@@ -369,6 +473,35 @@ impl Governor {
         if let Err(e) = ctl_write(&cfg.ctl, &pattern) {
             self.log(format_args!("cannot write {}: {e}", cfg.ctl.display()));
         }
+    }
+
+    /// A completion starts: it takes `Live`'s place, and its id is where its answer goes.
+    fn live_begin(&self, path: &str, prompt: String) -> u64 {
+        let mut live = self.live.lock().unwrap_or_else(PoisonError::into_inner);
+        let id = live.id + 1;
+        *live = Live { id, path: path.to_string(), t: now(), prompt, ..Live::default() };
+        id
+    }
+
+    /// A piece of the answer of completion `id`, dropped if another has started since. Reasoning
+    /// and the answer proper are told apart with a `[thinking]` and an `[answer]` line where one
+    /// follows the other.
+    fn live_said(&self, id: u64, piece: &str, thinking: bool) {
+        if piece.is_empty() {
+            return;
+        }
+        let mut live = self.live.lock().unwrap_or_else(PoisonError::into_inner);
+        if live.id != id {
+            return;
+        }
+        if thinking && !live.thinking {
+            let mark = if live.answer.is_empty() { "[thinking]\n" } else { "\n[thinking]\n" };
+            live.answer.push_str(mark);
+        } else if !thinking && live.thinking {
+            live.answer.push_str("\n[answer]\n");
+        }
+        live.thinking = thinking;
+        live.answer.push_str(piece);
     }
 
     /// The idle setting, for the log.
@@ -1005,6 +1138,31 @@ fn requests(gov: &Governor, uri: &Uri) -> Response<BoxedBody> {
     json_response(json!({"last": requests.last, "requests": after}))
 }
 
+/// The completion in flight or the last one: with `?id=` its id, the answer from byte `offset`
+/// on; for another id, or none, its prompt too and the answer from the start.
+fn live(gov: &Governor, uri: &Uri) -> Response<BoxedBody> {
+    if !gov.cfg.texts {
+        return plain(StatusCode::NOT_FOUND, "a3i-governor: no texts are kept (--no-texts)\n".into());
+    }
+    let seen = query_param(uri, "id").and_then(|s| s.parse::<u64>().ok());
+    let offset = query_param(uri, "offset").and_then(|s| s.parse::<usize>().ok()).unwrap_or(0);
+    let live = gov.live.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut out = json!({"id": live.id, "path": live.path, "t": live.t, "done": live.done, "offset": live.answer.len()});
+    let from = if seen == Some(live.id) && live.answer.is_char_boundary(offset) {
+        offset
+    } else {
+        let mut end = live.prompt.len().min(LIVE_PROMPT_MAX);
+        while !live.prompt.is_char_boundary(end) {
+            end -= 1;
+        }
+        out["prompt"] = json!(&live.prompt[..end]);
+        out["prompt_chars"] = json!(live.prompt.chars().count());
+        0
+    };
+    out["said"] = json!(&live.answer[from..]);
+    json_response(out)
+}
+
 fn page(html: &'static str) -> Response<BoxedBody> {
     let mut response = Response::new(full(html));
     response.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"));
@@ -1054,6 +1212,7 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
         (&Method::GET, CHAT_PATH) => return Ok(page(CHAT_PAGE)),
         (&Method::GET, DASHBOARD_PATH) => return Ok(page(DASHBOARD_PAGE)),
         (&Method::GET, REQUESTS_PATH) => return Ok(requests(&gov, request.uri())),
+        (&Method::GET, LIVE_PATH) => return Ok(live(&gov, request.uri())),
         (&Method::POST, SLOTS_SAVE_PATH) => return Ok(slots(&gov, SlotsAction::Save).await),
         (&Method::POST, SLOTS_LIMIT_PATH) => return Ok(slots(&gov, SlotsAction::Limit(request)).await),
         (&Method::DELETE, SLOTS_PATH) => return Ok(slots(&gov, SlotsAction::Clear).await),
@@ -1070,17 +1229,21 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
     // `autoload=false` it loads nothing (the panel widget polls `/slots` so), so nothing is saved for
     // it either, and nothing restored: a restore would load the model.
     let autoload = query_param(&parts.uri, "autoload").is_none_or(|a| a == "true" || a == "1");
-    if let Some(cache) = gov.slots.as_ref().filter(|cache| cache.on() && autoload) {
+    let cache = gov.slots.as_ref().filter(|cache| cache.on() && autoload);
+    let watch = parts.method == Method::POST && completion_path(parts.uri.path());
+    // A POST's JSON body is read whole when the slot cache needs its model or the dashboard its text.
+    let mut sent = None;
+    if parts.method == Method::POST && (cache.is_some() || (watch && gov.cfg.texts)) {
+        let bytes = match body.collect().await {
+            Ok(collected) => collected.to_bytes(),
+            Err(e) => return Ok(plain(StatusCode::BAD_REQUEST, format!("a3i-governor: request body: {e}\n"))),
+        };
+        sent = serde_json::from_slice::<Value>(&bytes).ok();
+        body = full(bytes);
+    }
+    if let Some(cache) = cache {
         let name = if parts.method == Method::POST {
-            let bytes = match body.collect().await {
-                Ok(collected) => collected.to_bytes(),
-                Err(e) => return Ok(plain(StatusCode::BAD_REQUEST, format!("a3i-governor: request body: {e}\n"))),
-            };
-            let name = serde_json::from_slice::<Value>(&bytes)
-                .ok()
-                .and_then(|v| v.get("model")?.as_str().map(str::to_string));
-            body = full(bytes);
-            name
+            sent.as_ref().and_then(|v| v.get("model")?.as_str().map(str::to_string))
         } else if parts.method == Method::GET {
             query_param(&parts.uri, "model")
         } else {
@@ -1091,7 +1254,11 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
         }
     }
 
-    let watch = (parts.method == Method::POST && completion_path(parts.uri.path())).then(|| parts.uri.path().to_string());
+    let watch = watch.then(|| {
+        let path = parts.uri.path().to_string();
+        let live = gov.cfg.texts.then(|| gov.live_begin(&path, sent.as_ref().map(prompt_text).unwrap_or_default()));
+        (path, live)
+    });
     let target = parts.uri.path_and_query().map_or("/", |t| t.as_str());
     let Ok(uri) = format!("{}{target}", gov.cfg.upstream).parse::<Uri>() else {
         return Ok(plain(StatusCode::BAD_REQUEST, "a3i-governor: bad request target\n".into()));
@@ -1105,11 +1272,17 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
         Ok(mut response) => {
             strip_hop_headers(response.headers_mut());
             match watch {
-                Some(path) => Ok(response.map(|body| Watched::new(gov.clone(), path, body.boxed()).boxed())),
+                Some((path, live)) => Ok(response.map(|body| Watched::new(gov.clone(), path, live, body.boxed()).boxed())),
                 None => Ok(response.map(BodyExt::boxed)),
             }
         }
-        Err(e) => Ok(plain(StatusCode::BAD_GATEWAY, format!("a3i-governor: {}: {e}\n", gov.cfg.upstream))),
+        Err(e) => {
+            if let Some((_, Some(id))) = watch {
+                gov.live_said(id, &format!("(no answer: {e})"), false);
+                gov.live.lock().unwrap_or_else(PoisonError::into_inner).done = true;
+            }
+            Ok(plain(StatusCode::BAD_GATEWAY, format!("a3i-governor: {}: {e}\n", gov.cfg.upstream)))
+        }
     }
 }
 
@@ -1143,6 +1316,7 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
         idle_watching: AtomicBool::new(false),
         slots,
         requests: Mutex::new(Requests::default()),
+        live: Mutex::new(Live::default()),
         cfg,
     });
     let paced = pattern(gov.cfg.budget_us, gov.cfg.gap_us);

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>a3i</title>
 <!-- The a3i dashboard (../../DOSSIER.md §12.7). One page with two sources:
-       served by the governor at /a3i/dashboard: /a3i/requests, /a3i/status and /models
+       served by the governor at /a3i/dashboard: /a3i/requests, /a3i/status, /models and /a3i/live
        served by lab/console.py: /state, what a lab run keeps through lab/progress.py
      A card is drawn when its source has data for it. Cards sit in a grid that folds to one column,
      a rail, at any width. Redrawn once a second with no animation or transition: a browser drawing
@@ -512,14 +512,31 @@ async function pollLab() {
 }
 
 /* The governor: /a3i/requests for the completions since the last poll, /a3i/status for the desktop and
-   the control block, /models (every fifth poll) for what is loaded. */
-const gov = { last: 0, rows: [], status: null, prev: null, firstHist: null, series: [], models: [], polls: 0 };
+   the control block, /a3i/live for the prompt and answer in flight, /models (every fifth poll) for what
+   is loaded. */
+const gov = { last: 0, rows: [], status: null, prev: null, firstHist: null, series: [], models: [], polls: 0,
+              live: { id: "", offset: 0, texts: true } };
 const NO_PHASE = { fps_min: null, gap_ms: null, mhz: null, gpu_w: null, system_w: null };
 async function pollGovernor() {
-  const [reqs, status] = await Promise.all([
+  const [reqs, status, live] = await Promise.all([
     fetch(`/a3i/requests?since=${gov.last}`).then((r) => r.json()),
     fetch("/a3i/status").then((r) => r.json()),
+    // 404: the governor keeps no texts (--no-texts)
+    gov.live.texts ? fetch(`/a3i/live?id=${gov.live.id}&offset=${gov.live.offset}`).then((r) => r.ok ? r.json() : null) : null,
   ]);
+  gov.live.texts = live !== null;
+  $("talks-card").hidden = !live || !live.id;
+  if (live && live.id) {
+    if (live.prompt !== undefined) {
+      gov.live.id = String(live.id);
+      newTalk(`${live.id} · ${live.path} · ${timeOf(live.t)}`, live.prompt, live.prompt_chars);
+    }
+    if (live.said && answer) {
+      answer.textContent += live.said;
+      if ($("follow").checked) answer.scrollTop = answer.scrollHeight;
+    }
+    gov.live.offset = live.offset;
+  }
   if (gov.polls++ % 5 === 0)
     gov.models = await fetch("/models").then((r) => r.ok ? r.json() : { data: [] }).then((m) => m.data || []).catch(() => []);
   if (reqs.last < gov.last) {  // the governor restarted

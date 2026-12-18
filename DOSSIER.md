@@ -4846,6 +4846,13 @@ taken from the cache, the paced submissions at or over the budget since the
 page opened, and the longest since the server started. The pacing card is the
 governor's alone; frames and the GPU's clock are the lab's.
 
+D3, 12-18 under macOS: `GET /a3i/live`, the completion in flight with its
+prompt and its answer as it arrives, on by default, `--no-texts` to turn it
+off. With texts on, the governor reads every completion's request body
+whole and parses every line of its answer, where D1 parsed only the line
+with `timings`: D1's speed check under Asahi is taken with texts on, the
+default.
+
 **Steps, each committed and checked before the next:**
 
 1. **D1. Governor: requests and pacing as data.** The answer of a

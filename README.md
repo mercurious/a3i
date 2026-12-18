@@ -258,6 +258,7 @@ If you already have a config, or install the harness later:
 | When the desktop counts as idle (10 s), and the budget then (16 ms; 0 is full speed) | `--idle-s` and `--idle-budget-us`, same place |
 | Saved conversations on disk (off; GiB to keep) | The panel widget's "Keep conversations on disk" switch and size, or `systemd/a3i-slot-cache GB` (0: off), or `install.sh --slot-cache GB`: all write `A3I_SLOT_CACHE_GB` to `~/.config/systemd/user/a3i-governor.service.d/a3i-slot-cache.conf`, and the first two also set the running governor. The widget's delete button, or `curl -X DELETE http://127.0.0.1:8088/a3i/slots`, empties `~/.cache/a3i/slots` |
 | Updating by itself (on) | The panel widget's "Update a3i automatically" switch (in the popup and in its settings), or `install.sh --no-auto-update` / `--auto-update`: all enable or disable `a3i-update.timer`, and an update keeps the setting. What the last update did: `~/.local/state/a3i/update`, `journalctl --user -u a3i-update` |
+| The dashboard's texts (on: the prompt and answer in flight, in the governor's memory only, read at `http://127.0.0.1:8088/a3i/dashboard`) | `--no-texts` on the `ExecStart` of `systemd/a3i-governor.service` |
 | Ports (8080 the server, 8088 the governor) | `--port` in `a3i-llama.service`; `--listen` and `--upstream` on the governor |
 | How omp names a model and asks it to think | `modelOverrides` of the `llama.cpp` provider in `~/.omp/agent/models.yml` |
 | Pi router connection | `/login llama.cpp` in Pi; `LLAMA_BASE_URL` under `llama.cpp.env` in `~/.pi/agent/auth.json` |
