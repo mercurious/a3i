@@ -194,8 +194,11 @@ What to expect:
   slot cache on (the panel widget's "Keep conversations on disk", or
   `install.sh --slot-cache 32`), the governor saves the model's last
   conversation to `~/.cache/a3i/slots` first, and when you come back to it, or after a restart,
-  only what is new is read: 2.8 s instead of 19.8 s for a 5,490-token conversation on the 5 GB
-  model, load included (`DOSSIER.md` §4.52). Off by default.
+  only what is new is read. A 60,000-token conversation answered its next turn after 4.4 s on
+  Gemma, 19.4 s on Inkling and 15.3 s on Qwen4, load included, against 9 to 18 minutes without
+  the cache, and the desktop kept 115–117 FPS where reading it cold dropped Gemma's to 28
+  (`DOSSIER.md` §4.53). A saved conversation takes 0.3–3 GB of disk. An edit that goes back
+  before the end of the saved conversation gets nothing from it. Off by default.
 
 ```sh
 systemctl --user status a3i-llama a3i-governor

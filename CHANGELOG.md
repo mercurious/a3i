@@ -38,6 +38,20 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 | 2026-12-12 | 109.1 (118%) / 10.4 | 60.1 (105%) / 9.1 |
 | Before | 92.8 / 12.0 | 57.4 / 9.5 |
 
+## 2026-12-18
+
+### Fixed
+
+- With the slot cache on, ejecting a model from the panel widget could load it again a moment
+  later: the widget's next poll restored the model's saved conversation, which loads the model.
+
+### Changed
+
+- The slot cache, measured at the full 65,536 tokens on all three models: a 60,000-token
+  conversation answers its next turn after 4.4 s (Gemma), 19.4 s (Inkling) and 15.3 s (Qwen4)
+  instead of 9–18 minutes, with no lost frames or GPU halts (`DOSSIER.md` §4.53). It saves only the
+  latest conversation per model, using 0.3–3 GB of disk for each.
+
 ## 2026-12-17
 
 ### Added

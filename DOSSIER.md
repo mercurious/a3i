@@ -1,6 +1,6 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
 
 ## 1. Verdict
@@ -3614,6 +3614,76 @@ dossier. What else was at work on the desktop was not recorded, nor the frame ra
   here; §12.1's bar is the returning session including persistence costs, which this meets on
   one model at 5,490 tokens.
 
+### 4.53 B1 step 1: the slot cache at 65,536, three models, with frames
+
+2026-12-17 23:31 to 12-18 01:31, `lab/slots.py`, `lab/results/slots/depth.json` (`depth-run.log`,
+the units' journal in `depth-units.log`). Through the installed units at the unit's 65,536 tokens,
+the governor's cache on at 32 GiB, es2gears on a clean desktop. Nobody was at the machine: the
+governor paced most long reads at the idle budget of 16 ms (`governor` in each row). One round. A
+conversation of a shared prefix of 16,000 or 60,000 tokens of `macos/corpus-long.txt` (token ids on
+`/completion`, greedy, 64-token answers); turn 2 is turn 1, its answer and a second question. Every
+return arm starts from the same saved file: turn 1's, kept aside after the switch and put back,
+dropped from the page cache, before the warm, restart and branch arms. `restored` follows the
+switch at once, so its file was still in the page cache.
+
+Time to the first token of turn 2, and to its end, in seconds. Cold: a return after a switch with the
+cache emptied, the model's load included. Restored: after a switch to another model and back.
+Restart: after both units stopped and started. Warm: the model never left.
+
+| Model, prefix | Slot | Save at the switch (sync) | Cold | Restored | Restart | Warm |
+|---|---|---|---|---|---|---|
+| gemma, 16,000 | 311 MiB | 0.22 s (0.13) | 73.6 / 76.2 | 3.7 / 5.9 | 3.0 / 5.2 | 0.5 / 2.7 |
+| gemma, 60,000 | 1,000 MiB | 0.40 s (0.23) | 535.5 / 543.2 | **4.4 / 12.3** | 5.0 / 12.8 | 0.9 / 8.7 |
+| Inkling, 16,000 | 994 MiB | 0.37 s (0.24) | 190.4 / 204.1 | 10.6 / 23.2 | 10.5 / 22.6 | 2.7 / 14.8 |
+| Inkling, 60,000 | 2,369 MiB | 0.78 s (0.41) | 1,075.8 / 1,107.2 | **19.4 / 49.2** | 18.2 / 48.7 | 9.7 / 40.0 |
+| Qwen4, 16,000 | 583 MiB | 0.18 s (0.11) | 123.2 / 127.6 | 15.9 / 20.2 | 13.4 / 17.9 | 0.7 / 5.1 |
+| Qwen4, 60,000 | 1,659 MiB | 0.49 s (0.21) | 735.4 / 739.9 | **15.3 / 19.8** | 15.2 / 19.6 | 1.4 / 6.2 |
+
+Worst 5 s es2gears window touching each request:
+
+| Model, prefix | First visit (read cold) | Cold return | Restored | Restart | Warm | Branch |
+|---|---|---|---|---|---|---|
+| gemma, 16,000 | 108 | 104 | 118 | 117 | 118 | 114 |
+| gemma, 60,000 | **37** (median 61) | **28** (median 63) | 115 | 103 | 117 | 69 |
+| Inkling, 16,000 | 102 | 101 | 117 | 116 | 115 | 105 |
+| Inkling, 60,000 | 81 | 71 | 115 | 115 | 116 | 105 |
+| Qwen4, 16,000 | 104 | 81 | 115 | 114 | 116 | 94 |
+| Qwen4, 60,000 | 93 | 106 | 117 | 117 | 117 | 83 |
+
+- **A return is 48–122× sooner to its first token at 60,000 and costs no frames.** The restored and
+  restart arms reused 60,079 of 60,095 tokens and read 16 or 17. What is left of their time is the
+  model's load (about 2.3 s gemma, 7.5 Inkling, 13–14 Qwen4, from the cold arm), the restore, and
+  reading the new tokens at that depth: the warm arm's 9.7 s first token on Inkling is its 16
+  tokens with attention on the CPU at 60,000. The windows of a return held 103–118 FPS; those of a
+  cold read at 60,000 fell to 28 on gemma.
+- **Saving costs under 1.5 s.** 0.18–0.78 s at the switch, 0.21–1.44 s in later saves, 0.11–0.59 s
+  of it the sync. Files grow with the turns: Inkling's 60,000-token slot was 2,369 MiB after turn 1
+  and 2,863 MiB after two more saves with their context checkpoints. Six conversations of 60,000
+  on the three models fit in 32 GiB with room.
+- **The same answer.** Restored and restart answers were the same tokens in every case, and the
+  same as the warm one on gemma and Inkling. Against the cold answer, read in 512-token batches
+  instead of one of 16, greedy answers part after 3–15 tokens on gemma at 16,000 and on Qwen4
+  (the warm one does too); at 60,000 on gemma and on Inkling at both lengths all four agree. On
+  Qwen4 the warm answer, whose slot is one token longer, parts from the restored one after 11 and 15.
+- **A branch before the saved point reuses nothing, on all three.** Half the prefix and another
+  question read 8,016 or 30,016 tokens with 0 reused, after restoring the whole slot: gemma's
+  sliding-window layers and the recurrent layers of Inkling and Qwen4 need a context checkpoint at or
+  before the branch, and the server had none there. The restore cost the branch a few seconds
+  against a cold read of the half; whole-slot files do not serve an edit that goes back.
+- **No GPU halt.** The boot had 6 before and 6 after; the router logged 31 model servers stopped,
+  and the six restarts of the units ended six more.
+- **The cold read at depth is where the frames go.** gemma reading 60,000 cold held 108–119 FPS in
+  its first minute and a median of 46–48 in the second half of the read, at 112.7 t/s on average,
+  mostly at the idle budget of 16 ms (§4.51 read 93 FPS at 32,000 with the desktop in use). That
+  is the pacer at depth, not the cache: it is the case the cache takes off the desktop for a
+  return, not one it fixes.
+- `busy_cores` in the file is the whole machine, the model's server included: 0.6–6.3 cores.
+
+**§12.1's bar is met at 65,536 on all three models:** a return finishes sooner including the save,
+the load and the restore, with no frame or halt regression, and the same answers. Open: a branch
+needs checkpoints the server does not keep, the frame rate of the first cold read at depth (§4.51),
+and a second round on a desktop in use.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -4175,8 +4245,10 @@ and may get its first case from B2.
 
 ### 12.1 B1. Persistent session caching
 
-**Shipped opt-in on 12-17 (§4.52):** `install.sh --slot-cache GB`. Steps 1's ladder at 65,536,
-the other two models and the frame and halt counts below remain open.
+**Shipped opt-in on 12-17 (§4.52):** `install.sh --slot-cache GB`, or the panel widget's switch.
+Step 1 at 65,536 on all three models with frames and halts is §4.53: a return of 60,000 tokens
+comes back in 4.4–19.4 s against 535–1,076 s cold, at 103–118 FPS, with no halt. A branch before
+the saved point reuses nothing (no checkpoint there); one round, nobody at the desktop.
 
 **First release target: an opt-in return to a conversation through the governor.**
 After a Qwen4 restart, restoring a whole slot reused 1,696 of 1,730 tokens.
