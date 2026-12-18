@@ -605,6 +605,11 @@ PlasmoidItem {
         }
     }
 
+    // The governor's dashboard. Its button needs the governor alone, so a load can be watched.
+    function openDashboard() {
+        Qt.openUrlExternally(root.baseUrl + "/a3i/dashboard");
+    }
+
     function openAbout() {
         Qt.openUrlExternally("https://github.com/mercurious/a3i");
     }
@@ -677,6 +682,12 @@ PlasmoidItem {
             icon.name: "view-conversation-balloon"
             visible: root.canTalk
             onTriggered: root.openChat()
+        },
+        PlasmaCore.Action {
+            text: i18n("Open dashboard")
+            icon.name: "office-chart-line"
+            visible: root.governorUp
+            onTriggered: root.openDashboard()
         },
         PlasmaCore.Action {
             text: root.loadedModel ? i18n("Benchmark %1", root.loadedModel.id) : ""
@@ -899,6 +910,12 @@ PlasmoidItem {
                         text: root.loadedModel ? i18n("Chat with %1", root.loadedModel.id) : i18n("Chat (load a model first)")
                         enabled: root.canTalk
                         onClicked: root.openChat()
+                    }
+                    IconButton {
+                        icon.name: "office-chart-line"
+                        text: root.governorUp ? i18n("Open dashboard") : i18n("Dashboard (governor not reachable)")
+                        enabled: root.governorUp
+                        onClicked: root.openDashboard()
                     }
                     IconButton {
                         icon.name: "speedometer"

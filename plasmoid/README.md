@@ -13,7 +13,7 @@ Then right-click the panel, Add Widgets…, and search for a3i.
 
 | Dark | Light |
 |---|---|
-| ![The popup while a model writes, with conversations kept on disk, Breeze Dark](screenshots/popup-dark.png) | ![The same in Breeze Light](screenshots/popup-light.png) |
+| ![The popup with a model loaded, the Chat and Dashboard buttons first, conversations kept on disk, Breeze Dark](screenshots/popup-dark.png) | ![The same in Breeze Light](screenshots/popup-light.png) |
 
 ## The icon
 
@@ -33,8 +33,10 @@ second, and only while something happens; with animations off each state is one 
 
 ## The popup and the menu
 
-- Header: the state, and five buttons. Chat opens the governor's chat page (`/a3i/chat`) for the
-  loaded model in the default browser. Benchmark measures the loaded model (below). Then Copy API
+- Header: the state, and six buttons. Chat opens the governor's chat page (`/a3i/chat`) for the
+  loaded model in the default browser. Dashboard opens the governor's dashboard
+  (`/a3i/dashboard`): speed, pacing, requests and the texts in flight; it needs only the
+  governor, so a load can be watched. Benchmark measures the loaded model (below). Then Copy API
   URL (`<governor>/v1`), Show log (both units, in Konsole), and About (the repository). Chat and
   Benchmark need a loaded model; Benchmark also waits for a running request to end.
 - Activity: tokens read or written and their rate; the desktop's pace (`in use` or `idle`, the
@@ -53,7 +55,7 @@ second, and only while something happens; with animations off each state is one 
   with why, and Apply update, which runs `~/a3i/install.sh` in Konsole, where sudo can ask.
 - Footer: the state of `a3i-llama` and `a3i-governor`, Restart, and Stop or Start. Stop gives the
   model's memory back.
-- Right-click: Eject, Chat, Benchmark, Copy API URL, Restart, Stop or Start, Show log, Update
+- Right-click: Eject, Chat, Open dashboard, Benchmark, Copy API URL, Restart, Stop or Start, Show log, Update
   a3i… (the installer in Konsole), Check for updates (starts `a3i-update.service`).
 - Settings: the governor's address, the refresh interval, and "Update a3i automatically", which
   enables or disables `a3i-update.timer` at once.
