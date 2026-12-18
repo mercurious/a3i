@@ -55,6 +55,8 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 An installer from before this entry does not know `--slot-cache`: run
 `A3I_SLOT_CACHE_GB=32 ./install.sh`, or `./install.sh` and then `./install.sh --slot-cache 32`.
+The panel widget shows its new switch after the next login, or after
+`systemctl --user restart plasma-plasmashell`.
 
 ## 2026-12-16
 

@@ -208,10 +208,12 @@ desktop.
 
 The panel widget (right-click the panel, Add Widgets…, a3i) shows the same from the desktop:
 whether a model is loading, reading a prompt or writing, the pace, and buttons to load or eject
-a model, open a chat with it, benchmark it, and stop, start or restart the services
-(`plasmoid/README.md`). The chat page is also at `http://127.0.0.1:8088/a3i/chat` in any browser.
+a model, open a chat with it, benchmark it, and stop, start or restart the services. A switch
+keeps conversations on disk, with the space they may take, what they take and what the disk has
+free, and a button that deletes them (`plasmoid/README.md`). The chat page is also at
+`http://127.0.0.1:8088/a3i/chat` in any browser.
 
-![The a3i panel widget's popup while a model writes](plasmoid/screenshots/popup-dark.png)
+![The a3i panel widget's popup while a model writes, with conversations kept on disk](plasmoid/screenshots/popup-dark.png)
 
 ### omp and Pi
 

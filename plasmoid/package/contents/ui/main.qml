@@ -340,6 +340,10 @@ PlasmoidItem {
             if (root.cacheAsked >= 0 && parsed.slot_cache && parsed.slot_cache.limit_gb === root.cacheAsked) {
                 root.cacheAsked = -1;
             }
+            // A popup open before the first status has had no directory to ask df about.
+            if (root.expanded && root.diskFree < 0) {
+                root.pollDisk();
+            }
         } else if (code === 0 || code === 502) {
             root.governorUp = false;
             root.pace = null;

@@ -13,7 +13,7 @@ Then right-click the panel, Add Widgets…, and search for a3i.
 
 | Dark | Light |
 |---|---|
-| ![The popup while a model writes, Breeze Dark](screenshots/popup-dark.png) | ![The same in Breeze Light](screenshots/popup-light.png) |
+| ![The popup while a model writes, with conversations kept on disk, Breeze Dark](screenshots/popup-dark.png) | ![The same in Breeze Light](screenshots/popup-light.png) |
 
 ## The icon
 
