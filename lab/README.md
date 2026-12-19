@@ -280,6 +280,36 @@ token IDs through EOS. `results/b7/<label>/qualify.json` records dispatch
 checks and the first differing token, if any. Keep the logs. This command
 does not time a workload or change the installation.
 
+**B7 q5_K speed and frames** (`../DOSSIER.md` §13.2). Only with a new go:
+`python3 b7_speed.py <new-label>`. Keep the installed dashboard and the
+lab console open in Tern, Reduce Motion on, es2gears and the 96 × 96 probe
+visible. Check active requests first. Unload an idle router model through
+the governor and restore it even on failure. The runner requires an empty
+router; it never changes it. Keep the §4.65 `qualify` build and §4.62
+`trace/frames` probe. Do not start a traced server.
+
+Four fresh servers, default / packed then packed / default. Same private
+PR, default barrier and shader cache. No warm-up or dispatch logs. LOW,
+8 ms on heavy graphs, no gap, 66/66 layers on GPU, flash attention, one
+8,192 slot. No Chrome workload. Same streamed request as §4.62: first 512
+tokens of the long corpus uncached, 96 out ignoring EOS. Use the server's
+generation t/s (95 steps); require ≥5% in **each** order to pursue. Report
+the worst whole window separately against 118 FPS. This cannot pass the
+Chrome gate or measure the installed hybrid.
+
+`results/b7/<label>/speed.json` keeps the request, conditions, hashes,
+control deltas, B6 datagrams with monotonic receipt µs, raw es2gears
+windows and the join. `frames-*.gz` is the original presentation feedback
+in ns; keep it and all logs on failure. Only the server child sees the
+private event socket. Require reads at 0, 508 and 512, sample 1 and finish
+at 96 for the same request ID. The four-token tail belongs to the prompt.
+For each boundary, receipt minus HTTP start minus elapsed server time
+bounds receipt lag, including admission. Reject outside 0–20 ms. Trim
+20 ms at both ends of each active phase. Keep only complete presentation
+pairs and whole ≥5 s windows inside, at least two windows generating.
+Late >1.5 periods, long >2.75. Use these counts, not the console's overlap
+estimates. No automatic retries.
+
 **B7 server comparison** (`../DOSSIER.md` §4.61). After the product gate,
 `python3 b7_turn.py <new-label>` checks the Qwen3.8 file and verifies the
 server's mapped libraries against `results/b7/qwen38-products/products.json`.
@@ -635,6 +665,7 @@ python3 b7_products.py <new-label>  # B7, after profiling: 19 Qwen3.8 prompt sha
 python3 b7_products.py <new-label> --barrier  # only with approval: 20 generation shapes, same PR, two barrier words
 python3 b7_products.py <new-label> --q5       # only with approval: six q5_K generation shapes, same PR, two lane layouts
 python3 b7_qualify.py <new-label>             # only with approval: q5_K tails, strides, module choice and greedy IDs
+python3 b7_speed.py <new-label>               # separate approval: untraced q5_K generation and frames, both orders
 python3 b7_turn.py <new-label>      # B7, after the product gate: greedy check, then throughput and desktop
 python3 b7_queue.py <new-label>     # B7, only with approval: one Fedora queue/presentation trace
 python3 b7_stats.py <label>         # offline analysis of that trace

@@ -100,11 +100,14 @@ def route(pattern, save_as):
         yield run.PORT
 
 
-def complete(port, body, stream):
+def complete(port, body, stream, *, request_id=None):
     """One /completion. Returns the timings and when the first byte of the answer's body arrived."""
     progress.asked(body)
+    headers = {"Content-Type": "application/json"}
+    if request_id is not None:
+        headers["X-A3I-Request"] = str(request_id)
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=1800)
-    conn.request("POST", "/completion", json.dumps({**body, "stream": stream}), {"Content-Type": "application/json"})
+    conn.request("POST", "/completion", json.dumps({**body, "stream": stream}), headers)
     resp = conn.getresponse()
     data = resp.read1(1)
     first = time.monotonic()

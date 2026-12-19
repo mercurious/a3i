@@ -5601,11 +5601,10 @@ of §11.5 is separate.
 
 ### 13.2 B7. Dense products and the driver
 
-**Fresh-session handoff, 2026-12-18, through `f9ef1c1190`.** On
-“Continue B7”, start in `lab/`. **Build the untraced A/B for Qwen3.8
-generation speed and desktop frames. Do not start it without a new go.**
-The previous go covered correctness only. No benchmark is in flight
-from this session. No release or installed changes.
+**Fresh-session handoff, 2026-12-18.** On “Continue B7”, start in `lab/`.
+**The untraced Qwen3.8 speed and frame comparison is ready. Do not
+start it without a new go.** The previous go covered correctness only.
+No benchmark started, no release or installed changes.
 
 The packed q5_K shader cut isolated product time by 21.5% (§4.64).
 It matched 34/34 CPU cases across both arms and all 27 greedy IDs
@@ -5615,10 +5614,10 @@ desktop? The installed hybrid generates on CPU. The target here is the
 **all-GPU lab server**, not the installed preset.
 
 Read §4.62 for the frame method, §4.64–§4.65 for the change and its
-limits, and `lab/README.md` “B7 q5_K qualification”. The table below
+limits, and `lab/README.md` “B7 q5_K speed and frames”. The table below
 is an index, **not a list of runs to repeat**. Use the existing local
-builds. First stopping point: implement and verify the runner offline,
-commit locally, check the dashboards and ask for the watched comparison.
+builds. Check live state and both dashboards and ask for the watched
+comparison unless the owner has already approved this specific run.
 
 #### Why this is next
 
@@ -5649,69 +5648,33 @@ The PR's faster prompt is real in these rows; neither the product gain nor
 the slower token explains the frame loss. §4.61 did not capture queue or
 presentation timestamps. Do not infer GPU occupancy from FPS or host time.
 
-#### Next change: compare the qualified server without dispatch logging
+#### Next run: compare the qualified server without dispatch logging
 
-1. **Pin the arms.** Suggested entry: `python3 b7_speed.py <new-label>`
-   in `lab/` (not implemented at handoff). `parity.register("qwen38")`
-   first. Reuse `b7_qualify.arms(data)` with `b7_profile.conditions`,
-   `watched`, `check`, `capture` and `mapped`. Check both arms against
-   `results/b7/qwen38-qualify/qualify.json`: agreement, the GGUF, build,
-   driver `88f0e7d74193…`, backend `d14e04c8e198…` and the enabled path.
-   Keep `deps/b7/qualify/bin/` intact. `arms()` returns correctness
-   settings: **remove `GGML_VK_B7_TRACE` on both**. Only the packed
-   child gets `GGML_VK_B7_Q5_PACKED=1`; leave it **unset**, not `0`,
-   for default. Same private PR, shader cache and default barrier.
-   No Fedora arm, iq4_xs change, new fences or pacing changes.
-2. **Register the workload.** Primary: **server generation t/s**.
-   §4.62's 512 uncached tokens of `metal.LONG` via `metal.long_tokens`,
-   96 out, `ignore_eos=true`, `cache_prompt=false`, normal checkpoints.
-   All GPU, context 8,192, one slot, flash attention, LOW, fixed 8 ms
-   on heavy graphs, zero gap. `bench.server`, `gate1.desktop(None)`,
-   no Chrome workload. Default / packed, then packed / default. Use
-   the same start policy on all four, `--no-warmup` as in §4.62. Verify
-   66/66 offloaded, LOW, model and library hashes, no dispatch logging,
-   control deltas, `cache_n=0`, `prompt_n=512`, `predicted_n=96`.
-   Load is not part of the speed measure. Keep both orders separate.
-3. **Solve the phase clock before running.** The 508 + 4 prompt includes
-   a light graph. Sample 1 uses prompt logits; the next 95 steps are
-   generation. `bench.request` uses `parity.phases` and 80% overlap for
-   gears. `gate2.complete`'s first body byte may be a keepalive. Neither
-   supplies the boundaries needed here. §4.62's `B`/`T` markers are in
-   a different build; §4.65's sample log requires the very tracing we
-   must disable.
+Only after approval: `python3 b7_speed.py <new-label>`. Budget **four
+fresh servers**. Default / packed, then packed / default. No warm-up or
+Chrome workload. Same §4.65 build, PR driver, default barrier and shader
+cache. The only shader switch is `GGML_VK_B7_Q5_PACKED=1` on the packed
+child. No `GGML_VK_B7_TRACE` on either. All GPU, 8,192 context, one slot,
+flash attention, LOW, fixed 8 ms on heavy graphs, gap zero. Same §4.62
+request: 512 uncached in, 96 out, normal checkpoints.
 
-   A way to keep the qualified binary: B6 already emits `reading`,
-   `generating` with `generated=1`, and `finished` for a numeric
-   `X-A3I-Request` and `A3I_EVENTS` pointing to a Unix datagram socket
-   (`patch/llama-server-cache.patch`, `a3i_event`, `report_sample`).
-   Use a **private lab socket on the child only**, never the installed
-   governor's. Drain concurrently and timestamp receipt on
-   `CLOCK_MONOTONIC`. These are **receipt times**, not GPU or exact
-   microbatch timestamps. The sends are nonblocking and can be lost.
-   Check order, request ID, counts and durations against server timings;
-   reject missing boundaries. Record the method and exclude windows
-   crossing uncertain edges. Do not silently substitute estimated phases.
-4. **Observe the desktop.** Reuse `b7_queue.py`'s probe lifecycle with
-   `deps/b7/trace/frames`, not its Fedora server. Keep the 96 × 96 probe
-   and es2gears visible. Save raw `run.GEARS.windows` and `wp_presentation`
-   feedback. Use `waitstats.feedback`, `intervals`, `cadence` and
-   `b7_stats.py`'s whole-window rule, not its queue parser. Presentation
-   times and periods are **ns**, lab timestamps **µs**. Require increasing
-   feedback spanning idle, prompt and generation and at least two whole
-   five-second generation windows per request. Late >1.5 periods, long
-   >2.75; count one interval per pair, not guessed missed frames. This
-   is the probe surface, not KWin's render trace.
-5. **Offline proof and decision.** Use the archived §4.62 feedback and
-   windows (`results/b7/qwen38-queue/{frames.gz,smoke.json,stats.json}`)
-   to check the join without overwriting the archive. Exercise missing
-   or misordered phase events, prompt tail, short coverage and partial
-   windows. Keep the lab console updated with `progress`. After approval
-   and the run, report both orders, prompt and generation t/s, worst
-   whole-window FPS and late/long counts with denominators. Require
-   **at least 5% faster generation** to pursue the change. A speed win
-   does not waive the desktop gates. Save all raw evidence, including
-   failures, under `lab/results/b7/<label>/`; update §4.66, §8, this
-   handoff and `lab/README.md`. No automatic follow-on run.
+**Phase clock.** The runner uses B6 on a private child socket. The
+`reading` events at 0, 508 and 512 include a light four-token prompt
+tail. `generating` with `generated=1` follows sampling from prompt
+logits. `finished` closes 95 generation steps. These are monotonic
+receipt times, not GPU or exact microbatch times. No fallback to first
+body byte, estimated phases or the console's 80% overlap rule. See
+`lab/README.md` for the 20 ms exclusion and `speed.json` fields. The
+offline reference is §4.62's `frames.gz`, `smoke.json` and `stats.json`;
+the live B6 join has not been measured.
+
+**Decision.** Report both orders, prompt and generation t/s, worst whole
+five-second FPS and late (>1.5 periods) and long (>2.75) probe intervals
+with denominators. Require at least two whole generation windows per
+request and **at least 5% faster server generation in both orders** to
+pursue the change. A speed win does not waive the desktop gates. Keep
+all evidence including failures in `lab/results/b7/<label>/`. Record
+§4.66, §8, this handoff and `lab/README.md`. No automatic follow-on run.
 
 #### What must stay fixed
 

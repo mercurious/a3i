@@ -195,27 +195,35 @@ def associate(spans, gaps):
     return out
 
 
-def analyze(directory, row):
-    prompt, decode, out = queue(directory / 'queue.gz', row)
-    frames = feedback(directory / 'frames.gz')
+def read_frames(path, row):
+    frames = feedback(path)
     if not frames or any(period <= 0 for _, period, _, _ in frames):
         raise ValueError('missing feedback or invalid period')
-    out.update(refresh_ns=sorted({f[1] for f in frames}), flags=sorted({f[3] for f in frames}),
-               sequence_nonzero=sum(f[2] != 0 for f in frames))
+    if row['idle_end_us'] > row['start_us'] or any(a[0] >= b[0] for a, b in pairwise(row['gears'])):
+        raise ValueError('idle overlaps request or es2gears windows out of order')
+    return frames, dict(refresh_ns=sorted({f[1] for f in frames}), flags=sorted({f[3] for f in frames}),
+                        sequence_nonzero=sum(f[2] != 0 for f in frames))
+
+
+def phase_frames(frames, gears, name, start, end):
+    gaps = intervals(frames, start, end)
+    if not gaps:
+        raise ValueError(f'no complete presentation intervals in {name}')
+    fps = [fps for at, secs, fps in gears if secs >= 5 and start / 1e6 + secs <= at <= end / 1e6]
+    if name == 'decode' and len(fps) < 2:
+        raise ValueError('need two whole five-second es2gears windows in decode')
+    return gaps, dict(start_us=start, end_us=end, gears_fps_windows=fps, presentations=cadence(gaps))
+
+
+def analyze(directory, row):
+    prompt, decode, out = queue(directory / 'queue.gz', row)
+    frames, info = read_frames(directory / 'frames.gz', row)
+    out.update(info)
     idle = Activity()
     idle.start, idle.end = row['idle_start_us'], row['idle_end_us']
-    if idle.end > row['start_us'] or any(a[0] >= b[0] for a, b in pairwise(row['gears'])):
-        raise ValueError('idle overlaps request or es2gears windows out of order')
     for name, p in (('idle', idle), ('prompt', prompt), ('decode', decode)):
-        gaps = intervals(frames, p.start, p.end)
-        if not gaps:
-            raise ValueError(f'no complete presentation intervals in {name}')
-        fps = [fps for end, secs, fps in row['gears']
-               if secs >= 5 and p.start / 1e6 + secs <= end <= p.end / 1e6]
-        if name == 'decode' and len(fps) < 2:
-            raise ValueError('need two whole five-second es2gears windows in decode')
-        out[name] = dict(p.summary(), start_us=p.start, end_us=p.end, gears_fps_windows=fps,
-                         presentations=cadence(gaps), by_lead_us=associate(p.spans, gaps))
+        gaps, phase = phase_frames(frames, row['gears'], name, p.start, p.end)
+        out[name] = dict(p.summary(), **phase, by_lead_us=associate(p.spans, gaps))
     return out
 
 

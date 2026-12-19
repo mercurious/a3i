@@ -5,6 +5,7 @@ Open the governor dashboard and lab console, unload the idle router and
 restore it afterwards. Keep both small Wayland windows visible. No retries.
 No speed bar. Require the counts and presentation coverage in b7_stats.py.
 """
+import contextlib
 import gzip
 import re
 import shutil
@@ -44,7 +45,7 @@ def now_us():
     return time.monotonic_ns() // 1000
 
 
-def sample(data, row, srv, probe, frames):
+def idle(data, row, probe, frames):
     metal.long_tokens(MODEL, int(row["spec"]["tokens"]))  # /tokenize only, outside the sample
     # Wait for actual feedback (stdout is block-buffered), not just window creation.
     deadline = time.monotonic() + 10
@@ -61,6 +62,9 @@ def sample(data, row, srv, probe, frames):
     b7_profile.check(data)
     if probe.poll() is not None or frames.stat().st_size == size or run.GEARS.proc.poll() is not None or not row["gears"]:
         raise RuntimeError("lost presentation feedback or es2gears")
+
+
+def sample(row, srv):
     progress.note("Fedora: 512 uncached tokens in, 96 out. LOW, 8 ms on heavy graphs, zero gap.")
     before = gate1.pace_read()
     try:
@@ -76,39 +80,57 @@ def sample(data, row, srv, probe, frames):
     t = row["request"]["timings"]
     if (t["cache_n"], t["prompt_n"], t["predicted_n"]) != (0, 512, 96):
         raise RuntimeError(f"cached or incomplete request: {t}")
-    if probe.poll() is not None or run.GEARS.proc.poll() is not None:
-        raise RuntimeError("frame probe or es2gears exited during request")
+
+
+def lab_free():
+    # gate1.server unlinks the lab control on entry. Don't take over a busy lab.
+    with socket.socket() as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("127.0.0.1", run.PORT))
+
+
+@contextlib.contextmanager
+def observe(data, row, frames):
+    """One loaded idle period and one request, with both Wayland probes visible."""
+    with gate1.desktop(None), frames.open("xb") as out, frames.with_suffix(".log").open("xb") as err, \
+            subprocess.Popen([TRACE / "frames"], stdin=subprocess.PIPE, stdout=out, stderr=err) as probe:
+        row["gears"] = run.GEARS.windows
+        try:
+            signal.alarm(180)
+            idle(data, row, probe, frames)
+            yield
+            if probe.poll() is not None or run.GEARS.proc.poll() is not None:
+                raise RuntimeError("frame probe or es2gears exited during request")
+        finally:
+            signal.alarm(0)
+            try:
+                probe.communicate(timeout=5)  # EOF flushes the final presentations
+            finally:
+                if probe.poll() is None:
+                    probe.kill()
+        if probe.returncode:
+            raise RuntimeError(f"frame probe exited {probe.returncode}")
+
+
+def archive(path):
+    if path.exists():
+        with path.open("rb") as src, gzip.open(path.with_suffix(".gz"), "xb") as dst:
+            shutil.copyfileobj(src, dst)
+        path.unlink()
 
 
 def measure(data, row, spec, expected):
     row.update(variant="system", spec=spec, mem_available_before_gb=bench.mem_available_gb())
     b7_profile.watched()
-    # gate1.server unlinks the lab control on entry. Don't take over a busy lab.
-    with socket.socket() as sock:
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        sock.bind(("127.0.0.1", run.PORT))
+    lab_free()
     with bench.server(MODEL, KIND, spec) as srv:
         row["mapped"] = b7_profile.mapped(srv.pid, expected)
         log = run.RES / f"gate1-{MODEL}-{KIND}.log"
         if "queue global priority LOW" not in log.read_text():
             raise RuntimeError(f"LOW queue not confirmed in {log}")
         b7_profile.check(data)
-        frames = run.RES / "frames"
-        with gate1.desktop(None), frames.open("xb") as out, (run.RES / "frames.log").open("xb") as err, \
-                subprocess.Popen([TRACE / "frames"], stdin=subprocess.PIPE, stdout=out, stderr=err) as probe:
-            row["gears"] = run.GEARS.windows
-            try:
-                signal.alarm(180)
-                sample(data, row, srv, probe, frames)
-            finally:
-                signal.alarm(0)
-                try:
-                    probe.communicate(timeout=5)  # EOF flushes the final presentations
-                finally:
-                    if probe.poll() is None:
-                        probe.kill()
-            if probe.returncode:
-                raise RuntimeError(f"frame probe exited {probe.returncode}")
+        with observe(data, row, run.RES / "frames"):
+            sample(row, srv)
 
 
 def interrupt(signum, frame):
@@ -136,10 +158,7 @@ def main(label):
             b7_profile.capture(data, KIND, "smoke", lambda row: measure(data, row, spec, expected))
         finally:
             for path in (run.RES / "queue", run.RES / "frames"):
-                if path.exists():
-                    with path.open("rb") as src, gzip.open(path.with_suffix(".gz"), "xb") as dst:
-                        shutil.copyfileobj(src, dst)
-                    path.unlink()
+                archive(path)
         b7_stats.report(data["runs"][0])
     except (Exception, SystemExit) as e:
         signal.alarm(0)
