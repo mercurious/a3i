@@ -5656,6 +5656,34 @@ timeout, halt, suspend or OOM. `lab/results/b7/edit-shipped*` and
   and gears 119.1 / 119.0 / 119.2 FPS worst. The loss cannot all be
   assigned to an already late desktop.
 
+### 4.95 Recovery on the delivery worker: failure paths
+
+12-19 04:26–04:40. `lab/results/b7/engine-{continuity,one-slot,safe,
+state-eject,greedy}/`. AC, active 8 ms, both dashboards shown, no
+scrolling workload, 0.60–0.85 other cores. §4.89 by hash. No further
+halt, timeout, fault, suspend or OOM. Private temporary slots on the
+SSD, identical initial and returning requests to §4.84.
+
+- No drafting or short offload, the same title then eject. Primary
+  only: **0** reused, 73.94 / 78.31 s through visible output / end.
+  Secondary enabled: **407** reused, 37.63 / 42.18 s. Saved and restored
+  315,362,744 and 498,942,104 bytes respectively. Both file calls
+  correct. Worst 117.9 / 114.5 FPS. One comparison, not the three-round
+  result with all options.
+- With short offload, resume the title: intact, checksum damaged, or
+  truncated before the checksum, **24 reused and 22 read** each time.
+  The earlier 407-token state remained in RAM after the intact load
+  and was absent in both damage cases. Different question: three
+  matched tokens, none reused, 17 read, correct new answer.
+- Short offload and MTP: the original conversation returned from the
+  primary slot after eject without a title (541,868,200 bytes, 18.46 /
+  21.49 s) and from RAM after a title without eject (11.52 / 14.82 s).
+  **407 reused, 280 read** each time. Worst 113.2 / 111.9 FPS, ≥27.14
+  GiB available after requests.
+- §4.70 greedy, 512 floor, both new processes: all 64 ids equal to
+  the installed hybrid. 21.89 / 22.23 s, 10.80 / 10.35 t/s reading,
+  4.85 / 4.86 generating. Worst 118.4 / 113.7 FPS.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5777,6 +5805,7 @@ decode runs unpaced (§4.9).
 | Agent source update | **Passed in isolation** (§4.92). | Installer handover and rollback, no live state changes | No release or timer rollout tested. |
 | Agent tool returns | **Speed and correctness passed, desktop failed** (§4.93). | Correct file calls and final answer; both returns 78.9% / 77.7% shorter | Keep the preview local. |
 | Agent edit | **All 12 correct, speed passed, desktop failed** (§4.94). | Time through the complete file, not tokens per second | Keep optional. |
+| Agent recovery | **Passed** (§4.95). | Corrupt and truncated extra data ignored, latest thread unaffected, cold fallback on changed prompt, exact 64 ids without options | No claim beyond a matching prefix with usable state. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
