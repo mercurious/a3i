@@ -124,6 +124,10 @@ const SLOTS_SAVE_PATH: &str = "/a3i/slots/save";
 const SLOTS_LIMIT_PATH: &str = "/a3i/slots/limit";
 /// The most `--slot-cache-gb` and the limit endpoint take.
 const SLOTS_MAX_GB: u64 = 9999;
+/// How long a stop waits for the slots to be saved. The server saves a slot only once the task on
+/// it ends, which on a cold hybrid prompt takes minutes; systemd aborts a stop after 45 s, and an
+/// aborted governor neither puts the control file back nor ends cleanly.
+const STOP_SAVE: Duration = Duration::from_secs(30);
 
 /// The chat page. It talks to the API on its own origin, so it needs no CORS and no address.
 const CHAT_PAGE: &str = include_str!("chat.html");
@@ -1667,8 +1671,10 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
             _ = terminate.recv() => break,
         }
     }
-    if let Some(cache) = &gov.slots {
-        cache.save_loaded(&gov).await;
+    if let Some(cache) = &gov.slots
+        && tokio::time::timeout(STOP_SAVE, cache.save_loaded(&gov)).await.is_err()
+    {
+        gov.log(format_args!("slot cache: not saved within {} s of the stop", STOP_SAVE.as_secs()));
     }
     ctl_write(&gov.cfg.ctl, &found)?;
     Ok(())

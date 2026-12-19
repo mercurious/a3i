@@ -48,8 +48,9 @@ ExecStart=%h/a3i/lab/llama-paced/bin/llama-server \
 # so the governor, which starts after this, finds them there and puts them back when it stops.
 ExecStartPost=/usr/bin/curl -sf -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/health
 # Before the router and its model go, the governor saves the model's slot if its cache is on. With
-# the cache off, or the governor stopped, this does nothing.
-ExecStop=-/usr/bin/curl -s -o /dev/null --max-time 60 -X POST http://127.0.0.1:8088/a3i/slots/save
+# the cache off, or the governor stopped, this does nothing. The server saves only once a running
+# request ends; 30 s keeps the stop inside the session's 45 s, after which systemd aborts the router.
+ExecStop=-/usr/bin/curl -s -o /dev/null --max-time 30 -X POST http://127.0.0.1:8088/a3i/slots/save
 Restart=on-failure
 RestartSec=5
 

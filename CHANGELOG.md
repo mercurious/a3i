@@ -66,6 +66,9 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - The daily update now builds a release that is already checked out but was never installed
   (a checkout moved by hand). Before, it reported the release as current and kept serving the
   previous build, which still stopped on the long prompts fixed above.
+- Restarting the services during a long answer no longer leaves a crash report for the governor.
+  Saving the conversation on the way out now gives up after 30 s instead of outlasting the
+  desktop's 45 s stop limit.
 
 ### Measured
 
