@@ -1,0 +1,21 @@
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -756,7 +756,8 @@
+     // The scalar and KHR shaders share names. Inspect the final module, not
+     // the device feature bits, and report only when this pipeline is dispatched.
+     if (device->driver_id == vk::DriverId::eMesaHoneykrisp && getenv("GGML_VK_B7_TRACE") &&
+-            (pipeline->name.rfind("matmul_", 0) == 0 || pipeline->name.rfind("flash_attn_f32_", 0) == 0)) {
++            (pipeline->name.rfind("matmul_", 0) == 0 || pipeline->name.rfind("flash_attn_f32_", 0) == 0 ||
++             pipeline->name.rfind("mul_mat_vec_", 0) == 0)) {
+         const uint32_t * code = shader_module_create_info.pCode;
+         bool matrix = false;
+         for (size_t pos = 5; pos < shader_module_create_info.codeSize / sizeof(uint32_t);) {
+@@ -775,6 +776,8 @@
+             trace << " threads=" << s[0] << " block=" << s[1] << 'x' << s[2] << 'x' << s[3]
+                   << " warp=" << s[4] << 'x' << s[5] << " tile=" << s[7] << 'x' << s[8] << 'x' << s[9]
+                   << " subgroup=" << s[10];
++        } else if (pipeline->name.rfind("mul_mat_vec_", 0) == 0 && s.size() == 3) {
++            trace << " threads=" << s[0] << " rows=" << s[1] << " cols=" << s[2];
+         }
+         pipeline->b7_trace = trace.str();
+     }

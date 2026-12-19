@@ -5420,11 +5420,11 @@ of §11.5 is separate.
 
 **Fresh-session handoff, 2026-12-18.** On “Continue B7”, start in `lab/`.
 **The authorised Fedora smoke is complete (§4.62). Do not repeat it.**
-Next separate the cost of the generation vector products from the driver's
-barrier policy. Start with code and archived data, not a benchmark. Read
-§4.59–§4.62, §4.35 and “Follow the evidence” below. `lab/README.md` “B7
-queue and presentations” has the trace format. No scheduling fix follows
-from a host wait alone.
+The generation barrier diagnostic is built, not yet run. Next, **only
+with separate approval**, `python3 b7_products.py <new-label> --barrier`
+from `lab/`. Read §4.59–§4.62, §4.35 and “Follow the evidence” below.
+`lab/README.md` “B7 vector barriers” has the recipe. No scheduling fix
+follows from a host wait alone.
 
 #### Why this is next
 
@@ -5495,19 +5495,26 @@ longest presentation gap of the request.
 - **Driver vs vector work.** §4.35 measured Gemma's small ops, not Qwen3.8.
   Use `tiles.ops("qwen38", "generation")` (20 shapes, 95.3% of token
   product time), not `mesa.token_ops()` or the 19 prompt shapes.
-  `b7_products.py` currently selects and checks **prompt** matrices;
-  `b7.dispatch()` expects `matmul_` and the control's `GGML_VK_B7_TRACE`
-  does not report `mul_mat_vec`. Verify actual vector dispatches before
-  timing, not cooperative capability. Weight by `generation_nodes` and
-  preserve the prompt gate. For a separately approved barrier comparison
-  use the **same PR binary**,
-  matrix setting and launch policy. Compare the normal non-sparse G13X
-  word `0x17f` (override unset) with `HK_CDM_BARRIER_MASK=1048575`
-  (`0xfffff`) on the test child alone. Keep `HK_PERFTEST` fixed. Check
-  `hk_cdm_cache_flush` and `libagx_dgc.h` in the pinned source. An
-  explicit mask precedes the sparse-resource safety check; do not force
-  a reduced mask or infer correctness from speed. No blanket decode
-  pacing, extra FINE fences, or repeat of §4.42's failed fixed gap.
+  With `--barrier`, `b7_products.py` weights by `generation_nodes`. The
+  20 shapes cover 446 products, 162.802 ms of §4.59's isolated 170.808.
+  `./b7-server --vectors` built `deps/b7/vectors/bin/test-backend-ops`
+  with a separate backend (`ddff9f6008be…`). Check all shapes on CPU
+  against each setting and require matching `mul_mat_vec` dispatches
+  before timing, not cooperative capability. Two rounds in reverse
+  order. No server or new frame run. Leave the prompt gate intact.
+- **One variable.** Same PR binary `88f0e7d74193…`, matrix setting and
+  launch policy. In `f852e0958e`'s `src/asahi/vulkan/hk_device.c`, G13X
+  tracks dependencies by default and does not defer flushes. Leave
+  `HK_PERFTEST` and `HK_CDM_DEFER_FLUSH` unset. In `hk_cmd_dispatch.c`,
+  `hk_cdm_cache_flush` normally reaches `libagx/libagx_dgc.h`'s
+  `agx_cdm_barrier` on non-sparse G13X (`0x17f`). Compare that default
+  with `HK_CDM_BARRIER_MASK=1048575` (`0xfffff`) on the test child alone.
+  An explicit nonzero mask precedes the sparse-resource safety check.
+  Never force a reduced mask. The harness repeats writes to the same
+  output; `ggml_vk_build_graph` checks overlapping writes and
+  `ggml_vk_sync_buffers` records a pipeline barrier. That is not a
+  count of flushes in a token graph. No blanket decode pacing, extra
+  FINE fences, or repeat of §4.42's failed fixed gap.
 - **Driver delivery is later.** An optional private Honeykrisp for the
   inference process alone, Fedora fallback, rollback and visible loaded
   driver/path are a possible destination, not approval to ship. Prefer
@@ -5522,9 +5529,10 @@ longest presentation gap of the request.
 - Work locally. Do not run `install.sh` (it follows release tags), change
   the installed driver, kernel, units, hybrid presets or governor, push
   or tag. Local ignored inputs at handoff: `deps/b7/drivers.json`,
-  `deps/b7/{server,trace}/{build.txt,bin/}`, `deps/b7/trace/frames`.
+  `deps/b7/{server,trace,vectors}/{build.txt,bin/}`, `deps/b7/trace/frames`.
   If missing see `lab/README.md` “B7”: `python3 honeykrisp.py`,
-  `./b7-server` and `./b7-server --trace` from `lab/`. Reuse verified
+  `./b7-server`, `./b7-server --trace` or `./b7-server --vectors` as
+  needed from `lab/`. Reuse verified
   inputs. Measured Mesa base `7cda7850ed`, PR
   `f852e0958e`; never follow a moving branch.
 - `parity.register("qwen38")` first. `bench.py tune qwen38` defaults to

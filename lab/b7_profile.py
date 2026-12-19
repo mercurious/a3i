@@ -16,6 +16,7 @@ import threading
 import time
 
 import bench
+import console
 import gate1
 import metal
 import parity
@@ -24,6 +25,49 @@ import run
 
 BIN = run.LAB.parent / "deps/b7/server/bin"
 PACE = dict(bench.LOW, GGML_VK_PACE_HEAVY_GRAPHS="1", GGML_VK_PACE_BUDGET_US=str(bench.BUDGET_US))
+
+
+def watched():
+    """Check the lab console and governor without taking over another run."""
+    state = run.http_json(f"http://127.0.0.1:{console.PORT}/state", timeout=5)
+    if progress.state:
+        if state["status"] != "running" or state["started"] != progress.state["started"]:
+            raise RuntimeError("lab console is not following this run")
+        models = run.http_json(bench.INSTALLED + "/v1/models", timeout=5)["data"]
+        if any(m["status"]["value"] != "unloaded" for m in models):
+            raise RuntimeError("router no longer unloaded")
+    else:
+        overrides = [k for k in os.environ if k.startswith(("GGML_", "LLAMA_ARG_", "HK_"))
+                     or k in ("A3I_B7_QUEUE", "A3I_PLACEMENT")]
+        if overrides:
+            raise RuntimeError(f"unset overrides: {overrides}")
+        if state["status"] not in ("waiting", "ended", "stopped"):
+            raise RuntimeError("lab console is not idle")
+    # Ask for active requests without copying the last 500 completions.
+    if run.http_json(f"{bench.INSTALLED}/a3i/requests?since={2**64 - 1}", timeout=5)["active"]:
+        raise RuntimeError("governor has active requests")
+
+
+def overlay(data, expected, root, patch, *files):
+    """Keep the checked driver, replace only the backend with the separately built overlay."""
+    control = data["control_build"] = data["build"]
+    build = data["build"] = (root / "build.txt").read_text().splitlines()
+    patches = [line for line in control if line.endswith(".patch")]
+    if build[0] != control[0] or build[1:1 + len(patches)] != patches:
+        raise RuntimeError("overlay differs from the B7 control revision or patch stack")
+    hashes = {}
+    for line in build[1:]:
+        digest, name = line.split("  ")
+        path = run.LAB.parent / name
+        if path in hashes or run.sha256(path) != digest:
+            raise RuntimeError(f"duplicate or mismatched build input: {name}")
+        hashes[path] = digest
+    backend = root / "bin/libggml-vulkan.so"
+    for path in (run.LAB / "perop" / patch, backend, *(root / f for f in files)):
+        if path not in hashes:
+            raise RuntimeError(f"missing from overlay build: {path}")
+    del expected[str(BIN / backend.name)]
+    expected[str(backend)] = hashes[backend]
 
 
 def conditions(requests):
@@ -81,9 +125,9 @@ def capture(data, name, record, fn):
         run.save(record, data)
 
 
-def backend_ops(data, row, mode, path, names, output, settings, expected=None):
+def backend_ops(data, row, mode, path, names, output, settings, expected=None, bin_dir=BIN):
     """Run the ordered list once. Sample the actual libraries while the harness is alive."""
-    cmd = [BIN / "test-backend-ops", mode, "-b", "Vulkan0", "--test-file", path]
+    cmd = [bin_dir / "test-backend-ops", mode, "-b", "Vulkan0", "--test-file", path]
     # Keep pacing warnings and diagnostic dispatches out of the result lines.
     with output.open("w") as out, output.with_suffix(".stderr").open("w") as err, \
             subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err, text=True,

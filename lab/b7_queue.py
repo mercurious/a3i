@@ -6,7 +6,6 @@ restore it afterwards. Keep both small Wayland windows visible. No retries.
 No speed bar. Require the counts and presentation coverage in b7_stats.py.
 """
 import gzip
-import os
 import re
 import shutil
 import signal
@@ -19,7 +18,6 @@ import b7_profile
 import b7_stats
 import b7_turn
 import bench
-import console
 import gate1
 import gate2
 import metal
@@ -38,40 +36,8 @@ def arm(data):
     # Start disabled even if the server fails before gate1.server yields.
     spec.update(lib=str(TRACE), args="--no-warmup+-lv+4", tokens="512", n="96",
                 GGML_VK_PACE_BUDGET_US="0", A3I_B7_QUEUE=str(run.RES / "queue"))
-    control = data["control_build"] = data["build"]
-    build = data["build"] = (TRACE / "build.txt").read_text().splitlines()
-    patches = [line for line in control if line.endswith(".patch")]
-    if build[0] != control[0] or build[1:1 + len(patches)] != patches:
-        raise RuntimeError("trace build differs from the B7 control revision or patch stack")
-    hashes = {}
-    for line in build[1:]:
-        digest, name = line.split("  ")
-        path = run.LAB.parent / name
-        if path in hashes or run.sha256(path) != digest:
-            raise RuntimeError(f"duplicate or mismatched trace input: {name}")
-        hashes[path] = digest
-    backend = TRACE / "bin/libggml-vulkan.so"
-    for path in (run.LAB / "perop/b7-queue.patch", TRACE / "bin/llama-server", TRACE / "frames", backend):
-        if path not in hashes:
-            raise RuntimeError(f"missing from trace build: {path}")
-    del expected[str(b7_profile.BIN / backend.name)]  # keep the product-checked Fedora hash
-    expected[str(backend)] = hashes[backend]
+    b7_profile.overlay(data, expected, TRACE, "b7-queue.patch", "bin/llama-server", "frames")
     return spec, expected
-
-
-def watched():
-    state = run.http_json(f"http://127.0.0.1:{console.PORT}/state", timeout=5)
-    if progress.state:
-        if state["status"] != "running" or state["started"] != progress.state["started"]:
-            raise RuntimeError("lab console is not following this run")
-        models = run.http_json(bench.INSTALLED + "/v1/models", timeout=5)["data"]
-        if any(m["status"]["value"] != "unloaded" for m in models):
-            raise RuntimeError("router no longer unloaded")
-    elif state["status"] not in ("waiting", "ended", "stopped"):
-        raise RuntimeError("lab console is not idle")
-    # Ask for active requests without copying the last 500 completions.
-    if run.http_json(f"{bench.INSTALLED}/a3i/requests?since={2**64 - 1}", timeout=5)["active"]:
-        raise RuntimeError("governor has active requests")
 
 
 def now_us():
@@ -91,7 +57,7 @@ def sample(data, row, srv, probe, frames):
     row["idle_start_us"] = now_us()
     row["idle_power"] = bench.idle_power()
     row["idle_end_us"] = now_us()
-    watched()
+    b7_profile.watched()
     b7_profile.check(data)
     if probe.poll() is not None or frames.stat().st_size == size or run.GEARS.proc.poll() is not None or not row["gears"]:
         raise RuntimeError("lost presentation feedback or es2gears")
@@ -116,7 +82,7 @@ def sample(data, row, srv, probe, frames):
 
 def measure(data, row, spec, expected):
     row.update(variant="system", spec=spec, mem_available_before_gb=bench.mem_available_gb())
-    watched()
+    b7_profile.watched()
     # gate1.server unlinks the lab control on entry. Don't take over a busy lab.
     with socket.socket() as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -158,11 +124,7 @@ def main(label):
         signal.signal(sig, interrupt)
     try:
         signal.alarm(180)
-        overrides = [k for k in os.environ if k.startswith(("GGML_", "LLAMA_ARG_", "HK_"))
-                     or k in ("A3I_B7_QUEUE", "A3I_PLACEMENT")]
-        if overrides:
-            raise RuntimeError(f"unset overrides: {overrides}")
-        watched()
+        b7_profile.watched()
         data.update(b7_profile.conditions(1))
         spec, expected = arm(data)
         progress.note("Checking Qwen3.8 files before the queue trace")

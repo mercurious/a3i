@@ -8,7 +8,8 @@ patches=(patch/ggml-vulkan-{pace,low-priority,honeykrisp-tiles}.patch patch/llam
 case "$*" in
     '')      variant=server; targets=(llama-server test-backend-ops test-export-graph-ops) ;;
     --trace) variant=trace; targets=(llama-server); patches+=(lab/perop/b7-queue.patch) ;;
-    *)       echo "usage: $0 [--trace]" >&2; exit 2 ;;
+    --vectors) variant=vectors; targets=(test-backend-ops); patches+=(lab/perop/b7-vectors.patch) ;;
+    *)       echo "usage: $0 [--trace|--vectors]" >&2; exit 2 ;;
 esac
 dir=deps/b7/$variant
 out=$PWD/$dir
@@ -24,13 +25,15 @@ cmake -S "$src" -B "$out" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DLLAMA_BUILD_TESTS=ON -DCMAKE_PREFIX_PATH="$PWD/deps/prefix"
 nice -n 12 cmake --build "$out" -j6 --target "${targets[@]}"
 files=("$dir"/bin/{llama-server,libllama-server-impl.so})
-if [[ $variant == trace ]]; then
-    gcc -O2 -DWLV_TRACE -Ilab/proto -o "$out/frames" lab/wlvsync.c \
-        lab/proto/{xdg-shell,presentation-time}-protocol.c -lwayland-client -lpthread
-    files+=("$dir/bin/libllama.so" "$dir/frames" lab/wlvsync.c)
-else
-    files+=("$dir"/bin/{test-backend-ops,test-export-graph-ops})
-fi
+case $variant in
+    server) files+=("$dir"/bin/{test-backend-ops,test-export-graph-ops}) ;;
+    trace)
+        gcc -O2 -DWLV_TRACE -Ilab/proto -o "$out/frames" lab/wlvsync.c \
+            lab/proto/{xdg-shell,presentation-time}-protocol.c -lwayland-client -lpthread
+        files+=("$dir/bin/libllama.so" "$dir/frames" lab/wlvsync.c)
+        ;;
+    vectors) files=("$dir/bin/test-backend-ops") ;;
+esac
 {
     echo "b13019 $rev"
     sha256sum "${patches[@]}" "${files[@]}" "$dir"/bin/{libggml-base.so,libggml-vulkan.so}

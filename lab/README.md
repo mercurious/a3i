@@ -217,6 +217,32 @@ gives µs/run for each shape and round and the ratios of means. The bar is
 1.3× over Fedora by the ratio of mean node-weighted times. No server
 benchmark follows automatically.
 
+**B7 vector barriers** (`../DOSSIER.md` §13.2). `./b7-server --vectors`
+adds `perop/b7-vectors.patch` to the B7 control stack under
+`../deps/b7/vectors/`, building only `bin/test-backend-ops` and its libraries.
+The harness can now trace the actual `mul_mat_vec_*` module, specialization
+and dispatched grid. Keep the control and §4.60's private PR build.
+Neither the server nor `--trace` is rebuilt.
+
+With separate approval, both dashboards open in Tern with Reduce Motion,
+and the idle router unloaded as above, run
+`python3 b7_products.py <new-label> --barrier`. Restore the router on exit.
+No server, Fedora comparison or new shapes. The same PR `coop8` setting on
+both, `HK_PERFTEST` and `HK_CDM_DEFER_FLUSH` unset. `default` leaves
+`HK_CDM_BARRIER_MASK` unset; `full` sets **only** that child's mask to
+1048575. Never force a reduced word: a nonzero mask bypasses the sparse
+guard. The script checks the driver and profile against §4.60 and the
+separate backend against its build manifest.
+
+20 one-column products covering 446 generation nodes. CPU agreement and
+matching scalar vector dispatches on both settings before timing. No tracing
+for perf. Order default / full, then full / default, at most 32 repeats per
+graph. `results/b7/<label>/products.json` records the weighted sums and
+`comparison` (full minus default in ms and full/default time); `products.csv`
+gives both rounds per shape and the weighted differences. These are repeated
+products on the same buffers, not token times or a frame gate. This mode
+does not apply or change the prompt gate.
+
 **B7 server comparison** (`../DOSSIER.md` §4.61). After the product gate,
 `python3 b7_turn.py <new-label>` checks the Qwen3.8 file and verifies the
 server's mapped libraries against `results/b7/qwen38-products/products.json`.
@@ -569,6 +595,7 @@ python3 mesa.py barrier --token coop always always-full full  # launch policy x 
 python3 b7.py <new-label> [--server]  # private build, CPU matches and shader paths; optional greedy and B6 check
 python3 perop.py qwen38             # B7, after export; placement and table separately, see Build
 python3 b7_products.py <new-label>  # B7, after profiling: 19 Qwen3.8 prompt shapes, four settings
+python3 b7_products.py <new-label> --barrier  # only with approval: 20 generation shapes, same PR, two barrier words
 python3 b7_turn.py <new-label>      # B7, after the product gate: greedy check, then throughput and desktop
 python3 b7_queue.py <new-label>     # B7, only with approval: one Fedora queue/presentation trace
 python3 b7_stats.py <label>         # offline analysis of that trace
