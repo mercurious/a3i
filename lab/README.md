@@ -243,6 +243,23 @@ gives both rounds per shape and the weighted differences. These are repeated
 products on the same buffers, not token times or a frame gate. This mode
 does not apply or change the prompt gate.
 
+**B7 q5_K packing** (`../DOSSIER.md` §13.2). `./b7-server --q5` applies
+`perop/b7-q5.patch` after `perop/b7-vectors.patch` and builds both modules
+into `../deps/b7/q5/bin/`. The default SPIR-V matches the `--vectors`
+control. Only `GGML_VK_B7_Q5_PACKED=1` on a test child selects the extra
+`mul_mat_vec_q5_k_f32_f32_packed` pipeline for one column and subgroup
+reduction. Four consecutive positions per lane instead of two pairs 16
+apart. No change to iq4_xs, attention, the prompt tile or the installed build.
+
+Same approval, dashboards, router precautions and default PR driver as
+the vector comparison above. `python3 b7_products.py <new-label> --q5`
+checks the six q5_K shapes on both modules against CPU before timing.
+Require the intended module names, 32 threads, two rows, one column and
+matching grids. The CPU checks also capture AGX disassembly and shader
+statistics in `test-*.stderr`. No tracing during timing. Default / packed,
+then packed / default. `products.json` and `products.csv` as above, weighted
+by 195 generation nodes. The delta is packed minus default. No server run.
+
 **B7 server comparison** (`../DOSSIER.md` §4.61). After the product gate,
 `python3 b7_turn.py <new-label>` checks the Qwen3.8 file and verifies the
 server's mapped libraries against `results/b7/qwen38-products/products.json`.
@@ -596,6 +613,7 @@ python3 b7.py <new-label> [--server]  # private build, CPU matches and shader pa
 python3 perop.py qwen38             # B7, after export; placement and table separately, see Build
 python3 b7_products.py <new-label>  # B7, after profiling: 19 Qwen3.8 prompt shapes, four settings
 python3 b7_products.py <new-label> --barrier  # only with approval: 20 generation shapes, same PR, two barrier words
+python3 b7_products.py <new-label> --q5       # only with approval: six q5_K generation shapes, same PR, two lane layouts
 python3 b7_turn.py <new-label>      # B7, after the product gate: greedy check, then throughput and desktop
 python3 b7_queue.py <new-label>     # B7, only with approval: one Fedora queue/presentation trace
 python3 b7_stats.py <label>         # offline analysis of that trace

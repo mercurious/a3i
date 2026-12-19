@@ -5476,10 +5476,10 @@ of §11.5 is separate.
 
 **Fresh-session handoff, 2026-12-18.** On “Continue B7”, start in `lab/`.
 **The Fedora trace and generation barrier comparison are complete
-(§4.62–§4.63). Do not repeat them.** Next inspect the two dominant
-5,120 → 17,408 vector kernels, starting with q5_K. Read §4.59–§4.63
-and “Follow the evidence” below. Start with code and the archived
-dispatches, not a run. No scheduling fix follows from a host wait alone.
+(§4.62–§4.63). Do not repeat them.** The q5_K lane packing comparison
+is built but not run. Only with the owner's go: `python3 b7_products.py
+<new-label> --q5` from `lab/`. Read §4.59–§4.63 and “Follow the evidence”
+below. No scheduling fix follows from a host wait alone.
 
 #### Why this is next
 
@@ -5548,17 +5548,31 @@ longest presentation gap of the request.
 
 #### Follow the evidence
 
-- **Next: generation kernels.** `ffn_up-3#124` (q5_K × 57) and
-  `ffn_gate-0#126` (iq4_xs × 53) are 39.1% of §4.63's default sum.
-  Both 32 threads and one column, respectively two and four rows.
-  Follow `ggml_vk_get_dequantize_mul_mat_vec` and
-  `ggml_vk_mul_mat_vec_q_f16` to `ggml/src/ggml-vulkan/vulkan-shaders/`
-  `mul_mat_vec_{q5_k,iq4_xs}.comp` and `mul_mat_vec_base.glsl`.
-  Check the packed weight reads, unpack, activation reuse across unrolled
-  rows and reduction. Bound the potential gain by the measured share
-  before choosing a single lab-only change. Do not confuse the prompt
-  warptile with these kernels. Keep the existing path as control; check
-  against CPU before timing. A new comparison needs the owner's go.
+- **Generation kernels.** `ffn_up-3#124` (q5_K × 57) and `ffn_gate-0#126`
+  (iq4_xs × 53) are 39.1% of §4.63's default sum. b13019's
+  `ggml_vk_mul_mat_vec_q_f16` selects 32 threads and one column for
+  both. In `ggml/src/ggml-vulkan/vulkan-shaders/`, `mul_mat_vec_iq4_xs.comp`
+  already reads packed words and `vec4` activations, eight lanes per
+  block, four rows, a shared lookup table. `mul_mat_vec_q5_k.comp` uses
+  16 lanes per block, two rows. The activation addresses do not depend
+  on the row. `mul_mat_vec_base.glsl`'s single-subgroup path uses
+  `subgroupAdd` for each result. This is not the cooperative prompt tile.
+- **One change: q5_K lane packing.** In each 32-value group a lane
+  reads two pairs 16 apart. `lab/perop/b7-q5.patch` gives it four
+  adjacent positions across the low nibbles, fifth bits and activations.
+  Six 16-bit reads for `qs` and `qh` become three 32-bit reads; eight
+  `vec2` reads become four `vec4` reads. Same values and scales across
+  the subgroup, different floating-point grouping. Not a claim about
+  memory traffic or bitwise equality. Both modules passed `spirv-val`;
+  the original module is byte-identical to §4.63's. Compare AGX loads,
+  registers and spills on the CPU checks. See `lab/README.md` “B7 q5_K
+  packing”. Keep the default barrier and the existing grid.
+- **Scope before timing.** The six q5_K shapes (195 occurrences) are
+  90.347 of §4.63's 174.379 ms. Holding all other products fixed, a 5%
+  throughput gain on that list needs a **9.2% cut** on these six. On
+  §4.59's separate Fedora isolated token sum (78.647 of 217.8 ms) it
+  would take 13.2%. Neither is a server prediction. Check against CPU
+  before timing the pair in both orders. No server run or rollout.
 - **Driver vs vector work.** §4.35 measured Gemma's small ops, not Qwen3.8.
   Use `tiles.ops("qwen38", "generation")` (20 shapes, 95.3% of token
   product time), not `mesa.token_ops()` or the 19 prompt shapes.
@@ -5595,10 +5609,10 @@ longest presentation gap of the request.
 - Work locally. Do not run `install.sh` (it follows release tags), change
   the installed driver, kernel, units, hybrid presets or governor, push
   or tag. Local ignored inputs at handoff: `deps/b7/drivers.json`,
-  `deps/b7/{server,trace,vectors}/{build.txt,bin/}`, `deps/b7/trace/frames`.
+  `deps/b7/{server,trace,vectors,q5}/{build.txt,bin/}`, `deps/b7/trace/frames`.
   If missing see `lab/README.md` “B7”: `python3 honeykrisp.py`,
-  `./b7-server`, `./b7-server --trace` or `./b7-server --vectors` as
-  needed from `lab/`. Reuse verified
+  `./b7-server`, `./b7-server --trace`, `./b7-server --vectors` or
+  `./b7-server --q5` as needed from `lab/`. Reuse verified
   inputs. Measured Mesa base `7cda7850ed`, PR
   `f852e0958e`; never follow a moving branch.
 - `parity.register("qwen38")` first. `bench.py tune qwen38` defaults to
