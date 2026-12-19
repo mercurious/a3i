@@ -22,6 +22,8 @@
 //! `GET /a3i/dashboard` (`dashboard.html`, built in too; `../DOSSIER.md` §12.7). `GET /a3i/live`
 //! gives it the prompt and the answer of the completion in flight, held in memory only, unless
 //! `--no-texts`.
+//! The server can send counts and times for a tagged HTTP request to `A3I_EVENTS`, a private
+//! nonblocking datagram socket. These are observations, never commands to the Vulkan pacer.
 //!
 //! With `--slot-cache-gb` the governor keeps what a model's slot held on disk when the model goes:
 //! before a request that loads another model, before `/models/unload`, and when it stops. A
@@ -29,14 +31,17 @@
 //! reads only what is new (`../DOSSIER.md` §4.33, §12.1). The server reuses what the restored
 //! slot shares with the new prompt and nothing else, as it does for a slot that never left.
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::collections::hash_map::RandomState;
 use std::convert::Infallible;
 use std::error::Error;
 use std::fs::{DirBuilder, File, OpenOptions};
+use std::hash::{BuildHasher, Hash, Hasher};
 use std::io;
 use std::net::SocketAddr;
 use std::os::fd::AsFd;
-use std::os::unix::fs::{DirBuilderExt, FileExt, MetadataExt, OpenOptionsExt};
+use std::os::unix::fs::{DirBuilderExt, FileExt, FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt};
+use std::os::unix::net::UnixDatagram;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::process::ExitCode;
@@ -107,6 +112,8 @@ const LIVE_PATH: &str = "/a3i/live";
 const LIVE_PROMPT_MAX: usize = 200_000;
 /// How many completions `/a3i/requests` keeps.
 const REQUESTS_KEPT: usize = 500;
+const TRACE_HEADER: &str = "x-a3i-request";
+const EVENTS_KEPT: usize = 64;
 /// The longest line of an answer read for its `timings`: a whole answer that is not streamed is
 /// one line. A longer one is passed on unread.
 const WATCH_LINE_MAX: usize = 16 << 20;
@@ -246,6 +253,9 @@ struct Governor {
     /// A std mutex: held for a push or a copy, never across an await, and taken where an answer's
     /// body is dropped, which is not async.
     requests: Mutex<Requests>,
+    /// A new epoch after restart, also the base for server correlation IDs.
+    instance: u64,
+    events: Option<AsyncFd<UnixDatagram>>,
     /// The same kind of mutex, taken for each piece of an answer while texts are kept.
     live: Mutex<Live>,
 }
@@ -325,13 +335,179 @@ fn answer_text(event: &Value) -> (String, String) {
     })
 }
 
-/// The completions passed back lately, oldest first, each `{"id", "t", "path", "model", "timings"}`
-/// with the server's `timings` as it gave them. Memory only: a restart starts it empty.
+/// The two sequences are deliberately separate: requests can finish out of order, and
+/// `since` is a cursor over completions. A request's start serial also identifies its texts.
 #[derive(Default)]
 struct Requests {
-    /// The id of the newest; ids count from 1.
+    next: u64,
     last: u64,
     kept: VecDeque<Value>,
+    active: BTreeMap<u64, Flight>,
+    events: VecDeque<Value>,
+    memory: VecDeque<Value>,
+    hashes: RandomState,
+    lineage: VecDeque<(u64, u64)>,
+}
+
+struct Flight {
+    started: Instant,
+    row: Value,
+}
+
+fn millis(started: Instant) -> f64 {
+    started.elapsed().as_secs_f64() * 1000.0
+}
+
+impl Requests {
+    /// Only a keyed fingerprint stays here. An explicit session survives compaction. Otherwise
+    /// require an earlier prompt followed by an assistant message, not just a common system
+    /// prompt, model or arrival time. This grouping never authorizes cache reuse.
+    fn session(&mut self, headers: &HeaderMap, body: &Value) -> u64 {
+        let explicit = ["x-a3i-session", "x-conversation-id", "x-session-id"].iter()
+            .find_map(|k| headers.get(*k)?.to_str().ok())
+            .or_else(|| body["conversation_id"].as_str())
+            .or_else(|| body["session_id"].as_str())
+            .or_else(|| body["metadata"]["session_id"].as_str())
+            .filter(|s| !s.is_empty());
+        let mut hash = self.hashes.build_hasher();
+        body["model"].hash(&mut hash);
+        let mut session = self.next;
+        let lookup = |key| self.lineage.iter().rev().find(|&&(k, _)| k == key).map(|&(_, s)| s);
+        if let Some(id) = explicit {
+            "explicit".hash(&mut hash);
+            id.hash(&mut hash);
+            session = lookup(hash.finish()).unwrap_or(session);
+        } else if let Some(messages) = body["messages"].as_array().filter(|m| !m.is_empty()) {
+            "messages".hash(&mut hash);
+            body["system"].hash(&mut hash);
+            body["tools"].hash(&mut hash);
+            for message in messages {
+                if message["role"] == "assistant" && let Some(parent) = lookup(hash.finish()) {
+                    session = parent;
+                }
+                message.hash(&mut hash);
+            }
+        } else {
+            return session;
+        }
+        self.lineage.push_back((hash.finish(), session));
+        if self.lineage.len() > REQUESTS_KEPT {
+            self.lineage.pop_front();
+        }
+        session
+    }
+
+    fn event(&mut self, mut event: Value) {
+        event["t"] = json!(now());
+        self.events.push_back(event);
+        if self.events.len() > EVENTS_KEPT {
+            self.events.pop_front();
+        }
+    }
+
+    fn observe(&mut self, id: u64, mut event: Value) {
+        let Some(flight) = self.active.get_mut(&id) else { return };
+        let row = &mut flight.row;
+        let snapshot = event["ram_bytes"].is_number() || event["checkpoints"].is_array();
+        // Do not pass through arbitrary fields from a process on the socket.
+        const MEMORY: &[&str] = &["capacity", "ram_bytes", "ram_limit", "ram_tokens", "ram_entries",
+                                  "checkpoint_bytes", "checkpoints"];
+        for &name in MEMORY.iter().chain(&["load_ms", "router_queue_ms", "queue_ms", "ram_restore_ms",
+                                             "input", "read", "reused", "matched",
+                                             "generated", "read_ms", "ram_saved", "ram_restored", "ram_evicted"]) {
+            if event[name].is_number() || (name == "checkpoints" && event[name].is_array()) {
+                row[name] = event[name].take();
+            }
+        }
+        for key in ["phase", "source", "reason"] {
+            if event[key].is_string() {
+                row[key] = event[key].take();
+            }
+        }
+        let model = row["model"].as_str().unwrap_or("Default model");
+        if snapshot || row["phase"] == "loading" {
+            self.memory.retain(|m| m["model"] != model);
+        }
+        if snapshot {
+            let mut memory = json!({"model": model});
+            for &key in MEMORY {
+                if !row[key].is_null() {
+                    memory[key] = row[key].clone();
+                }
+            }
+            self.memory.push_front(memory);
+            self.memory.truncate(REQUESTS_KEPT);
+        }
+    }
+}
+
+/// Kept from ingress through the response body. Drop also runs when an upstream connection
+/// fails or a client goes away while waiting in the queue.
+struct Observation {
+    gov: Arc<Governor>,
+    id: u64,
+    found: Option<(Value, Value)>,
+    first: bool,
+}
+
+impl Observation {
+    fn start(gov: Arc<Governor>, path: &str, headers: &HeaderMap, body: &Value, started: Instant) -> Self {
+        let mut requests = gov.requests.lock().unwrap_or_else(PoisonError::into_inner);
+        requests.next += 1;
+        let id = requests.next;
+        let session = requests.session(headers, body);
+        let row = json!({"request": id, "path": path, "model": body["model"].as_str(), "session": session,
+                         "phase": "receiving", "started": now() - started.elapsed().as_secs_f64(), "first_ms": null});
+        requests.active.insert(id, Flight { started, row });
+        drop(requests);
+        if gov.cfg.texts {
+            gov.live_begin(id, path, prompt_text(body));
+        }
+        Self { gov, id, found: None, first: false }
+    }
+
+    fn first_delta(&mut self) {
+        self.first = true;
+        self.gov.update(self.id, |f| {
+            f.row["first_ms"] = json!(millis(f.started));
+            f.row["phase"] = json!("generating");
+        });
+    }
+}
+
+impl Drop for Observation {
+    fn drop(&mut self) {
+        let gov = &self.gov;
+        if gov.cfg.texts {
+            let mut live = gov.live.lock().unwrap_or_else(PoisonError::into_inner);
+            if live.id == self.id {
+                live.done = true;
+            }
+        }
+        // The final datagram precedes the final HTTP body, but the HTTP fd may wake first.
+        gov.drain_events();
+        let mut requests = gov.requests.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(Flight { started, mut row }) = requests.active.remove(&self.id) else { return };
+        let Some((timings, model)) = self.found.take() else { return };
+        if row["model"].is_null() {
+            row["model"] = model;
+        }
+        requests.last += 1;
+        row["id"] = json!(requests.last);
+        row["t"] = json!(now());
+        row["wall_ms"] = json!(millis(started));
+        row["timings"] = timings;
+        row.as_object_mut().unwrap().remove("phase");
+        for (field, action) in [("ram_saved", "save"), ("ram_restored", "restore"), ("ram_evicted", "evict")] {
+            if let Some(count) = row[field].as_u64().filter(|&n| n > 0) {
+                requests.event(json!({"model": row["model"], "tier": "ram", "action": action, "count": count}));
+            }
+        }
+        requests.kept.push_back(row);
+        if requests.kept.len() > REQUESTS_KEPT {
+            requests.kept.pop_front();
+        }
+    }
 }
 
 /// A completion route of llama-server's: its answer carries `timings`, in the body or, streamed,
@@ -345,21 +521,16 @@ fn completion_path(path: &str) -> bool {
 /// done (dropped) it goes into `Governor::requests`.
 struct Watched {
     inner: BoxedBody,
-    gov: Arc<Governor>,
-    path: String,
-    /// The `Live` id this answer's text goes to, while texts are kept.
-    live: Option<u64>,
+    observation: Observation,
     /// The bytes since the last newline.
     line: Vec<u8>,
     /// A line longer than WATCH_LINE_MAX is being passed over to its end.
     skipping: bool,
-    /// The newest `timings`, and the model the same event names.
-    found: Option<(Value, Value)>,
 }
 
 impl Watched {
-    fn new(gov: Arc<Governor>, path: String, live: Option<u64>, inner: BoxedBody) -> Self {
-        Self { inner, gov, path, live, line: Vec::new(), skipping: false, found: None }
+    fn new(observation: Observation, inner: BoxedBody) -> Self {
+        Self { inner, observation, line: Vec::new(), skipping: false }
     }
 
     fn feed(&mut self, mut data: &[u8]) {
@@ -388,26 +559,40 @@ impl Watched {
         }
     }
 
-    /// Without texts only a line with `"timings"` in it is parsed. Inside a JSON string the quotes
-    /// would be escaped, so an answer that talks of timings is not taken for one.
+    /// A ping, progress event or role alone isn't an answer. Nonstreaming replies have no
+    /// observable time to first delta. With texts off, stop inspecting deltas after the first.
     fn read_line(&mut self, line: &[u8]) {
         const KEY: &[u8] = b"\"timings\"";
-        let timed = line.windows(KEY.len()).any(|w| w == KEY);
-        if !timed && self.live.is_none() {
-            return;
-        }
-        let json = line.strip_prefix(b"data: ").unwrap_or(line);
-        if !json.starts_with(b"{") {
+        let obs = &mut self.observation;
+        let data = line.strip_prefix(b"data:");
+        let json = data.map_or(line, |s| s.trim_ascii_start());
+        if !json.starts_with(b"{") || (!obs.gov.cfg.texts && (obs.first || data.is_none())
+            && !json.windows(KEY.len()).any(|w| w == KEY)) {
             return;
         }
         let Ok(mut event) = serde_json::from_slice::<Value>(json) else { return };
-        if let Some(id) = self.live {
-            let (reasoning, answer) = answer_text(&event);
-            self.gov.live_said(id, &reasoning, true);
-            self.gov.live_said(id, &answer, false);
+        let (reasoning, answer) = if obs.gov.cfg.texts || (data.is_some() && !obs.first) {
+            answer_text(&event)
+        } else {
+            Default::default()
+        };
+        if data.is_some() && !obs.first {
+            let delta = &event["choices"][0]["delta"];
+            let tool = delta["tool_calls"].as_array().is_some_and(|calls| calls.iter().any(|c| {
+                let f = &c["function"];
+                [&f["name"], &f["arguments"]].iter().any(|s| s.as_str().is_some_and(|s| !s.is_empty()))
+            })) || event["content_block"]["type"] == "tool_use"
+                || event["delta"]["partial_json"].as_str().is_some_and(|s| !s.is_empty());
+            if !reasoning.is_empty() || !answer.is_empty() || tool {
+                obs.first_delta();
+            }
         }
-        if timed && event.get("timings").is_some_and(Value::is_object) {
-            self.found = Some((event["timings"].take(), event["model"].take()));
+        if obs.gov.cfg.texts {
+            obs.gov.live_said(obs.id, &reasoning, true);
+            obs.gov.live_said(obs.id, &answer, false);
+        }
+        if event.get("timings").is_some_and(Value::is_object) {
+            obs.found = Some((event["timings"].take(), event["model"].take()));
         }
     }
 }
@@ -442,20 +627,6 @@ impl Drop for Watched {
             let line = std::mem::take(&mut self.line);
             self.read_line(&line);
         }
-        if let Some(id) = self.live {
-            let mut live = self.gov.live.lock().unwrap_or_else(PoisonError::into_inner);
-            if live.id == id {
-                live.done = true;
-            }
-        }
-        let Some((timings, model)) = self.found.take() else { return };
-        let mut requests = self.gov.requests.lock().unwrap_or_else(PoisonError::into_inner);
-        requests.last += 1;
-        let id = requests.last;
-        requests.kept.push_back(json!({"id": id, "t": now(), "path": self.path, "model": model, "timings": timings}));
-        if requests.kept.len() > REQUESTS_KEPT {
-            requests.kept.pop_front();
-        }
     }
 }
 
@@ -476,11 +647,9 @@ impl Governor {
     }
 
     /// A completion starts: it takes `Live`'s place, and its id is where its answer goes.
-    fn live_begin(&self, path: &str, prompt: String) -> u64 {
+    fn live_begin(&self, id: u64, path: &str, prompt: String) {
         let mut live = self.live.lock().unwrap_or_else(PoisonError::into_inner);
-        let id = live.id + 1;
         *live = Live { id, path: path.to_string(), t: now(), prompt, ..Live::default() };
-        id
     }
 
     /// A piece of the answer of completion `id`, dropped if another has started since. Reasoning
@@ -504,6 +673,43 @@ impl Governor {
         live.answer.push_str(piece);
     }
 
+    fn update(&self, id: u64, f: impl FnOnce(&mut Flight)) {
+        let mut requests = self.requests.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(flight) = requests.active.get_mut(&id) {
+            f(flight);
+        }
+    }
+
+    fn phase(&self, id: Option<u64>, phase: &str) {
+        if let Some(id) = id {
+            self.update(id, |f| f.row["phase"] = json!(phase));
+        }
+    }
+
+    fn disk_event(&self, mut event: Value) {
+        event["tier"] = json!("disk");
+        self.requests.lock().unwrap_or_else(PoisonError::into_inner).event(event);
+    }
+
+    fn tag(&self, id: Option<u64>, headers: &mut HeaderMap) {
+        headers.remove(TRACE_HEADER);
+        if self.events.is_some() && let Some(id) = id {
+            headers.insert(TRACE_HEADER, HeaderValue::from(self.instance + id));
+        }
+    }
+
+    fn drain_events(&self) {
+        let Some(socket) = &self.events else { return };
+        let mut buf = [0; 8192];
+        while let Ok(n) = socket.get_ref().recv(&mut buf) {
+            if let Ok(event) = serde_json::from_slice::<Value>(&buf[..n])
+                && let Some(id) = event["request"].as_u64().and_then(|n| n.checked_sub(self.instance))
+            {
+                self.requests.lock().unwrap_or_else(PoisonError::into_inner).observe(id, event);
+            }
+        }
+    }
+
     /// The idle setting, for the log.
     fn idle_setting(&self) -> String {
         match self.cfg.idle_budget_us {
@@ -524,6 +730,8 @@ struct SlotCache {
     /// for, so two requests do not switch models under each other. It holds the loaded instances
     /// whose slot has been looked at since they were loaded, as model and port.
     checked: tokio::sync::Mutex<HashSet<(String, String)>>,
+    /// Map sanitized stems back to router model names, even for files from a previous run.
+    names: Mutex<HashMap<String, String>>,
 }
 
 /// One model of the router's `GET /models`.
@@ -676,17 +884,6 @@ fn slot_evict(dir: &Path, limit: u64) -> io::Result<Vec<String>> {
     Ok(dropped)
 }
 
-/// The cache's files, and the bytes they take.
-fn slot_usage(dir: &Path) -> (u64, u64) {
-    std::fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .filter_map(Result::ok)
-        .filter(|e| e.file_name().to_str().is_some_and(|n| n.ends_with(".slot")))
-        .filter_map(|e| e.metadata().ok())
-        .fold((0, 0), |(n, bytes), m| (n + 1, bytes + m.len()))
-}
-
 /// Removes the files ending in one of `suffixes`; returns how many.
 fn slot_remove(dir: &Path, suffixes: &[&str]) -> io::Result<u64> {
     let mut removed = 0;
@@ -765,10 +962,36 @@ impl SlotCache {
         (format!("{stem}.{key:016x}.slot"), format!("{stem}.{key:016x}.part"), stem)
     }
 
+    fn owner(&self, file: &str) -> String {
+        let stem = file.split('.').next().unwrap_or(file);
+        self.names.lock().unwrap_or_else(PoisonError::into_inner).get(stem).cloned().unwrap_or_else(|| stem.to_string())
+    }
+
+    fn inventory(&self) -> (Vec<Value>, usize, u64) {
+        let mut by_model = BTreeMap::new();
+        let (mut files, mut bytes) = (0, 0);
+        for entry in std::fs::read_dir(&self.dir).into_iter().flatten().flatten() {
+            if let Ok(file) = entry.file_name().into_string() && file.ends_with(".slot")
+                && let Ok(meta) = entry.metadata()
+            {
+                *by_model.entry(self.owner(&file)).or_insert(0u64) += meta.len();
+                files += 1;
+                bytes += meta.len();
+            }
+        }
+        (by_model.into_iter().map(|(model, bytes)| json!({"model":model,"bytes":bytes})).collect(), files, bytes)
+    }
+
+    fn dropped(&self, gov: &Governor, file: &str) {
+        gov.log(format_args!("slot cache: dropped {file}"));
+        gov.disk_event(json!({"model":self.owner(file), "action":"evict"}));
+    }
+
     async fn models(&self, gov: &Governor) -> Result<Vec<Model>, String> {
-        let (_, answer) = upstream_json(gov, Method::GET, "/models", None).await?;
+        // A worker already stopping is not the one the next request will reach.
+        let (_, answer) = upstream_json(gov, Method::GET, "/models?a3i_cache=1", None, None).await?;
         let models = answer["data"].as_array().ok_or_else(|| format!("{}/models: no model list", gov.cfg.upstream))?;
-        Ok(models
+        let models: Vec<Model> = models
             .iter()
             .filter_map(|m| {
                 let strings = |v: &Value| -> Vec<String> {
@@ -781,14 +1004,17 @@ impl SlotCache {
                     args: strings(&m["status"]["args"]),
                 })
             })
-            .collect())
+            .collect();
+        *self.names.lock().unwrap_or_else(PoisonError::into_inner) =
+            models.iter().map(|m| (slot_stem(&m.id), m.id.clone())).collect();
+        Ok(models)
     }
 
     /// What has to happen before a request that names `name` goes to the router. A request for a
     /// model that is not running makes the router unload the loaded one: save that first, then
     /// restore the requested model's slot, which loads it. A model that was loaded some other
     /// way gets its slot restored on its first request, if the slot is still empty.
-    async fn before(&self, gov: &Governor, method: &Method, path: &str, name: &str) {
+    async fn before(&self, gov: &Governor, method: &Method, path: &str, name: &str, id: Option<u64>) {
         let mut checked = self.checked.lock().await;
         let models = match self.models(gov).await {
             Ok(models) => models,
@@ -799,7 +1025,7 @@ impl SlotCache {
         };
         if *method == Method::POST && path == "/models/unload" {
             if target.status == "loaded" {
-                self.save(gov, target).await;
+                self.save(gov, target, id).await;
             }
             return;
         }
@@ -808,19 +1034,19 @@ impl SlotCache {
                 checked.retain(|(id, _)| *id != target.id);
                 checked.insert((target.id.clone(), target.port()));
                 if self.dir.join(Self::file(target).0).is_file() && self.slot_fresh(gov, &target.id).await {
-                    self.restore(gov, target).await;
+                    self.restore(gov, target, id).await;
                 }
             }
             return;
         }
         for model in models.iter().filter(|m| m.status == "loaded") {
-            self.save(gov, model).await;
+            self.save(gov, model, id).await;
         }
         // The widget's load returns before the model is there; its first request restores.
         if path == "/models/load" || !self.dir.join(Self::file(target).0).is_file() {
             return;
         }
-        if self.restore(gov, target).await {
+        if self.restore(gov, target, id).await {
             match self.models(gov).await {
                 Ok(models) => {
                     if let Some(loaded) = models.iter().find(|m| m.id == target.id) {
@@ -836,7 +1062,7 @@ impl SlotCache {
     /// The loaded model's slot has had no task since the model was loaded.
     async fn slot_fresh(&self, gov: &Governor, id: &str) -> bool {
         let path = format!("/slots?model={}&autoload=false", encode(id));
-        match upstream_json(gov, Method::GET, &path, None).await {
+        match upstream_json(gov, Method::GET, &path, None, None).await {
             Ok((status, slots)) if status.is_success() => {
                 slots.as_array().and_then(|s| s.first()).is_some_and(|slot| slot.get("id_task").is_none())
             }
@@ -853,12 +1079,13 @@ impl SlotCache {
 
     /// Saves a loaded model's slot. The server writes it under a temporary name and waits for a
     /// task on the slot to end first; an empty slot leaves the model's last file as it was.
-    async fn save(&self, gov: &Governor, model: &Model) {
+    async fn save(&self, gov: &Governor, model: &Model, request: Option<u64>) {
+        gov.phase(request, "saving");
         let (file, part, stem) = Self::file(model);
         let id = &model.id;
         let started = Instant::now();
         let body = json!({"model": id, "filename": part});
-        let answer = upstream_json(gov, Method::POST, "/slots/0?action=save&autoload=false", Some(&body)).await;
+        let answer = upstream_json(gov, Method::POST, "/slots/0?action=save&autoload=false", Some(&body), None).await;
         let saved = match answer {
             Ok((status, answer)) if status.is_success() => answer,
             Ok((status, answer)) => {
@@ -880,6 +1107,11 @@ impl SlotCache {
         };
         match commit.map_err(io::Error::other).and_then(|r| r) {
             Ok(dropped) => {
+                let ms = millis(started);
+                if let Some(request) = request {
+                    gov.update(request, |f| f.row["save_ms"] = json!(ms));
+                }
+                gov.disk_event(json!({"model": id, "action":"save", "bytes":saved["n_written"], "tokens":tokens, "ms":ms}));
                 gov.log(format_args!(
                     "slot cache: {id}: saved {tokens} tokens, {:.1} MiB, in {:.2} s, {:.2} s of it to disk",
                     mib(saved["n_written"].as_u64().unwrap_or(0)),
@@ -887,7 +1119,7 @@ impl SlotCache {
                     written.elapsed().as_secs_f64(),
                 ));
                 for name in dropped {
-                    gov.log(format_args!("slot cache: dropped {name}"));
+                    self.dropped(gov, &name);
                 }
             }
             Err(e) => gov.log(format_args!("slot cache: {id}: {file}: {e}")),
@@ -896,13 +1128,20 @@ impl SlotCache {
 
     /// Restores a model's slot from its file, which loads the model if it is not. A file the
     /// server refuses goes; the request then runs as it would have without one.
-    async fn restore(&self, gov: &Governor, model: &Model) -> bool {
+    async fn restore(&self, gov: &Governor, model: &Model, request: Option<u64>) -> bool {
+        gov.phase(request, "restoring");
         let (file, _, _) = Self::file(model);
         let id = &model.id;
         let started = Instant::now();
         let body = json!({"model": id, "filename": file});
-        match upstream_json(gov, Method::POST, "/slots/0?action=restore", Some(&body)).await {
+        match upstream_json(gov, Method::POST, "/slots/0?action=restore", Some(&body), request).await {
             Ok((status, answer)) if status.is_success() => {
+                let ms = &answer["timings"]["restore_ms"];
+                if let Some(request) = request {
+                    gov.update(request, |f| f.row["restore_ms"] = ms.clone());
+                }
+                gov.disk_event(json!({"model":id, "action":"restore", "bytes":answer["n_read"],
+                                      "tokens":answer["n_restored"], "ms":ms}));
                 if let Err(e) = File::options().write(true).open(self.dir.join(&file)).and_then(|f| f.set_modified(SystemTime::now())) {
                     gov.log(format_args!("slot cache: {file}: {e}"));
                 }
@@ -915,6 +1154,7 @@ impl SlotCache {
                 true
             }
             Ok((status, answer)) => {
+                gov.disk_event(json!({"model":id, "action":"reject"}));
                 if status == StatusCode::BAD_REQUEST {
                     let _ = std::fs::remove_file(self.dir.join(&file));
                 }
@@ -943,7 +1183,7 @@ impl SlotCache {
         };
         let mut saved = 0;
         for model in models.iter().filter(|m| m.status == "loaded") {
-            self.save(gov, model).await;
+            self.save(gov, model, None).await;
             saved += 1;
         }
         saved
@@ -956,6 +1196,7 @@ impl SlotCache {
             result => result?,
         };
         gov.log(format_args!("slot cache: cleared, {removed} files"));
+        gov.disk_event(json!({"action":"clear", "count":removed}));
         Ok(removed)
     }
 
@@ -971,14 +1212,14 @@ impl SlotCache {
         };
         gov.log(format_args!("slot cache: {}", self.setting()));
         for name in &dropped {
-            gov.log(format_args!("slot cache: dropped {name}"));
+            self.dropped(gov, name);
         }
         Ok(dropped.len())
     }
 
     /// The limit, for the log.
     fn setting(&self) -> String {
-        let (files, bytes) = slot_usage(&self.dir);
+        let (_, files, bytes) = self.inventory();
         let held = format!("{files} files of {:.1} MiB in {}", mib(bytes), self.dir.display());
         match self.limit_gb.load(Ordering::Relaxed) {
             0 => format!("off, {held}"),
@@ -988,14 +1229,15 @@ impl SlotCache {
 }
 
 /// A request of the governor's own to llama-server, and its answer as JSON with its status.
-async fn upstream_json(gov: &Governor, method: Method, path: &str, body: Option<&Value>) -> Result<(StatusCode, Value), String> {
+async fn upstream_json(gov: &Governor, method: Method, path: &str, body: Option<&Value>, id: Option<u64>) -> Result<(StatusCode, Value), String> {
     let uri = format!("{}{path}", gov.cfg.upstream);
-    let request = Request::builder()
+    let mut request = Request::builder()
         .method(method)
         .uri(&uri)
         .header(CONTENT_TYPE, "application/json")
         .body(full(body.map_or_else(Bytes::new, |b| Bytes::from(b.to_string()))))
         .map_err(|e| format!("{uri}: {e}"))?;
+    gov.tag(id, request.headers_mut());
     let answer = gov.client.request(request).await.map_err(|e| format!("{uri}: {e}"))?;
     let status = answer.status();
     let bytes = answer.into_body().collect().await.map_err(|e| format!("{uri}: {e}"))?.to_bytes();
@@ -1103,8 +1345,9 @@ fn status(gov: &Governor) -> Response<BoxedBody> {
         "in use"
     };
     let slot_cache = gov.slots.as_ref().map_or(Value::Null, |cache| {
-        let (files, bytes) = slot_usage(&cache.dir);
-        json!({"dir": cache.dir, "limit_gb": cache.limit_gb.load(Ordering::Relaxed), "files": files, "bytes": bytes})
+        let (entries, files, bytes) = cache.inventory();
+        json!({"dir": cache.dir, "limit_gb": cache.limit_gb.load(Ordering::Relaxed),
+               "files": files, "bytes": bytes, "entries":entries})
     });
     let hist: Vec<u64> = (0..CTL_HIST).map(|i| u64_at(CTL_HEAD + 8 * i)).collect();
     let body = format!(
@@ -1135,7 +1378,13 @@ fn requests(gov: &Governor, uri: &Uri) -> Response<BoxedBody> {
     let since = query_param(uri, "since").and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
     let requests = gov.requests.lock().unwrap_or_else(PoisonError::into_inner);
     let after: Vec<&Value> = requests.kept.iter().filter(|r| r["id"].as_u64().is_some_and(|id| id > since)).collect();
-    json_response(json!({"last": requests.last, "requests": after}))
+    let active: Vec<Value> = requests.active.values().map(|flight| {
+        let mut row = flight.row.clone();
+        row["wall_ms"] = json!(millis(flight.started));
+        row
+    }).collect();
+    json_response(json!({"instance":gov.instance, "last": requests.last, "requests": after,
+                         "active":active, "memory":requests.memory, "events":requests.events}))
 }
 
 /// The completion in flight or the last one: with `?id=` its id, the answer from byte `offset`
@@ -1218,6 +1467,7 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
         (&Method::DELETE, SLOTS_PATH) => return Ok(slots(&gov, SlotsAction::Clear).await),
         _ => {}
     }
+    let started = Instant::now();
     let (mut parts, body) = request.into_parts();
     let mut body = body.boxed();
 
@@ -1231,9 +1481,10 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
     let autoload = query_param(&parts.uri, "autoload").is_none_or(|a| a == "true" || a == "1");
     let cache = gov.slots.as_ref().filter(|cache| cache.on() && autoload);
     let watch = parts.method == Method::POST && completion_path(parts.uri.path());
-    // A POST's JSON body is read whole when the slot cache needs its model or the dashboard its text.
+    // The original bytes go upstream. Only the optional text view retains the prompt.
     let mut sent = None;
-    if parts.method == Method::POST && (cache.is_some() || (watch && gov.cfg.texts)) {
+    let model_change = matches!(parts.uri.path(), "/models/load" | "/models/unload");
+    if parts.method == Method::POST && (cache.is_some() || watch || model_change) {
         let bytes = match body.collect().await {
             Ok(collected) => collected.to_bytes(),
             Err(e) => return Ok(plain(StatusCode::BAD_REQUEST, format!("a3i-governor: request body: {e}\n"))),
@@ -1241,6 +1492,10 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
         sent = serde_json::from_slice::<Value>(&bytes).ok();
         body = full(bytes);
     }
+    let watch = watch.then(|| Observation::start(gov.clone(), parts.uri.path(), &parts.headers,
+                                                 sent.as_ref().unwrap_or(&Value::Null), started));
+    let id = watch.as_ref().map(|obs| obs.id);
+    parts.headers.remove("x-a3i-session");
     if let Some(cache) = cache {
         let name = if parts.method == Method::POST {
             sent.as_ref().and_then(|v| v.get("model")?.as_str().map(str::to_string))
@@ -1250,15 +1505,15 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
             None
         };
         if let Some(name) = name {
-            cache.before(&gov, &parts.method, parts.uri.path(), &name).await;
+            cache.before(&gov, &parts.method, parts.uri.path(), &name, id).await;
         }
     }
-
-    let watch = watch.then(|| {
-        let path = parts.uri.path().to_string();
-        let live = gov.cfg.texts.then(|| gov.live_begin(&path, sent.as_ref().map(prompt_text).unwrap_or_default()));
-        (path, live)
-    });
+    if model_change && let Some(model) = sent.as_ref().and_then(|s| s["model"].as_str()) {
+        gov.requests.lock().unwrap_or_else(PoisonError::into_inner).memory.retain(|m| m["model"] != model);
+    }
+    drop(sent);
+    gov.phase(id, "dispatching");
+    gov.tag(id, &mut parts.headers);
     let target = parts.uri.path_and_query().map_or("/", |t| t.as_str());
     let Ok(uri) = format!("{}{target}", gov.cfg.upstream).parse::<Uri>() else {
         return Ok(plain(StatusCode::BAD_REQUEST, "a3i-governor: bad request target\n".into()));
@@ -1272,18 +1527,44 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
         Ok(mut response) => {
             strip_hop_headers(response.headers_mut());
             match watch {
-                Some((path, live)) => Ok(response.map(|body| Watched::new(gov.clone(), path, live, body.boxed()).boxed())),
+                Some(obs) => Ok(response.map(|body| Watched::new(obs, body.boxed()).boxed())),
                 None => Ok(response.map(BodyExt::boxed)),
             }
         }
         Err(e) => {
-            if let Some((_, Some(id))) = watch {
+            if gov.cfg.texts && let Some(id) = id {
                 gov.live_said(id, &format!("(no answer: {e})"), false);
-                gov.live.lock().unwrap_or_else(PoisonError::into_inner).done = true;
             }
             Ok(plain(StatusCode::BAD_GATEWAY, format!("a3i-governor: {}: {e}\n", gov.cfg.upstream)))
         }
     }
+}
+
+/// The installed units share a private runtime directory. Never unlink a regular file
+/// or another governor's live endpoint. A stopped process can leave a stale socket.
+fn event_socket() -> io::Result<Option<AsyncFd<UnixDatagram>>> {
+    let Some(path) = std::env::var_os("A3I_EVENTS") else { return Ok(None) };
+    if std::fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_socket())
+        && UnixDatagram::unbound()?.connect(&path).is_err_and(|e| e.kind() == io::ErrorKind::ConnectionRefused)
+    {
+        std::fs::remove_file(&path)?;
+    }
+    let socket = UnixDatagram::bind(&path)?;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+    socket.set_nonblocking(true)?;
+    // SAFETY: AsyncFd owns the socket and its descriptor stays open until it is dropped.
+    Ok(Some(unsafe { AsyncFd::register_with_interest(socket, Interest::READABLE) }?))
+}
+
+async fn observe_server(gov: Arc<Governor>) -> io::Result<()> {
+    if let Some(socket) = &gov.events {
+        loop {
+            let mut ready = socket.readable().await?;
+            ready.clear_ready();
+            gov.drain_events();
+        }
+    }
+    Ok(())
 }
 
 async fn run(cfg: Config) -> Result<(), BoxError> {
@@ -1292,6 +1573,7 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
     let listener = TcpListener::bind(cfg.listen).await.map_err(|e| format!("{}: {e}", cfg.listen))?;
     let mut connector = HttpConnector::new();
     connector.set_nodelay(true);
+    let mut dropped = Vec::new();
     let slots = match &cfg.slots {
         Some((dir, gb)) => {
             let at = |e: io::Error| format!("{}: {e}", dir.display());
@@ -1299,12 +1581,13 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
             // What a save cut short left behind, and what a lower limit than the last one drops.
             slot_remove(dir, &[".part"]).map_err(at)?;
             if *gb > 0 {
-                slot_evict(dir, gb << 30).map_err(at)?;
+                dropped = slot_evict(dir, gb << 30).map_err(at)?;
             }
             Some(SlotCache {
                 dir: dir.clone(),
                 limit_gb: AtomicU64::new(*gb),
                 checked: tokio::sync::Mutex::new(HashSet::new()),
+                names: Mutex::new(HashMap::new()),
             })
         }
         None => None,
@@ -1316,6 +1599,8 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
         idle_watching: AtomicBool::new(false),
         slots,
         requests: Mutex::new(Requests::default()),
+        instance: (now() * 1e6) as u64,
+        events: event_socket()?,
         live: Mutex::new(Live::default()),
         cfg,
     });
@@ -1324,6 +1609,23 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
     gov.log(format_args!("listening on {}, upstream {}, control {}", gov.cfg.listen, gov.cfg.upstream, gov.cfg.ctl.display()));
     if let Some(cache) = &gov.slots {
         gov.log(format_args!("slot cache: {}", cache.setting()));
+        let gov = gov.clone();
+        tokio::spawn(async move {
+            if let Some(cache) = &gov.slots {
+                let _ = cache.models(&gov).await;
+                for file in dropped {
+                    cache.dropped(&gov, &file);
+                }
+            }
+        });
+    }
+    if gov.events.is_some() {
+        let gov = gov.clone();
+        tokio::spawn(async move {
+            if let Err(e) = observe_server(gov.clone()).await {
+                gov.log(format_args!("server observations stopped: {e}"));
+            }
+        });
     }
     if gov.cfg.idle_ms > 0 {
         match idle_connect(gov.cfg.idle_ms) {

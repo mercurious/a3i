@@ -99,19 +99,33 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   and what the control block holds now, with the backend's counters of paced submissions and
   `hist`, their histogram of 16 buckets. It reads the block and writes nothing. Other methods on
   that path go upstream.
-- `GET /a3i/requests` lists the completions passed back lately, the last 500 in memory: each
-  with an id, its time, the path, the model and the server's `timings` (tokens and t/s of the
-  prompt and the generation, tokens taken from the cache). They are read from the answer on its
-  way back, which goes to the client unchanged: from the body, or from a stream's last event.
-  `?since=<id>` gives those after an id; `last` is the newest id. For the dashboard
-  (`../DOSSIER.md` §12.7).
+- `GET /a3i/requests` returns the last 500 completions with `timings` read from the answer on
+  its way back unchanged. `?since=<id>` filters these by completion order; `last` is the newest
+  id. `instance` changes on restart. `active` lists requests in flight by start order (`request`,
+  also used for texts). The response includes the most recent `memory` snapshots by model and
+  up to 64 cache `events`. All in memory, including with `--no-texts` (no texts in these records).
+- `wall_ms` runs from the governor receiving the request headers to the response body's end.
+  `first_ms` is the first streamed text, reasoning or tool delta; `null` for nonstreamed answers
+  or no such delta. Neither HTTP headers nor SSE pings count. `load_ms`, `queue_ms`, `save_ms`,
+  `restore_ms` and the server's own `timings` are separate observations, not an additive breakdown.
+  Slot saves include sync; disk restore time is the server's, excluding the router's model load.
+  `router_queue_ms` is a wait for a model slot, `queue_ms` for admission at the worker, and
+  `ram_restore_ms` measures a successful state transfer out of the RAM prompt cache.
+- `session` groups requests to one model. The chat page supplies a fresh `X-A3i-Session` on
+  New chat; other clients can send that header, `X-Conversation-Id`, `X-Session-Id`, or a
+  `conversation_id` or `session_id` in JSON. Otherwise the governor recognises a previous
+  message list followed by an assistant turn, with the same system and tools. This uses keyed
+  fingerprints in memory, not the messages themselves. Identical histories can be ambiguous;
+  use a stable id to keep a session across compaction. Session ids never select model state.
 - `GET /a3i/dashboard` is a one-page dashboard (`src/dashboard.html`, built into the binary):
   the desktop and the loaded models; prompt and generation speed with a bar on the best at the
   same prompt size and a curve for each size; pacing, as the share of the time in paced
   submissions, submissions a second, their lengths since the page was opened and the longest
-  since the server started; insights over those; each completion with its tokens, speeds and
-  cached tokens. It reads `/a3i/requests`, `/a3i/status` and `/models` once a second, without
-  animation. `../lab/console.py` serves the same page with a lab run's readings, where frames and
+  since the server started; prompt progress, estimated time remaining once the first batch
+  finishes and context use; the cache inspector and session history. Select a session or
+  order requests by wait or rereads. Times are sums of the retained requests, not elapsed
+  session time. It reads `/a3i/requests` and `/a3i/status` once a second, `/models` every
+  fifth poll, without animation. `../lab/console.py` serves the same page with a lab run's readings, where frames and
   the GPU's clock have cards too.
 - `GET /a3i/live` is the completion in flight, or the last one, for the dashboard's texts: its id,
   path, start and whether it is done, its prompt as `[role] text` lines (the first 200,000 bytes),
@@ -123,6 +137,23 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   model, talk to it, stop an answer. It uses `/models` and `/v1/chat/completions` on the same
   origin, so it works in any browser pointed at the governor. Sending to a model that is not
   loaded loads it.
+
+## Server observations
+
+The installed units set `A3I_EVENTS=%t/a3i-events`. By hand, set `A3I_EVENTS` to the same
+socket path in a private runtime directory for the patched `llama-server` and governor.
+This is separate from the Vulkan pace block. The governor supplies an internal request number;
+the server sends counts, durations and cache decisions back as nonblocking local datagrams.
+There are no prompts, answers or client session ids on this socket. It is not a control channel.
+Without it, or on a lost observation, the dashboard still has the HTTP timings; missing
+observations are not zero. No polling of `/slots` for progress or pacing.
+
+`matched` is the common token prefix on the state selected for this request. `reused` is
+what the server could keep after rollback. Even a full match needs logits for the next token.
+`input` includes the reused prefix; `read` excludes it. Checkpoints are token positions.
+RAM is the server's prompt cache, not process memory or the whole live KV allocation; active
+checkpoint bytes are shown separately. These are snapshots, not a continuous memory sampler.
+Loading a saved slot does not mean a single token matched. See `../patch/README.md`.
 
 ## Slot cache
 
@@ -146,7 +177,8 @@ another model or a restart reads only what is new (`../DOSSIER.md` §4.52). Off 
 - Files: `<model>-<hash>.<key>.slot` in `--slot-dir`, one a model, the least recently used going
   first past the limit; written under `.part`, synced and renamed. `DELETE /a3i/slots` removes
   them all, the cache on or off; `GET /a3i/status` has `slot_cache` with the directory, the
-  limit (`limit_gb`, 0 when off), and the files' number and bytes; `null` without `--slot-dir`.
+  limit (`limit_gb`, 0 when off), the files' number and bytes, and `entries` by model
+  (a filename stem if the model is unknown); `null` without `--slot-dir`.
 - `POST /a3i/slots/limit` with `{"gb": N}` sets the limit at once, no restart: 0 turns the cache
   off and keeps the files, a lower limit drops the least recently used past it. The setting
   that holds across restarts is the drop-in `../systemd/a3i-slot-cache GB` writes, and that
@@ -181,7 +213,6 @@ on the server (`../patch/README.md`).
 - HTTP/1.1 without TLS, no authentication of its own. It listens on localhost unless told
   otherwise.
 - The slot cache keeps one conversation a model, the last; the server's prompt cache in RAM
-  holds the others only while the model stays loaded. Restoring a large slot was not measured
-  at 65,536 tokens, nor the frame rate while it is read (`../DOSSIER.md` §4.52).
+  holds the others only while the model stays loaded and they fit (`../DOSSIER.md` §4.53).
 - Not here yet: a closed loop on frame pacing, Ollama endpoints, CPU routing for generation
   (`../DOSSIER.md` §7, §8).

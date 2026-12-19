@@ -14,23 +14,25 @@
 <style>
   :root {
     color-scheme: light dark;
-    --muted: #8a8a8a; --line: #8884; --card: #8881; --bad: #e0473c; --ok: #2fa37a; --warn: #d9a21b;
+    --muted: color-mix(in srgb, CanvasText 65%, Canvas); --line: #8884; --card: #8881; --bad: #e0473c; --ok: #2fa37a; --warn: #d9a21b;
     --c1: #3b8fd9; --c2: #c9852b; --c3: #2fa37a; --c4: #9a6bd1;
   }
   :root[data-theme="light"] { color-scheme: light; }
   :root[data-theme="dark"] { color-scheme: dark; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  .theme { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-  .theme label { padding: 1px 7px; cursor: pointer; font-size: 11px; color: var(--muted); }
-  .theme input { display: none; }
+  .theme { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; padding: 2px; gap: 2px; }
+  .theme label { padding: 4px 8px; cursor: pointer; font-size: 12px; color: var(--muted); border-radius: 4px; }
+  .theme label:hover { color: CanvasText; }
+  .theme label:has(:focus-visible) { outline: 2px solid var(--c1); }
+  .theme input { position: absolute; width: 1px; height: 1px; opacity: 0; }
   .theme label:has(input:checked) { background: var(--line); color: CanvasText; }
   body { font: 13px/1.4 -apple-system, system-ui, sans-serif; margin: 10px; }
   .mono, pre, .num { font-family: ui-monospace, Menlo, monospace; }
   .grid { display: grid; gap: 10px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
   .card { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 10px 12px; min-width: 0; }
   .wide { grid-column: 1 / -1; }
-  .label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex;
+  .label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex;
            justify-content: space-between; gap: 8px; }
   .big { font: 600 26px/1.15 ui-monospace, Menlo, monospace; margin: 4px 0 2px; }
   .big small { font-size: 13px; font-weight: normal; color: var(--muted); }
@@ -39,7 +41,7 @@
   .meter { position: relative; height: 6px; border-radius: 3px; background: var(--line); margin: 6px 0 2px; }
   .meter i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--c1); }
   .meter b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: currentColor; opacity: .55; }
-  .scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .scale { display: flex; justify-content: space-between; gap: 4px; font-size: 12px; color: var(--muted); }
   svg.spark { display: block; width: 100%; height: 56px; margin-top: 6px; overflow: visible; }
   svg.spark path.line { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
   svg.spark path.area { stroke: none; opacity: .12; }
@@ -56,6 +58,34 @@
   .req .meter { margin: 2px 0 0; }
   .req .facts { grid-column: 2 / -1; color: var(--muted); font-size: 12px; }
   .req .v { font-size: 12px; }
+  .telemetry, #rows { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .telemetry .label, #history .label { flex-wrap: wrap; }
+  .telemetry strong { display: block; margin: 5px 0 2px; }
+  .telemetry .sub, .telemetry .num { margin-top: 3px; }
+  .telemetry .meter { margin: 7px 0 5px; }
+  .telemetry .meter b { opacity: 1; transform: translateX(-1px); }
+  #inference > div + div, #events, #sessions:not([hidden]) + #history { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+  #inference strong { font-size: 15px; }
+  #cache-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 8px 18px; }
+  #events summary { cursor: pointer; padding: 3px 0; }
+  #events summary:hover, #controls select:hover, #controls button:enabled:hover { background: var(--line); }
+  #events-list > div { border-top: 1px solid var(--line); padding: 4px 0; }
+  #events-list, #files, body.installed :is(#pp-range, #tg-range, #insights) { max-height: 12rem; overflow: auto; }
+  #controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 6px 0; }
+  #controls label { min-width: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 5px; }
+  #controls select, #controls button { min-width: 0; font: inherit; border-radius: 5px; border: 1px solid var(--line);
+                                    padding: 4px 6px; background: Canvas; color: CanvasText; cursor: pointer; }
+  #controls select { max-width: 36em; }
+  #controls button:disabled { cursor: default; color: var(--muted); background: var(--card); }
+  #controls button:enabled:active { background: var(--card); }
+  :focus-visible { outline: 2px solid var(--c1); outline-offset: 2px; }
+  body.installed .req { grid-template-columns: minmax(4ch, max-content) repeat(2, minmax(0, 1fr)); padding: 8px 0; }
+  body.installed .req .facts { grid-column: 1 / -1; color: CanvasText; }
+  body.installed #rows { max-height: 60vh; overflow: auto; }
+  @media (min-width: 960px) {
+    body.installed .grid:has(#pp-card:not([hidden])) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    body.installed .grid:has(#pp-card:not([hidden])) > :is(:first-child, #inference-card, section:has(#insights)) { order: -1; }
+  }
   ul { margin: 6px 0 0; padding-left: 16px; }
   li { margin: 3px 0; }
   #notes { white-space: pre-wrap; margin: 8px 0 0; font-size: 12px; }
@@ -80,6 +110,11 @@
       <div class="scale"><span id="count"></span><span id="clock"></span></div>
     </div>
     <div id="phase" class="sub" style="margin-top:6px"></div>
+  </section>
+
+  <section class="card telemetry" id="inference-card" hidden>
+    <div class="label"><span>Inference</span><span id="active-count" role="status"></span></div>
+    <div id="inference"></div>
   </section>
 
   <section class="card" id="pp-card" hidden>
@@ -136,8 +171,39 @@
     <pre id="notes"></pre>
   </section>
 
+  <section class="card wide telemetry" id="cache-card" hidden>
+    <div class="label">Cache inspector</div>
+    <div id="cache-grid">
+      <div><strong>Prompt reuse</strong><div id="reuse"></div></div>
+      <div><strong>Slot checkpoints</strong><div id="checkpoints"></div></div>
+      <div><strong>RAM prompt cache</strong><div id="memory"></div></div>
+      <div><strong>Saved slots on disk</strong><div id="disk"></div><div id="files"></div></div>
+    </div>
+    <details id="events">
+      <summary id="events-title">No cache events yet</summary>
+      <div id="events-list"></div>
+    </details>
+  </section>
+
   <section class="card wide">
-    <div class="label"><span>Requests</span><span>bars on the best at the same prompt size</span></div>
+    <div class="telemetry" id="sessions" hidden>
+      <div class="label"><span>Session history</span><span id="retained"></span></div>
+      <div id="controls">
+        <label>Session <select id="session"><option value="">All sessions</option></select></label>
+        <label>Order <select id="order">
+          <option value="id">Latest first</option>
+          <option value="wall_ms">Longest request</option>
+          <option value="prompt_ms">Longest prompt time</option>
+          <option value="replay">Most tokens reread</option>
+        </select></label>
+        <span id="pages" hidden>
+          <button id="prev">Previous</button> <span id="page"></span> <button id="next">Next</button>
+        </span>
+      </div>
+      <div id="totals"></div>
+      <div class="sub">Times sum measured requests, which can overlap. First output is the first streamed text, reasoning or tool delta. A dash means unobserved.</div>
+    </div>
+    <div id="history"><div class="label"><span>Requests</span><span>bars on the best at the same prompt size</span></div></div>
     <div id="rows" class="sub">none yet</div>
   </section>
 
@@ -156,6 +222,7 @@ const HIST_EDGES_US = [0, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 800
 const NS = "http://www.w3.org/2000/svg";
 document.title = GOVERNOR ? "a3i" : "a3i lab console";
 $("run-title").textContent = GOVERNOR ? "a3i" : "a3i lab run";
+document.body.classList.toggle("installed", GOVERNOR);
 
 /* System, light or dark, kept in this browser. "system" follows the OS through color-scheme. */
 function setTheme(t) {
@@ -167,7 +234,8 @@ function setTheme(t) {
 document.querySelectorAll(".theme input").forEach((i) => i.addEventListener("change", () => setTheme(i.value)));
 setTheme(localStorage.getItem("a3i-console-theme") || "system");
 
-const fmt = (v, d = 0) => v == null ? "–" : Number(v).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+const numbers = [0, 1, 2].map((d) => new Intl.NumberFormat(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }));
+const fmt = (v, d = 0) => v == null ? "–" : numbers[d].format(v);
 const pct = (v, top) => `${Math.max(0, Math.min(100, (v || 0) / top * 100)).toFixed(1)}%`;
 const clockOf = (secs) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, "0")}`;
 const timeOf = (t) => new Date(t * 1000).toLocaleTimeString();
@@ -419,27 +487,39 @@ function meterCell(value, top, color, digits) {
   return div;
 }
 
-function drawRows(rows) {
-  if (!rows.length) return;
-  const best = (key, n) => Math.max(1, ...rows.filter((r) => r.prompt_n === n).map((r) => r[key] || 0));
+function drawRows(rows, reference) {
+  if (!rows.length) {
+    $("rows").textContent = "none yet";
+    return;
+  }
+  const best = (key, n) => Math.max(1, ...reference.filter((r) => r.prompt_n === n).map((r) => r[key] || 0));
   $("rows").className = "";
-  $("rows").replaceChildren(...rows.slice(-50).reverse().map((r) => {
+  $("rows").replaceChildren(...rows.map((r) => {
     const warm = !r.predicted_tps;
     const div = document.createElement("div");
-    div.className = "req" + (warm ? " warm" : "");
+    div.className = "req" + (!GOVERNOR && warm ? " warm" : "");
     const n = Object.assign(document.createElement("div"), { className: "n num", textContent: `#${r.request}` });
-    const fps = (x) => x == null ? "–" : `<span class="${x < BAR ? "bad" : ""}">${fmt(x, 1)}</span>`;
-    const w = (p) => r[p].gpu_w ?? r[p].system_w;
-    const facts = document.createElement("div");
-    facts.className = "facts num";
-    facts.innerHTML = (warm ? "warm-up · " : "") + `${fmt(r.prompt_n)} tok in ${fmt(r.prompt_s, 1)} s` +
-      (r.cache_n ? ` · ${fmt(r.cache_n)} cached` : "") +
-      (r.model ? ` · ${r.model}` : "") + (r.t ? ` · ${timeOf(r.t)}` : "") +
-      (r.prefill.fps_min != null || r.decode.fps_min != null ? ` · FPS ${fps(r.prefill.fps_min)} / ${fps(r.decode.fps_min)}` : "") +
-      (r.prefill.mhz ? ` · ${fmt(r.prefill.mhz)} / ${fmt(r.decode.mhz)} MHz` : "") +
-      (w("prefill") ? ` · ${fmt(w("prefill"), 1)} / ${fmt(w("decode"), 1)} W` : "") +
-      (r.prefill.gap_ms > 50 ? ` · gap <span class="bad">${fmt(r.prefill.gap_ms)} ms</span>` : "") +
-      (r.prefill.fps_min != null || r.prefill.mhz || w("prefill") ? ` <span class="sub">(prefill / decode)</span>` : "");
+    const facts = line("", GOVERNOR ? "facts" : "facts num");
+    if (GOVERNOR) {
+      facts.append(
+        line(`${identity(r)} · ${timeOf(r.t)} · ${duration(r.wall_ms)} total`),
+        line(waitTimes(r), "sub"),
+        line(`${fmt(r.prompt_n)} read · ${fmt(r.predicted_n)} generated · ${contextUse(r)}`),
+        line(reuseFacts(r), "sub"));
+      if (r.checkpoints?.length) facts.append(line(checkpointList(r), "sub"));
+    } else {
+      facts.textContent = (warm ? "warm-up · " : "") + `${fmt(r.prompt_n)} tok in ${fmt(r.prompt_s, 1)} s` +
+        (r.cache_n ? ` · ${fmt(r.cache_n)} cached` : "") +
+        (r.model ? ` · ${r.model}` : "") + (r.t ? ` · ${timeOf(r.t)}` : "");
+      const fps = (x) => x == null ? "–" : `<span class="${x < BAR ? "bad" : ""}">${fmt(x, 1)}</span>`;
+      const w = (p) => r[p].gpu_w ?? r[p].system_w;
+      facts.insertAdjacentHTML("beforeend",
+        (r.prefill.fps_min != null || r.decode.fps_min != null ? ` · FPS ${fps(r.prefill.fps_min)} / ${fps(r.decode.fps_min)}` : "") +
+        (r.prefill.mhz ? ` · ${fmt(r.prefill.mhz)} / ${fmt(r.decode.mhz)} MHz` : "") +
+        (w("prefill") ? ` · ${fmt(w("prefill"), 1)} / ${fmt(w("decode"), 1)} W` : "") +
+        (r.prefill.gap_ms > 50 ? ` · gap <span class="bad">${fmt(r.prefill.gap_ms)} ms</span>` : "") +
+        (r.prefill.fps_min != null || r.prefill.mhz || w("prefill") ? ` <span class="sub">(prefill / decode)</span>` : ""));
+    }
     const color = sizeColor(r.prompt_n);
     div.append(n, meterCell(r.prompt_tps, best("prompt_tps", r.prompt_n), color, 1),
       warm ? Object.assign(document.createElement("div"), { className: "sub", textContent: `${fmt(r.predicted_n)} token` })
@@ -470,15 +550,237 @@ function draw(v) {
   const live = v.live || {};
   const reading = live.phase === "reading" && live.rate ? { of: live.of, rate: live.rate, request: v.request } : null;
   $("pp-src").textContent = reading ? "reading now" : "last request";
-  speedCard("pp", v.rows, "prompt_tps", reading);
-  speedCard("tg", v.rows, "predicted_tps", null);
+  if (!GOVERNOR || v.historyChanged) {
+    speedCard("pp", v.rows, "prompt_tps", reading);
+    speedCard("tg", v.rows, "predicted_tps", null);
+  }
   drawPace(v);
   drawFrames(v);
   drawGpu(v);
-  drawRows(v.rows);
+  if (!GOVERNOR) drawRows(v.rows.slice(-50).reverse(), v.rows);
   $("insights").replaceChildren(...insights(v).map((t) => Object.assign(document.createElement("li"), { textContent: t })));
   $("notes").textContent = v.notes ? "notes\n" + v.notes : "";
 }
+
+/* ---------------------------------------------------------------- inference and cache */
+
+function line(text, className = "") {
+  return Object.assign(document.createElement("div"), { className, textContent: text });
+}
+
+function meter(value, top, color) {
+  const track = line("", "meter");
+  const bar = document.createElement("i");
+  bar.style.width = pct(value, top);
+  bar.style.background = color;
+  track.append(bar);
+  return track;
+}
+
+const duration = (ms) => ms == null ? "–" : ms < 1000 ? `${fmt(ms)} ms` : `${fmt(ms / 1000, 1)} s`;
+const countOf = (n, word, plural = `${word}s`) => `${fmt(n)} ${n === 1 ? word : plural}`;
+function bytes(n) {
+  if (n == null) return "–";
+  const i = n < 1024 ? 0 : Math.min(4, Math.floor(Math.log2(n) / 10));
+  return `${fmt(n / 1024 ** i, i ? 2 : 0)} ${["B", "KiB", "MiB", "GiB", "TiB"][i]}`;
+}
+const identity = (r) => [r.model, r.session != null ? `session ${r.session}` : null].filter(Boolean).join(" · ");
+const phases = {
+  receiving: "Receiving request", dispatching: "Dispatching", loading: "Loading model", loaded: "Model loaded",
+  saving: "Saving slot", restoring: "Restoring cache", queued: "Queued", reading: "Reading prompt",
+  generating: "Generating", finished: "Finishing response",
+};
+
+function waitTimes(r) {
+  const parts = [];
+  for (const [key, label] of [["save_ms", "slot save"], ["router_queue_ms", "router wait"], ["load_ms", "load"],
+      ["restore_ms", "disk restore"], ["queue_ms", "queue"], ["ram_restore_ms", "RAM restore"]])
+    if (r[key] != null) parts.push(`${label} ${duration(r[key])}`);
+  if (r.prompt_ms != null) parts.push(`prompt ${duration(r.prompt_ms)}`);
+  if (r.predicted_ms != null) parts.push(`generation ${duration(r.predicted_ms)}`);
+  if (r.first_ms != null || r.id != null) parts.push(`first output ${duration(r.first_ms)}`);
+  return parts.join(" · ");
+}
+
+function contextUse(r) {
+  const used = r.occupied, cap = r.capacity;
+  if (!(cap > 0)) return `context ${fmt(used)} tokens`;
+  if (used == null) return `context capacity ${fmt(cap)} tokens`;
+  return `context ${fmt(used)} / ${fmt(cap)} (${pct(used, cap)}) · ${fmt(Math.max(0, cap - used))} left`;
+}
+
+// Server progress is a snapshot, not a function of elapsed wall time. Completed timings
+// take precedence; a missing count isn't evidence that nothing was reused or generated.
+function reading(r) {
+  const t = r.timings || {};
+  const read = t.prompt_n ?? r.read, cached = t.cache_n ?? r.reused, out = t.predicted_n ?? r.generated;
+  const occupied = read != null && cached != null && (out != null || r.phase === "reading")
+    ? cached + read + (out ?? 0) : null;
+  return {
+    ...r, occupied, prompt_n: read, cache_n: cached, predicted_n: out, prompt_ms: t.prompt_ms ?? r.read_ms,
+    predicted_ms: t.predicted_ms, prompt_tps: t.prompt_per_second, predicted_tps: out > 1 ? t.predicted_per_second : null,
+    replay: r.reason !== "disabled" && r.matched != null && cached != null ? Math.max(0, r.matched - cached) : null,
+    prefill: NO_PHASE, decode: NO_PHASE,
+  };
+}
+
+function drawInference(active, latest) {
+  $("inference-card").hidden = false;
+  $("active-count").textContent = active.length ? `${active.length} active` : latest ? "last request" : "idle";
+  if (!active.length && !latest) {
+    $("inference").textContent = "Waiting for a request";
+    return;
+  }
+  $("inference").replaceChildren(...(active.length ? active : [latest]).map((r) => {
+    const div = line("");
+    const title = document.createElement("strong");
+    title.textContent = `${r.id != null ? "Completed" : phases[r.phase] ?? r.phase} · ${duration(r.wall_ms)}`;
+    div.append(title, line([`#${r.request}`, identity(r)].filter(Boolean).join(" · "), "sub"));
+    if (r.phase === "reading") {
+      const total = r.input != null && r.cache_n != null ? r.input - r.cache_n : null;
+      const rate = r.prompt_ms > 0 && r.prompt_n > 0 ? r.prompt_n * 1000 / r.prompt_ms : null;
+      div.append(line(`${fmt(r.input)} prompt tokens · ${fmt(r.cache_n)} reused`));
+      const progress = total > 0 && r.prompt_n != null;
+      div.append(line(`${fmt(r.prompt_n)} / ${fmt(total)} read` + (progress ? ` (${pct(r.prompt_n, total)})` : "")));
+      if (progress) div.append(meter(r.prompt_n, total, "var(--c1)"));
+      if (rate) div.append(line(`${fmt(rate, 1)} t/s` + (total > r.prompt_n ? ` · ~${duration((total - r.prompt_n) * 1000 / rate)} left to read` : "")));
+    } else if (r.predicted_n != null) {
+      div.append(line(`${fmt(r.prompt_n)} read · ${fmt(r.cache_n)} reused · ${fmt(r.predicted_n)} generated`));
+    }
+    const times = waitTimes(r);
+    if (times) div.append(line(times, "sub"));
+    if (r.capacity > 0 && r.occupied != null) div.append(meter(r.occupied, r.capacity, "var(--c4)"));
+    if (r.capacity > 0 || r.occupied != null) div.append(line(contextUse(r)));
+    return div;
+  }));
+}
+
+const sources = { live: "Live slot", ram: "RAM", disk: "Disk", cold: "Cold" };
+const reasons = {
+  disabled: "Caching disabled", empty: "Empty slot", diverged: "Prefix diverged", append: "Prompt appended",
+  checkpoint: "Rolled back to checkpoint", no_checkpoint: "No usable checkpoint", restore_failed: "Restore failed",
+  logits: "One token needed for logits",
+};
+
+function reuseFacts(r) {
+  const parts = [sources[r.source], reasons[r.reason]];
+  if (r.reason !== "disabled" && r.matched != null) parts.push(`${fmt(r.matched)} matched`);
+  parts.push(`${fmt(r.cache_n)} reused`);
+  if (r.replay != null) parts.push(`${fmt(r.replay)} ${r.phase === "reading" ? "to reread" : "reread"}`);
+  if (r.reason !== "disabled" && r.input != null && r.matched != null) parts.push(`${fmt(r.input - r.matched)} unmatched`);
+  return parts.filter(Boolean).join(" · ");
+}
+
+const checkpointList = (r) => `Checkpoints at tokens ${r.checkpoints.map((n) => fmt(n)).join(", ")}`;
+function drawCache(reqs, disk, active, latest) {
+  $("cache-card").hidden = false;
+  const r = active.find((x) => x.cache_n != null) || latest;
+  $("reuse").textContent = "Waiting for a prompt";
+  if (r) $("reuse").replaceChildren(line(`#${r.request} · ${identity(r)}`, "sub"), line(reuseFacts(r)));
+  $("memory").replaceChildren();
+  $("checkpoints").replaceChildren();
+  for (const m of reqs.memory || []) {
+    // A snapshot survives an unload. Don't attribute it to a different loaded model or alias.
+    const loaded = gov.models.some((x) => x.id === m.model && (!x.status || x.status.value === "loaded"));
+    const label = `${m.model} · ${loaded ? "loaded" : "last observed"}`;
+    $("memory").append(line(label, "sub"), line(m.ram_limit == null ? "No RAM cache reported" :
+      `${bytes(m.ram_bytes)} / ${m.ram_limit === 0 ? "unlimited" : bytes(m.ram_limit)}`));
+    if (m.ram_limit > 0 && m.ram_bytes != null) $("memory").append(meter(m.ram_bytes, m.ram_limit, "var(--c3)"));
+    if (m.ram_entries != null) $("memory").append(line(`${countOf(m.ram_entries, "entry", "entries")} · ${countOf(m.ram_tokens, "token")}`, "sub"));
+    $("checkpoints").append(line(label, "sub"), line(`${countOf(m.checkpoints?.length, "checkpoint")} · ${bytes(m.checkpoint_bytes)}`));
+    if (m.checkpoints?.length) {
+      if (m.capacity > 0) {
+        const track = line("", "meter");
+        for (const n of m.checkpoints) {
+          const mark = document.createElement("b");
+          mark.style.left = pct(n, m.capacity);
+          mark.title = `Token ${fmt(n)} of ${fmt(m.capacity)}`;
+          track.append(mark);
+        }
+        $("checkpoints").append(track);
+      }
+      $("checkpoints").append(line(checkpointList(m), "sub"));
+    }
+  }
+  if (!reqs.memory?.length) {
+    $("memory").textContent = "No RAM snapshot yet";
+    $("checkpoints").textContent = "No slot snapshot yet";
+  }
+  $("disk").textContent = disk?.limit_gb ? `${bytes(disk.bytes)} / ${fmt(disk.limit_gb)} GiB · ${countOf(disk.files, "file")}` :
+    disk?.files ? `Disk cache off · ${bytes(disk.bytes)} retained` : "Disk cache off";
+  if (disk?.limit_gb) $("disk").append(meter(disk.bytes, disk.limit_gb * 2 ** 30, "var(--c2)"));
+  $("files").replaceChildren(...(disk?.entries || []).map((f) => line(`${f.model} · ${bytes(f.bytes)}`, "sub")));
+
+  const events = reqs.events || [];
+  const key = JSON.stringify(events);
+  if (gov.eventsKey === key) return;
+  gov.eventsKey = key;
+  const lines = events.reverse().map((e) => [
+    timeOf(e.t), `${e.tier === "ram" ? "RAM" : "Disk"} ${e.action}`, e.model,
+    e.count != null ? `×${fmt(e.count)}` : null, e.bytes != null ? bytes(e.bytes) : null,
+    e.tokens != null ? `${fmt(e.tokens)} tokens` : null, e.ms != null ? duration(e.ms) : null,
+  ].filter(Boolean).join(" · "));
+  $("events-title").textContent = lines.length ? `Cache events (${lines.length}) · latest: ${lines[0]}` : "No cache events yet";
+  $("events-list").replaceChildren(...lines.map((text) => line(text)));
+}
+
+/* The selection, ordering and page belong to the reader, not to the poll loop. */
+const PAGE_SIZE = 50;
+let page = 0;
+function sessionOptions() {
+  const sessions = new Map();
+  for (const r of gov.rows) {
+    if (r.session == null) continue;
+    const s = sessions.get(r.session) || { model: r.model, n: 0, ms: 0 };
+    s.n++;
+    s.ms += r.wall_ms;
+    sessions.set(r.session, s);
+  }
+  const select = $("session");
+  select.options[0].text = `All sessions (${sessions.size})`;
+  for (let i = select.length - 1; i > 0; i--) {
+    const option = select.options[i], id = Number(option.value);
+    if (!sessions.has(id)) {
+      if (option.selected) page = 0;
+      option.remove();
+    } else sessions.get(id).option = option;
+  }
+  for (const [id, s] of sessions) {
+    const text = `${id} · ${s.model || "Default model"} · ${countOf(s.n, "request")} · ${duration(s.ms)}`;
+    if (!s.option) select.add(new Option(text, id));
+    else if (s.option.text !== text) s.option.text = text;
+  }
+}
+
+function drawHistory() {
+  $("sessions").hidden = !gov.rows.length;
+  $("retained").textContent = `${gov.rows.length} of 500 records`;
+  const session = $("session").value, key = $("order").value;
+  const rows = gov.rows.filter((r) => !session || String(r.session) === session);
+  rows.sort((a, b) => (b[key] ?? -1) - (a[key] ?? -1) || b.id - a.id);
+  const sum = (key) => rows.reduce((n, r) => r[key] == null ? n : (n ?? 0) + r[key], null);
+  const first = rows.reduce((n, r) => n + (r.first_ms != null), 0);
+  $("totals").replaceChildren(
+    line(`${countOf(rows.length, "request")} · ${duration(sum("wall_ms"))} total · ${fmt(sum("cache_n"))} reused · ${fmt(sum("prompt_n"))} read · ${fmt(sum("predicted_n"))} generated`),
+    line(`Prompt ${duration(sum("prompt_ms"))} · generation ${duration(sum("predicted_ms"))} · first output ${duration(sum("first_ms"))} (${first}/${rows.length}) · ` +
+      `queue ${duration(sum("queue_ms"))} · router wait ${duration(sum("router_queue_ms"))} · load ${duration(sum("load_ms"))} · ` +
+      `save ${duration(sum("save_ms"))} · disk restore ${duration(sum("restore_ms"))} · RAM restore ${duration(sum("ram_restore_ms"))}`, "sub"));
+  const pages = Math.ceil(rows.length / PAGE_SIZE);
+  page = Math.max(0, Math.min(page, pages - 1));
+  $("pages").hidden = pages <= 1;
+  $("page").textContent = `${page + 1} / ${pages}`;
+  $("prev").disabled = !page;
+  $("next").disabled = page + 1 >= pages;
+  drawRows(rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE), gov.rows);
+}
+function showPage(n) {
+  page = n;
+  $("rows").scrollTop = 0;
+  drawHistory();
+}
+$("session").onchange = $("order").onchange = () => showPage(0);
+$("prev").onclick = () => showPage(page - 1);
+$("next").onclick = () => showPage(page + 1);
 
 /* ---------------------------------------------------------------- sources */
 
@@ -524,9 +826,19 @@ async function pollGovernor() {
     // 404: the governor keeps no texts (--no-texts)
     gov.live.texts ? fetch(`/a3i/live?id=${gov.live.id}&offset=${gov.live.offset}`).then((r) => r.ok ? r.json() : null) : null,
   ]);
-  gov.live.texts = live !== null;
+  const restarted = gov.last > reqs.last || (gov.instance != null && gov.instance !== reqs.instance);
+  gov.instance = reqs.instance;
+  if (restarted) {
+    gov.rows = [];
+    sizes = [];
+    page = 0;
+    $("session").value = "";
+    $("talks").replaceChildren();
+    answer = null;
+    gov.live = { id: "", offset: 0, texts: true };
+  } else gov.live.texts = live !== null;
   $("talks-card").hidden = !live || !live.id;
-  if (live && live.id) {
+  if (live && live.id && !restarted) {
     if (live.prompt !== undefined) {
       gov.live.id = String(live.id);
       newTalk(`${live.id} · ${live.path} · ${timeOf(live.t)}`, live.prompt, live.prompt_chars);
@@ -537,23 +849,17 @@ async function pollGovernor() {
     }
     gov.live.offset = live.offset;
   }
-  if (gov.polls++ % 5 === 0)
+  if (restarted || gov.polls++ % 5 === 0)
     gov.models = await fetch("/models").then((r) => r.ok ? r.json() : { data: [] }).then((m) => m.data || []).catch(() => []);
-  if (reqs.last < gov.last) {  // the governor restarted
-    gov.rows = [];
-    sizes = [];
+  // After a restart, the previous boot's cursor may have skipped records. Start at zero next poll.
+  const historyChanged = restarted || reqs.requests.length > 0 || gov.polls === 1;
+  gov.last = restarted ? 0 : reqs.last;
+  if (historyChanged) {
+    if (!restarted) for (const r of reqs.requests) gov.rows.push(reading(r));
+    if (gov.rows.length > 500) gov.rows.splice(0, gov.rows.length - 500);
+    sessionOptions();
+    drawHistory();
   }
-  gov.last = reqs.last;
-  for (const r of reqs.requests) {
-    const t = r.timings;
-    gov.rows.push({
-      request: r.id, t: r.t, model: typeof r.model === "string" ? r.model.split("/").pop() : null,
-      prompt_n: t.prompt_n, prompt_tps: t.prompt_per_second, prompt_s: t.prompt_ms / 1000, cache_n: t.cache_n,
-      predicted_n: t.predicted_n, predicted_tps: t.predicted_n > 1 ? t.predicted_per_second : null,
-      prefill: NO_PHASE, decode: NO_PHASE,
-    });
-  }
-  gov.rows = gov.rows.slice(-500);
   const p = status.pace, now = Date.now() / 1000;
   if (gov.prev && p.busy_us >= gov.prev.busy_us) {  // a server restarted in between starts its counters at 0
     const dt = now - gov.prev.t;
@@ -566,8 +872,11 @@ async function pollGovernor() {
   const state = (m) => (m.status || {}).value;
   const loaded = gov.models.filter((m) => state(m) === undefined || ["loaded", "loading", "sleeping"].includes(state(m)));
   const lastRow = gov.rows[gov.rows.length - 1];
+  const active = (reqs.active || []).map(reading);
+  drawInference(active, lastRow);
+  drawCache(reqs, status.slot_cache, active, lastRow);
   draw({
-    status: status.desktop, rows: gov.rows,
+    status: status.desktop, rows: gov.rows, historyChanged,
     script: loaded.length ? loaded.map((m) => m.id.split("/").pop() + (state(m) ? ` (${state(m)})` : "")).join(", ") : "no model loaded",
     line: lastRow ? `last completion at ${timeOf(lastRow.t)}` : "no completion since the governor started",
     pace: { ...p, desktop: status.desktop, series: gov.series, histSince: p.hist.map((c, i) => c - gov.firstHist[i]) },
@@ -579,6 +888,7 @@ async function poll() {
     await (GOVERNOR ? pollGovernor() : pollLab());
   } catch (e) {
     $("status").textContent = GOVERNOR ? "governor not answering" : "console.py not answering";
+    if (GOVERNOR) $("active-count").textContent = "last known state";
     console.error(e);
   } finally {
     setTimeout(poll, 1000);

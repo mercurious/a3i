@@ -934,7 +934,7 @@ fi
 apply_patches() {
     local p name
     for p in "$DIR/patch/ggml-vulkan-pace.patch" "$DIR/patch/ggml-vulkan-low-priority.patch" \
-        "$DIR/patch/ggml-vulkan-honeykrisp-tiles.patch"; do
+        "$DIR/patch/ggml-vulkan-honeykrisp-tiles.patch" "$DIR/patch/llama-server-cache.patch"; do
         if [ ! -f "$p" ]; then
             die "missing $p"
         fi

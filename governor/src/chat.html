@@ -140,6 +140,7 @@ const $ = (id) => document.getElementById(id);
 const log = $("log"), scroller = $("scroller"), input = $("input"), send = $("send"), select = $("model");
 const params = new URLSearchParams(location.search);
 let messages = [];
+let session = crypto.getRandomValues(new Uint32Array(4)).join("-");
 let running = null;   // AbortController of the request in flight
 let loadedId = "";
 
@@ -255,7 +256,7 @@ async function ask(text) {
     try {
         const res = await fetch("/v1/chat/completions", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "X-A3i-Session": session },
             body: JSON.stringify({ model: select.value, messages, stream: true }),
             signal: controller.signal,
         });
@@ -356,6 +357,7 @@ select.addEventListener("change", () => {
 $("reset").addEventListener("click", () => {
     if (running) running.abort();
     messages = [];
+    session = crypto.getRandomValues(new Uint32Array(4)).join("-");
     showEmpty();
     input.focus();
 });

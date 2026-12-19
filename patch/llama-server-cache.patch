@@ -1,0 +1,1120 @@
+diff --git a/tools/server/server-chat.cpp b/tools/server/server-chat.cpp
+index 385a1be..9eaae33 100644
+--- a/tools/server/server-chat.cpp
++++ b/tools/server/server-chat.cpp
+@@ -643,7 +643,7 @@ json server_chat_convert_anthropic_to_oai(const json & body) {
+     }
+ 
+     // Pass through common params
+-    for (const auto & key : {"temperature", "top_p", "top_k", "stream", "chat_template_kwargs", "id_slot"}) {
++    for (const auto & key : {"temperature", "top_p", "top_k", "stream", "chat_template_kwargs", "id_slot", "cache_prompt"}) {
+         if (body.contains(key)) {
+             oai_body[key] = body.at(key);
+         }
+diff --git a/tools/server/server-common.cpp b/tools/server/server-common.cpp
+index 37d73ff..60d4e7a 100644
+--- a/tools/server/server-common.cpp
++++ b/tools/server/server-common.cpp
+@@ -15,6 +15,7 @@
+ 
+ #include <algorithm>
+ #include <cerrno>
++#include <charconv>
+ #include <cmath>
+ #include <cstdlib>
+ #include <filesystem>
+@@ -57,6 +58,78 @@
+ #include <unistd.h>
+ #endif
+ 
++#if defined(__linux__)
++#include <strings.h>
++#include <sys/socket.h>
++#include <sys/un.h>
++
++namespace {
++struct a3i_sink {
++    int fd = -1;
++    sockaddr_un address = {};
++
++    a3i_sink() {
++        const char * path = std::getenv("A3I_EVENTS");
++        if (!path || !*path || std::strlen(path) >= sizeof(address.sun_path)) {
++            return;
++        }
++        address.sun_family = AF_UNIX;
++        std::strcpy(address.sun_path, path);
++        fd = socket(AF_UNIX, SOCK_DGRAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
++    }
++    ~a3i_sink() {
++        if (fd >= 0) {
++            close(fd);
++        }
++    }
++};
++
++const a3i_sink & a3i_events() {
++    static const a3i_sink sink;
++    return sink;
++}
++}
++#endif
++
++std::optional<uint64_t> a3i_request_id(const std::map<std::string, std::string> & headers) {
++#if defined(__linux__)
++    if (a3i_events().fd >= 0) {
++        for (const auto & [key, value] : headers) {
++            if (strcasecmp(key.c_str(), "x-a3i-request") == 0) {
++                uint64_t id;
++                const char * end = value.data() + value.size();
++                const auto parsed = std::from_chars(value.data(), end, id);
++                if (parsed.ec == std::errc{} && parsed.ptr == end) {
++                    return id;
++                }
++                break;
++            }
++        }
++    }
++#else
++    (void) headers;
++#endif
++    return std::nullopt;
++}
++
++void a3i_event(uint64_t request, const char * phase, json fields) {
++#if defined(__linux__)
++    const auto & sink = a3i_events();
++    fields["request"] = request;
++    fields["phase"] = phase;
++    const auto data = fields.dump();
++    if (data.size() < 8192) {
++        // No connect/retry: a missing, busy or restarted governor never stalls inference.
++        sendto(sink.fd, data.data(), data.size(), MSG_DONTWAIT,
++               reinterpret_cast<const sockaddr *>(&sink.address), sizeof(sink.address));
++    }
++#else
++    (void) request;
++    (void) phase;
++    (void) fields;
++#endif
++}
++
+ std::filesystem::path get_server_exec_path() {
+ #if defined(_WIN32)
+     wchar_t buf[32768] = { 0 };  // Large buffer to handle long paths
+diff --git a/tools/server/server-common.h b/tools/server/server-common.h
+index 6762730..4be65cc 100644
+--- a/tools/server/server-common.h
++++ b/tools/server/server-common.h
+@@ -18,7 +18,9 @@
+ #include <cstdio>
+ #include <filesystem>
+ #include <functional>
++#include <map>
+ #include <mutex>
++#include <optional>
+ #include <thread>
+ #include <queue>
+ #include <string>
+@@ -26,6 +28,10 @@
+ 
+ using json = common_json;
+ 
++// Optional local telemetry. Neither the request body nor the response is part of this channel.
++std::optional<uint64_t> a3i_request_id(const std::map<std::string, std::string> & headers);
++void a3i_event(uint64_t request, const char * phase, json fields = json::object());
++
+ #define SLT_DBG(slot, fmt, ...) LOG_DBG("slot %12.*s: id %2d | task %d | " fmt, 12, __func__, (slot).id, ((slot).task ? (slot).task->id : -1), __VA_ARGS__)
+ #define SLT_TRC(slot, fmt, ...) LOG_TRC("slot %12.*s: id %2d | task %d | " fmt, 12, __func__, (slot).id, ((slot).task ? (slot).task->id : -1), __VA_ARGS__)
+ #define SLT_INF(slot, fmt, ...) LOG_INF("slot %12.*s: id %2d | task %d | " fmt, 12, __func__, (slot).id, ((slot).task ? (slot).task->id : -1), __VA_ARGS__)
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 85eb49e..c046f84 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -351,8 +351,22 @@ struct server_slot {
+     slot_state state = SLOT_STATE_IDLE;
+ 
+     server_prompt prompt;
+-
+-    bool prompt_save(server_prompt_cache & prompt_cache) const {
++    bool disk_restored = false;
++
++    // Per-admission observations, independent of the API's stream and timing options.
++    struct {
++        double queue_ms = 0;
++        int matched = 0;
++        const char * source = "cold";
++        const char * reason = nullptr;
++        uint64_t ram_saved = 0;
++        uint64_t ram_evicted = 0;
++        int ram_restored = 0;
++        double ram_restore_ms = 0;
++        int64_t last_gen_us = 0;
++    } a3i;
++
++    bool prompt_save(server_prompt_cache & prompt_cache, const server_prompt_cache_state * keep = nullptr) const {
+         if (prompt.tokens.size() == 0) {
+             return false;
+         }
+@@ -367,7 +381,8 @@ struct server_slot {
+         SRV_TRC(" - saving prompt with length %d, total state size = %.3f MiB (draft: %.3f MiB)\n",
+                 (int) prompt.tokens.size(), cur_size / (1024.0 * 1024.0), cur_size_dft / (1024.0 * 1024.0));
+ 
+-        auto * cur = prompt_cache.alloc(prompt, cur_size_tgt, cur_size_dft);
++        auto * cur = prompt_cache.alloc(prompt, cur_size_tgt, cur_size_dft,
++                                       llama_memory_seq_pos_min(llama_get_memory(ctx_tgt), id), keep);
+         if (cur == nullptr) {
+             return false;
+         }
+@@ -380,21 +395,14 @@ struct server_slot {
+             return false;
+         }
+ 
++        ++prompt_cache.n_saved;
+         SLT_TRC(*this, "prompt cache save took %.2f ms\n", (ggml_time_us() - t_start) / 1000.0);
+ 
+         return true;
+     }
+ 
+-    bool prompt_load(server_prompt_cache & prompt_cache, const server_tokens & tokens, const std::vector<common_adapter_lora_info> & lora_new) {
+-        bool res = prompt_cache.load(prompt, tokens, lora_new, ctx_tgt, ctx_dft, id);
+-        if (!res) {
+-            SLT_WRN(*this, "%s", "failed to load prompt from cache\n");
+-        }
+-
+-        return res;
+-    }
+-
+     void prompt_clear() {
++        disk_restored = false;
+         SLT_TRC(*this, "clearing prompt with %zu tokens\n", prompt.tokens.size());
+ 
+         mem.seq_rm(id, -1, -1);
+@@ -1861,33 +1869,55 @@ private:
+     }
+ 
+     // call only when the task is sure to launch on the slot
+-    void update_prompt_cache(server_slot & slot, const server_task & task) {
+-        SRV_TRC("%s", "updating prompt cache\n");
+-
++    void update_prompt_cache(server_slot & slot, const server_task & task, bool save_prompt) {
+         const int64_t t_start = ggml_time_us();
+-
+-        slot.prompt_save(*prompt_cache);
+-
+         const auto lora = get_task_lora(task);
++        int lcp = 0;
++        auto find_match = [&]() {
++            if (!task.params.cache_prompt || prompt_cache->states.empty()) {
++                return prompt_cache->states.cend();
++            }
++            const llama_pos pos_min = llama_memory_seq_pos_min(llama_get_memory(ctx_tgt), slot.id);
++            return prompt_cache->find_better(slot.prompt, task, lora, pos_min, n_swa_reuse, lcp);
++        };
+ 
+-        if (!slot.prompt_load(*prompt_cache, task.tokens, lora)) {
+-            slot.prompt_clear();
+-
+-            // with a unified KV cache, the restore can fail because idle slots still hold the cells it needs
+-            // the cache entry is kept on failure, so free those slots and retry once
+-            if (params_base.kv_unified && params_base.cache_idle_slots) {
+-                cache_idle_slots(slot.id);
+-
+-                SLT_INF(slot, "%s", "retrying prompt restore after clearing idle slots\n");
++        // Choose before saving: the outgoing branch must not evict the incoming one.
++        auto match = find_match();
++        const auto * keep = match == prompt_cache->states.cend() ? nullptr : &*match;
++        if (!save_prompt && !keep) {
++            return;
++        }
++        slot.prompt_save(*prompt_cache, keep);
+ 
+-                if (!slot.prompt_load(*prompt_cache, task.tokens, lora)) {
+-                    slot.prompt_clear();
+-                }
++        auto restore = [&]() {
++            if (match == prompt_cache->states.cend()) {
++                return true;
++            }
++            if (task.a3i_request) {
++                a3i_event(*task.a3i_request, "restoring", {{"source", "ram"}});
+             }
++            const int64_t restore_start = ggml_time_us();
++            if (!prompt_cache->load(slot.prompt, match, lcp, ctx_tgt, ctx_dft, slot.id)) {
++                SLT_WRN(slot, "%s", "failed to load prompt from cache\n");
++                slot.prompt_clear();
++                slot.a3i.reason = "restore_failed";
++                return false;
++            }
++            slot.disk_restored = false;
++            slot.a3i.ram_restored = 1;
++            slot.a3i.ram_restore_ms = (ggml_time_us() - restore_start)/1000.0;
++            slot.a3i.reason = nullptr;
++            return true;
++        };
++
++        if (!restore() && params_base.kv_unified && params_base.cache_idle_slots) {
++            // As upstream, retry after freeing idle cells. Saving those slots may have evicted the match.
++            cache_idle_slots(slot.id);
++            match = find_match();
++            restore();
+         }
+ 
+         prompt_cache->update();
+-
+         SRV_TRC("prompt cache update took %.2f ms\n", (ggml_time_us() - t_start) / 1000.0);
+     }
+ 
+@@ -1950,6 +1980,7 @@ private:
+             if (lora_should_clear_cache(slot.prompt.lora, task_loras)) {
+                 SLT_TRC(slot, "clearing cache for lora change. %zu loras -> %zu loras\n", slot.prompt.lora.size(), task_loras.size());
+                 slot.prompt.clear();
++                slot.disk_restored = false;
+             } else {
+                 SLT_TRC(slot, "keeping cache for alora. %zu target loras\n", task_loras.size());
+             }
+@@ -2397,7 +2428,61 @@ private:
+         queue_results.send(std::move(res));
+     }
+ 
++    void report_inference(const server_slot & slot, const char * phase) const {
++        if (!slot.task->a3i_request) {
++            return;
++        }
++
++        const auto & info = slot.a3i;
++        json fields = {
++            {"queue_ms", info.queue_ms}, {"capacity", slot.n_ctx}, {"input", slot.task->n_tokens()},
++            {"matched", info.matched}, {"reused", slot.stats.n_prompt_cached},
++            {"read", slot.stats.n_prompt_processed}, {"read_ms", slot.stats.t_prompt_ms()},
++            {"generated", slot.stats.n_gen}, {"source", info.source},
++            {"ram_saved", info.ram_saved}, {"ram_restored", info.ram_restored}, {"ram_evicted", info.ram_evicted},
++        };
++        if (info.reason) {
++            fields["reason"] = info.reason;
++        }
++        if (info.ram_restored) {
++            fields["ram_restore_ms"] = info.ram_restore_ms;
++        }
++        size_t bytes = 0;
++        // Keep the datagram bounded even with a custom, exceptionally high checkpoint limit.
++        if (slot.prompt.checkpoints.size() <= 512) {
++            auto & positions = fields["checkpoints"] = json::array();
++            for (const auto & cp : slot.prompt.checkpoints) {
++                positions.push_back(cp->n_tokens);
++            }
++        }
++        for (const auto & cp : slot.prompt.checkpoints) {
++            bytes += cp->size();
++        }
++        fields["checkpoint_bytes"] = bytes;
++        if (prompt_cache) {
++            fields["ram_bytes"]   = prompt_cache->size();
++            fields["ram_limit"]   = prompt_cache->limit_size;
++            fields["ram_tokens"]  = prompt_cache->n_tokens();
++            fields["ram_entries"] = prompt_cache->states.size();
++        }
++        a3i_event(*slot.task->a3i_request, phase, std::move(fields));
++    }
++
++    void report_sample(server_slot & slot) const {
++        if (!slot.task->a3i_request) {
++            return;
++        }
++        if (slot.stats.n_gen == 1) {
++            slot.a3i.last_gen_us = slot.stats.t_gen_last;
++            report_inference(slot, "generating");
++        } else if (slot.stats.t_gen_last - slot.a3i.last_gen_us >= 250000) {
++            slot.a3i.last_gen_us = slot.stats.t_gen_last;
++            a3i_event(*slot.task->a3i_request, "generating", {{"generated", slot.stats.n_gen}});
++        }
++    }
++
+     void send_final_response(server_slot & slot) {
++        report_inference(slot, "finished");
+         auto res = std::make_unique<server_task_result_cmpl_final>();
+ 
+         res->id      = slot.task->id;
+@@ -2711,6 +2796,20 @@ private:
+     // n_tokens_cur: the number of tokens added to the batch for the current slot
+     void create_checkpoint(server_slot & slot, const int64_t n_tokens_cur, llama_pos pos_min, llama_pos pos_max) {
+         const int id_task = slot.task->id;
++        const int64_t n_tokens_new = slot.prompt.n_tokens() - n_tokens_cur;
++        const int first_user = slot.task->params.first_user_pos;
++        auto & checkpoints = slot.prompt.checkpoints;
++
++        // These are already restricted to the exact shared prefix by get_reuse and
++        // prompt truncation. Protect the rendered system/tool boundary, not a client ID.
++        const auto pinned = [first_user](const auto & cp) {
++            return first_user > 1 && cp->n_tokens == first_user;
++        };
++        if (n_tokens_new == first_user && std::any_of(checkpoints.begin(), checkpoints.end(), pinned)) {
++            return; // already safely checkpointed, no need for a second device copy
++        }
++        // A replacement must not displace a different, still useful checkpoint.
++        checkpoints.remove_if([&](const auto & cp) { return cp->n_tokens == n_tokens_new; });
+ 
+         // evict checkpoints within min-step of a previous checkpoint, unless they were
+         // created by the current task
+@@ -2720,7 +2819,7 @@ private:
+                 slot.prompt.checkpoints.size() + 1 >= (size_t) params_base.n_ctx_checkpoints &&
+                 it != slot.prompt.checkpoints.end(); ) {
+             const auto & cur = **it;
+-            if (cur.id_task != id_task && last >= 0 && cur.n_tokens <= last + params_base.checkpoint_min_step) {
++            if (!pinned(*it) && cur.id_task != id_task && last >= 0 && cur.n_tokens <= last + params_base.checkpoint_min_step) {
+                 SLT_TRC(slot, "erasing context checkpoint too close to an earlier one (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", size = %.3f MiB)\n",
+                         cur.pos_min, cur.pos_max, cur.n_tokens, (float) cur.size() / 1024 / 1024);
+ 
+@@ -2734,25 +2833,16 @@ private:
+ 
+         while (slot.prompt.checkpoints.size() >= (size_t) params_base.n_ctx_checkpoints) {
+             // make room for the new checkpoint, if needed
+-            const auto & cur = *slot.prompt.checkpoints.front();
++            auto victim = std::find_if_not(checkpoints.begin(), checkpoints.end(), pinned);
++            if (victim == checkpoints.end()) {
++                return; // a one-checkpoint limit leaves no room for another snapshot
++            }
++            const auto & cur = **victim;
+ 
+             SLT_WRN(slot, "erasing old context checkpoint (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", size = %.3f MiB)\n",
+                     cur.pos_min, cur.pos_max, cur.n_tokens, (float) cur.size() / 1024 / 1024);
+ 
+-            slot.prompt.checkpoints.erase(slot.prompt.checkpoints.begin());
+-        }
+-
+-        // replace an existing checkpoint at the same n_tokens instead of appending a duplicate
+-        {
+-            const int64_t n_tokens_new = slot.prompt.n_tokens() - n_tokens_cur;
+-            for (auto it = slot.prompt.checkpoints.begin(); it != slot.prompt.checkpoints.end(); ) {
+-                if ((*it)->n_tokens == n_tokens_new) {
+-                    SLT_TRC(slot, "superseding context checkpoint at n_tokens = %" PRId64 "\n", (*it)->n_tokens);
+-                    it = slot.prompt.checkpoints.erase(it);
+-                } else {
+-                    ++it;
+-                }
+-            }
++            checkpoints.erase(victim);
+         }
+ 
+         auto ckpt = std::make_shared<common_prompt_checkpoint>();
+@@ -2763,14 +2853,18 @@ private:
+         // [TAG_CHECKPOINTS_FIX_POS_MIN]
+         // TODO: here we incorrectly deterimne that the saved checkpoint data covers the [pos_min, pos_max] range
+         //       this is not true for SWA models: https://github.com/ggml-org/llama.cpp/pull/24411#issuecomment-4677983225
+-        cur.update_pos(slot.prompt.n_tokens() - n_tokens_cur, pos_min, pos_max);
++        cur.update_pos(n_tokens_new, pos_min, pos_max);
+ 
+         cur.update_tgt(ctx_tgt, slot.id, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY);
+         cur.update_dft(ctx_dft, slot.id, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY);
+         // stash the draft's speculative state with the checkpoint
+         common_speculative_get_state(spec.get(), slot.id, cur.data_spec);
+ 
+-        slot.prompt.checkpoints.push_back(std::move(ckpt));
++        // SWA can resume one token before a retained checkpoint. Keep the list in
++        // token order: get_reuse walks it backwards, choosing the latest usable state.
++        auto after = std::find_if(checkpoints.begin(), checkpoints.end(),
++                                  [&](const auto & cp) { return cp->n_tokens > n_tokens_new; });
++        checkpoints.insert(after, std::move(ckpt));
+ 
+         SLT_TRC(slot,
+                 "created context checkpoint %d of %d (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", size = %.3f MiB)\n",
+@@ -3061,8 +3155,15 @@ private:
+                     }
+ 
+                     // the task is not deferred past this point
+-                    if (plan.update_cache && prompt_cache) {
+-                        update_prompt_cache(*slot, task);
++                    slot->a3i = {};
++                    if (task.a3i_request) {
++                        slot->a3i.queue_ms = (ggml_time_us() - task.a3i_queued_us)/1000.0;
++                        a3i_event(*task.a3i_request, "queued", {{"queue_ms", slot->a3i.queue_ms}, {"capacity", slot->n_ctx}});
++                    }
++                    const auto saved = prompt_cache ? prompt_cache->n_saved : 0;
++                    const auto evicted = prompt_cache ? prompt_cache->n_evicted : 0;
++                    if (prompt_cache && !task.is_stateless() && (plan.save_prompt || !prompt_cache->states.empty())) {
++                        update_prompt_cache(*slot, task, plan.save_prompt);
+                     }
+ 
+                     if (task.is_parent()) {
+@@ -3076,6 +3177,10 @@ private:
+                     }
+ 
+                     cache_idle_slots();
++                    if (prompt_cache) {
++                        slot->a3i.ram_saved = prompt_cache->n_saved - saved;
++                        slot->a3i.ram_evicted = prompt_cache->n_evicted - evicted;
++                    }
+                 } break;
+             case SERVER_TASK_TYPE_CANCEL:
+                 {
+@@ -3284,6 +3389,9 @@ private:
+                     std::string filename = task.slot_action.filename;
+                     std::string filepath = task.slot_action.filepath;
+ 
++                    if (task.a3i_request) {
++                        a3i_event(*task.a3i_request, "restoring");
++                    }
+                     size_t nread = 0;
+                     try {
+                         size_t n_packed = 0;
+@@ -3310,6 +3418,7 @@ private:
+ 
+                         slot->prompt.clear();
+                         slot->prompt.tokens = std::move(restored);
++                        slot->disk_restored = true;
+                     } catch (const std::exception & err) {
+                         slot->prompt_clear();
+                         send_error(task, std::string("Unable to restore slot: ") + err.what(), ERROR_TYPE_INVALID_REQUEST);
+@@ -4037,6 +4146,7 @@ private:
+                         // empty prompt passed -> release the slot and send empty response
+                         if (input_tokens.empty()) {
+                             SLT_WRN(slot, "%s", "empty prompt - releasing slot\n");
++                            slot.a3i.reason = "empty";
+ 
+                             slot.print_timings();
+                             send_final_response(slot);
+@@ -4101,6 +4211,15 @@ private:
+                             if (slot.task->params.cache_prompt && !slot.task->is_stateless()) {
+                                 // reuse any previously computed tokens that are common with the new prompt
+                                 n_past = slot.prompt.tokens.get_common_prefix(input_tokens);
++                                slot.a3i.matched = n_past;
++                                if (slot.prompt.tokens.empty()) {
++                                    if (!slot.a3i.reason) {
++                                        slot.a3i.reason = "empty";
++                                    }
++                                } else {
++                                    slot.a3i.source = slot.a3i.ram_restored ? "ram" : (slot.disk_restored ? "disk" : "live");
++                                    slot.a3i.reason = n_past == slot.prompt.n_tokens() ? "append" : "diverged";
++                                }
+ 
+                                 // the children start from the shared prefix, do not go past it
+                                 if (slot.task->n_tokens_shared > 0) {
+@@ -4118,6 +4237,10 @@ private:
+                                     n_past = std::min(n_past, slot.alora_invocation_start - 1);
+                                 }
+ 
++                                if (n_past != slot.a3i.matched) {
++                                    slot.a3i.reason = nullptr; // shared prompt / adapter constraint, not a suffix change
++                                }
++
+                                 const auto n_cache_reuse = slot.task->params.n_cache_reuse;
+ 
+                                 const bool can_cache_reuse =
+@@ -4176,9 +4299,16 @@ private:
+                                     }
+ 
+                                     SLT_DBG(slot, "after context reuse, new n_past = %d\n", n_past);
++                                    if (n_past > slot.a3i.matched) {
++                                        // Shifted KV chunks are not an exact prefix for an old snapshot.
++                                        slot.prompt.checkpoints.remove_if([&](const auto & cp) {
++                                            return cp->n_tokens > slot.a3i.matched;
++                                        });
++                                    }
+                                 }
+                             } else {
+                                 // if we don't cache the prompt, we have to remove all previous tokens
++                                slot.a3i.reason = "disabled";
+                                 n_past = 0;
+                             }
+ 
+@@ -4241,6 +4371,11 @@ private:
+                                 }
+ 
+                                 auto reuse = slot.prompt.get_reuse(n_past, has_new_tokens, n_swa_reuse, pos_min);
++                                if (reuse.ckpt) {
++                                    slot.a3i.reason = "checkpoint";
++                                } else if (reuse.n_past == 0) {
++                                    slot.a3i.reason = "no_checkpoint";
++                                }
+ 
+                                 if (reuse.ckpt) {
+                                     const auto & cur = *reuse.ckpt;
+@@ -4253,6 +4388,7 @@ private:
+                                         }
+                                         // restored from a slot file, not guaranteed to load - fall back to full prompt re-processing
+                                         SLT_WRN(slot, "%s", "failed to load context checkpoint restored from a slot file\n");
++                                        slot.a3i.reason = "restore_failed";
+                                         reuse = {};
+                                     } else {
+                                         // restore the draft's speculative state
+@@ -4289,6 +4425,7 @@ private:
+                         if (n_past == slot.task->n_tokens() && n_past > 0) {
+                             SLT_WRN(slot, "need to evaluate at least 1 token for each active slot (n_past = %d, task.n_tokens() = %d)\n", n_past, slot.task->n_tokens());
+                             n_past--;
++                            slot.a3i.reason = "logits";
+                             SLT_WRN(slot, "n_past was set to %d\n", n_past);
+                         }
+ 
+@@ -4298,6 +4435,8 @@ private:
+                         metrics.add_prompt_cached(n_past);
+ 
+                         slot.prompt.tokens.keep_first(n_past);
++                        slot.disk_restored = false;
++                        report_inference(slot, "reading");
+ 
+                         // this is to signal the client that the request has started processing
+                         if (slot.task->params.stream) {
+@@ -4432,6 +4571,7 @@ private:
+ 
+                     const auto & spans = slot.task->params.message_spans;
+                     const auto last_user_pos = spans.last_user_message_pos();
++                    const auto first_user_pos = slot.task->params.first_user_pos;
+ 
+                     const int32_t n_decision_first = slot.task->type == SERVER_TASK_TYPE_DECISION ? slot.task->decision.pos_first() : -1;
+ 
+@@ -4472,12 +4612,13 @@ private:
+                         slot.set_batch_decision(batch, slot.prompt.n_tokens());
+                         slot.prompt.tokens.push_back(cur_tok);
+ 
+-                        // break at the last user message, or at user messages at least min step past the last checkpoint
++                        // Always expose the first and last user boundaries to the checkpoint writer.
+                         if (do_checkpoint && spans.is_user_start(slot.prompt.n_tokens())) {
+                             const auto pos = slot.prompt.n_tokens();
+                             const auto & checkpoints = slot.prompt.checkpoints;
+ 
+-                            if (pos == last_user_pos || checkpoints.empty() || pos > checkpoints.back()->n_tokens + params_base.checkpoint_min_step) {
++                            if (pos == first_user_pos || pos == last_user_pos || checkpoints.empty() ||
++                                pos > checkpoints.back()->n_tokens + params_base.checkpoint_min_step) {
+                                 break;
+                             }
+                         }
+@@ -4552,9 +4693,9 @@ private:
+                     // do not checkpoint after mtmd chunks
+                     do_checkpoint = do_checkpoint && !has_mtmd;
+ 
+-                    // no need to create checkpoints that are too close together, unless it's the last user message
++                    // Keep the stable boundary even when a nearby checkpoint came from an earlier turn.
+                     do_checkpoint = do_checkpoint && (
+-                            slot.prompt.checkpoints.empty() ||
++                            slot.prompt.checkpoints.empty() || n_tokens_start == first_user_pos ||
+                             is_last_user_message || near_prompt_end ||
+                             n_tokens_start > slot.prompt.checkpoints.back()->n_tokens + params_base.checkpoint_min_step);
+                     SLT_DBG(slot, "main/do_checkpoint = %s, pos_min = %d, pos_max = %d\n", do_checkpoint ? "yes" : "no", pos_min, pos_max);
+@@ -4794,6 +4935,7 @@ private:
+         iterate(slots, [&](server_slot & slot) {
+             // optionally send prompt processing progress
+             if (slot.state == SLOT_STATE_PROCESSING_PROMPT || slot.state == SLOT_STATE_DONE_PROMPT) {
++                report_inference(slot, "reading");
+                 if (slot.task->params.stream && slot.task->params.return_progress) {
+                     send_partial_response(slot, {}, true);
+                 }
+@@ -4868,6 +5010,7 @@ private:
+             }
+ 
+             slot.stats.update_gen_last();
++            report_sample(slot);
+ 
+             completion_token_output result;
+             result.tok          = id;
+@@ -5022,6 +5165,7 @@ private:
+                 }
+ 
+                 slot.stats.n_gen += 1;
++                report_sample(slot);
+ 
+                 if (!process_token(result, slot)) {
+                     slot.print_timings();
+@@ -5355,6 +5499,10 @@ std::unique_ptr<server_res_generator> server_routes::handle_completions_impl(
+             task.id = rd.get_new_id();
+ 
+             task.tokens = std::move(inputs[i]);
++            // A single selected state cannot describe an array of unrelated prompts.
++            if (inputs.size() == 1) {
++                task.a3i_request = a3i_request_id(req.headers);
++            }
+             task.params = server_schema::eval_llama_cmpl_schema(
+                     ctx_server.vocab,
+                     params,
+@@ -6719,6 +6867,7 @@ std::unique_ptr<server_res_generator> server_routes::handle_slots_restore(const
+     {
+         server_task task(SERVER_TASK_TYPE_SLOT_RESTORE);
+         task.id = rd.get_new_id();
++        task.a3i_request = a3i_request_id(req.headers);
+         task.slot_action.id_slot  = id_slot;
+         task.slot_action.filename = filename;
+         task.slot_action.filepath = filepath;
+diff --git a/tools/server/server-models.cpp b/tools/server/server-models.cpp
+index a8077bd..a6d100e 100644
+--- a/tools/server/server-models.cpp
++++ b/tools/server/server-models.cpp
+@@ -1132,7 +1132,7 @@ std::optional<server_model_meta> server_models::get_meta(const std::string & nam
+     return std::nullopt;
+ }
+ 
+-std::vector<server_model_meta> server_models::get_all_meta() {
++std::vector<server_model_meta> server_models::get_all_meta(bool for_cache) {
+     std::unique_lock<std::mutex> lk(mutex);
+     if (need_reload) {
+         lk.unlock();
+@@ -1144,6 +1144,11 @@ std::vector<server_model_meta> server_models::get_all_meta() {
+     result.reserve(mapping.size());
+     for (const auto & [name, inst] : mapping) {
+         result.push_back(inst.meta);
++        // unload replies before the process exits. ensure_model_ready queues the next
++        // request for a fresh instance, so the governor must send its restore first.
++        if (for_cache && stopping_models.count(name)) {
++            result.back().status = SERVER_MODEL_STATUS_UNLOADED;
++        }
+     }
+     return result;
+ }
+@@ -1278,6 +1283,7 @@ void server_models::load(const std::string & name, const load_options & opts) {
+ 
+         // the child writes its commands to stdout and its logs to stderr
+         int options = subprocess_option_no_window;
++        inst.spawn_us = ggml_time_us();
+         if (!inst.subproc->sproc.create(child_args, options, child_env)) {
+             throw std::runtime_error("failed to spawn server instance");
+         }
+@@ -1588,7 +1594,8 @@ void server_models::wait(std::unique_lock<std::mutex> & lk, const std::string &
+     });
+ }
+ 
+-bool server_models::ensure_model_ready(const std::string & name, const std::function<bool()> & should_stop) {
++bool server_models::ensure_model_ready(const std::string & name, const std::function<bool()> & should_stop,
++                                       std::optional<uint64_t> request) {
+     auto meta = get_meta(name);
+     if (!meta.has_value()) {
+         throw std::runtime_error("model name=" + name + " is not found");
+@@ -1607,11 +1614,20 @@ bool server_models::ensure_model_ready(const std::string & name, const std::func
+ 
+     bool queued   = false;
+     bool did_load = false;
++    int64_t loading_us = 0;
++    int64_t queued_us = 0;
++    auto note_queue = [&]() {
++        if (request && !queued_us) {
++            queued_us = ggml_time_us();
++            a3i_event(*request, "queued");
++        }
++    };
+     {
+         std::unique_lock<std::mutex> lk(mutex);
+         auto it = mapping.find(name);
+         if (it != mapping.end() && it->second.meta.status == SERVER_MODEL_STATUS_UNLOADED) {
+             // the queue entry protects the model from eviction until its waiters leave
++            note_queue();
+             sched->join(lk, name);
+             sched->tick(lk);
+             queued = true;
+@@ -1638,6 +1654,7 @@ bool server_models::ensure_model_ready(const std::string & name, const std::func
+             if (stopping_models.count(name)) {
+                 // a stopping instance takes no new request, the next instance serves it
+                 if (!queued) {
++                    note_queue();
+                     sched->join(lk, name);
+                     sched->tick(lk);
+                     queued = true;
+@@ -1650,7 +1667,20 @@ bool server_models::ensure_model_ready(const std::string & name, const std::func
+             }
+             const server_model_status status = it->second.meta.status;
+ 
++            // Do not count time waiting for the scheduler to free a model slot.
++            if (request && !loading_us && (status == SERVER_MODEL_STATUS_LOADING ||
++                    (did_load && status == SERVER_MODEL_STATUS_LOADED))) {
++                loading_us = did_load ? it->second.spawn_us : ggml_time_us();
++                if (queued_us) {
++                    a3i_event(*request, "loading", {{"router_queue_ms", (loading_us - queued_us)/1000.0}});
++                } else {
++                    a3i_event(*request, "loading");
++                }
++            }
+             if (status == SERVER_MODEL_STATUS_LOADED || status == SERVER_MODEL_STATUS_SLEEPING) {
++                if (loading_us) {
++                    a3i_event(*request, "loaded", {{"load_ms", (ggml_time_us() - loading_us)/1000.0}});
++                }
+                 break;
+             }
+             if (status == SERVER_MODEL_STATUS_DOWNLOADING || status == SERVER_MODEL_STATUS_DOWNLOADED) {
+@@ -2179,7 +2209,7 @@ void server_models_routes::init_routes() {
+         uint64_t ticket = models.conv_models.remember(conv_id, name);
+         // a dead socket must not cancel a session request, only a stop does (checked right below)
+         auto should_stop = ticket == 0 ? req.should_stop : nullptr;
+-        bool waited = autoload && models.ensure_model_ready(name, should_stop);
++        bool waited = autoload && models.ensure_model_ready(name, should_stop, a3i_request_id(req.headers));
+         if (ticket != 0 && !models.conv_models.alive(conv_id, ticket)) {
+             SRV_INF("request for conv_id=%s cancelled while model name=%s was loading\n",
+                     conv_id.c_str(), name.c_str());
+@@ -2218,7 +2248,7 @@ void server_models_routes::init_routes() {
+         }
+         auto res = std::make_unique<server_http_res>();
+         json models_json = json::array();
+-        auto all_models = models.get_all_meta();
++        auto all_models = models.get_all_meta(req.get_param("a3i_cache", "") == "1");
+         std::time_t t = std::time(0);
+         // a download on its way has no files to resolve yet, only the kinds it pulls
+         const auto unfinished = models.unfinished_downloads_get();
+diff --git a/tools/server/server-models.h b/tools/server/server-models.h
+index fa5322a..0a29c45 100644
+--- a/tools/server/server-models.h
++++ b/tools/server/server-models.h
+@@ -189,6 +189,7 @@ private:
+         std::shared_ptr<server_subproc> subproc; // shared with the monitor thread
+         server_model_meta meta;
+         int req_count = 0; // number of active proxy requests
++        int64_t spawn_us = 0;
+         bool download_stop_requested = false; // a client asked the download to stop (pause or cancel)
+ 
+         // ask the child to exit (it handles the command on its stdin, see server_role::setup)
+@@ -336,8 +337,8 @@ public:
+     // return a copy of model metadata (thread-safe)
+     std::optional<server_model_meta> get_meta(const std::string & name);
+ 
+-    // return a copy of all model metadata (thread-safe)
+-    std::vector<server_model_meta> get_all_meta();
++    // A cache lookup is for the worker that would serve the next request, not one being stopped.
++    std::vector<server_model_meta> get_all_meta(bool for_cache = false);
+ 
+     struct load_options {
+         server_role_type role = SERVER_ROLE_INSTANCE;
+@@ -383,7 +384,8 @@ public:
+     // otherwise, load the model and blocking wait until it's ready, then return true (meta may need to be refreshed)
+     // if models_max is reached, the request waits in a queue until a slot frees up
+     // throws if the load fails, or if should_stop fires while waiting
+-    bool ensure_model_ready(const std::string & name, const std::function<bool()> & should_stop = nullptr);
++    bool ensure_model_ready(const std::string & name, const std::function<bool()> & should_stop = nullptr,
++                            std::optional<uint64_t> request = std::nullopt);
+ 
+     // proxy an HTTP request to the model instance
+     server_http_res_ptr proxy_request(const server_http_req & req, const std::string & method, const std::string & name, bool update_last_used, bool detached = false);
+diff --git a/tools/server/server-queue.cpp b/tools/server/server-queue.cpp
+index d5975c8..345c5ae 100644
+--- a/tools/server/server-queue.cpp
++++ b/tools/server/server-queue.cpp
+@@ -60,6 +60,10 @@ int server_queue::post(std::vector<server_task> && tasks, bool front) {
+         }
+         reset_timer |= task_resets_idle_timer(task.type);
+         QUE_DBG("new task, id = %d/%d, front = %d\n", task.id, (int) tasks.size(), front);
++        if (task.a3i_request) {
++            task.a3i_queued_us = ggml_time_us();
++            a3i_event(*task.a3i_request, "queued", {{"input", task.n_tokens()}});
++        }
+         if (front) {
+             queue_tasks.push_front(std::move(task));
+         } else {
+diff --git a/tools/server/server-slot-sched.cpp b/tools/server/server-slot-sched.cpp
+index 526a144..8d06f9b 100644
+--- a/tools/server/server-slot-sched.cpp
++++ b/tools/server/server-slot-sched.cpp
+@@ -35,7 +35,7 @@ server_prompt_reuse server_prompt::get_reuse(int32_t n_prefix, bool has_new_toke
+             // guarantee that a checkpoint will result in at least one token being processed [TAG_PROMPT_LOGITS]
+             SRV_TRC("checking checkpoint with [%d, %d] against %d...\n", cur.pos_min, cur.pos_max, pos_min_thold);
+             // workaround for [TAG_CHECKPOINTS_FIX_POS_MIN]
+-            if (cur.pos_max > res.pos_next) {
++            if (cur.n_tokens > n_prefix || cur.pos_max > res.pos_next) {
+                 return false;
+             }
+             return cur.pos_min < pos_min_thold || cur.pos_min == 0;
+@@ -81,7 +81,8 @@ size_t server_prompt_cache::n_tokens() const {
+     return res;
+ }
+ 
+-server_prompt_cache_state * server_prompt_cache::alloc(const server_prompt & prompt, size_t state_size_tgt, size_t state_size_dft) {
++server_prompt_cache_state * server_prompt_cache::alloc(const server_prompt & prompt, size_t state_size_tgt, size_t state_size_dft,
++                                                       llama_pos pos_min, const server_prompt_cache_state * keep) {
+     // first check if the current state is contained fully in the cache
+     for (auto it = states.begin(); it != states.end(); ++it) {
+         const int cur_lcp_len = it->prompt.tokens.get_common_prefix(prompt.tokens);
+@@ -107,13 +108,19 @@ server_prompt_cache_state * server_prompt_cache::alloc(const server_prompt & pro
+         return nullptr;
+     }
+ 
++    // A title or other outgoing branch must not evict the very state we are about to restore.
++    if (keep && limit_size > 0 && keep->size() > limit_size - state_size_new) {
++        return nullptr;
++    }
++
+     // remove any cached prompts that are fully contained in the current prompt
+     for (auto it = states.begin(); it != states.end();) {
+         const int len = it->prompt.tokens.get_common_prefix(prompt.tokens);
+ 
+-        if (len == (int) it->prompt.tokens.size() && are_lora_equal(it->prompt.lora, prompt.lora)) {
++        if (&*it != keep && len == (int) it->prompt.tokens.size() && are_lora_equal(it->prompt.lora, prompt.lora)) {
+             SRV_TRC(" - removing obsolete cached prompt with length %d\n", len);
+ 
++            ++n_evicted;
+             it = states.erase(it);
+         } else {
+             ++it;
+@@ -123,10 +130,14 @@ server_prompt_cache_state * server_prompt_cache::alloc(const server_prompt & pro
+     if (limit_size > 0) {
+         // make room before allocating the new vectors to avoid breaching the limit
+         while (!states.empty() && size() + state_size_new > limit_size) {
++            auto victim = states.begin();
++            if (&*victim == keep) {
++                ++victim;
++            }
+             SRV_WRN(" - making room for prompt cache entry, removing oldest entry (size = %.3f MiB)\n",
+-                    states.front().size() / (1024.0 * 1024.0));
+-
+-            states.pop_front();
++                    victim->size() / (1024.0 * 1024.0));
++            states.erase(victim);
++            ++n_evicted;
+         }
+     }
+ 
+@@ -144,8 +155,11 @@ server_prompt_cache_state * server_prompt_cache::alloc(const server_prompt & pro
+ 
+         SRV_WRN(" - cache size limit reduced to %.3f MiB\n", limit_size / (1024.0 * 1024.0));
+ 
+-        update();
+-
++        // With a protected match the caller updates immediately after the restore.
++        // Shrinking now could invalidate the selected iterator.
++        if (!keep) {
++            update();
++        }
+         return nullptr;
+     }
+ 
+@@ -159,72 +173,60 @@ server_prompt_cache_state * server_prompt_cache::alloc(const server_prompt & pro
+             /*.main =*/ std::move(state_data_tgt),
+             /*.drft =*/ std::move(state_data_dft),
+         },
++        /*.pos_min =*/ pos_min,
+     });
+ 
+     return &states.back();
+ }
+ 
+-std::list<server_prompt_cache_state>::const_iterator server_prompt_cache::find_better(const server_prompt & prompt, const server_tokens & tokens_new, const std::vector<common_adapter_lora_info> & lora_new, int & lcp) const {
+-    // a prompt made with another lora config is cleared before the new one starts, so it counts as empty
+-    const bool is_empty = prompt.tokens.empty() || lora_should_clear_cache(prompt.lora, lora_new);
+-
+-    lcp = is_empty ? 0 : prompt.tokens.get_common_prefix(tokens_new);
+-
+-    float f_keep_best = is_empty ? -1.0f : float(lcp) / prompt.tokens.size(); // empty slot: any cache entry wins
+-    float f_sim_best  = float(lcp) / tokens_new.size();
+-
+-    SRV_TRC(" - looking for better prompt, base f_keep = %.3f, f_sim = %.3f\n", f_keep_best, f_sim_best);
+-
+-    auto it_best = states.cend();
++server_prompt_cache::match server_prompt_cache::find_better(const server_prompt & prompt, const server_task & task,
++        const std::vector<common_adapter_lora_info> & lora_new, llama_pos pos_min, int32_t n_swa, int & lcp) const {
++    const auto & tokens_new = task.tokens;
++    // Rank the exact shared tokens we could actually resume from. A longer match without
++    // a usable recurrent/SWA checkpoint can be worse than staying on the live slot.
++    const auto reusable = [&](const server_prompt & p, int prefix, llama_pos first) {
++        if (prefix == 0 || first < 0) {
++            return 0;
++        }
++        if (task.n_tokens_shared > 0) {
++            prefix = std::min(prefix, task.n_tokens_shared);
++        }
++        const auto reuse = p.get_reuse(prefix, prefix < task.n_tokens(), n_swa, first);
++        return std::min(reuse.n_past, task.n_tokens() - 1); // reserve logits
++    };
+ 
+-    // find the most similar cached prompt, that would also preserve the most context
++    lcp = lora_should_clear_cache(prompt.lora, lora_new) ? 0 : prompt.tokens.get_common_prefix(tokens_new);
++    int best = reusable(prompt, lcp, pos_min);
++    auto found = states.cend();
+     for (auto it = states.cbegin(); it != states.cend(); ++it) {
+         if (lora_should_clear_cache(it->prompt.lora, lora_new)) {
+-            SRV_TRC("   - prompt with length %7zu, skipping, other lora config\n", it->prompt.tokens.size());
+             continue;
+         }
+-
+-        const int lcp_cur = it->prompt.tokens.get_common_prefix(tokens_new);
+-
+-        const float f_keep_cur = float(lcp_cur) / it->prompt.tokens.size();
+-        const float f_sim_cur  = float(lcp_cur) / tokens_new.size();
+-
+-        SRV_TRC("   - prompt with length %7zu, lcp = %7d, f_keep = %.3f, f_sim = %.3f\n", it->prompt.tokens.size(), lcp_cur, f_keep_cur, f_sim_cur);
+-
+-        // don't trash large prompts
+-        if (f_keep_cur < 0.25f) {
++        const int prefix = it->prompt.tokens.get_common_prefix(tokens_new);
++        if (prefix <= best) {
+             continue;
+         }
+-
+-        if (f_keep_best < f_keep_cur && f_sim_best < f_sim_cur) {
+-            f_keep_best = f_keep_cur;
+-            f_sim_best  = f_sim_cur;
+-            lcp         = lcp_cur;
+-
+-            it_best = it;
++        const int resume = reusable(it->prompt, prefix, it->pos_min);
++        // A compaction can keep far less than 1/4 of the old conversation. Require
++        // a reusable prefix block or the rendered system/tools, not a common BOS.
++        const int boundary = task.params.first_user_pos;
++        const bool stable = boundary > 1 && prefix >= boundary && resume >= boundary - (n_swa > 0);
++        if (4LL*prefix < it->prompt.n_tokens() && resume < (int) server_tokens::hash_block_size && !stable) {
++            continue;
++        }
++        if (resume > best) {
++            best = resume;
++            lcp = prefix;
++            found = it;
+         }
+     }
+-
+-    if (it_best != states.cend()) {
+-        SRV_TRC(" - found better prompt with f_keep = %.3f, f_sim = %.3f\n", f_keep_best, f_sim_best);
+-    }
+-
+-    return it_best;
++    return found; // ties stay live
+ }
+ 
+-bool server_prompt_cache::has_better(const server_prompt & prompt, const server_tokens & tokens_new, const std::vector<common_adapter_lora_info> & lora_new) const {
+-    int lcp = 0;
+-
+-    return find_better(prompt, tokens_new, lora_new, lcp) != states.cend();
+-}
+-
+-bool server_prompt_cache::load(server_prompt & prompt, const server_tokens & tokens_new, const std::vector<common_adapter_lora_info> & lora_new, llama_context * ctx_tgt, llama_context * ctx_dft, int32_t id_slot) {
+-    int lcp_best = 0;
+-
+-    const auto it_found = find_better(prompt, tokens_new, lora_new, lcp_best);
+-
+-    // an empty erase gives a mutable iterator to the same entry, its prompt is moved out below
+-    const auto it_best = states.erase(it_found, it_found);
++bool server_prompt_cache::load(server_prompt & prompt, match found, int lcp_best,
++                               llama_context * ctx_tgt, llama_context * ctx_dft, int32_t id_slot) {
++    // an empty erase gives a mutable iterator to the same entry
++    const auto it_best = states.erase(found, found);
+ 
+     if (it_best != states.end()) {
+         const int64_t t_start = ggml_time_us();
+@@ -264,9 +266,16 @@ bool server_prompt_cache::load(server_prompt & prompt, const server_tokens & tok
+             SRV_DBG("%s", "__TEST_TAG_PROMPT_CACHE_FULL_RESTORE__\n");
+         }
+ 
+-        prompt = std::move(it_best->prompt);
+-
+-        states.erase(it_best);
++        // Apply the same "would save this live slot" rule used by select().
++        if (2LL*lcp_best < it_best->prompt.n_tokens()) {
++            // Borrow a prefix without destroying the original branch. Only token metadata
++            // is cloned; checkpoint blobs are shared and the full state stays budgeted.
++            prompt = it_best->prompt.clone();
++            states.splice(states.end(), states, it_best);
++        } else {
++            prompt = std::move(it_best->prompt);
++            states.erase(it_best);
++        }
+ 
+         SRV_TRC("slot %d: prompt cache restore took %.2f ms\n", id_slot, (ggml_time_us() - t_start) / 1000.0);
+     }
+@@ -280,6 +289,7 @@ void server_prompt_cache::update() {
+             SRV_WRN(" - cache size limit reached, removing oldest entry (size = %.3f MiB)\n", states.front().size() / (1024.0 * 1024.0));
+ 
+             states.pop_front();
++            ++n_evicted;
+         }
+     }
+ 
+@@ -295,6 +305,7 @@ void server_prompt_cache::update() {
+                     limit_tokens, limit_tokens_cur, states.front().size() / (1024.0 * 1024.0));
+ 
+             states.pop_front();
++            ++n_evicted;
+         }
+     }
+ 
+@@ -449,9 +460,6 @@ server_slot_plan server_slot_sched::select(const std::vector<server_slot_info> &
+         return { ret->id, false };
+     }
+ 
+-    // the checks above only tell if the outgoing state is worth saving
+-    // the cache can still hold a better start for this task, so ask it
+-    update_cache = update_cache || prompt_cache->has_better(*ret->prompt, task.tokens, lora);
+-
++    // Check for a better RAM state only once, on admission (including deferred tasks).
+     return { ret->id, update_cache };
+ }
+diff --git a/tools/server/server-slot-sched.h b/tools/server/server-slot-sched.h
+index f1be0fe..7bad3e7 100644
+--- a/tools/server/server-slot-sched.h
++++ b/tools/server/server-slot-sched.h
+@@ -65,6 +65,7 @@ struct server_prompt_data {
+ struct server_prompt_cache_state {
+     server_prompt prompt;
+     server_prompt_data data;
++    llama_pos pos_min; // live memory bound at the time of the save
+ 
+     size_t size() const {
+         size_t res = data.size();
+@@ -84,6 +85,8 @@ struct server_prompt_cache {
+     }
+ 
+     std::list<server_prompt_cache_state> states;
++    uint64_t n_saved = 0;
++    uint64_t n_evicted = 0;
+ 
+     // in bytes, 0 = no limit
+     size_t limit_size = 0;
+@@ -95,17 +98,17 @@ struct server_prompt_cache {
+ 
+     size_t n_tokens() const;
+ 
+-    server_prompt_cache_state * alloc(const server_prompt & prompt, size_t state_size_main, size_t state_size_drft);
++    server_prompt_cache_state * alloc(const server_prompt & prompt, size_t state_size_main, size_t state_size_drft,
++                                      llama_pos pos_min, const server_prompt_cache_state * keep);
+ 
+-    // the cached state that is a better starting point than `prompt` for `tokens_new`, states.end() if none
+-    // lcp: the common prefix of that state with `tokens_new`
+-    // lora_new: the lora config of the new prompt, the states made with another config are skipped
+-    std::list<server_prompt_cache_state>::const_iterator find_better(const server_prompt & prompt, const server_tokens & tokens_new, const std::vector<common_adapter_lora_info> & lora_new, int & lcp) const;
+-
+-    bool has_better(const server_prompt & prompt, const server_tokens & tokens_new, const std::vector<common_adapter_lora_info> & lora_new) const;
++    // The cached state that can reuse more than the live prompt, states.end() if none.
++    // lcp is the exact match before any checkpoint rollback.
++    using match = std::list<server_prompt_cache_state>::const_iterator;
++    match find_better(const server_prompt & prompt, const server_task & task,
++                      const std::vector<common_adapter_lora_info> & lora_new, llama_pos pos_min, int32_t n_swa, int & lcp) const;
+ 
+     // restore the result of find_better into the slot `id_slot`
+-    bool load(server_prompt & prompt, const server_tokens & tokens_new, const std::vector<common_adapter_lora_info> & lora_new, llama_context * ctx_tgt, llama_context * ctx_dft, int32_t id_slot);
++    bool load(server_prompt & prompt, match found, int lcp, llama_context * ctx_tgt, llama_context * ctx_dft, int32_t id_slot);
+ 
+     void update();
+ };
+@@ -125,8 +128,8 @@ struct server_slot_plan {
+     // -1 if no slot is available; a busy slot if the task asks for it by id, the caller defers the task
+     int id_slot = -1;
+ 
+-    // save the slot state to the prompt cache, then load the best match for the task
+-    bool update_cache = false;
++    // the outgoing state is worth saving even if there is no better RAM match
++    bool save_prompt = false;
+ };
+ 
+ // decides only, the caller applies the plan
+diff --git a/tools/server/server-task.h b/tools/server/server-task.h
+index 865b4c9..d1625c1 100644
+--- a/tools/server/server-task.h
++++ b/tools/server/server-task.h
+@@ -124,6 +124,7 @@ struct task_params {
+ 
+     // message spans for checkpointing
+     common_chat_msg_spans message_spans;
++    int32_t first_user_pos = -1;
+ 
+     // Embeddings
+     int32_t embd_normalize = 2; // (-1=none, 0=max absolute int16, 1=taxicab, 2=Euclidean/L2, >2=p-norm)
+@@ -165,6 +166,8 @@ struct task_result_state {
+ 
+ struct server_task {
+     int id = -1; // to be filled by server_queue
++    std::optional<uint64_t> a3i_request;
++    int64_t a3i_queued_us = 0;
+ 
+     // TODO @ngxson : remove this field and implement a mapping task_id -> idx in the response_reader
+     size_t index = 0; // used when there are multiple prompts (batch request)
+@@ -316,6 +319,12 @@ struct server_task {
+         params.chat_format = session.format();
+         params.antiprompt.insert(params.antiprompt.end(), session.additional_stops().begin(), session.additional_stops().end());
+         params.message_spans = tokens.find_message_spans(session.message_delimiters());
++        for (const auto & span : params.message_spans.spans) {
++            if (span.role == COMMON_CHAT_ROLE_USER) {
++                params.first_user_pos = (int32_t) span.pos;
++                break;
++            }
++        }
+     }
+ 
+     void add_child(int id_parent, int id_child) {

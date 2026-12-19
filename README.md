@@ -62,7 +62,7 @@ Air's RAM stays available and about 4 GiB of the rest of the desktop goes to swa
 
 | Path | What | Details |
 |---|---|---|
-| `patch/` | Three patches to llama.cpp's Vulkan backend: paced submission, a low-priority queue, and a faster matrix-product tile for this GPU's driver | `patch/README.md` |
+| `patch/` | Three Vulkan patches (paced submission, LOW queue and matrix-product tile) and one server patch for prompt reuse and the dashboard | `patch/README.md` |
 | `governor/` | `a3i-governor`, a small Rust proxy in front of `llama-server` that sets the pace | `governor/README.md` |
 | `systemd/` | User units that run the server and the governor with the desktop session | `governor/README.md`, "As services" |
 | `plasmoid/` | A Plasma 6 panel widget: a3i's state, the models, load and eject, the services | `plasmoid/README.md` |
@@ -207,8 +207,8 @@ What to expect:
   only what is new is read. A 60,000-token conversation answered its next turn after 4.4 s on
   Gemma, 19.4 s on Inkling and 15.3 s on Qwen4, load included, against 9 to 18 minutes without
   the cache, and the desktop kept 115–117 FPS where reading it cold dropped Gemma's to 28
-  (`DOSSIER.md` §4.53). A saved conversation takes 0.3–3 GB of disk. An edit that goes back
-  before the end of the saved conversation gets nothing from it. Off by default.
+  (`DOSSIER.md` §4.53). A saved conversation takes 0.3–3 GB of disk. An edit can reuse only
+  a matching prefix with usable model state. The disk cache is off by default.
 
 ```sh
 systemctl --user status a3i-llama a3i-governor
@@ -224,8 +224,12 @@ whether a model is loading, reading a prompt or writing, the pace, and buttons t
 a model, open a chat with it or the dashboard, benchmark it, and stop, start or restart the services. A switch
 keeps conversations on disk, with the space they may take, what they take and what the disk has
 free, and a button that deletes them (`plasmoid/README.md`). The chat page is also at
-`http://127.0.0.1:8088/a3i/chat` in any browser, and the dashboard (speed, pacing, requests, the
-texts in flight) at `http://127.0.0.1:8088/a3i/dashboard`.
+`http://127.0.0.1:8088/a3i/chat` in any browser. At `http://127.0.0.1:8088/a3i/dashboard`:
+what each request is waiting for, prompt progress and estimated time left, context used and
+remaining, speed, pacing and the texts in flight. The cache inspector separates tokens that
+matched from those actually reused, shows checkpoint positions, RAM and disk usage, and recent
+cache activity. Pick a session to see the time and tokens its turns cost. The governor keeps
+this history in memory only. `--no-texts` hides the texts without turning off the counters.
 
 ![The a3i panel widget's popup with a model loaded, the Chat and Dashboard buttons first, conversations kept on disk](plasmoid/screenshots/popup-dark.png)
 
@@ -288,6 +292,7 @@ git clone --depth 1 --branch b13019 https://github.com/ggml-org/llama.cpp build-
 patch -p1 -N -d build-src -i patch/ggml-vulkan-pace.patch
 patch -p1 -N -d build-src -i patch/ggml-vulkan-low-priority.patch
 patch -p1 -N -d build-src -i patch/ggml-vulkan-honeykrisp-tiles.patch
+patch -p1 -N -d build-src -i patch/llama-server-cache.patch
 
 # the patched llama-server, into lab/llama-paced/bin; a build-a3i configured another way has to go first
 cmake -S build-src -B build-a3i -G Ninja -DCMAKE_BUILD_TYPE=Release \

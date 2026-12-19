@@ -5080,6 +5080,24 @@ a RAM candidate retaining less than a quarter of its **old** tokens. With
 (§4.33 had it off). This is not a general cutoff on a live slot, nor evidence
 that a particular compaction missed.
 
+**Built, 12-18.** The installed page and the model server report the phases,
+first streamed output, context, common prefix, reuse and checkpoint positions.
+The governor groups the last 500 measured completions into sessions. A session
+is a display grouping, not a cache key. The server keeps the first user
+boundary within the checkpoint limit and chooses between a live and saved
+prompt by how far it can resume, rather than just by the fraction shared.
+A slot already being ejected is not a candidate for the next turn, even
+before the worker has exited.
+
+**Correctness check, not Gate 4** (`lab/results/slots/b6-smoke.log`).
+Gemma E4B, one 8,192-token slot, four checkpoints, 256 MiB prompt cache,
+private router and governor. A title between two turns: the second turn
+took 1,844 tokens from RAM. A history rewrite matched 182 and resumed at
+178. Immediately after eject, the next turn loaded the saved slot, matched
+201 and resumed at 194. The last two requests overlapped; start order and
+completion order differ. No speed or frame comparison. The fixed replay
+of §11.5 is separate.
+
 ### 13.2 B7. Dense products and the driver
 
 If dense products dominate Qwen3.8, compare the exported products against

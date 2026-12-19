@@ -53,9 +53,15 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   GPU is busy, longest slice, slices by length), the model and context, insights over these, and
   the prompt and answer in flight. The texts are held in the governor's memory only, never
   written to disk; `--no-texts` on the governor turns them off.
+- The dashboard shows what a request is waiting for, progress through the prompt, time to
+  first streamed output and remaining context. Inspect prompt reuse, checkpoints and cache
+  activity by model, or pick a session to see what its turns cost. Counts remain available
+  with texts off.
 
 ### Changed
 
+- Chats can resume from a shared system prompt and tools after a history rewrite, or return
+  to a conversation after an unrelated request, when a matching checkpoint or RAM entry fits.
 - `install.sh` installs the newest release, a tag per changelog entry, instead of the newest
   commit; `--ref main` gives the newest commit.
 - The slot cache, measured at the full 65,536 tokens on all three models: a 60,000-token
@@ -65,6 +71,8 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Fixed
 
+- Reopening a conversation immediately after ejecting its model could skip the disk cache
+  while the old model was still closing.
 - With the slot cache on, ejecting a model from the panel widget could load it again a moment
   later: the widget's next poll restored the model's saved conversation, which loads the model.
 - At login the panel widget showed a red frame and "Kernel argument missing" for the few seconds

@@ -12,6 +12,7 @@ Wants=a3i-llama.service
 # switch, install.sh --slot-cache) writes a drop-in, a3i-governor.service.d/a3i-slot-cache.conf,
 # that overrides it.
 Environment=A3I_SLOT_CACHE_GB=0
+Environment=A3I_EVENTS=%t/a3i-events
 ExecStart=%h/a3i/governor/target/release/a3i-governor --ctl %t/a3i-pace \
     --slot-dir %C/a3i/slots --slot-cache-gb ${A3I_SLOT_CACHE_GB}
 Restart=on-failure

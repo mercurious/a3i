@@ -1,4 +1,4 @@
-# Paced submission for ggml-vulkan
+# Patches for llama.cpp
 
 `ggml-vulkan-pace.patch` applies to llama.cpp b13019 as bundled by Unsloth Studio
 (`~/.unsloth/llama.cpp`, source commit 2b6867f). It is the gate 1 spike of `../DOSSIER.md`; results
@@ -8,7 +8,7 @@ are in §4.8 there.
 backend's queues are created with `VK_KHR_global_priority` LOW. It only has an effect on a kernel
 with compute preemption on (`asahi.debug_flags=281474976710656`).
 
-`ggml-vulkan-honeykrisp-tiles.patch` goes last. It changes one thing, on the Honeykrisp driver
+`ggml-vulkan-honeykrisp-tiles.patch` is the last Vulkan patch. It changes one thing, on the Honeykrisp driver
 only: the shape of the tile the matrix-product shaders work in. The backend gives this driver its
 medium tile, 64 × 64, as four warps of 32 × 32 with 32 sums a thread; the patch makes that eight
 warps of 16 × 32 with 16 sums a thread (`BLOCK_SIZE` 256, `WM` 16, `WN` 32, `WMITER` 1, `TM` 4,
@@ -16,7 +16,33 @@ warps of 16 × 32 with 16 sums a thread (`BLOCK_SIZE` 256, `WM` 16, `WN` 32, `WM
 the same results (`test-backend-ops test`); `../DOSSIER.md` §4.18 has the other shapes tried. It
 has no switch.
 
-## What it does
+## Server observations and cache continuity
+
+`llama-server-cache.patch` applies to `tools/server` in b13019 after the Vulkan patches. The
+installed build and order are in `../README.md`, Build. It does not change the layout below.
+
+The governor tags a completion and any slot restore it triggers with `X-A3i-Request`. The
+router and its model worker send observations for that number to `A3I_EVENTS`, the path of a
+private Unix datagram socket. No prompt content, no server response changes, no wait for the
+reader. The governor timestamps the first useful stream delta itself: an SSE ping after 30 s
+can precede any answer by minutes (`../DOSSIER.md` §4.57).
+
+Prompt reuse is decided on rendered tokens at the server, not on session ids. The server can
+keep a matching prefix only if it has the state needed to resume there. A checkpoint covers
+the parts of model memory that cannot simply be rolled back, including recurrent state.
+The inspector reports where the server actually resumed, not an estimate from comparing two
+clients' message lists. See `../governor/README.md`, Server observations.
+
+Where the model needs checkpoints and the template identifies the first user message, keep
+the checkpoint before it (the preceding system and tools) within the existing per-slot limit.
+On a branch, compare the tokens actually resumable on each compatible RAM entry against the
+live slot. A compaction retaining less than a quarter of the old prompt can still qualify if
+it keeps the stable boundary or a reusable block. Protect the incoming entry while saving the
+outgoing one; when borrowing less than half of a conversation keep its original state in RAM
+subject to the usual limits. `cache_prompt: false` forces a fresh read, not a permanent ban
+on a later request using the new state.
+
+## Paced submission for ggml-vulkan
 
 The AGX GPU runs a queue submission to the end before another client gets a turn. With pacing on,
 the backend keeps submissions short and leaves the GPU idle between them:
@@ -44,7 +70,7 @@ the backend keeps submissions short and leaves the GPU idle between them:
 
 Pacing off (the default) is the stock code path.
 
-## Build
+## Original gate 1 build
 
 ```sh
 cp -r ~/.unsloth/llama.cpp ~/a3i/build-src && cd ~/a3i/build-src   # a copy; the install is not touched
