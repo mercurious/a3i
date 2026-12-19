@@ -810,6 +810,7 @@ python3 b7_cpu.py <new-label> --arm <check-label>  # require §4.70's 64 greedy 
 python3 b8.py <new-label>          # target-only width test: CPU and GPU, no draft
 python3 b7_panel.py <check-label> --preview  # exact CPU library for the preview; --arm6 for the prior version
 python3 b8.py <new-label> --panel <check-label>  # host-weighted verification with that library
+python3 b8_mtp.py <new-label> <width-label>  # after ./b7-server --mtp: same target plus counters, off/MTP/MTP/off
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
@@ -996,6 +997,7 @@ says where.
 | `results/b7/{panel-q6,host-q6,panel-plane,panel-all-planes,preview-link,preview-panel}/` | 12-19 01:46–01:55 | B7 (`../DOSSIER.md` §4.78). AC, 0–1.09 other cores. q6_K extension, greedy check, constant shifts then final CPU build. `panel.json`, `cpu.json`, logs and first unroll patch. All 598,284 CPU outputs matched in every comparison |
 | `results/b7/verify-{arm6,preview}/` | 12-19 01:49–01:57 | B8 (`../DOSSIER.md` §4.79). AC, 0.32–0.45 other cores. Same width-one differences as the control; preview break-even 2.26 tokens at four, 4.28 at eight. `widths.json`, scheduler log and native outputs |
 | `results/b7/preview-{products,edges,select,greedy}/` | 12-19 01:57–02:06 | B7 (`../DOSSIER.md` §4.80). AC, 0.27–0.75 other cores. Integrated CPU and Vulkan libraries, 264 CPU matches, four boundary and six selection checks, 64 identical greedy ids in both controls. `widths.json`, `boundary.json`, `selection.json`, `cpu.json`, test inputs and logs |
+| `results/b7/native-mtp/` | 12-19 02:08–02:18 | B8 (`../DOSSIER.md` §4.81). AC, 0.53–0.84 other cores. Qwen3.8 embedded head vs off; identical edit and code ids, tool call correct, prose parted at token index 5. `mtp.json`, driver and worker logs |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

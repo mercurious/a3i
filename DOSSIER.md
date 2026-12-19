@@ -5150,6 +5150,49 @@ No private driver, cooperative paths or speculative decoding.
   FPS reading, 116.4 / 116.8 generating. No halt, timeout, fault, OOM
   kill or suspend in any of the checks. No release from this result.
 
+### 4.81 B8: native Qwen3.8 MTP pays on the edit
+
+12-19 02:08–02:18, `lab/b8_mtp.py native-mtp verify-preview`.
+`lab/results/b7/native-mtp/`. AC, Tern Reduce Motion, both dashboards
+shown, no scrolling workload. 0.53–0.84 other cores during requests,
+≥31.89 GiB available afterwards. No new halt, fault, timeout, suspend
+or OOM kill. **All arms the same timed build**, §4.79 plus the server
+timers and width counts (`lab/spec/{timing,b8-passes}.patch`), not
+the delivery build. CPU `ea76732fb551…`, server `8d505fb3c142…`,
+implementation `7c258b9ea9be…`, Vulkan `1c9923c2b6bd…`, Fedora
+`9db58d81fd7d…`. One slot, 8,192, hybrid 512, 6/4 threads, no paced
+submit. Four fresh workers, off / MTP / MTP / off; three draft
+positions from the **embedded** head. No external model. No governor
+in the timing path.
+
+Five zero-temperature uncached requests each. Counting smoke first;
+§4.32's file edit, code, prose and tool call with identical inputs.
+Wall is through receipt of the full response including prefill and
+any draft work, not including load or template preparation on the raw
+prompts. Counts the same both rounds. `passes` includes retries; `rows`
+includes rejected positions. Progress excludes the first token (sampled
+on the prompt). A width isn't the number delivered.
+
+| Request, in → out | No draft s | MTP s | Accepted / proposed | Target passes / rows with MTP | Delivered per pass | Same result |
+|---|---:|---:|---:|---:|---:|---|
+| Count, 19 → 16 | 5.35 / 5.66 | 4.75 / 4.48 | 11 / 11 | 4 / 15 | 3.75 | All ids |
+| Edit, 163 → 133 | 45.02 / 43.09 | **32.54 / 32.70** | 99 / 99 | 33 / 132 | 4 | All ids; only `timeout=5` changed to `timeout=10` |
+| Code, 27 → 96 | 24.13 / 23.30 | 18.77 / 19.18 | 63 / 93 | 32 / 125 | 2.97 | All ids; capped continuation, not a tested solution |
+| Prose, 29 → 96 | 23.80 / 23.76 | 22.95 / 23.11 | 56 / 115 | 39 / 154 | 2.44 | **No**: first difference at index 5, no credit |
+| Tool, 284 → 27 | 35.57 / 34.81 | 33.44 / 32.59 | 19 / 21 | 7 / 28 | 3.71 | One `read_file`, `src/main.rs`, `tool_calls` stop; not a raw-id test |
+
+- 363 single steps versus 115 calls including 91 rejected proposals,
+  **zero replays** in either round. On the edit, 29.07 / 27.27 s in the
+  target fell to 14.52 / 14.91; the head took 1.65 / 1.62 s proposing,
+  0.25 / 0.25 s processing generated rows and 0.30 / 0.30 s on the
+  prompt. 8.03 / 7.85 generated t/s. The prose's 2.44 tokens per call
+  only just covered the 2.26 of §4.79 plus the head. Not evidence of
+  general acceleration, or of exact agreement with single-token greedy.
+- Worst available 5 s windows: control 114.8 FPS, MTP 117.0. No complete
+  phase window for counting, or generating the MTP tool call. **Take the
+  embedded head into the private router as an option**, on the exact
+  GGUF only, and measure the streamed edit and calls there. No release.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5257,6 +5300,7 @@ decode runs unpaced (§4.9).
 | B7. ARM planes | **598,284 outputs matched** on each build (§4.78). | Compare with b13019 before timing; no weight copy | Keep the prior worker as control. |
 | B8. Preview widths | **Four and eight have headroom** on the CPU (§4.79), two do not. | Include the actual draft and rejection cost next | Width is not predicted progress. |
 | B7. Preview integration | **Numerics, selection and edges passed**, short request under the desktop bar (§4.80). | Same binaries for product checks, switch, fallback and greedy answer | Keep isolated through the workload gates. |
+| B8. Embedded draft | **Edit and code faster, tool correct, prose diverged** (§4.81); worst 117.0 FPS. | Verified four-wide target, all costs included | Opt in for a measured edit, not a default. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
