@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Build b13019 plus all shipped patches and the B7 lab overlay. Never patch build-src.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+rev=7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2
+out=$PWD/deps/b7/server
+src=$(ovnfs new build-src --rev "$rev" --name a3i-b7-server)
+trap 'ovnfs rm a3i-b7-server' EXIT
+patches=(patch/ggml-vulkan-{pace,low-priority,honeykrisp-tiles}.patch patch/llama-server-cache.patch
+         lab/perop/b7.patch lab/perop/export-test.patch)
+for p in "${patches[@]}"; do
+    patch -d "$src" -p1 --batch --forward --fuzz=0 < "$p"
+done
+cmake -S "$src" -B "$out" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_VULKAN=ON -DGGML_OPENMP=ON \
+    -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DLLAMA_OPENSSL=OFF \
+    -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF \
+    -DLLAMA_BUILD_TESTS=ON -DCMAKE_PREFIX_PATH="$PWD/deps/prefix"
+nice -n 12 cmake --build "$out" -j6 --target llama-server test-backend-ops
+{
+    echo "b13019 $rev"
+    sha256sum "${patches[@]}" deps/b7/server/bin/{llama-server,libllama-server-impl.so,test-backend-ops,libggml-vulkan.so}
+} > "$out/build.txt"

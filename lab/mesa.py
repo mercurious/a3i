@@ -34,19 +34,20 @@ PREFIX = run.LAB.parent / "deps/a2"
 ICD = "share/vulkan/icd.d/asahi_icd.aarch64.json"
 
 
-def variants():
+def variants(prefix=PREFIX):
     shipped = json.loads(tiles.PATH.read_text())["m256c"]["env"]
+    pr6 = prefix / "pr6"
     full = {"HK_CDM_BARRIER_MASK": str(0xfffff)}
     always = {"HK_PERFTEST": "alwayscdmbarrier"}
     return {
         "system": (pathlib.Path("/usr"), shipped),
-        "base": (PREFIX / "base", shipped),
-        "scalar": (PREFIX / "pr6", dict(shipped, GGML_VK_DISABLE_COOPMAT="1")),
-        "coop": (PREFIX / "pr6", {}),
-        "always": (PREFIX / "pr6", always),
-        "full": (PREFIX / "pr6", full),
-        "always-full": (PREFIX / "pr6", {**always, **full}),
-        "coop8": (PREFIX / "pr6", {k: v.rsplit(",", 4)[0] for k, v in shipped.items()}),
+        "base": (prefix / "base", shipped),
+        "scalar": (pr6, dict(shipped, GGML_VK_DISABLE_COOPMAT="1")),
+        "coop": (pr6, {}),
+        "always": (pr6, always),
+        "full": (pr6, full),
+        "always-full": (pr6, {**always, **full}),
+        "coop8": (pr6, {k: v.rsplit(",", 4)[0] for k, v in shipped.items()}),
     }
 
 

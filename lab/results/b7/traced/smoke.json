@@ -1,0 +1,672 @@
+{
+ "build": {
+  "revisions": {
+   "base": "7cda7850edd103ace21aac37d416d2fdf7a282e1",
+   "pr6": "f852e0958ec85bdfb77239c2912abaff3ab227a4"
+  },
+  "archives": {
+   "base": "fdab3cab7bb2846ad5f2f1e224b849273b7913ff7c28dd5f1fa0d3388f5d9c70",
+   "pr6": "3b6ef7ef986780fe6a1139525213e8f40d51cc4ab3fcd7face166648504f9c7d"
+  },
+  "flags": [
+   "--buildtype=release",
+   "-Db_ndebug=true",
+   "-Dvulkan-drivers=asahi",
+   "-Dgallium-drivers=",
+   "-Dplatforms=",
+   "-Dvulkan-layers=",
+   "-Dopengl=false",
+   "-Dgles1=disabled",
+   "-Dgles2=disabled",
+   "-Degl=disabled",
+   "-Dgbm=disabled",
+   "-Dglx=disabled",
+   "-Dllvm=enabled",
+   "-Dshared-llvm=enabled",
+   "-Dvalgrind=disabled",
+   "-Dbuild-tests=false",
+   "--libdir=lib"
+  ],
+  "versions": {
+   "/usr/bin/clang": "clang version 23.1.6 (Fedora 23.1.6-1.fc45)",
+   "/usr/bin/clang++": "clang version 23.1.6 (Fedora 23.1.6-1.fc45)",
+   "meson": "1.12.1",
+   "llvm-config": "23.1.6"
+  },
+  "build_env": {
+   "CPATH": "/home/dave/a3i/deps/a2/sys/usr/include/libdrm:/home/dave/a3i/deps/a2/sys/usr/include",
+   "LIBRARY_PATH": "/home/dave/a3i/deps/a2/sys/usr/lib64",
+   "PKG_CONFIG_PATH": "/home/dave/a3i/deps/a2/sys/usr/lib64/pkgconfig",
+   "LLVM_CONFIG": "/home/dave/a3i/deps/a2/sys/usr/bin/llvm-config"
+  },
+  "prefix": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba",
+  "drivers": {
+   "base": {
+    "icd": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/base/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "library": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/base/lib/libvulkan_asahi.so",
+    "sha256": "901689da2b24b05de19c8a60184dba1cda35dc083a0b95cb95efff8f6d010152"
+   },
+   "pr6": {
+    "icd": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "library": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so",
+    "sha256": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd"
+   }
+  }
+ },
+ "server": [
+  "b13019 7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2",
+  "7a169060524de98af2685dc4fa1f787a221de4c95aa5e76a03356f21325dd7a0  patch/ggml-vulkan-pace.patch",
+  "761a92c113c3dd52598ad94bae1c379c81fb42243e571f53c3a86befe6abf945  patch/ggml-vulkan-low-priority.patch",
+  "6e3be90bba493620d76d4eeba011bd9e52f4c21bfb82c4799d7646a684f21d12  patch/ggml-vulkan-honeykrisp-tiles.patch",
+  "e725b4a6fd4a9a910da558f65428e6927bea8d255cadb5d26308a5b405197a4a  patch/llama-server-cache.patch",
+  "a65b554c627cd345ac2ba396e6a85a93612a828211392abf5a55c7b47e13d7b5  lab/perop/b7.patch",
+  "75568bbc6d1a66343ba442383a48f5bf42c6495196d1dd2a0360245f7e352b21  lab/perop/export-test.patch",
+  "63a89d55a3a53a2d54b72cc3ad2a2841ad95073519a20083d0f509ce794232df  deps/b7/server/bin/llama-server",
+  "7d10c7ec41d36f6d6e2fc41e3651511a59ae03f01ad83474e05932f87e153920  deps/b7/server/bin/libllama-server-impl.so",
+  "3615f18f5acf2bf6dec9f63f3b88acbf280256f39edc5fa5d6020f5fe420cd40  deps/b7/server/bin/test-backend-ops",
+  "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555  deps/b7/server/bin/libggml-vulkan.so"
+ ],
+ "machine": {
+  "chrome_version": "Google Chrome 159.0.8154.112",
+  "kernel": "7.3.4-dpalt6.asahi.fc45.aarch64+16k",
+  "preemption": true,
+  "mesa": "Mesa 26.3.2",
+  "mesa_rpm": "mesa-vulkan-drivers-26.3.2-2.fc45.aarch64",
+  "boot": {
+   "boot_s": 15060,
+   "suspended_s": 0,
+   "suspends": 0,
+   "gpu_halts": 2,
+   "oom_kills": 0
+  },
+  "llama_server_stock": "version: 1.1.1-dev (build 13019, commit 2b6867fad)",
+  "llama_server_paced": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "paced_vulkan_sha256": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+  "a3i_commit": "3b30e46",
+  "governor_commit": "01873e6",
+  "power": "battery"
+ },
+ "runs": [
+  {
+   "variant": "base",
+   "env": {
+    "lib": "/home/dave/a3i/deps/b7/server",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/base/share/vulkan/icd.d/asahi_icd.aarch64.json"
+   },
+   "phase": "small",
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/base/lib/libvulkan_asahi.so": "901689da2b24b05de19c8a60184dba1cda35dc083a0b95cb95efff8f6d010152",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "passed": 1,
+   "dispatch": [
+    [
+     "matmul_f16_f32_f16acc_0",
+     "path=scalar threads=256 block=64x64x16 warp=16x32 tile=4x4x1 subgroup=32 grid=2x2x1"
+    ]
+   ],
+   "other_cpu_cores": 0.8,
+   "power": {},
+   "boot": {
+    "boot_s": 15060,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "gpu_timeouts": 0
+  },
+  {
+   "variant": "base",
+   "env": {
+    "lib": "/home/dave/a3i/deps/b7/server",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/base/share/vulkan/icd.d/asahi_icd.aarch64.json"
+   },
+   "phase": "exported",
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/base/lib/libvulkan_asahi.so": "901689da2b24b05de19c8a60184dba1cda35dc083a0b95cb95efff8f6d010152",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "passed": 3,
+   "dispatch": [
+    [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=800x8x1"
+    ],
+    [
+     "flash_attn_f32_f16_aligned",
+     "path=scalar grid=16x2x1"
+    ],
+    [
+     "flash_attn_f32_f16_aligned",
+     "path=scalar grid=32x8x1"
+    ]
+   ],
+   "other_cpu_cores": 0.34,
+   "power": {
+    "Total System Power": 28.88,
+    "AC Input Power": 0.0,
+    "3.8 V Rail Power": 8.58,
+    "Heatpipe Power": 17.0,
+    "Fan 1 rpm": 3061.5,
+    "Fan 2 rpm": 3319.0,
+    "NAND Flash Temperature C": 38.53,
+    "Battery Hotspot C": 33.8,
+    "Charge Regulator Temp C": 46.35,
+    "WiFi/BT Module Temp C": 51.94,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 2
+   },
+   "boot": {
+    "boot_s": 15061,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "gpu_timeouts": 0
+  },
+  {
+   "variant": "scalar",
+   "env": {
+    "lib": "/home/dave/a3i/deps/b7/server",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_DISABLE_COOPMAT": "1"
+   },
+   "phase": "small",
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "passed": 1,
+   "dispatch": [
+    [
+     "matmul_f16_f32_f16acc_0",
+     "path=scalar threads=256 block=64x64x16 warp=16x32 tile=4x4x1 subgroup=32 grid=2x2x1"
+    ]
+   ],
+   "other_cpu_cores": 0.74,
+   "power": {
+    "Total System Power": 29.06,
+    "AC Input Power": 0.0,
+    "3.8 V Rail Power": 8.88,
+    "Heatpipe Power": 18.37,
+    "Fan 1 rpm": 3052.0,
+    "Fan 2 rpm": 3279.0,
+    "NAND Flash Temperature C": 38.53,
+    "Battery Hotspot C": 33.8,
+    "Charge Regulator Temp C": 46.35,
+    "WiFi/BT Module Temp C": 51.94,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 1
+   },
+   "boot": {
+    "boot_s": 15061,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "gpu_timeouts": 0
+  },
+  {
+   "variant": "scalar",
+   "env": {
+    "lib": "/home/dave/a3i/deps/b7/server",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_DISABLE_COOPMAT": "1"
+   },
+   "phase": "exported",
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "passed": 3,
+   "dispatch": [
+    [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=800x8x1"
+    ],
+    [
+     "flash_attn_f32_f16_aligned",
+     "path=scalar grid=16x2x1"
+    ],
+    [
+     "flash_attn_f32_f16_aligned",
+     "path=scalar grid=32x8x1"
+    ]
+   ],
+   "other_cpu_cores": 0.52,
+   "power": {
+    "Total System Power": 29.06,
+    "AC Input Power": 0.0,
+    "3.8 V Rail Power": 8.88,
+    "Heatpipe Power": 18.37,
+    "Fan 1 rpm": 3036.0,
+    "Fan 2 rpm": 3271.5,
+    "NAND Flash Temperature C": 38.55,
+    "Battery Hotspot C": 33.8,
+    "Charge Regulator Temp C": 46.44,
+    "WiFi/BT Module Temp C": 51.36,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 2
+   },
+   "boot": {
+    "boot_s": 15062,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "gpu_timeouts": 0
+  },
+  {
+   "variant": "coop8",
+   "env": {
+    "lib": "/home/dave/a3i/deps/b7/server",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json"
+   },
+   "phase": "small",
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "passed": 1,
+   "dispatch": [
+    [
+     "matmul_f16_f32_f16acc_aligned_k_tail_0",
+     "path=coopmat threads=256 block=64x64x16 warp=16x32 tile=8x8x8 subgroup=32 grid=2x2x1"
+    ]
+   ],
+   "native": {
+    "simd_matrix_fmadd16": 32
+   },
+   "other_cpu_cores": 0.42,
+   "power": {
+    "Total System Power": 34.13,
+    "AC Input Power": 0.0,
+    "3.8 V Rail Power": 8.36,
+    "Heatpipe Power": 33.72,
+    "Fan 1 rpm": 3008.0,
+    "Fan 2 rpm": 3256.0,
+    "NAND Flash Temperature C": 38.55,
+    "Battery Hotspot C": 33.8,
+    "Charge Regulator Temp C": 46.44,
+    "WiFi/BT Module Temp C": 51.36,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 1
+   },
+   "boot": {
+    "boot_s": 15062,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "gpu_timeouts": 0
+  },
+  {
+   "variant": "coop8",
+   "env": {
+    "lib": "/home/dave/a3i/deps/b7/server",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json"
+   },
+   "phase": "exported",
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "passed": 3,
+   "dispatch": [
+    [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=800x8x1"
+    ],
+    [
+     "flash_attn_f32_f16_aligned",
+     "path=scalar grid=16x2x1"
+    ],
+    [
+     "flash_attn_f32_f16_aligned",
+     "path=scalar grid=32x8x1"
+    ]
+   ],
+   "other_cpu_cores": 0.77,
+   "power": {
+    "Total System Power": 34.13,
+    "AC Input Power": 0.0,
+    "3.8 V Rail Power": 8.36,
+    "Heatpipe Power": 33.72,
+    "Fan 1 rpm": 3011.0,
+    "Fan 2 rpm": 3242.5,
+    "NAND Flash Temperature C": 38.55,
+    "Battery Hotspot C": 33.85,
+    "Charge Regulator Temp C": 46.95,
+    "WiFi/BT Module Temp C": 51.84,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 2
+   },
+   "boot": {
+    "boot_s": 15062,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "gpu_timeouts": 0
+  },
+  {
+   "variant": "system",
+   "env": {
+    "lib": "/home/dave/a3i/deps/b7/server",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1"
+   },
+   "phase": "small",
+   "mapped": {
+    "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "passed": 1,
+   "dispatch": [
+    [
+     "matmul_f16_f32_f16acc_0",
+     "path=scalar threads=256 block=64x64x16 warp=16x32 tile=4x4x1 subgroup=32 grid=2x2x1"
+    ]
+   ],
+   "other_cpu_cores": 0.44,
+   "power": {
+    "Total System Power": 34.13,
+    "AC Input Power": 0.0,
+    "3.8 V Rail Power": 8.36,
+    "Heatpipe Power": 33.72,
+    "Fan 1 rpm": 3014.0,
+    "Fan 2 rpm": 3235.0,
+    "NAND Flash Temperature C": 38.55,
+    "Battery Hotspot C": 33.9,
+    "Charge Regulator Temp C": 47.45,
+    "WiFi/BT Module Temp C": 52.31,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 1
+   },
+   "boot": {
+    "boot_s": 15063,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "gpu_timeouts": 0
+  },
+  {
+   "variant": "system",
+   "env": {
+    "lib": "/home/dave/a3i/deps/b7/server",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1"
+   },
+   "phase": "exported",
+   "mapped": {
+    "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "passed": 3,
+   "dispatch": [
+    [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=800x8x1"
+    ],
+    [
+     "flash_attn_f32_f16_aligned",
+     "path=scalar grid=16x2x1"
+    ],
+    [
+     "flash_attn_f32_f16_aligned",
+     "path=scalar grid=32x8x1"
+    ]
+   ],
+   "other_cpu_cores": 0.53,
+   "power": {
+    "Total System Power": 37.74,
+    "AC Input Power": 0.0,
+    "3.8 V Rail Power": 8.78,
+    "Heatpipe Power": 18.98,
+    "Fan 1 rpm": 2990.0,
+    "Fan 2 rpm": 3235.0,
+    "NAND Flash Temperature C": 38.55,
+    "Battery Hotspot C": 33.9,
+    "Charge Regulator Temp C": 47.45,
+    "WiFi/BT Module Temp C": 52.31,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 2
+   },
+   "boot": {
+    "boot_s": 15063,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "gpu_timeouts": 0
+  },
+  {
+   "variant": "coop8",
+   "env": {
+    "lib": "/home/dave/a3i/deps/b7/server",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json"
+   },
+   "phase": "server",
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "tokens": [
+    1657,
+    108,
+    818,
+    4077
+   ],
+   "b6": {
+    "capacity": 8192,
+    "checkpoint_bytes": 4384516,
+    "checkpoints": [
+     107
+    ],
+    "first_ms": null,
+    "generated": 4,
+    "id": 1,
+    "input": 111,
+    "matched": 0,
+    "model": "/home/dave/models/gemma-4-E4B_q4_0-it.gguf",
+    "path": "/completion",
+    "queue_ms": 0.057,
+    "ram_bytes": 0,
+    "ram_entries": 0,
+    "ram_evicted": 0,
+    "ram_limit": 8589934592,
+    "ram_restored": 0,
+    "ram_saved": 0,
+    "ram_tokens": 0,
+    "read": 111,
+    "read_ms": 330.479,
+    "reason": "empty",
+    "request": 1,
+    "reused": 0,
+    "session": 1,
+    "source": "cold",
+    "started": 1797645740.907063,
+    "t": 1797645741.365002,
+    "timings": {
+     "cache_n": 0,
+     "predicted_ms": 126.331,
+     "predicted_n": 4,
+     "predicted_per_second": 23.747140448504325,
+     "predicted_per_token_ms": 42.11033333333334,
+     "prompt_ms": 330.479,
+     "prompt_n": 111,
+     "prompt_per_second": 335.87610710514133,
+     "prompt_per_token_ms": 2.977288288288288
+    },
+    "wall_ms": 457.939402
+   },
+   "shaders": [
+    [
+     "flash_attn_f32_f16_aligned",
+     "scalar"
+    ],
+    [
+     "matmul_f16_f32_f16acc_aligned_0",
+     "coopmat"
+    ],
+    [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "coopmat"
+    ]
+   ],
+   "other_cpu_cores": 0.63,
+   "power": {
+    "Total System Power": 42.54,
+    "AC Input Power": 24.2,
+    "3.8 V Rail Power": 10.18,
+    "Heatpipe Power": 18.48,
+    "Fan 1 rpm": 2957.96,
+    "Fan 2 rpm": 3193.16,
+    "NAND Flash Temperature C": 38.4,
+    "Battery Hotspot C": 33.82,
+    "Charge Regulator Temp C": 46.52,
+    "WiFi/BT Module Temp C": 52.25,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 25
+   },
+   "boot": {
+    "boot_s": 15069,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "gpu_timeouts": 0
+  },
+  {
+   "variant": "system",
+   "env": {
+    "lib": "/home/dave/a3i/deps/b7/server",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1"
+   },
+   "phase": "server",
+   "mapped": {
+    "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "tokens": [
+    1657,
+    108,
+    818,
+    4077
+   ],
+   "b6": {
+    "capacity": 8192,
+    "checkpoint_bytes": 4384516,
+    "checkpoints": [
+     107
+    ],
+    "first_ms": null,
+    "generated": 4,
+    "id": 1,
+    "input": 111,
+    "matched": 0,
+    "model": "/home/dave/models/gemma-4-E4B_q4_0-it.gguf",
+    "path": "/completion",
+    "queue_ms": 0.058,
+    "ram_bytes": 0,
+    "ram_entries": 0,
+    "ram_evicted": 0,
+    "ram_limit": 8589934592,
+    "ram_restored": 0,
+    "ram_saved": 0,
+    "ram_tokens": 0,
+    "read": 111,
+    "read_ms": 2333.168,
+    "reason": "empty",
+    "request": 1,
+    "reused": 0,
+    "session": 1,
+    "source": "cold",
+    "started": 1797645749.068672,
+    "t": 1797645751.5640702,
+    "timings": {
+     "cache_n": 0,
+     "predicted_ms": 161.115,
+     "predicted_n": 4,
+     "predicted_per_second": 18.620240201098593,
+     "predicted_per_token_ms": 53.705000000000005,
+     "prompt_ms": 2333.168,
+     "prompt_n": 111,
+     "prompt_per_second": 47.57479958579922,
+     "prompt_per_token_ms": 21.019531531531538
+    },
+    "wall_ms": 2495.398649
+   },
+   "shaders": [
+    [
+     "flash_attn_f32_f16_aligned",
+     "scalar"
+    ],
+    [
+     "matmul_f16_f32_f16acc_aligned_0",
+     "scalar"
+    ],
+    [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "scalar"
+    ]
+   ],
+   "other_cpu_cores": 0.46,
+   "power": {
+    "Total System Power": 36.53,
+    "AC Input Power": 35.32,
+    "3.8 V Rail Power": 9.48,
+    "Heatpipe Power": 18.03,
+    "Fan 1 rpm": 2841.44,
+    "Fan 2 rpm": 3066.37,
+    "NAND Flash Temperature C": 38.28,
+    "Battery Hotspot C": 33.8,
+    "Charge Regulator Temp C": 47.3,
+    "WiFi/BT Module Temp C": 52.68,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 41
+   },
+   "boot": {
+    "boot_s": 15080,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "gpu_timeouts": 0
+  }
+ ]
+}

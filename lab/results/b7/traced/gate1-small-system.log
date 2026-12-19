@@ -1,0 +1,695 @@
+0.00.021.353 I srv  llama_server: initializing ...
+0.00.021.367 I cmn  common_param: common_params_print_info: build 1 (7f6ead1) with Clang 23.1.6 for Linux aarch64
+0.00.021.368 I cmn  common_param: common_params_print_info: verbosity = 4 (adjust with the `-lv N` CLI arg)
+0.00.021.368 I cmn  common_param: device_info:
+0.00.021.421 I cmn  common_param:   - Vulkan0 : Apple M1 Max (G13C C0) (32077 MiB, 32077 MiB free)
+0.00.021.424 I cmn  common_param:   - CPU     : CPU (64154 MiB, 64154 MiB free)
+0.00.021.445 I cmn  common_param: system_info: n_threads = 10 (n_threads_batch = 10) / 10 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | DOTPROD = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.00.021.492 I srv          init: using 9 threads for HTTP server
+0.00.021.538 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.022.844 I srv    load_model: loading model '/home/dave/models/gemma-4-E4B_q4_0-it.gguf'
+0.00.022.845 I srv    load_model: local path '/home/dave/models/gemma-4-E4B_q4_0-it.gguf'
+0.00.065.696 I llama_model_loader: loaded meta data with 49 key-value pairs and 666 tensors from /home/dave/models/gemma-4-E4B_q4_0-it.gguf (version GGUF V3 (latest))
+0.00.065.726 I llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+0.00.065.734 I llama_model_loader: - kv   0:                       general.architecture str              = gemma4
+0.00.065.734 I llama_model_loader: - kv   1:                               general.type str              = model
+0.00.065.736 I llama_model_loader: - kv   2:                     general.sampling.top_k i32              = 64
+0.00.065.744 I llama_model_loader: - kv   3:                     general.sampling.top_p f32              = 0.950000
+0.00.065.746 I llama_model_loader: - kv   4:                      general.sampling.temp f32              = 1.000000
+0.00.065.746 I llama_model_loader: - kv   5:                               general.name str              = Hf
+0.00.065.747 I llama_model_loader: - kv   6:                         general.size_label str              = 7.5B
+0.00.065.747 I llama_model_loader: - kv   7:                            general.license str              = apache-2.0
+0.00.065.748 I llama_model_loader: - kv   8:                       general.license.link str              = https://ai.google.dev/gemma/docs/gemm...
+0.00.065.748 I llama_model_loader: - kv   9:                   general.base_model.count u32              = 1
+0.00.065.749 I llama_model_loader: - kv  10:                  general.base_model.0.name str              = Gemma 4 E4B It
+0.00.065.749 I llama_model_loader: - kv  11:          general.base_model.0.organization str              = Google
+0.00.065.750 I llama_model_loader: - kv  12:              general.base_model.0.repo_url str              = https://huggingface.co/google/gemma-4...
+0.00.065.752 I llama_model_loader: - kv  13:                               general.tags arr[str,1]       = ["any-to-any"]
+0.00.065.753 I llama_model_loader: - kv  14:                         gemma4.block_count u32              = 42
+0.00.065.753 I llama_model_loader: - kv  15:                      gemma4.context_length u32              = 131072
+0.00.065.753 I llama_model_loader: - kv  16:                    gemma4.embedding_length u32              = 2560
+0.00.065.754 I llama_model_loader: - kv  17:                 gemma4.feed_forward_length u32              = 10240
+0.00.065.754 I llama_model_loader: - kv  18:                gemma4.attention.head_count u32              = 8
+0.00.065.755 I llama_model_loader: - kv  19:             gemma4.attention.head_count_kv u32              = 2
+0.00.065.756 I llama_model_loader: - kv  20:                      gemma4.rope.freq_base f32              = 1000000.000000
+0.00.065.757 I llama_model_loader: - kv  21:                  gemma4.rope.freq_base_swa f32              = 10000.000000
+0.00.065.757 I llama_model_loader: - kv  22:    gemma4.attention.layer_norm_rms_epsilon f32              = 0.000001
+0.00.065.758 I llama_model_loader: - kv  23:                gemma4.attention.key_length u32              = 512
+0.00.065.758 I llama_model_loader: - kv  24:              gemma4.attention.value_length u32              = 512
+0.00.065.758 I llama_model_loader: - kv  25:             gemma4.final_logit_softcapping f32              = 30.000000
+0.00.065.759 I llama_model_loader: - kv  26:            gemma4.attention.sliding_window u32              = 512
+0.00.065.759 I llama_model_loader: - kv  27:          gemma4.attention.shared_kv_layers u32              = 18
+0.00.065.759 I llama_model_loader: - kv  28:    gemma4.embedding_length_per_layer_input u32              = 256
+0.00.065.762 I llama_model_loader: - kv  29:    gemma4.attention.sliding_window_pattern arr[bool,42]     = [true, true, true, true, true, false,...
+0.00.065.762 I llama_model_loader: - kv  30:            gemma4.attention.key_length_swa u32              = 256
+0.00.065.762 I llama_model_loader: - kv  31:          gemma4.attention.value_length_swa u32              = 256
+0.00.065.762 I llama_model_loader: - kv  32:                gemma4.rope.dimension_count u32              = 512
+0.00.065.763 I llama_model_loader: - kv  33:            gemma4.rope.dimension_count_swa u32              = 256
+0.00.065.763 I llama_model_loader: - kv  34:                       tokenizer.ggml.model str              = gemma4
+0.00.065.765 I llama_model_loader: - kv  35:                      tokenizer.ggml.tokens arr[str,262144]  = ["<pad>", "<eos>", "<bos>", "<unk>", ...
+0.00.065.766 I llama_model_loader: - kv  36:                      tokenizer.ggml.scores arr[f32,262144]  = [-1000.000000, -1000.000000, -1000.00...
+0.00.065.767 I llama_model_loader: - kv  37:                  tokenizer.ggml.token_type arr[i32,262144]  = [3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, ...
+0.00.065.769 I llama_model_loader: - kv  38:                      tokenizer.ggml.merges arr[str,514906]  = ["\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n \n", ...
+0.00.065.770 I llama_model_loader: - kv  39:                tokenizer.ggml.bos_token_id u32              = 2
+0.00.065.770 I llama_model_loader: - kv  40:                tokenizer.ggml.eos_token_id u32              = 1
+0.00.065.770 I llama_model_loader: - kv  41:            tokenizer.ggml.unknown_token_id u32              = 3
+0.00.065.771 I llama_model_loader: - kv  42:            tokenizer.ggml.padding_token_id u32              = 0
+0.00.065.771 I llama_model_loader: - kv  43:               tokenizer.ggml.mask_token_id u32              = 4
+0.00.065.773 I llama_model_loader: - kv  44:                    tokenizer.chat_template str              = {#\n  Template: Google Gemma 4 Canonic...
+0.00.065.774 I llama_model_loader: - kv  45:            tokenizer.ggml.add_space_prefix bool             = false
+0.00.065.774 I llama_model_loader: - kv  46:               tokenizer.ggml.add_bos_token bool             = true
+0.00.065.774 I llama_model_loader: - kv  47:               general.quantization_version u32              = 2
+0.00.065.775 I llama_model_loader: - kv  48:                          general.file_type u32              = 2
+0.00.065.775 I llama_model_loader: - type  f32:  321 tensors
+0.00.065.776 I llama_model_loader: - type  f16:    1 tensors
+0.00.065.776 I llama_model_loader: - type q4_0:  342 tensors
+0.00.065.776 I llama_model_loader: - type q6_K:    2 tensors
+0.00.065.778 I print_info: file format = GGUF V3 (latest)
+0.00.065.779 I print_info: file type   = Q4_0
+0.00.065.779 I print_info: file size   = 4.79 GiB (5.51 BPW) 
+0.00.065.872 I llama_prepare_model_devices: using device Vulkan0 (Apple M1 Max (G13C C0)) (unknown id) - 32077 MiB free
+0.00.221.270 I load: 0 unused tokens
+0.00.238.981 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.239.009 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.241.345 I load: printing all EOG tokens:
+0.00.241.347 I load:   - 1 ('<eos>')
+0.00.241.347 I load:   - 50 ('<|tool_response>')
+0.00.241.348 I load:   - 106 ('<turn|>')
+0.00.241.348 I load:   - 212 ('</s>')
+0.00.241.352 W load: '</s>' is a normal token here, removing it from EOG list
+0.00.241.572 I load: special tokens cache size = 24
+0.00.257.701 I load: token to piece cache size = 1.9445 MB
+0.00.257.718 I print_info: arch                  = gemma4
+0.00.257.718 I print_info: vocab_only            = 0
+0.00.257.718 I print_info: no_alloc              = 0
+0.00.257.719 I print_info: n_ctx_train           = 131072
+0.00.257.720 I print_info: n_embd_inp            = 2560
+0.00.257.720 I print_info: n_embd                = 2560
+0.00.257.721 I print_info: n_embd_out            = 2560
+0.00.257.722 I print_info: n_layer               = 42
+0.00.257.722 I print_info: n_layer_all           = 42
+0.00.257.733 I print_info: n_head                = 8
+0.00.257.735 I print_info: n_head_kv             = 2
+0.00.257.735 I print_info: n_rot                 = 512
+0.00.257.735 I print_info: n_swa                 = 512
+0.00.257.737 I print_info: is_swa_any            = 1
+0.00.257.737 I print_info: non_causal_type       = 1
+0.00.257.737 I print_info: n_embd_head_k         = 512
+0.00.257.737 I print_info: n_embd_head_v         = 512
+0.00.257.739 I print_info: n_gqa                 = 4
+0.00.257.743 I print_info: n_embd_k_gqa          = [512, 512, 512, 512, 512, 1024, 512, 512, 512, 512, 512, 1024, 512, 512, 512, 512, 512, 1024, 512, 512, 512, 512, 512, 1024, 512, 512, 512, 512, 512, 1024, 512, 512, 512, 512, 512, 1024, 512, 512, 512, 512, 512, 1024]
+0.00.257.746 I print_info: n_embd_v_gqa          = [512, 512, 512, 512, 512, 1024, 512, 512, 512, 512, 512, 1024, 512, 512, 512, 512, 512, 1024, 512, 512, 512, 512, 512, 1024, 512, 512, 512, 512, 512, 1024, 512, 512, 512, 512, 512, 1024, 512, 512, 512, 512, 512, 1024]
+0.00.257.747 I print_info: f_norm_eps            = 0.0e+00
+0.00.257.748 I print_info: f_norm_rms_eps        = 1.0e-06
+0.00.257.748 I print_info: f_clamp_kqv           = 0.0e+00
+0.00.257.748 I print_info: f_max_alibi_bias      = 0.0e+00
+0.00.257.748 I print_info: f_logit_scale         = 0.0e+00
+0.00.257.749 I print_info: f_attn_scale          = 1.0e+00
+0.00.257.749 I print_info: f_attn_value_scale    = 0.0000
+0.00.257.750 I print_info: n_ff                  = 10240
+0.00.257.750 I print_info: n_expert              = 0
+0.00.257.751 I print_info: n_expert_used         = 0
+0.00.257.752 I print_info: n_expert_groups       = 0
+0.00.257.752 I print_info: n_group_used          = 0
+0.00.257.752 I print_info: causal attn           = 1
+0.00.257.752 I print_info: pooling type          = -1
+0.00.257.752 I print_info: rope type             = 2
+0.00.257.752 I print_info: rope scaling          = linear
+0.00.257.753 I print_info: freq_base_train       = 1000000.0
+0.00.257.753 I print_info: freq_scale_train      = 1
+0.00.257.754 I print_info: freq_base_swa         = 10000.0
+0.00.257.754 I print_info: freq_scale_swa        = 1
+0.00.257.754 I print_info: n_embd_head_k_swa     = 256
+0.00.257.754 I print_info: n_embd_head_v_swa     = 256
+0.00.257.754 I print_info: n_rot_swa             = 256
+0.00.257.754 I print_info: n_ctx_orig_yarn       = 131072
+0.00.257.754 I print_info: rope_yarn_log_mul     = 0.0000
+0.00.257.755 I print_info: rope_finetuned        = unknown
+0.00.257.756 I print_info: model type            = E4B
+0.00.257.756 I print_info: model params          = 7.46 B
+0.00.257.756 I print_info: general.name          = Hf
+0.00.257.759 I print_info: vocab type            = BPE
+0.00.257.759 I print_info: n_vocab               = 262144
+0.00.257.759 I print_info: n_merges              = 514906
+0.00.257.759 I print_info: BOS token             = 2 '<bos>'
+0.00.257.759 I print_info: EOS token             = 1 '<eos>'
+0.00.257.760 I print_info: UNK token             = 3 '<unk>'
+0.00.257.760 I print_info: PAD token             = 0 '<pad>'
+0.00.257.760 I print_info: MASK token            = 4 '<mask>'
+0.00.257.760 I print_info: LF token              = 107 '
+'
+0.00.257.761 I print_info: EOG token             = 1 '<eos>'
+0.00.257.761 I print_info: EOG token             = 50 '<|tool_response>'
+0.00.257.761 I print_info: EOG token             = 106 '<turn|>'
+0.00.257.761 I print_info: max token length      = 93
+0.00.257.885 I load_tensors: loading model tensors, this can take a while... (load_mode = none)
+0.00.257.965 I ggml_vulkan: queue global priority LOW
+0.00.453.445 I load_tensors: offloading output layer to GPU
+0.00.453.448 I load_tensors: offloading 41 repeating layers to GPU
+0.00.453.449 I load_tensors: offloaded 43/43 layers to GPU
+0.00.453.455 I load_tensors:          CPU model buffer size =  2205.00 MiB
+0.00.453.456 I load_tensors:      Vulkan0 model buffer size =  2696.04 MiB
+0.00.453.457 I load_tensors:  Vulkan_Host model buffer size =   525.00 MiB
+0.02.074.928 I cmn  common_init_: added <eos> logit bias = -inf
+0.02.074.933 I cmn  common_init_: added <|tool_response> logit bias = -inf
+0.02.074.934 I cmn  common_init_: added <turn|> logit bias = -inf
+0.02.075.778 I llama_context: constructing llama_context
+0.02.075.783 I llama_context: n_seq_max             = 1
+0.02.075.784 I llama_context: n_ctx                 = 8192
+0.02.075.784 I llama_context: n_ctx_seq             = 8192
+0.02.075.784 I llama_context: n_batch               = 2048
+0.02.075.784 I llama_context: n_ubatch              = 512
+0.02.075.784 I llama_context: causal_attn           = 1
+0.02.075.786 I llama_context: flash_attn            = enabled
+0.02.075.786 I llama_context: kv_unified            = false
+0.02.075.788 I llama_context: freq_base             = 1000000.0
+0.02.075.788 I llama_context: freq_scale            = 1
+0.02.075.788 I llama_context: n_rs_seq              = 0
+0.02.075.788 I llama_context: rs_replay             = false
+0.02.075.788 I llama_context: n_outputs_max         = 1
+0.02.075.789 I llama_context: n_outputs_max_per_seq = 1
+0.02.075.789 I llama_context: n_ctx_seq (8192) < n_ctx_train (131072) -- the full capacity of the model will not be utilized
+0.02.075.906 I llama_context: Vulkan_Host  output buffer size =     1.00 MiB
+0.02.075.912 I llama_kv_cache_iswa: creating non-SWA KV cache, size = 8192 cells
+0.02.086.299 I llama_kv_cache:    Vulkan0 KV buffer size =   128.00 MiB
+0.02.086.301 I llama_kv_cache: size =  128.00 MiB (  8192 cells,   4 layers,  1/1 seqs), K (f16):   64.00 MiB, V (f16):   64.00 MiB
+0.02.086.302 I llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 512
+0.02.086.303 I llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 512
+0.02.086.304 I llama_kv_cache_iswa: creating     SWA KV cache, size = 1024 cells
+0.02.089.656 I llama_kv_cache:    Vulkan0 KV buffer size =    40.00 MiB
+0.02.089.661 I llama_kv_cache: size =   40.00 MiB (  1024 cells,  20 layers,  1/1 seqs), K (f16):   20.00 MiB, V (f16):   20.00 MiB
+0.02.089.663 I llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 256
+0.02.089.663 I llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 256
+0.02.089.673 I sched_reserve: reserving ...
+0.02.089.957 I resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+0.02.092.492 I resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+0.02.094.853 I resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+0.02.097.206 I resolve_fused_ops: fused DeepSeek V4 HC post enabled
+0.02.114.505 I sched_reserve:    Vulkan0 compute buffer size =   132.04 MiB
+0.02.114.509 I sched_reserve: Vulkan_Host compute buffer size =    50.22 MiB
+0.02.114.510 I sched_reserve: graph: nodes = 1886, splits = 2, input objects = 5, input tensors = 17
+0.02.114.511 I sched_reserve: reserve took 24.84 ms, sched copies = 1
+0.02.114.620 I cmn          init: llama threadpool init, n_threads = 10
+0.02.392.814 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.02.654.361 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.02.654.732 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.02.655.064 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.02.655.403 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.791.200 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.791.561 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.791.887 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.792.206 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.792.569 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.792.984 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.793.293 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.793.617 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.793.938 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.794.247 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.794.610 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.794.933 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.795.253 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.795.567 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.795.876 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.796.229 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.796.534 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.796.875 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.797.158 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.03.823.767 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.824.152 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.824.528 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.824.863 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.825.189 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.825.497 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.825.796 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.826.144 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.826.435 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.826.757 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.827.051 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.827.409 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.827.708 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.827.993 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.828.302 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.828.617 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.828.910 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.829.202 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.03.859.387 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'
+0.03.859.398 I spec common_specu: no implementations specified for speculative decoding
+0.03.859.400 I slot   load_model: id  0 | task -1 | new slot, n_ctx = 8192
+0.03.859.417 I srv    load_model: prompt cache is enabled, size limit: 8192 MiB
+0.03.859.420 I srv    load_model: use `--cache-ram 0` to disable the prompt cache
+0.03.859.422 I srv    load_model: for more info see https://github.com/ggml-org/llama.cpp/pull/16391
+0.03.859.422 I srv    load_model: context checkpoints enabled, max = 32, min spacing = 8192
+0.03.859.439 I srv          init: idle slots will be saved to prompt cache upon starting a new task
+0.03.862.493 I srv          init: init: chat template, example_format: '<|turn>system
+<|think|>
+You are a helpful assistant<turn|>
+<|turn>user
+Hello<turn|>
+<|turn>model
+Hi there<turn|>
+<|turn>user
+How are you?<turn|>
+<|turn>model
+'
+0.03.862.645 I srv          init: init: chat template, thinking = 1
+0.03.862.663 I srv          init: preserve_reasoning kwarg: not supported by template
+0.03.862.688 I srv  server_run_i: model loaded
+0.03.862.883 I srv  server_on_li: listening on http://127.0.0.1:18733
+0.03.862.904 I srv  update_slots: all slots are idle
+0.04.544.563 I srv  server_strea: conv_id= (empty=1)
+0.04.545.085 I slot       select: id  0 | task -1 |  - skipping, slot is empty
+0.04.545.089 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.04.545.123 I srv        update:  - cache state: 0 prompts, 0.000 MiB (limits: 8192.000 MiB, 8192 tokens, 8589934592 est)
+0.04.545.125 I srv  update_promp: prompt cache update took 0.01 ms
+0.04.545.150 I slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.04.545.156 I slot launch_slot_: id  0 | task -1 | sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.04.545.157 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.04.545.167 I slot   operator(): id  0 | task 0 | new prompt, n_ctx_slot = 8192, n_keep = 0, task.n_tokens = 111
+0.04.545.187 I slot   operator(): id  0 | task 0 | cached n_tokens = 0, memory_seq_rm [0, end)
+0.04.549.957 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.04.549.978 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.04.549.990 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.04.574.662 I b7: dispatch matmul_f16_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x16 warp=16x32 tile=4x4x1 subgroup=32 grid=168x2x1
+0.05.059.147 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.05.059.171 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.05.059.219 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.05.059.240 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.05.059.281 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.05.059.306 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.05.059.311 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.05.059.315 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.05.059.317 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.05.059.318 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.05.059.333 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.05.059.361 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.05.059.435 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.05.059.453 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.05.059.614 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.05.059.725 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.05.059.730 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.05.059.734 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.05.059.736 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.05.059.738 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.05.059.746 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.05.059.760 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.05.059.846 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.05.059.886 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.05.059.992 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.05.060.092 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.05.060.098 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.05.060.102 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.05.060.104 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.05.060.105 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.05.060.115 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.05.060.133 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.05.060.206 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.05.060.241 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.05.060.335 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.05.060.425 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.05.060.429 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.05.060.434 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.05.060.436 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.05.060.437 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.05.060.445 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.05.060.456 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.05.060.534 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.05.060.564 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.05.060.678 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.05.060.779 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.05.060.783 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.05.060.788 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=64x2x1
+0.05.060.799 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=16x2x1
+0.05.060.828 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=16x2x1
+0.06.347.854 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.348.445 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.348.504 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.348.543 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.348.611 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.348.670 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.348.676 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.348.681 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.06.348.682 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.348.684 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.348.696 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.348.711 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.348.761 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.348.794 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.348.862 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.348.916 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.348.921 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.348.926 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.06.348.927 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.348.929 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.348.936 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.348.950 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.348.990 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.349.028 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.349.093 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.349.149 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.349.154 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.349.158 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.06.349.160 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.349.161 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.349.168 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.349.181 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.349.223 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.349.255 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.349.322 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.349.375 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.349.380 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.349.385 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.06.349.386 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.349.388 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.349.395 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.349.408 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.349.444 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.349.481 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.349.551 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.349.607 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.349.612 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.349.617 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.06.349.619 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.349.620 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.349.627 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.349.695 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.349.730 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.349.800 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.349.905 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.349.956 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.349.960 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.349.965 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=64x2x1
+0.06.350.018 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=16x2x1
+0.06.350.041 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=16x2x1
+0.06.350.052 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.350.066 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.350.151 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.350.184 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.350.299 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.350.390 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.350.395 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.350.400 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.06.350.401 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.350.402 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.350.410 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.350.423 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.350.497 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.350.535 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.350.637 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.350.727 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.350.732 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.350.736 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.06.350.737 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.350.738 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.350.745 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.350.759 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.350.828 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.350.861 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.350.958 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.351.056 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.351.061 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.351.066 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.06.351.068 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.351.069 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.351.075 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.351.089 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.351.162 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.351.197 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.351.303 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.351.402 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.351.407 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.351.411 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.06.351.413 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.351.414 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.351.421 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.351.434 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.351.505 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.351.541 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.351.635 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.351.723 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.351.727 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.351.732 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.06.351.734 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.351.735 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.351.743 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.351.758 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.351.824 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.351.857 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.351.960 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.352.044 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.352.048 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.352.052 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=64x2x1
+0.06.352.065 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=16x2x1
+0.06.352.092 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=16x2x1
+0.06.352.102 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.352.151 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.352.192 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.352.259 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.352.355 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.352.419 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.352.424 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.352.427 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.06.352.429 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.352.430 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.352.437 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.352.451 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.352.530 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.352.568 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.352.676 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.352.763 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.352.767 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.352.771 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.06.352.772 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.352.774 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.352.780 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.352.794 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.352.867 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.352.903 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.353.001 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.353.085 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.353.090 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.353.094 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.06.353.095 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.353.097 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.353.103 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.353.117 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.353.193 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.353.229 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.353.344 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.353.427 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.353.432 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.353.436 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.06.353.437 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.353.439 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.353.446 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.353.459 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.353.528 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.353.567 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.353.670 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.353.763 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.353.767 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.353.771 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=32x2x1
+0.06.353.773 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.353.775 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=8x2x1
+0.06.353.781 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.353.795 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.353.862 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.353.896 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.353.995 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.354.091 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.354.096 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.354.100 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=64x2x1
+0.06.354.113 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=16x2x1
+0.06.354.139 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=16x2x1
+0.06.354.148 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=14x8x1
+0.06.354.200 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.354.235 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.354.307 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=160x2x1
+0.06.354.407 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.354.457 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=4x2x1
+0.06.354.463 I b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=40x2x1
+0.06.354.688 I slot   operator(): id  0 | task 0 | cached n_tokens = 107, memory_seq_rm [107, end)
+0.06.354.720 I slot init_sampler: id  0 | task 0 | init sampler, took 0.02 ms, tokens: text = 111, total = 111
+0.06.621.873 I slot create_check: id  0 | task 0 | created context checkpoint 1 of 32 (pos_min = 0, pos_max = 106, n_tokens = 107, size = 4.181 MiB)
+0.06.822.065 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.112 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.136 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.162 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.188 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.258 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.282 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.306 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.331 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.355 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.399 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.424 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.448 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.474 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.498 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.543 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.567 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.593 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.617 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.648 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.690 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.715 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.740 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.765 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+0.06.822.791 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.823.140 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.823.521 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.823.868 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.824.198 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.824.532 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.824.875 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.825.227 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.825.560 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.825.898 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.826.204 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.826.516 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.826.843 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.827.159 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.827.508 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.827.836 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.828.147 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.828.449 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.923.869 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.923.907 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.923.931 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.923.988 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.014 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.042 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.067 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.092 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.135 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.160 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.184 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.209 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.233 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.275 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.299 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.323 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.347 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.371 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.410 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.434 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.458 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.481 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.505 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.545 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.569 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.590 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.611 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.631 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.658 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.697 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.719 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.740 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.761 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.800 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.821 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.843 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.863 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.885 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.924 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.946 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.966 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.924.988 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.962.909 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.962.951 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.962.975 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.001 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.040 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.064 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.090 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.116 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.160 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.184 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.209 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.234 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.258 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.300 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.324 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.349 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.373 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.396 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.437 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.461 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.485 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.508 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.532 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.573 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.595 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.616 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.636 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.663 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.684 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.723 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.744 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.764 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.785 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.825 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.845 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.866 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.887 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.907 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.944 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.966 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.963.989 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.06.964.009 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.344 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.378 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.399 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.422 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.456 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.479 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.501 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.525 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.561 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.584 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.605 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.628 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.655 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.694 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.716 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.739 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.762 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.784 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.823 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.846 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.868 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.891 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.913 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.951 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.971 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.001.991 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.002.011 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.002.030 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.002.050 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.002.086 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.002.106 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.002.126 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.002.146 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.002.184 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.002.203 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.002.223 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.002.243 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.002.263 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.002.300 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.002.320 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.002.340 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.002.359 I b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=8x2x1
+0.07.039.455 I slot print_timing: id  0 | task 0 | prompt eval time =    2333.17 ms /   111 tokens (   21.02 ms per token,    47.57 tokens per second)
+0.07.039.461 I slot print_timing: id  0 | task 0 |        eval time =     161.12 ms /     4 tokens (   53.71 ms per token,    18.62 tokens per second)
+0.07.039.461 I slot print_timing: id  0 | task 0 |       total time =    2494.28 ms /   115 tokens
+0.07.039.463 I slot print_timing: id  0 | task 0 |    graphs reused =          2
+0.07.039.463 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.07.039.521 I slot      release: id  0 | task 0 | stop processing: n_tokens = 114, truncated = 0
+0.07.039.526 I srv  update_slots: all slots are idle
+0.07.041.001 I srv    operator(): operator(): cleaning up before exit...
+0.07.041.232 I common_memory_breakdown_print: | memory breakdown [MiB]               | total    free    self   model   context   compute    unaccounted |
+0.07.041.234 I common_memory_breakdown_print: |   - Vulkan0 (Apple M1 Max (G13C C0)) | 32077 = 32077 + (2996 =  2696 +     168 +     132) +       -2996 |
+0.07.041.234 I common_memory_breakdown_print: |   - Host                             |                  2780 =  2730 +       0 +      50                |

@@ -1,0 +1,23 @@
+ggml_vulkan: Found 1 Vulkan devices:
+ggml_vulkan: 0 = Apple M1 Max (G13C C0) (Honeykrisp) | uma: 1 | rebar: 1 | fp16: 1 | bf16: 0 | fp4: 0 | warp size: 32 | shared memory: 32768 | int dot: 0 | matrix cores: none
+load_backend: loaded Vulkan backend from /home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so
+load_backend: loaded CPU backend from /home/dave/a3i/deps/b7/server/bin/libggml-cpu-armv8.2_2.so
+ggml_vulkan: queue global priority LOW
+b7: dispatch matmul_quant_f32_f16acc_aligned_0 path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=800x8x1
+Testing 2 devices
+
+Backend 1/2: Vulkan0
+  Device description: Apple M1 Max (G13C C0)
+  Device memory: 32077 MB (32077 MB free)
+
+  MUL_MAT(name=ffn_gate-0,type=f32,ne=[10240,512,1,1],op_params=[],sources=q4_0[2560,10240,1,1],f32[2560,512,1,1]): [1;32mOK[0m
+b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=16x2x1
+  FLASH_ATTN_EXT(name=node_1208,type=f32,ne=[256,8,1,1],op_params=[0:1065353216,3:10],sources=f32[256,1,8,1]nb[4,8192,1024,8192],f16[256,1024,2,1]nb[2,1024,512,1048576],f16[256,1024,2,1]nb[2,1024,512,1048576],f16[1024,1,1,1]): [1;32mOK[0m
+b7: dispatch flash_attn_f32_f16_aligned path=scalar grid=32x8x1
+  FLASH_ATTN_EXT(name=node_32,type=f32,ne=[256,8,512,1],op_params=[0:1065353216,3:10],sources=f32[256,512,8,1]nb[4,8192,1024,4194304],f16[256,1024,2,1]nb[2,1024,512,1048576],f16[256,1024,2,1]nb[2,1024,512,1048576],f16[1024,512,1,1]): [1;32mOK[0m
+  3/3 tests passed
+  Backend Vulkan0: [1;32mOK[0m
+Backend 2/2: CPU
+  Skipping
+2/2 backends passed
+[1;32mOK[0m

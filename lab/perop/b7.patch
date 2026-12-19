@@ -1,0 +1,116 @@
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -752,6 +752,34 @@
+     }
+ #endif
+ 
++#if VK_HEADER_VERSION >= 287
++    // The scalar and KHR shaders share names. Inspect the final module, not
++    // the device feature bits, and report only when this pipeline is dispatched.
++    if (device->driver_id == vk::DriverId::eMesaHoneykrisp && getenv("GGML_VK_B7_TRACE") &&
++            (pipeline->name.rfind("matmul_", 0) == 0 || pipeline->name.rfind("flash_attn_f32_", 0) == 0)) {
++        const uint32_t * code = shader_module_create_info.pCode;
++        bool matrix = false;
++        for (size_t pos = 5; pos < shader_module_create_info.codeSize / sizeof(uint32_t);) {
++            const uint32_t wc = code[pos] >> spv::WordCountShift;
++            GGML_ASSERT(wc != 0);
++            if ((code[pos] & spv::OpCodeMask) == spv::OpCooperativeMatrixMulAddKHR) {
++                matrix = true;
++                break;
++            }
++            pos += wc;
++        }
++        std::ostringstream trace;
++        trace << "path=" << (matrix ? "coopmat" : "scalar");
++        const auto & s = specialization_constants;
++        if (pipeline->name.rfind("matmul_", 0) == 0 && s.size() >= 11) {
++            trace << " threads=" << s[0] << " block=" << s[1] << 'x' << s[2] << 'x' << s[3]
++                  << " warp=" << s[4] << 'x' << s[5] << " tile=" << s[7] << 'x' << s[8] << 'x' << s[9]
++                  << " subgroup=" << s[10];
++        }
++        pipeline->b7_trace = trace.str();
++    }
++#endif
++
+     try {
+         pipeline->shader_module = device->device.createShaderModule(shader_module_create_info);
+     } catch (const vk::SystemError& e) {
+@@ -2364,6 +2392,12 @@
+             m_warptile_mmq = m_warptile_mmq_int = m_warptile_mmq_int_k =
+                 m_warptile_mmqid = m_warptile_mmqid_int = m_warptile_mmqid_int_k = { 256, 64, 64, 32, 16, 32, 1, 4, 4, 1, 32 };
+         }
++        // B7: eight warps as above, preserving Honeykrisp's native matrix dimensions.
++        if (device->driver_id == vk::DriverId::eMesaHoneykrisp && device->subgroup_size == 32 &&
++                device->coopmat_support && tm_m == 8 && tn_m == 8 && tk_m == 8) {
++            m_warptile = m_warptile_id = { 256, 64, 64, 16, 16, 32, 1, tm_m, tn_m, tk_m, 32 };
++            m_warptile_mmq = m_warptile_mmqid = { 256, 64, 64, 32, 16, 32, 1, tm_m, tn_m, tk_m, 32 };
++        }
+ #endif
+ 
+         l_mmq_wg_denoms = l_wg_denoms = {128, 128, 1 };
+@@ -5240,6 +5274,12 @@
+         if (!ggml_vk_khr_cooperative_matrix_support(device->properties, driver_props, device->architecture)) {
+             device->coopmat_support = false;
+         }
++#if VK_HEADER_VERSION >= 287
++        if (device->driver_id == vk::DriverId::eMesaHoneykrisp) {
++            device->coopmat_support &= device->subgroup_size == 32;
++            coopmat2_support = false;
++        }
++#endif
+ 
+         device->integer_dot_signed = shader_integer_dot_product_props.integerDotProduct4x8BitPackedSignedAccelerated;
+         device->integer_dot_mixed = shader_integer_dot_product_props.integerDotProduct4x8BitPackedMixedSignednessAccelerated;
+@@ -5541,7 +5581,14 @@
+ #if defined(VK_KHR_cooperative_matrix)
+         device->coopmat_support = device->coopmat_support && coopmat_features.cooperativeMatrix;
+         device->coopmat1_fa_support = device->coopmat_support && device->subgroup_require_full_support;
++#if VK_HEADER_VERSION >= 287
++        // Keep attention on the control's scalar path. PR #6 crashes compiling
++        // gemma's cooperative attention (lab/results/mesa/attention-trace.log).
++        if (device->driver_id == vk::DriverId::eMesaHoneykrisp) {
++            device->coopmat1_fa_support = false;
++        }
+ #endif
++#endif
+ 
+ #if defined(GGML_VULKAN_COOPMAT_MAINTENANCE1_GLSLC_SUPPORT)
+         device->coopmat_maintenance1 = device->coopmat_support && device->coopmat_maintenance1;
+@@ -5729,6 +5776,14 @@
+             VK_LOG_DEBUG("ggml_vulkan: Cooperative Matrix Shapes: " << cm_props.size());
+ 
+             for (auto& prop : cm_props) {
++#if VK_HEADER_VERSION >= 287
++                // Pick the tested shape even if another is enumerated first.
++                // Without it, use the normal no-suitable-mode fallback below.
++                if (device->driver_id == vk::DriverId::eMesaHoneykrisp &&
++                        (prop.MSize != 8 || prop.NSize != 8 || prop.KSize != 8 || prop.saturatingAccumulation)) {
++                    continue;
++                }
++#endif
+                 VK_LOG_DEBUG("ggml_vulkan: M: " << prop.MSize << " N: " << prop.NSize << " K: " << prop.KSize << " A: " << vk::to_string((vk::ComponentTypeKHR)prop.AType) << " B: " << vk::to_string((vk::ComponentTypeKHR)prop.BType) << " C: " << vk::to_string((vk::ComponentTypeKHR)prop.CType) << " Result: " << vk::to_string((vk::ComponentTypeKHR)prop.ResultType) << " saturatingAccumulation: " << prop.saturatingAccumulation << " scope: " << vk::to_string((vk::ScopeKHR)prop.scope));
+ 
+                 if ((vk::ComponentTypeKHR)prop.AType == vk::ComponentTypeKHR::eFloat16 &&
+--- a/ggml/src/ggml-vulkan/ggml-vulkan-types.h
++++ b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
+@@ -255,6 +255,7 @@
+ 
+ struct vk_pipeline_struct {
+     std::string name;
++    std::string b7_trace;  // Opt-in description of the module and constants actually compiled.
+     vk::ShaderModule shader_module;
+     vk::PipelineLayout layout;
+     vk::Pipeline pipeline;
+--- a/ggml/src/ggml-vulkan/ggml-vulkan-common.h
++++ b/ggml/src/ggml-vulkan/ggml-vulkan-common.h
+@@ -354,6 +354,10 @@
+     };
+     {
+         ggml_vk_debug_label dbg(subctx, pipeline->name, wg0, wg1, wg2);
++        if (!pipeline->b7_trace.empty()) {
++            GGML_LOG_INFO("b7: dispatch %s %s grid=%ux%ux%u\n", pipeline->name.c_str(),
++                          pipeline->b7_trace.c_str(), wg0, wg1, wg2);
++        }
+         // a paced node records the dispatch itself, over several submissions if it is a long one
+         if (!ggml_vk_pace_dispatch(ctx, subctx, pipeline, { wg0, wg1, wg2 },
+                                    [](void * f) { (*static_cast<decltype(bind) *>(f))(); }, &bind)) {

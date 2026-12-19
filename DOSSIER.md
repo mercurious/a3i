@@ -1,8 +1,8 @@
 # a3i feasibility dossier
 
-**Next session: [B7 handoff](#132-b7-dense-products-and-the-driver).** Start with the
-private Honeykrisp build and the eight-warp matrix path. B6 is running locally; B7 has
-not started.
+**[B7 handoff](#132-b7-dense-products-and-the-driver).** The private driver and
+eight-warp matrix path passed the first correctness check (§4.58). Next: profile
+Qwen3.8's prompt and token separately. The installed setup is still B6 on Fedora.
 
 2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536; §4.54–§4.57, agent sessions and Qwen3.8 on both boots; §13, B6–B9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
@@ -3941,6 +3941,41 @@ generation. Do not infer a kernel or driver cause from FPS, or enable a draft. F
 recorder keep the first useful delta apart from server time and the ping. This cold comparison
 does not measure a cache policy or pass Gate 4.
 
+### 4.58 B7: one lab server on two drivers
+
+2026-12-18 21:01–21:02, M1 Max. Correctness only. `lab/results/b7/traced/smoke.json`
+has the source and binary hashes, build flags, libraries from `/proc`, dispatches
+and B6 records. `honeykrisp.py` built §4.34's exact base and PR revisions from
+the two checked archives, with Clang 23.1.6 and Meson 1.12.1, under `deps/b7/`.
+`b7-server` built b13019 `7f6ead1` with all four local patches, including B6,
+`perop/b7.patch` and the test guards. LOW queue, 8 ms, preemption on.
+
+- Against the CPU: f16 × f32 (m 100, n 128, k 32), then Gemma's q4_0
+  `ffn_gate-0` and `FLASH_ATTN_EXT` `node_1208` and `node_32` (one and
+  512 rows). All four passed on **each** of the base, PR with matrices
+  disabled, PR with matrices enabled and Fedora 26.3.2 without an override.
+  Attention dispatched the scalar shader throughout. This avoids §4.36's
+  compiler crash; it does not fix it.
+- The PR dispatched the cooperative module on both products, the other
+  three arms the scalar module. All used 256 threads, subgroup 32, 64 × 64
+  blocks, 16 × 32 per warp. The cooperative tile was 8 × 8 × 8. The small
+  product's disassembly has **32 `simd_matrix_fmadd16`** instructions
+  (`coop8-small.log.gz`), a static count, not a speed measurement.
+- The same server and Vulkan backend (`5275fbe95646…`) mapped the PR
+  (`88f0e7d74193…`) and then Fedora (`9db58d81fd7d…`). One greedy Gemma
+  E4B request each through a private governor: 111 in, token IDs
+  `1657, 108, 818, 4077` out on both. The lab governor received B6's
+  cold read, zero reused, checkpoint 107 and capacity 8,192 on both.
+  The server trace shows cooperative products on the PR, scalar on Fedora,
+  and scalar attention on both. Not a cache-policy or model-quality test.
+- `first-build/` (AC, 0.27–0.74 other cores) stopped after the PR answer:
+  server verbosity 3 hid the ggml dispatch lines. `traced/` used level 4
+  (battery, 0.34–0.80 other cores). Tern with Reduce Motion and both
+  dashboards open. Two GPU halts on the boot before and after, no new
+  timeout, fault or OOM kill. Inkling unloaded through the governor and
+  loaded again; neither installed service restarted. No frame or speed
+  comparison. No Qwen3.8 result yet.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5104,11 +5139,12 @@ of §11.5 is separate.
 
 ### 13.2 B7. Dense products and the driver
 
-**Handoff, 2026-12-18. Build first.** The first deliverable is a reproducible,
-private Honeykrisp build and a current a3i server that can use native matrix
-instructions for dense products and still run on Fedora's driver. Start in
-`lab/`, not `install.sh`. No new parity campaign, driver installation or
-release authorised by this handoff. The owner wants to use the machine
+**Handoff, 2026-12-18. First build done (§4.58).** `lab/honeykrisp.py`,
+`lab/b7-server` and `lab/b7.py` reproduce the private driver pair, the current
+server with native and scalar products and the correctness check. See
+`lab/README.md` “Build”. Continue at **Profile the right work** below.
+No new parity campaign, driver installation or release authorised by this
+handoff. The owner wants to use the machine
 throughout. The question is whether we can shorten a real turn **and** keep
 the desktop, not how fast one shader can run.
 
