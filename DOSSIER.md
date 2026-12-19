@@ -5684,6 +5684,40 @@ SSD, identical initial and returning requests to §4.84.
   the installed hybrid. 21.89 / 22.23 s, 10.80 / 10.35 t/s reading,
   4.85 / 4.86 generating. Worst 118.4 / 113.7 FPS.
 
+### 4.96 An interleaved title and eject, with drafting and short offload
+
+12-19 04:41–04:59, `lab/results/b7/fast-{single,double}{,-scroll}{1,2,3}/`.
+§4.89 worker in both arms, same temporary 8 GiB cache on the SSD,
+same active 8 ms, same `--short --mtp` preset, both dashboards shown.
+AC, 0.65–0.86 other cores, ≥26.20 GiB available after each request.
+No further GPU timeout, fault, halt, OOM kill or suspend. No cache
+shared between cases. Order double / single then reverse then double /
+single; opposite start with Chrome.
+
+Ask for the first tool, request the title, eject and ask for the
+second tool. Change only whether the previous longer thread travels
+in the file. **All 12 sequences correct**; same rendered prompts and
+tool arguments, 28 generated on the return. Count elapsed time from
+before eject through first visible tool output and through finish.
+Model reload took 6.39–6.51 s. Medians of three except the individual
+end times and worst FPS.
+
+| Saved, desktop | Reused / read | Save / restore ms | Visible s | Finish s | Median s | Worst FPS |
+|---|---:|---:|---:|---:|---:|---:|
+| Primary, clean | 0 / 687 | 177 / 51 | 29.73 | 33.77 / 32.74 / 32.39 | 32.74 | 111.1 |
+| Both, clean | 407 / 280 | 289 / 113 | 18.23 | 22.48 / 20.98 / 20.99 | **20.99** | 113.8 |
+| Primary, scroll | 0 / 687 | 183 / 53 | 30.85 | 34.07 / 35.35 / 33.89 | 34.07 | 111.3 |
+| Both, scroll | 407 / 280 | 299 / 116 | 19.14 | 21.82 / 22.35 / 21.91 | **21.91** | 116.0 |
+
+- Primary 344,033,676 bytes, both 543,590,276 bytes written and read.
+  **35.9% less wall clean and 35.7% less scrolling**, including the
+  extra 190.31 MiB each way. The 408-token earlier thread supplied
+  exactly 407 tokens, not the unshared newline. The comparison is
+  against persisting the title alone, **not** against persistence off.
+- Chrome late 5.0 / 5.8 / 5.0% on the single-slot-file control read,
+  3.2 / 3.8 / 3.6% with the earlier thread. Speed and correctness pass;
+  **desktop still fails**. Keep persistence opt-in and the cache private.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5806,6 +5840,7 @@ decode runs unpaced (§4.9).
 | Agent tool returns | **Speed and correctness passed, desktop failed** (§4.93). | Correct file calls and final answer; both returns 78.9% / 77.7% shorter | Keep the preview local. |
 | Agent edit | **All 12 correct, speed passed, desktop failed** (§4.94). | Time through the complete file, not tokens per second | Keep optional. |
 | Agent recovery | **Passed** (§4.95). | Corrupt and truncated extra data ignored, latest thread unaffected, cold fallback on changed prompt, exact 64 ids without options | No claim beyond a matching prefix with usable state. |
+| Agent saved return | **35.9 / 35.7% less wall, desktop failed** (§4.96). | Three rounds, both orders, save, reload, 407 reused and matching tool | Separate opt-in cache only. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
