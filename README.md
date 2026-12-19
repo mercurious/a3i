@@ -83,7 +83,7 @@ curl -fsSL https://raw.githubusercontent.com/mercurious/a3i/main/install.sh | ba
 4. downloads the selected weights
 5. asks before it touches the kernel command line
 6. patches and builds `llama-server` and the governor,
-7. enables the two services
+7. enables the three services
 8. installs the panel widget
 9. configures detected harnesses.
 10. It takes less than 20 minutes on the first run, most of it compiling llama.cpp, plus download time.
