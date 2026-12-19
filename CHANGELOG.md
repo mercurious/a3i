@@ -129,6 +129,8 @@ this option. The 128 setting has not passed full release qualification.
   earlier, and the measured Qwen3.8 file uses its built-in draft head on the
   64 GB M1 Max. Both can change even greedy answers. [Settings and opt-out](README.md#short-agent-turns).
 - The installer opens with an a3i logo when run from a terminal.
+- A first install puts the panel widget on the panel, before the system tray, instead of
+  leaving it to Add Widgets…. Updates leave the panels as they are.
 - **Known limitation:** desktop responsiveness missed the target. This release
   accepts that tradeoff for the shorter turns. Desktop responsiveness is the
   next sprint's priority.

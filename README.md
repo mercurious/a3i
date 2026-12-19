@@ -292,7 +292,9 @@ desktop.
 
 ## Widget
 
-To install the panel widget, right-click the panel, choose `Add Widgets…` and find a3i. 
+The installer puts the panel widget on the panel, before the system tray, the first time it
+installs it; an update leaves the panels as they are. To add it by hand, right-click the panel,
+choose `Add Widgets…` and find a3i.
 
 The widget:
 - shows whether a model is loading, reading a prompt or writing

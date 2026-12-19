@@ -945,7 +945,7 @@ if [ "$CHECK" = 1 ]; then
         say "services skipped: the units name %h/a3i, and --dir is $DIR"
     fi
     if [ "$DO_WIDGET" = 1 ]; then
-        say "install the panel widget $WIDGET_ID"
+        say "install the panel widget $WIDGET_ID; the first time, put it on the panel before the system tray"
     else
         say "widget skipped (--no-widget)"
     fi
@@ -1327,6 +1327,35 @@ if [ "$DO_SERVICES" = 1 ]; then
 fi
 
 # ---- the panel widget -----------------------------------------------------
+# Puts one instance on the panel that holds the system tray, just before the tray (the panel
+# inserts an added widget before the one at the given point), or on the first panel. Through
+# Plasma's scripting interface, so the running shell shows it and saves it in its layout.
+# Prints tray, panel, present (an instance is on a panel or the desktop already), none (no
+# panel), or nothing without a Plasma session to reach.
+place_widget() {
+    have gdbus || return 0
+    gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+        --method org.kde.PlasmaShell.evaluateScript "
+var id = '$WIDGET_ID', all = panels(), n = 0, p = null, tray = null;
+all.concat(desktops()).forEach(function (c) { n += c.widgets(id).length; });
+all.forEach(function (c) {
+    var t = c.widgets('org.kde.plasma.systemtray');
+    if (!p && t.length) { p = c; tray = t[0]; }
+});
+if (!p && all.length) { p = all[0]; }
+if (n > 0) {
+    print('present');
+} else if (!p) {
+    print('none');
+} else if (tray) {
+    var g = tray.geometry;
+    p.addWidget(id, g.x + 1, g.y + g.height / 2);
+    print('tray');
+} else {
+    p.addWidget(id);
+    print('panel');
+}" 2>/dev/null | grep -o 'tray\|panel\|present\|none' | head -n 1 || true
+}
 
 # It uses no paths, so it goes in whatever --dir is.
 widget=none
@@ -1349,7 +1378,18 @@ if [ "$DO_WIDGET" = 1 ]; then
         fi
         if kpackagetool6 --type Plasma/Applet "$act" "$DIR/plasmoid/package" >/dev/null; then
             widget=installed
-            say "widget installed: right-click the panel, Add Widgets…, search for a3i"
+            # Only when the package is new: an update leaves the panels as the user keeps them,
+            # a widget taken off included.
+            placed=''
+            if [ "$act" = --install ]; then
+                placed=$(place_widget)
+            fi
+            case "$placed" in
+                tray)    say "widget installed and put on the panel, before the system tray" ;;
+                panel)   say "widget installed and put on the panel" ;;
+                present) say "widget installed; already on a panel" ;;
+                *)       say "widget installed: right-click the panel, Add Widgets…, search for a3i" ;;
+            esac
             if [ "$changed" = 1 ] && pgrep -u "$USER" -x plasmashell >/dev/null; then
                 say "the panel shows the updated widget after the next login, or now with:"
                 say "  systemctl --user restart plasma-plasmashell"
