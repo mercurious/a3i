@@ -5601,13 +5601,24 @@ of §11.5 is separate.
 
 ### 13.2 B7. Dense products and the driver
 
-**Fresh-session handoff, 2026-12-18.** On “Continue B7”, start in `lab/`.
-**Through §4.65. The trace, barrier, q5_K product and correctness runs
-are complete. Do not repeat them.** The packed shader ran on all 5,174
-q5_K decode dispatches and matched the greedy answer. Next build the
-untraced comparison below, starting with the archived evidence. No
-server speed or desktop result yet for this change. Get the owner's go
-before running it.
+**Fresh-session handoff, 2026-12-18, through `f9ef1c1190`.** On
+“Continue B7”, start in `lab/`. **Build the untraced A/B for Qwen3.8
+generation speed and desktop frames. Do not start it without a new go.**
+The previous go covered correctness only. No benchmark is in flight
+from this session. No release or installed changes.
+
+The packed q5_K shader cut isolated product time by 21.5% (§4.64).
+It matched 34/34 CPU cases across both arms and all 27 greedy IDs
+through EOS, with **5,174 actual packed decode dispatches** (§4.65).
+**Unknown:** does a token come out faster, and what happens to the
+desktop? The installed hybrid generates on CPU. The target here is the
+**all-GPU lab server**, not the installed preset.
+
+Read §4.62 for the frame method, §4.64–§4.65 for the change and its
+limits, and `lab/README.md` “B7 q5_K qualification”. The table below
+is an index, **not a list of runs to repeat**. Use the existing local
+builds. First stopping point: implement and verify the runner offline,
+commit locally, check the dashboards and ask for the watched comparison.
 
 #### Why this is next
 
@@ -5638,124 +5649,80 @@ The PR's faster prompt is real in these rows; neither the product gain nor
 the slower token explains the frame loss. §4.61 did not capture queue or
 presentation timestamps. Do not infer GPU occupancy from FPS or host time.
 
-#### See the stock path
+#### Next change: compare the qualified server without dispatch logging
 
-`lab/b7-server --trace` builds the control stack plus `perop/b7-queue.patch`
-in a disposable checkout. The server and `wlvsync.c` probe are in
-`deps/b7/trace/`, apart from `deps/b7/server/`. `A3I_B7_QUEUE` is opt-in,
-independent of B6's event socket and the 176-byte control. No new waits,
-GPU queries, per-dispatch printing or change of cut. `waits.py` and
-`waitstats.py` remain the Gemma instruments, not the B7 commands.
-Replaying both `lab/results/waits/eight` passes in a temporary directory
-reproduced all 81,734 bytes of `eight-stats.json`. The new trace backend
-built here is `448021fc2db7…`, not §4.61's control.
+1. **Pin the arms.** Suggested entry: `python3 b7_speed.py <new-label>`
+   in `lab/` (not implemented at handoff). `parity.register("qwen38")`
+   first. Reuse `b7_qualify.arms(data)` with `b7_profile.conditions`,
+   `watched`, `check`, `capture` and `mapped`. Check both arms against
+   `results/b7/qwen38-qualify/qualify.json`: agreement, the GGUF, build,
+   driver `88f0e7d74193…`, backend `d14e04c8e198…` and the enabled path.
+   Keep `deps/b7/qualify/bin/` intact. `arms()` returns correctness
+   settings: **remove `GGML_VK_B7_TRACE` on both**. Only the packed
+   child gets `GGML_VK_B7_Q5_PACKED=1`; leave it **unset**, not `0`,
+   for default. Same private PR, shader cache and default barrier.
+   No Fedora arm, iq4_xs change, new fences or pacing changes.
+2. **Register the workload.** Primary: **server generation t/s**.
+   §4.62's 512 uncached tokens of `metal.LONG` via `metal.long_tokens`,
+   96 out, `ignore_eos=true`, `cache_prompt=false`, normal checkpoints.
+   All GPU, context 8,192, one slot, flash attention, LOW, fixed 8 ms
+   on heavy graphs, zero gap. `bench.server`, `gate1.desktop(None)`,
+   no Chrome workload. Default / packed, then packed / default. Use
+   the same start policy on all four, `--no-warmup` as in §4.62. Verify
+   66/66 offloaded, LOW, model and library hashes, no dispatch logging,
+   control deltas, `cache_n=0`, `prompt_n=512`, `predicted_n=96`.
+   Load is not part of the speed measure. Keep both orders separate.
+3. **Solve the phase clock before running.** The 508 + 4 prompt includes
+   a light graph. Sample 1 uses prompt logits; the next 95 steps are
+   generation. `bench.request` uses `parity.phases` and 80% overlap for
+   gears. `gate2.complete`'s first body byte may be a keepalive. Neither
+   supplies the boundaries needed here. §4.62's `B`/`T` markers are in
+   a different build; §4.65's sample log requires the very tracing we
+   must disable.
 
-- A light graph is not a token. `process_ubatch` marks real widths,
-  `report_sample` marks each sample. The first uses prompt logits. The
-  next microbatch starts generation. Do not count the short prompt tail
-  or startup as decode.
-- Each queue call carries the dispatch counts recorded into its buffers,
-  including stock pre-node flushes, the almost-ready submission and tail.
-  Follow its fence ID past graph return. `ggml_vk_synchronize` can enqueue
-  a transfer and an empty fence; `ggml_vk_wait_for_fence` can block on
-  almost-ready, then spin on the final fence. The host intervals in
-  `stats.json` separate these waits from the calls and the time between.
-  None is per-shader GPU time.
-- Join `wp_presentation` feedback (ns) to those intervals (µs), both
-  `CLOCK_MONOTONIC`. One expected refresh per pair; late >1.5 periods,
-  long >2.75. Compare the rates inside each kind of interval and outside
-  with denominators, including the earlier samples (§4.41). This is the
-  96 × 96 surface, not KWin's render trace or proof of preemption.
+   A way to keep the qualified binary: B6 already emits `reading`,
+   `generating` with `generated=1`, and `finished` for a numeric
+   `X-A3I-Request` and `A3I_EVENTS` pointing to a Unix datagram socket
+   (`patch/llama-server-cache.patch`, `a3i_event`, `report_sample`).
+   Use a **private lab socket on the child only**, never the installed
+   governor's. Drain concurrently and timestamp receipt on
+   `CLOCK_MONOTONIC`. These are **receipt times**, not GPU or exact
+   microbatch timestamps. The sends are nonblocking and can be lost.
+   Check order, request ID, counts and durations against server timings;
+   reject missing boundaries. Record the method and exclude windows
+   crossing uncertain edges. Do not silently substitute estimated phases.
+4. **Observe the desktop.** Reuse `b7_queue.py`'s probe lifecycle with
+   `deps/b7/trace/frames`, not its Fedora server. Keep the 96 × 96 probe
+   and es2gears visible. Save raw `run.GEARS.windows` and `wp_presentation`
+   feedback. Use `waitstats.feedback`, `intervals`, `cadence` and
+   `b7_stats.py`'s whole-window rule, not its queue parser. Presentation
+   times and periods are **ns**, lab timestamps **µs**. Require increasing
+   feedback spanning idle, prompt and generation and at least two whole
+   five-second generation windows per request. Late >1.5 periods, long
+   >2.75; count one interval per pair, not guessed missed frames. This
+   is the probe surface, not KWin's render trace.
+5. **Offline proof and decision.** Use the archived §4.62 feedback and
+   windows (`results/b7/qwen38-queue/{frames.gz,smoke.json,stats.json}`)
+   to check the join without overwriting the archive. Exercise missing
+   or misordered phase events, prompt tail, short coverage and partial
+   windows. Keep the lab console updated with `progress`. After approval
+   and the run, report both orders, prompt and generation t/s, worst
+   whole-window FPS and late/long counts with denominators. Require
+   **at least 5% faster generation** to pursue the change. A speed win
+   does not waive the desktop gates. Save all raw evidence, including
+   failures, under `lab/results/b7/<label>/`; update §4.66, §8, this
+   handoff and `lab/README.md`. No automatic follow-on run.
 
-**Recorded once.** `python3 b7_stats.py qwen38-queue` reanalyzes offline.
-512 uncached in (508 + 4), 96 out, one slot, all GPU at 8,192. Each step
-after sample 1 issued 17 stock submits with 497 vector products. Median
-1.98 ms from first to last queue call, then the host waited on the 13th
-submit and the final fence. 337 long intervals lay wholly inside blocking
-waits, 34 wholly inside spins. This does not tell us which dispatch the
-GPU was executing. Keep the four-token prompt tail separate: it had the
-longest presentation gap of the request.
+#### What must stay fixed
 
-#### Proposed next comparison — not authorised by this handoff
-
-- Primary: **server generation t/s**. §4.62's workload: 512 uncached
-  tokens of the long corpus, 96 out, all GPU, context 8,192, one slot,
-  flash attention, LOW, fixed 8 ms on heavy graphs, no gap. Normal
-  checkpoints. Default / packed, then packed / default. Same §4.65 PR,
-  default barrier, same server and shader cache. Change only
-  `GGML_VK_B7_Q5_PACKED` on the test child. No Fedora arm or iq4_xs change.
-- Reuse `b7_qualify.arms()` and verify the mapped hashes against §4.65.
-  Remove `GGML_VK_B7_TRACE` **on both**. `b7_qualify.py` runs correctness,
-  not this comparison. `b7_queue.py` selects Fedora and the queue-trace
-  build; reuse its frame probe lifecycle, not that command. Require whole
-  five-second es2gears windows and increasing `wp_presentation` feedback
-  covering idle, prompt and generation. Keep the four-token tail in
-  prompt. Use actual phase boundaries, not the first HTTP body byte or
-  the 80% overlap rule. Record what the phase clock measures.
-- Show both orders, speeds, worst whole windows and late/long intervals
-  with denominators. Require at least 5% faster generation to pursue the
-  change. Report the desktop separately even on a speed win. This is not
-  a release gate: §11.4 and §12.5 still apply. The installed hybrid uses
-  CPU generation, and the private driver remains unqualified.
-
-#### Follow the evidence
-
-- **Qualification build.** `lab/b7-server --qualify` adds
-  `perop/b7-qualify.patch` on §4.64's stack in a separate build.
-  The PR sets `HK_MIN_SSBO_ALIGNMENT` to 16 bytes. b13019's matmul
-  support check includes `view_offs`; `ggml_vk_tensor_subbuffer` binds
-  the actual offset (relative to the Vulkan buffer for mapped host
-  memory), not an offset rounded down with a residual for the shader.
-  That aligns batch zero, not the next one: `ggml_vk_dim01_contiguous`
-  does not require a packed `nb[2]`.
-- **Select at dispatch.** `mul_mat_vec_base.glsl` adds
-  `batch_idx * batch_stride_b`, in floats, to the activation index.
-  For one column, K a multiple of 256, `data_b_v4` needs a multiple
-  of four floats between batches. At two modulo four keep the original
-  `data_b_v2` shader. At odd strides even that would round down, so use
-  the existing contiguous copy on both arms. In `ggml_vk_mul_mat_vec_q_f16`
-  choose on `d_Y.offset` and `stride_batch_y` **after** copies, with no
-  stride requirement on a single batch. Leave multi-column and other
-  kernels on their existing paths. `lab/README.md` “B7 q5_K qualification”
-  has the test sequence.
-- **Correctness passed on the named cases (§4.65).** Keep the measured
-  `deps/b7/qualify/` build. The dispatch logs are for path checks, not
-  timing. A different shader needs its own CPU and greedy checks.
-- **Generation kernels.** `ffn_up-3#124` (q5_K × 57) and `ffn_gate-0#126`
-  (iq4_xs × 53) are 39.1% of §4.63's default sum. b13019's
-  `ggml_vk_mul_mat_vec_q_f16` selects 32 threads and one column for
-  both. In `ggml/src/ggml-vulkan/vulkan-shaders/`, `mul_mat_vec_iq4_xs.comp`
-  already reads packed words and `vec4` activations, eight lanes per
-  block, four rows, a shared lookup table. `mul_mat_vec_q5_k.comp` uses
-  16 lanes per block, two rows. The activation addresses do not depend
-  on the row. `mul_mat_vec_base.glsl`'s single-subgroup path uses
-  `subgroupAdd` for each result. This is not the cooperative prompt tile.
-- **One change: q5_K lane packing.** In each 32-value group a lane
-  reads two pairs 16 apart. `lab/perop/b7-q5.patch` gives it four
-  adjacent positions across the low nibbles, fifth bits and activations.
-  Six 16-bit reads for `qs` and `qh` become three 32-bit reads; eight
-  `vec2` reads become four `vec4` reads. Same values and scales across
-  the subgroup, different floating-point grouping. Not a claim about
-  memory traffic or bitwise equality. Both modules passed `spirv-val`;
-  the original module is byte-identical to §4.63's. §4.64 compares AGX
-  loads, registers and spills. See `lab/README.md` “B7 q5_K
-  packing”. Keep the default barrier and the existing grid.
-- **Scope before timing.** The six q5_K shapes (195 occurrences) are
-  90.347 of §4.63's 174.379 ms. Holding all other products fixed, a 5%
-  throughput gain on that list needs a **9.2% cut** on these six. On
-  §4.59's separate Fedora isolated token sum (78.647 of 217.8 ms) it
-  would take 13.2%. Neither is a server prediction. §4.64 cut 21.5%
-  on the six shapes on the PR. No server run or rollout.
-- **Driver vs vector work.** §4.35 measured Gemma's small ops, not Qwen3.8.
-  Use `tiles.ops("qwen38", "generation")` (20 shapes, 95.3% of token
-  product time), not `mesa.token_ops()` or the 19 prompt shapes.
-  With `--barrier`, `b7_products.py` weights by `generation_nodes`. The
-  20 shapes cover 446 products, 162.802 ms of §4.59's isolated 170.808.
-  `./b7-server --vectors` built `deps/b7/vectors/bin/test-backend-ops`
-  with a separate backend (`ddff9f6008be…`). Both settings passed CPU
-  and `mul_mat_vec` dispatch checks before timing in opposite orders.
-  Leave the prompt gate intact.
-- **One variable.** Same PR binary `88f0e7d74193…`, matrix setting and
+- **Qualified path.** `lab/b7-server --qualify` adds
+  `perop/b7-qualify.patch` on §4.64's stack. The 16-byte descriptor
+  alignment does not guarantee four-float batch alignment. Select on
+  `d_Y.offset` and `stride_batch_y` after copies. At two modulo four
+  retain the original `vec2` shader; at odd float strides stage the
+  inputs on both arms. See §4.65. A different shader needs its own
+  CPU and greedy checks. Do not time the traced correctness logs.
+- **Barrier.** Same PR binary `88f0e7d74193…`, matrix setting and
   launch policy. In `f852e0958e`'s `src/asahi/vulkan/hk_device.c`, G13X
   tracks dependencies by default and does not defer flushes. Leave
   `HK_PERFTEST` and `HK_CDM_DEFER_FLUSH` unset. In `hk_cmd_dispatch.c`,
@@ -5780,22 +5747,19 @@ longest presentation gap of the request.
 #### Run contract
 
 - Work locally. Do not run `install.sh` (it follows release tags), change
-  the installed driver, kernel, units, hybrid presets or governor, push
-  or tag. Local ignored inputs at handoff: `deps/b7/drivers.json`,
-  `deps/b7/{server,trace,vectors,q5,qualify}/{build.txt,bin/}`, `deps/b7/trace/frames`.
-  If missing see `lab/README.md` “B7”: `python3 honeykrisp.py`,
-  `./b7-server`, `./b7-server --trace`, `./b7-server --vectors` or
-  `./b7-server --q5` or `./b7-server --qualify` as needed from `lab/`. Reuse verified
-  inputs. Measured Mesa base `7cda7850ed`, PR
-  `f852e0958e`; never follow a moving branch.
-- `parity.register("qwen38")` first. `bench.py tune qwen38` defaults to
-  **hybrid**. Reuse `b7_turn.py`'s `arms()` and `b7_profile.py`'s guards,
-  `bench.server`, `gate1.desktop` and `progress` for the lab. `arms()`
-  includes `GGML_VK_B7_TRACE` for greedy checks; remove it for timing.
-  Pin the instrumented backend's own hash, not the unmodified control's.
-  Verify `run.mapped()` and selected shader paths. Only the child gets
-  `VK_DRIVER_FILES` and its private shader cache; never export them to
-  the session, governor, KWin or Chrome. Fedora gets no ICD override.
+  the installed driver, kernel, units, hybrid presets or governor. No
+  further push or tag without the owner's word. Ignored local inputs:
+  `deps/b7/drivers.json`, `deps/b7/{server,qualify}/{build.txt,bin/}`,
+  the two `qualify` SPIR-V files named in its manifest and
+  `deps/b7/trace/frames`. If missing, see `lab/README.md` “B7” for
+  `python3 honeykrisp.py`, `./b7-server`, `./b7-server --qualify` and
+  `./b7-server --trace`. Reuse verified inputs. Measured Mesa base
+  `7cda7850ed`, PR `f852e0958e`; never follow a moving branch.
+- `bench.py tune qwen38` defaults to **hybrid**. `b7_turn.py` compares
+  drivers, `b7_queue.py` traces Fedora and `b7_qualify.py` checks
+  correctness. None is the next command. Only the lab child gets
+  `VK_DRIVER_FILES` and its private shader cache; never export them
+  to the session, governor, KWin or Chrome.
 - Check live state, not yesterday's PIDs. Keep the governor up and
   `http://127.0.0.1:8088/a3i/dashboard` open in Tern, Reduce Motion on.
   For a lab server reuse or start `python3 console.py` from `lab/` and
