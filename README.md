@@ -265,6 +265,21 @@ The options are independent and off by default:
 | `--mtp` | Use the model's built-in head to propose up to three tokens at a time. Checks the whole file at startup. Requires `~/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf` from [Unsloth](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF) as the only GGUF in that directory. No separate draft download. |
 | `--remember` | Keep up to 8 GiB of conversation state across model changes and restarts, **including recoverable text**, under `$XDG_CACHE_HOME/a3i-preview/slots` (normally `~/.cache/a3i-preview/slots`). This is separate from the installed slot cache. |
 
+On the M1 Max 64 GB, Qwen3.8 27B, AC, 65,536-token context, three rounds each
+after model load. Median seconds through the same completed work, installed
+binaries versus `--short --mtp` on private ports. The desktop was in use
+(0.57–1.00 other CPU cores); “clean” means no scripted scrolling.
+
+| Work | Installed, clean | Preview, clean | Installed, scrolling | Preview, scrolling |
+|---|---:|---:|---:|---:|
+| Two returns after file reads, through the correct answer | 116.82 | **24.70** | 117.39 | **26.18** |
+| Edit one timeout and return the full file | 62.83 | **19.84** | 65.30 | **20.39** |
+
+The preview fell to 111.5 FPS scrolling and Chrome was 3.8–6.9% late on the
+return reads. One installed-binary control finished correctly but the GPU halted
+twice during lab teardown. See `DOSSIER.md` §4.88, §4.93–4.94. These are specific
+short tasks, not a speedup for long prompts or all models.
+
 Short offload and multi-token verification can change even greedy answers. For a
 comparison with the original generation path, omit both options. With `--remember`,
 the saved slot can also keep the previous, longer text conversation if it is still

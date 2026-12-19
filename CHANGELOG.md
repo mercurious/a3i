@@ -49,6 +49,12 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Measured
 
+On the M1 Max with `--short --mtp`, two Qwen3.8 file-tool returns took 24.70 s
+instead of 116.82 s; a complete file edit took 19.84 s instead of 62.83 s.
+Medians of three, AC, after load, no scripted scrolling, 0.57–1.00 other CPU
+cores. The scrolling control for the file tools had two GPU halts after its
+last answer (`DOSSIER.md` §4.88, §4.93–4.94).
+
 M1 Max 64 GB on AC, no scripted foreground load, 0.45–1.07 CPU cores busy alongside
 the worker. Three cold requests per model through the private preview at 65,536
 tokens, compared with the last speed entry (12-14 at 8,192). `DOSSIER.md` §4.90

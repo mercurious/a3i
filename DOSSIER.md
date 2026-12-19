@@ -5626,6 +5626,36 @@ First is to the second tool call's first useful delta.
   6.1 / 3.8%, 4.4 / 4.3% on preview. Preview loaded idle 3.6%, 3.0%,
   1.3%. Do not trade the frame bar for a shorter period below it.
 
+### 4.94 Three-round streamed file edit
+
+12-19 04:11–04:26, plus the first shipped clean control from §4.85.
+Same 163 input tokens by digest, 133 out through `stop`, **all 12 files
+correct**, one change to the timeout. No tools, no cached input, private
+router, same preset, active 8 ms. No slot files. One request per fresh
+worker. The measured wait starts after model load. All six candidate
+requests on §4.89, 99 of 99 proposals accepted each time. No credit
+for §4.86's earlier binary. Medians by phase, all three wall times,
+worst eligible 5 s window over the edit. AC, Tern Reduce Motion and
+both dashboards, ≥27.22 GiB available after the requests. No new fault,
+timeout, halt, suspend or OOM. `lab/results/b7/edit-shipped*` and
+`engine-edit-fast*`.
+
+| Path | Visible s | Generation s | Finish s | Median s | Worst FPS | Other cores |
+|---|---:|---:|---:|---:|---:|---:|
+| Shipped, clean | 34.01 | 28.72 | 65.32 / 62.83 / 62.66 | 62.83 | 115.3 | 0.58–0.65 |
+| Preview, clean | 5.84 | 14.00 | 20.48 / 19.28 / 19.84 | **19.84** | 115.8 | 0.57–0.70 |
+| Shipped, scroll | 34.12 | 31.03 | 65.30 / 65.54 / 65.02 | 65.30 | 114.7 | 0.86–0.89 |
+| Preview, scroll | 6.28 | 14.12 | 20.30 / 21.19 / 20.39 | **20.39** | 112.6 | 0.71–0.84 |
+
+- **68.4% / 68.8% less wall.** This is a copyable edit, not a
+  prediction for arbitrary code generation. The first control preceded
+  §4.88's safety stop. No interruption in this comparison.
+- **Desktop failed.** Chrome 5.2 / 2.2 / 3.5% late while the shipped
+  workers read, 5.9 / 6.0 / 6.0% on the candidate. Immediately before
+  the candidate edits the same page reported 0.7 / 1.2 / 1.1% late
+  and gears 119.1 / 119.0 / 119.2 FPS worst. The loss cannot all be
+  assigned to an already late desktop.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5746,6 +5776,7 @@ decode runs unpaced (§4.9).
 | Agent launch | **Passed** (§4.91). | Private chat, dashboard, save, restart, purge, SIGINT, SIGTERM, live state | No change to the installed endpoints. |
 | Agent source update | **Passed in isolation** (§4.92). | Installer handover and rollback, no live state changes | No release or timer rollout tested. |
 | Agent tool returns | **Speed and correctness passed, desktop failed** (§4.93). | Correct file calls and final answer; both returns 78.9% / 77.7% shorter | Keep the preview local. |
+| Agent edit | **All 12 correct, speed passed, desktop failed** (§4.94). | Time through the complete file, not tokens per second | Keep optional. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,

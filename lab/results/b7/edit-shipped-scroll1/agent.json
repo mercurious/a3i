@@ -1,0 +1,1379 @@
+{
+ "boot": {
+  "boot_s": 40883,
+  "suspended_s": 0,
+  "suspends": 0,
+  "gpu_halts": 4,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 10,
+ "power": "AC",
+ "build": [],
+ "runs": [
+  {
+   "name": "shipped-edit-scroll-1",
+   "started": "2026-12-19T04:12:49-0500",
+   "turns": [
+    {
+     "name": "edit",
+     "input_n": 163,
+     "prompt_sha256": "844c72ba0ec6d1000187b9bae5739fe8cf91fb0a0fe55363dd71f5408ad1664b",
+     "headers_s": 0.001875725996796973,
+     "admission": {
+      "total": 163,
+      "cache": 0,
+      "processed": 0,
+      "time_ms": 0
+     },
+     "timings": {
+      "cache_n": 0,
+      "prompt_n": 163,
+      "prompt_ms": 34267.057,
+      "prompt_per_token_ms": 210.2273435582822,
+      "prompt_per_second": 4.756755154082827,
+      "predicted_n": 133,
+      "predicted_ms": 31032.223,
+      "predicted_per_token_ms": 235.0925984848485,
+      "predicted_per_second": 4.253643059989612
+     },
+     "first_token_s": 34.26897239800019,
+     "first_delta_s": 34.26897239800019,
+     "stop": "stop",
+     "message": {
+      "role": "assistant",
+      "content": "import json\nimport urllib.request\n\n\ndef fetch(url, timeout=10):\n    request = urllib.request.Request(url, headers={\"Accept\": \"application/json\"})\n    with urllib.request.urlopen(request, timeout=timeout) as response:\n        if response.status != 200:\n            raise ValueError(f\"unexpected HTTP status: {response.status}\")\n        return json.load(response)\n\n\ndef records(urls):\n    for url in urls:\n        document = fetch(url)\n        for record in document.get(\"items\", []):\n            if record.get(\"enabled\", False):\n                yield record[\"id\"], record[\"name\"]"
+     },
+     "span": [
+      40921.480892713,
+      40986.782450812
+     ],
+     "wall_s": 65.30155809900316,
+     "cpu": {
+      "server_cpu_cores": 4.88,
+      "other_cpu_cores": 1.03
+     },
+     "prefill": {
+      "light_graphs": 160,
+      "submits": 0,
+      "busy_us": 0,
+      "idle_us": 0,
+      "cores": 3.96,
+      "span": [
+       40921.482808111,
+       40955.749865111
+      ],
+      "gears_fps_windows": [
+       115.884,
+       115.415,
+       115.392,
+       115.93,
+       117.483,
+       119.01,
+       118.282
+      ],
+      "power": {
+       "Total System Power": 48.19,
+       "AC Input Power": 64.78,
+       "3.8 V Rail Power": 11.46,
+       "Heatpipe Power": 37.4,
+       "Fan 1 rpm": 4064.47,
+       "Fan 2 rpm": 4386.0,
+       "NAND Flash Temperature C": 37.15,
+       "Battery Hotspot C": 32.01,
+       "Charge Regulator Temp C": 52.18,
+       "WiFi/BT Module Temp C": 56.38,
+       "Backlight apple-panel-bl %": 6.2,
+       "samples": 136
+      },
+      "cpufreq_mhz": [
+       2064,
+       3036,
+       3036
+      ],
+      "chrome_cpu_cores": 0.15,
+      "chrome": {
+       "fps": 116.7,
+       "late_pct": 5.2,
+       "late25_pct": 0.2,
+       "max_frame_gap_ms": 31.8,
+       "video_fps": 0.0,
+       "video_dropped": 0,
+       "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+      }
+     },
+     "decode": {
+      "light_graphs": 0,
+      "submits": 0,
+      "busy_us": 0,
+      "idle_us": 0,
+      "cores": 5.9,
+      "span": [
+       40955.749865111,
+       40986.782450812
+      ],
+      "gears_fps_windows": [
+       115.707,
+       116.989,
+       117.976,
+       117.823,
+       117.13,
+       117.917
+      ],
+      "power": {
+       "Total System Power": 64.79,
+       "AC Input Power": 64.67,
+       "3.8 V Rail Power": 18.4,
+       "Heatpipe Power": 50.61,
+       "Fan 1 rpm": 5372.08,
+       "Fan 2 rpm": 5800.7,
+       "NAND Flash Temperature C": 36.99,
+       "Battery Hotspot C": 31.84,
+       "Charge Regulator Temp C": 52.48,
+       "WiFi/BT Module Temp C": 59.16,
+       "Backlight apple-panel-bl %": 6.2,
+       "samples": 122
+      },
+      "cpufreq_mhz": [
+       2064,
+       3036,
+       3036
+      ],
+      "chrome_cpu_cores": 0.27,
+      "chrome": {
+       "fps": 115.8,
+       "late_pct": 4.1,
+       "late25_pct": 0.1,
+       "max_frame_gap_ms": 31.4,
+       "video_fps": 0.0,
+       "video_dropped": 0,
+       "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+      }
+     },
+     "server_rss_gb": 4.49,
+     "mem_available_gb": 30.36,
+     "boot": {
+      "boot_s": 40987,
+      "suspended_s": 0,
+      "suspends": 0,
+      "gpu_halts": 4,
+      "oom_kills": 0
+     },
+     "before_processing_s": 0.0018961009991471656,
+     "observed": {
+      "capacity": 65536,
+      "checkpoint_bytes": 156894364,
+      "checkpoints": [
+       159
+      ],
+      "first_ms": 34268.65427,
+      "generated": 133,
+      "id": 1,
+      "input": 163,
+      "matched": 0,
+      "model": "Qwen3.8-27B-GGUF",
+      "path": "/v1/chat/completions",
+      "queue_ms": 0.045,
+      "ram_bytes": 0,
+      "ram_entries": 0,
+      "ram_evicted": 0,
+      "ram_limit": 8589934592,
+      "ram_restored": 0,
+      "ram_saved": 0,
+      "ram_tokens": 0,
+      "read": 163,
+      "read_ms": 34267.057,
+      "reason": "disabled",
+      "request": 1,
+      "reused": 0,
+      "session": 1,
+      "source": "cold",
+      "started": 1797671596.5709856,
+      "t": 1797671661.872377,
+      "timings": {
+       "cache_n": 0,
+       "predicted_ms": 31032.223,
+       "predicted_n": 133,
+       "predicted_per_second": 4.253643059989612,
+       "predicted_per_token_ms": 235.0925984848485,
+       "prompt_ms": 34267.057,
+       "prompt_n": 163,
+       "prompt_per_second": 4.756755154082827,
+       "prompt_per_token_ms": 210.2273435582822
+      },
+      "wall_ms": 65301.392182
+     },
+     "correct": true
+    }
+   ],
+   "block": "edit-scroll",
+   "router": [
+    "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+    "--models-dir",
+    "/home/dave/models",
+    "--models-preset",
+    "/run/user/1000/a3i-b7-d3wdjvsc/models.ini",
+    "--models-max",
+    "1",
+    "-c",
+    "65536",
+    "--parallel",
+    "1",
+    "--flash-attn",
+    "on",
+    "--fit",
+    "off",
+    "--slot-save-path",
+    "/run/user/1000/a3i-b7-d3wdjvsc/slots",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18733",
+    "-lv",
+    "4"
+   ],
+   "proxy": [
+    "/home/dave/a3i/governor/target/release/a3i-governor",
+    "--listen",
+    "127.0.0.1:18735",
+    "--upstream",
+    "http://127.0.0.1:18733",
+    "--ctl",
+    "/run/user/1000/a3i-gate1-pace",
+    "--slot-dir",
+    "/run/user/1000/a3i-b7-d3wdjvsc/slots",
+    "--slot-cache-gb",
+    "0",
+    "--budget-us",
+    "8000",
+    "--idle-s",
+    "0"
+   ],
+   "env": {
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+    "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin"
+   },
+   "preset": "; Written by a3i-presets at every start of a3i-llama: edits here are lost.\nversion = 1\n\n[*]\nngl = -1\n\n[Inkling-2-Mini-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen3.8-27B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen4-35B-A3B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n",
+   "mtp": false,
+   "workers": [
+    {
+     "model": "Qwen3.8-27B-GGUF",
+     "pid": 317855,
+     "load_s": 6.781280044000596,
+     "args": [
+      "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+      "--host",
+      "127.0.0.1",
+      "--log-colors",
+      "off",
+      "--port",
+      "55745",
+      "--slot-save-path",
+      "/run/user/1000/a3i-b7-d3wdjvsc/slots",
+      "--alias",
+      "Qwen3.8-27B-GGUF",
+      "--batch-size",
+      "4096",
+      "--ctx-size",
+      "65536",
+      "--flash-attn",
+      "on",
+      "--fit",
+      "off",
+      "--log-verbosity",
+      "4",
+      "--model",
+      "/home/dave/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf",
+      "--n-gpu-layers",
+      "0",
+      "--parallel",
+      "1",
+      "--threads",
+      "6",
+      "--threads-batch",
+      "4",
+      "--ubatch-size",
+      "4096"
+     ],
+     "env": {
+      "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+      "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+      "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+      "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin"
+     },
+     "mapped": {
+      "/home/dave/a3i/lab/llama-paced/bin/llama-server": "4ebaedd1b05e728c0f9fbc25f236eee7b9582013d3847c7b72cd4e2a06da4487",
+      "/home/dave/a3i/lab/llama-paced/bin/libggml-cpu-armv8.2_2.so": "9acfbf78699635ab33dff68013bc800093344730f92bb31267fe2f49d1ffae0c",
+      "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+      "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+      "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+      "/home/dave/a3i/lab/llama-paced/bin/libggml-base.so.1.2.0": "00c67e8b35213136d48bdb4f7f60b37b0356a2e2047d5abeb571ff6d7fdf897e",
+      "/home/dave/a3i/lab/llama-paced/bin/libllama.so.1.1.1": "d0db12283c03d59de40a35ab84a517c1673baf806daf372724dd808e10cccb58",
+      "/home/dave/a3i/lab/llama-paced/bin/libllama-common.so.1.1.1": "2212ee2374fa39f6437d6002a186587cff5b9a122e9c1fcf4bc7bf365ef4415e",
+      "/home/dave/a3i/lab/llama-paced/bin/libllama-server-impl.so": "16747c3f5ecff1ad4ff4e4f136d4eaf5a1a745e9683865d9afe2cfbc7b82f844"
+     },
+     "mem_available_gb": 31.03
+    }
+   ],
+   "gears": [
+    [
+     40911.457245289,
+     5.0,
+     115.754
+    ],
+    [
+     40916.469634131,
+     5.0,
+     115.323
+    ],
+    [
+     40921.473895103,
+     5.0,
+     115.907
+    ],
+    [
+     40926.478283326,
+     5.0,
+     115.884
+    ],
+    [
+     40931.486986049,
+     5.0,
+     115.415
+    ],
+    [
+     40936.495344519,
+     5.0,
+     115.392
+    ],
+    [
+     40941.499111028,
+     5.0,
+     115.93
+    ],
+    [
+     40946.503287166,
+     5.0,
+     117.483
+    ],
+    [
+     40951.511811804,
+     5.0,
+     119.01
+    ],
+    [
+     40956.51649353,
+     5.0,
+     118.282
+    ],
+    [
+     40961.520303289,
+     5.0,
+     115.707
+    ],
+    [
+     40966.530501818,
+     5.0,
+     116.989
+    ],
+    [
+     40971.530226996,
+     5.0,
+     117.976
+    ],
+    [
+     40976.546115997,
+     5.0,
+     117.823
+    ],
+    [
+     40981.550067716,
+     5.0,
+     117.13
+    ],
+    [
+     40986.561936387,
+     5.0,
+     117.917
+    ]
+   ],
+   "idle_power": {
+    "Total System Power": 27.91,
+    "AC Input Power": 63.12,
+    "3.8 V Rail Power": 10.14,
+    "Heatpipe Power": 18.26,
+    "Fan 1 rpm": 4105.88,
+    "Fan 2 rpm": 4436.05,
+    "NAND Flash Temperature C": 37.17,
+    "Battery Hotspot C": 31.91,
+    "Charge Regulator Temp C": 52.32,
+    "WiFi/BT Module Temp C": 55.83,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 40,
+    "system_cpu_cores": 0.75
+   },
+   "idle_frames": {
+    "span": [
+     40911.455757566,
+     40921.456114139
+    ],
+    "gears_fps_windows": [
+     115.323
+    ],
+    "cpufreq_mhz": [
+     2064,
+     3036,
+     3036
+    ],
+    "chrome_cpu_cores": 0.12,
+    "chrome": {
+     "fps": 115.6,
+     "late_pct": 3.7,
+     "late25_pct": 0.0,
+     "max_frame_gap_ms": 20.9,
+     "video_fps": 0.0,
+     "video_dropped": 0,
+     "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+    }
+   },
+   "edit_s": 65.30155809900316,
+   "elapsed_s": 65.30155809900316,
+   "worst_fps": 115.392,
+   "whole_fps": [
+    115.415,
+    115.392,
+    115.93,
+    117.483,
+    119.01,
+    118.282,
+    115.707,
+    116.989,
+    117.976,
+    117.823,
+    117.13,
+    117.917
+   ],
+   "reports": [
+    [
+     40922.120012064,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "115",
+      "late": "8",
+      "late25": "0",
+      "maxdt": "20.8",
+      "vframes": "0"
+     }
+    ],
+    [
+     40923.120169452,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.1",
+      "frames": "116",
+      "late": "8",
+      "late25": "0",
+      "maxdt": "16.8",
+      "vframes": "0"
+     }
+    ],
+    [
+     40924.119723126,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "999.9",
+      "frames": "115",
+      "late": "10",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40925.120855814,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "118",
+      "late": "7",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40926.119738315,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.1",
+      "frames": "116",
+      "late": "9",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40927.120167038,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "999.9",
+      "frames": "115",
+      "late": "10",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40928.120085382,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.1",
+      "frames": "114",
+      "late": "9",
+      "late25": "0",
+      "maxdt": "20.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40929.12009456,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "999.9",
+      "frames": "115",
+      "late": "6",
+      "late25": "2",
+      "maxdt": "31.6",
+      "vframes": "0"
+     }
+    ],
+    [
+     40930.120225447,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "115",
+      "late": "7",
+      "late25": "0",
+      "maxdt": "17.9",
+      "vframes": "0"
+     }
+    ],
+    [
+     40931.119855746,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "117",
+      "late": "7",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40932.120357012,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.1",
+      "frames": "116",
+      "late": "7",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40933.119943269,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "117",
+      "late": "6",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40934.12005824,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "116",
+      "late": "8",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40935.119859166,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "114",
+      "late": "9",
+      "late25": "0",
+      "maxdt": "23.0",
+      "vframes": "0"
+     }
+    ],
+    [
+     40936.119763801,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "113",
+      "late": "10",
+      "late25": "2",
+      "maxdt": "31.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40937.119951731,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "117",
+      "late": "6",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40938.119847616,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "999.9",
+      "frames": "115",
+      "late": "7",
+      "late25": "1",
+      "maxdt": "31.3",
+      "vframes": "0"
+     }
+    ],
+    [
+     40939.120092546,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.1",
+      "frames": "116",
+      "late": "7",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40940.119986764,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "118",
+      "late": "8",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40941.119698981,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "116",
+      "late": "5",
+      "late25": "0",
+      "maxdt": "23.0",
+      "vframes": "0"
+     }
+    ],
+    [
+     40942.119699326,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "999.9",
+      "frames": "114",
+      "late": "9",
+      "late25": "0",
+      "maxdt": "18.1",
+      "vframes": "0"
+     }
+    ],
+    [
+     40943.120739597,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.1",
+      "frames": "117",
+      "late": "7",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40944.119888683,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "117",
+      "late": "7",
+      "late25": "0",
+      "maxdt": "16.8",
+      "vframes": "0"
+     }
+    ],
+    [
+     40945.119839277,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "119",
+      "late": "3",
+      "late25": "0",
+      "maxdt": "16.6",
+      "vframes": "0"
+     }
+    ],
+    [
+     40946.119778788,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "118",
+      "late": "3",
+      "late25": "0",
+      "maxdt": "23.2",
+      "vframes": "0"
+     }
+    ],
+    [
+     40947.119782507,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "120",
+      "late": "2",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40948.119912478,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "118",
+      "late": "3",
+      "late25": "0",
+      "maxdt": "17.3",
+      "vframes": "0"
+     }
+    ],
+    [
+     40949.119992406,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "118",
+      "late": "4",
+      "late25": "0",
+      "maxdt": "18.1",
+      "vframes": "0"
+     }
+    ],
+    [
+     40950.120054085,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "121",
+      "late": "1",
+      "late25": "1",
+      "maxdt": "31.8",
+      "vframes": "0"
+     }
+    ],
+    [
+     40951.120893271,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "119",
+      "late": "4",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40952.119786229,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "999.9",
+      "frames": "118",
+      "late": "5",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40953.123649861,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.1",
+      "frames": "119",
+      "late": "3",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40954.120192922,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "999.9",
+      "frames": "117",
+      "late": "2",
+      "late25": "0",
+      "maxdt": "16.6",
+      "vframes": "0"
+     }
+    ],
+    [
+     40955.124942729,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.1",
+      "frames": "117",
+      "late": "3",
+      "late25": "1",
+      "maxdt": "31.4",
+      "vframes": "0"
+     }
+    ],
+    [
+     40956.12096591,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.2",
+      "frames": "116",
+      "late": "4",
+      "late25": "1",
+      "maxdt": "31.3",
+      "vframes": "0"
+     }
+    ],
+    [
+     40957.123523988,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "109",
+      "late": "9",
+      "late25": "0",
+      "maxdt": "23.6",
+      "vframes": "0"
+     }
+    ],
+    [
+     40958.123364122,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1001.3",
+      "frames": "115",
+      "late": "7",
+      "late25": "1",
+      "maxdt": "31.4",
+      "vframes": "0"
+     }
+    ],
+    [
+     40959.124743314,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "998.5",
+      "frames": "117",
+      "late": "3",
+      "late25": "0",
+      "maxdt": "22.9",
+      "vframes": "0"
+     }
+    ],
+    [
+     40960.122719055,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.4",
+      "frames": "116",
+      "late": "3",
+      "late25": "0",
+      "maxdt": "17.4",
+      "vframes": "0"
+     }
+    ],
+    [
+     40961.121969726,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "999.7",
+      "frames": "117",
+      "late": "4",
+      "late25": "0",
+      "maxdt": "16.6",
+      "vframes": "0"
+     }
+    ],
+    [
+     40962.120478431,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "999.9",
+      "frames": "118",
+      "late": "3",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40963.124910318,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1001.2",
+      "frames": "117",
+      "late": "8",
+      "late25": "0",
+      "maxdt": "18.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40964.120890874,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "998.8",
+      "frames": "116",
+      "late": "6",
+      "late25": "0",
+      "maxdt": "23.0",
+      "vframes": "0"
+     }
+    ],
+    [
+     40965.121486849,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "117",
+      "late": "7",
+      "late25": "0",
+      "maxdt": "20.4",
+      "vframes": "0"
+     }
+    ],
+    [
+     40966.120411558,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "117",
+      "late": "5",
+      "late25": "1",
+      "maxdt": "31.3",
+      "vframes": "0"
+     }
+    ],
+    [
+     40967.122961719,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1001.3",
+      "frames": "118",
+      "late": "4",
+      "late25": "0",
+      "maxdt": "17.3",
+      "vframes": "0"
+     }
+    ],
+    [
+     40968.120381955,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "998.7",
+      "frames": "115",
+      "late": "3",
+      "late25": "0",
+      "maxdt": "23.1",
+      "vframes": "0"
+     }
+    ],
+    [
+     40969.120542551,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "114",
+      "late": "4",
+      "late25": "0",
+      "maxdt": "19.0",
+      "vframes": "0"
+     }
+    ],
+    [
+     40970.121198402,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "999.9",
+      "frames": "116",
+      "late": "5",
+      "late25": "0",
+      "maxdt": "23.1",
+      "vframes": "0"
+     }
+    ],
+    [
+     40971.121577375,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.1",
+      "frames": "117",
+      "late": "7",
+      "late25": "0",
+      "maxdt": "16.7",
+      "vframes": "0"
+     }
+    ],
+    [
+     40972.121011297,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "117",
+      "late": "1",
+      "late25": "0",
+      "maxdt": "19.1",
+      "vframes": "0"
+     }
+    ],
+    [
+     40973.121246852,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "110",
+      "late": "9",
+      "late25": "0",
+      "maxdt": "23.1",
+      "vframes": "0"
+     }
+    ],
+    [
+     40974.120599982,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "112",
+      "late": "7",
+      "late25": "0",
+      "maxdt": "23.1",
+      "vframes": "0"
+     }
+    ],
+    [
+     40975.121139457,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "121",
+      "late": "0",
+      "late25": "0",
+      "maxdt": "9.2",
+      "vframes": "0"
+     }
+    ],
+    [
+     40976.120827381,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "999.9",
+      "frames": "118",
+      "late": "5",
+      "late25": "0",
+      "maxdt": "18.8",
+      "vframes": "0"
+     }
+    ],
+    [
+     40977.120478181,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.4",
+      "frames": "118",
+      "late": "1",
+      "late25": "0",
+      "maxdt": "23.5",
+      "vframes": "0"
+     }
+    ],
+    [
+     40978.121701496,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "999.7",
+      "frames": "118",
+      "late": "5",
+      "late25": "0",
+      "maxdt": "23.0",
+      "vframes": "0"
+     }
+    ],
+    [
+     40979.121075792,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "110",
+      "late": "6",
+      "late25": "0",
+      "maxdt": "24.9",
+      "vframes": "0"
+     }
+    ],
+    [
+     40980.121354764,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "999.9",
+      "frames": "115",
+      "late": "7",
+      "late25": "0",
+      "maxdt": "23.1",
+      "vframes": "0"
+     }
+    ],
+    [
+     40981.122848623,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.1",
+      "frames": "111",
+      "late": "8",
+      "late25": "0",
+      "maxdt": "22.8",
+      "vframes": "0"
+     }
+    ],
+    [
+     40982.121136326,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "117",
+      "late": "4",
+      "late25": "0",
+      "maxdt": "18.0",
+      "vframes": "0"
+     }
+    ],
+    [
+     40983.125481338,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1004.2",
+      "frames": "115",
+      "late": "4",
+      "late25": "0",
+      "maxdt": "23.1",
+      "vframes": "0"
+     }
+    ],
+    [
+     40984.120312257,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "995.7",
+      "frames": "116",
+      "late": "2",
+      "late25": "0",
+      "maxdt": "23.0",
+      "vframes": "0"
+     }
+    ],
+    [
+     40985.120701605,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.1",
+      "frames": "119",
+      "late": "2",
+      "late25": "0",
+      "maxdt": "17.8",
+      "vframes": "0"
+     }
+    ],
+    [
+     40986.120434614,
+     {
+      "mode": "scroll",
+      "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)",
+      "ms": "1000.0",
+      "frames": "117",
+      "late": "3",
+      "late25": "0",
+      "maxdt": "23.4",
+      "vframes": "0"
+     }
+    ]
+   ],
+   "boot": {
+    "boot_s": 40992,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 97.39,
+   "power": {
+    "Total System Power": 47.56,
+    "AC Input Power": 63.05,
+    "3.8 V Rail Power": 13.25,
+    "Heatpipe Power": 35.3,
+    "Fan 1 rpm": 4641.63,
+    "Fan 2 rpm": 5011.44,
+    "NAND Flash Temperature C": 37.09,
+    "Battery Hotspot C": 31.91,
+    "Charge Regulator Temp C": 52.39,
+    "WiFi/BT Module Temp C": 57.56,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 386
+   },
+   "other_cpu_cores": 0.86,
+   "gpu_timeouts": 0
+  }
+ ],
+ "machine": {
+  "chrome_version": "Google Chrome 159.0.8154.112",
+  "kernel": "7.3.4-dpalt6.asahi.fc45.aarch64+16k",
+  "preemption": true,
+  "mesa": "Mesa 26.3.2",
+  "mesa_rpm": "mesa-vulkan-drivers-26.3.2-2.fc45.aarch64",
+  "boot": {
+   "boot_s": 40883,
+   "suspended_s": 0,
+   "suspends": 0,
+   "gpu_halts": 4,
+   "oom_kills": 0
+  },
+  "llama_server_stock": "version: 1.1.1-dev (build 13019, commit 2b6867fad)",
+  "llama_server_paced": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "paced_vulkan_sha256": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+  "a3i_commit": "e933efc",
+  "governor_commit": "01873e6"
+ },
+ "governor": "483531a76cb3c8ab0b2e13a0463da28b19f9c5a09877e901d233439b82a1f9e9",
+ "presets": "4a83121ff65373e057bb0d9f82a286d9d199676b9823d0504a76fa6cacc88c82",
+ "files": {
+  "qwen38": {
+   "Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf": "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211"
+  }
+ },
+ "variant": "shipped",
+ "expected": "import json\nimport urllib.request\n\n\ndef fetch(url, timeout=10):\n    request = urllib.request.Request(url, headers={\"Accept\": \"application/json\"})\n    with urllib.request.urlopen(request, timeout=timeout) as response:\n        if response.status != 200:\n            raise ValueError(f\"unexpected HTTP status: {response.status}\")\n        return json.load(response)\n\n\ndef records(urls):\n    for url in urls:\n        document = fetch(url)\n        for record in document.get(\"items\", []):\n            if record.get(\"enabled\", False):\n                yield record[\"id\"], record[\"name\"]",
+ "inputs": [
+  {
+   "stream": true,
+   "return_progress": true,
+   "timings_per_token": true,
+   "temperature": 0,
+   "seed": 42,
+   "messages": [
+    {
+     "role": "user",
+     "content": "Change only the default timeout to 10. Return the whole file without fences or commentary.\n\nimport json\nimport urllib.request\n\n\ndef fetch(url, timeout=5):\n    request = urllib.request.Request(url, headers={\"Accept\": \"application/json\"})\n    with urllib.request.urlopen(request, timeout=timeout) as response:\n        if response.status != 200:\n            raise ValueError(f\"unexpected HTTP status: {response.status}\")\n        return json.load(response)\n\n\ndef records(urls):\n    for url in urls:\n        document = fetch(url)\n        for record in document.get(\"items\", []):\n            if record.get(\"enabled\", False):\n                yield record[\"id\"], record[\"name\"]\n"
+    }
+   ],
+   "reasoning_effort": "none",
+   "model": "Qwen3.8-27B-GGUF",
+   "cache_prompt": false,
+   "max_tokens": 192
+  }
+ ]
+}
