@@ -4254,6 +4254,62 @@ call, wait or intervening interval; 2 late and none long out of 9 outside.
   preemption events. It does not distinguish sustained vector work from
   driver or queue scheduling. No pacing change or private driver rollout.
 
+### 4.63 B7: the full barrier cost 1.7% on the generation products
+
+2026-12-18 23:00–23:04, M1 Max on AC, preemption on, Tern with Reduce
+Motion and both dashboards open. `lab/b7_products.py qwen38-barrier
+--barrier` at `fc21da1b6b`. `lab/results/b7/qwen38-barrier/` has the
+inputs, `products.json`, `products.csv`, harness logs and dispatch traces.
+Router empty, no server or frame run. No new GPU halt, timeout, fault or
+OOM kill. Other CPU cores: 0.80 / 0.49 checking, 0.32–0.37 timing.
+
+**One variable, not a comparison of drivers.** Every process mapped the
+same Honeykrisp PR `f852e0958e` (`88f0e7d74193…`) and vector harness
+backend `ddff9f6008be…`. §4.60's matrix setting, LOW queue, 8 ms on heavy
+graphs. Dependency tracking unchanged, `HK_PERFTEST` and
+`HK_CDM_DEFER_FLUSH` unset. On non-sparse G13X the driver's normal barrier
+word is `0x17f` (§13.2). Leave the override unset for that arm. Only the
+other child's `HK_CDM_BARRIER_MASK=1048575` requested the original full
+word `0xfffff`. These are policies from the pinned source, not a capture
+of the hardware command stream.
+
+§4.59's 20 one-column shapes above 1% each, 446 of 497 products, 95.3% of
+the isolated product time. **40/40 CPU matches** before timing. Both
+dispatch traces show the same scalar `mul_mat_vec_*_f32_f32` kernels and
+grids, one column, 32 threads. Two output rows per workgroup on q4_K,
+q5_K and q6_K, four on iq4_nl and iq4_xs, one on q8_0. Timing without
+tracing, at most 32 repeats on the same buffers per graph, at least one
+second per shape. Multiply µs/run by generation count and sum. Default
+then full, then the reverse.
+
+| Selected products, ms | First | Reverse | Mean |
+|---|---:|---:|---:|
+| PR default | 175.36 | 173.40 | 174.38 |
+| Same PR, full word | 177.51 | 177.23 | 177.37 |
+| Full minus default | +2.16 | +3.83 | +2.99 |
+
+- Full took 1.23% / 2.21% longer, **1.72% by the means**. Default was
+  lower on 15 shapes in both rounds, on 16 by the means. This difference
+  is within the lab's usual between-round variation. No evidence here
+  for a 5% gain on this workload from changing the word.
+- Largest relative difference: q8_0 5,120 → 48, 21.62 vs 26.80 µs,
+  +24.0%, but **0.50 ms** for all 96 occurrences. Largest weighted
+  difference: iq4_xs 5,120 → 17,408 × 53, +0.95 ms. The q6_K output
+  head alone took 8.16 / 8.19 ms. These are isolated averages, not the
+  durations of submissions in §4.62.
+- **q5_K and iq4_xs dominate both settings.** Default 90.35 + 48.05 ms
+  (79.4% of this list), full 91.41 + 49.26 ms. The 5,120 → 17,408
+  products alone on these two types accounted for 37.31 + 30.85 ms
+  (39.1%) on default. §4.59's Fedora profile had 31.20 + 33.72 ms on
+  those shapes. Different runs and builds: not a controlled regression.
+
+**Decision.** The large effect on Gemma's small ops (§4.35) does not
+carry over to this weighted list. Neither subtract the difference from
+a server token nor infer a frame effect: repeated output writes have
+different dependencies from a fused graph, and the remaining ops were
+not timed. Leave the driver policy alone. Inspect the dominant vector
+kernels next. No change to the installed setup.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -4348,7 +4404,7 @@ decode runs unpaced (§4.9).
 | 3. Kernel | **Done 2026-12-07, pass up to 4 ms jobs** (§4.9). Boot argument `asahi.debug_flags=281474976710656`; `run.py synthetic`, `gate1.py`, `gate1.py gap0`. Jobs of 8 and 16 ms still cost frames (87–91 and 48–51 FPS), so stock decode is smooth and stock prefill is not. | Compute probe p99 and es2gears FPS become independent of job length | Record and move on. |
 | M. macOS parity | **Done 2026-12-11** (§4.15). `lab/parity.py`: the same three models and request on the M1 Max under Asahi (stock, LOW queue unpaced, governor) and macOS (stock Metal, Splash). Hybrid rows added the same day (§4.16); with the patched server built like the bundle, the governor's prompt at 158% (Inkling) and 148% (Qwen4) of §4.15's governor, generation at 106% and 95%; gemma 103% and 82%. | None: a side-by-side | n/a |
 | M. Qwen3.8 27B | **Done 2026-12-18** (§4.55, §4.57). Same GGUF on Metal and paced Vulkan. All GPU finished sooner than hybrid but lost frames during generation. | None: a side-by-side | n/a |
-| B7. All-GPU Qwen3.8 | **Product gate passed, desktop failed** (§4.59–§4.62). Faster prompt on the PR, generation below the frame bar on both drivers. Fedora trace: long gaps in every step before the final spin. | 1.3× on prompt products to try a server; §12.5 to ship | Keep hybrid and the installed driver. |
+| B7. All-GPU Qwen3.8 | **Product gate passed, desktop failed** (§4.59–§4.63). Faster prompt on the PR, generation below the frame bar on both drivers. Fedora trace: long gaps in every step before the final spin. Full barrier +1.7% on isolated PR vector products. | 1.3× on prompt products to try a server; §12.5 to ship | Keep hybrid and the installed driver. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
@@ -5419,12 +5475,11 @@ of §11.5 is separate.
 ### 13.2 B7. Dense products and the driver
 
 **Fresh-session handoff, 2026-12-18.** On “Continue B7”, start in `lab/`.
-**The authorised Fedora smoke is complete (§4.62). Do not repeat it.**
-The generation barrier diagnostic is built, not yet run. Next, **only
-with separate approval**, `python3 b7_products.py <new-label> --barrier`
-from `lab/`. Read §4.59–§4.62, §4.35 and “Follow the evidence” below.
-`lab/README.md` “B7 vector barriers” has the recipe. No scheduling fix
-follows from a host wait alone.
+**The Fedora trace and generation barrier comparison are complete
+(§4.62–§4.63). Do not repeat them.** Next inspect the two dominant
+5,120 → 17,408 vector kernels, starting with q5_K. Read §4.59–§4.63
+and “Follow the evidence” below. Start with code and the archived
+dispatches, not a run. No scheduling fix follows from a host wait alone.
 
 #### Why this is next
 
@@ -5442,6 +5497,7 @@ a token take different paths**. Dense Qwen3.8 27B UD-Q4_K_XL (`qwen38`,
 | `2b9e4a0334` | §4.60: 19 shapes, 95.4% of prompt product time. Weighted 1.338× Fedora, 1.234× PR scalar. Passed the 1.3× **product** gate only | `b7/qwen38-products/{products.json,products.csv}` |
 | `5fa224e7b1` | §4.61: greedy 27/27 IDs through EOS. Prompt +21.3% without / +13.6% with scrolling; generation −6.2% / −10.8%. **Neither driver passed desktop** | `b7/qwen38-turn/turn.json`, `run.log` and `gate1-*.log` in that directory |
 | `9ca8e8d0b9` instrument | §4.62: one Fedora trace. All 95 decode steps had long presentation gaps before the final spin. Host waits cover 98.4% of decode; not a GPU timeline | `b7/qwen38-queue/{smoke.json,stats.json,queue.gz,frames.gz}` |
+| `fc21da1b6b` instrument | §4.63: same PR, 40/40 CPU matches, identical vector paths. Default / full word 174.38 / 177.37 ms on 446 products. No frame comparison | `b7/qwen38-barrier/{products.json,products.csv,test-default.stderr}` |
 
 §4.61 was all GPU, context 8,192, 3,046 uncached in, 192 out. All 64
 generation windows below 85 FPS, even on Fedora. Chrome late generating:
@@ -5492,22 +5548,32 @@ longest presentation gap of the request.
 
 #### Follow the evidence
 
+- **Next: generation kernels.** `ffn_up-3#124` (q5_K × 57) and
+  `ffn_gate-0#126` (iq4_xs × 53) are 39.1% of §4.63's default sum.
+  Both 32 threads and one column, respectively two and four rows.
+  Follow `ggml_vk_get_dequantize_mul_mat_vec` and
+  `ggml_vk_mul_mat_vec_q_f16` to `ggml/src/ggml-vulkan/vulkan-shaders/`
+  `mul_mat_vec_{q5_k,iq4_xs}.comp` and `mul_mat_vec_base.glsl`.
+  Check the packed weight reads, unpack, activation reuse across unrolled
+  rows and reduction. Bound the potential gain by the measured share
+  before choosing a single lab-only change. Do not confuse the prompt
+  warptile with these kernels. Keep the existing path as control; check
+  against CPU before timing. A new comparison needs the owner's go.
 - **Driver vs vector work.** §4.35 measured Gemma's small ops, not Qwen3.8.
   Use `tiles.ops("qwen38", "generation")` (20 shapes, 95.3% of token
   product time), not `mesa.token_ops()` or the 19 prompt shapes.
   With `--barrier`, `b7_products.py` weights by `generation_nodes`. The
   20 shapes cover 446 products, 162.802 ms of §4.59's isolated 170.808.
   `./b7-server --vectors` built `deps/b7/vectors/bin/test-backend-ops`
-  with a separate backend (`ddff9f6008be…`). Check all shapes on CPU
-  against each setting and require matching `mul_mat_vec` dispatches
-  before timing, not cooperative capability. Two rounds in reverse
-  order. No server or new frame run. Leave the prompt gate intact.
+  with a separate backend (`ddff9f6008be…`). Both settings passed CPU
+  and `mul_mat_vec` dispatch checks before timing in opposite orders.
+  Leave the prompt gate intact.
 - **One variable.** Same PR binary `88f0e7d74193…`, matrix setting and
   launch policy. In `f852e0958e`'s `src/asahi/vulkan/hk_device.c`, G13X
   tracks dependencies by default and does not defer flushes. Leave
   `HK_PERFTEST` and `HK_CDM_DEFER_FLUSH` unset. In `hk_cmd_dispatch.c`,
   `hk_cdm_cache_flush` normally reaches `libagx/libagx_dgc.h`'s
-  `agx_cdm_barrier` on non-sparse G13X (`0x17f`). Compare that default
+  `agx_cdm_barrier` on non-sparse G13X (`0x17f`). §4.63 compared that
   with `HK_CDM_BARRIER_MASK=1048575` (`0xfffff`) on the test child alone.
   An explicit nonzero mask precedes the sparse-resource safety check.
   Never force a reduced mask. The harness repeats writes to the same
