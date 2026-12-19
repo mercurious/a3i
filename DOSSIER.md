@@ -5584,6 +5584,48 @@ to that process's PATH. No package operation.
   runtime exit are §§4.89 and 4.91. Removed the isolated checkouts
   and temporary homes.
 
+### 4.93 Three tool turns on the delivery build
+
+12-19, AC, Tern Reduce Motion, both dashboards shown. Active governor
+at 8 ms, Fedora 26.3.2, 65,536, private router over the normal model
+directory and presets, disk saves off. The control is §4.74's two
+rounds plus the missing third in each block (00:56–04:06); the candidate
+is §4.89, short offload and native MTP, 03:59–04:11. No repeated
+control after the §4.88 incident. `lab/results/b7/agent-base{,-scroll}3/`
+and `engine-fast-{clean,scroll}{1,2,3}/`.
+
+Same rendered inputs (380, 687, 951) and fixed histories in all 12
+sequences. **36/36 correct**: `read_source(cpuprobe.c)`, then
+`read_source(wlvsync.c)`, then `16 MiB; 96x96`. Compared parsed
+function names, arguments and visible content, not random call IDs.
+The server actually evaluated 380 + 280 + 237 on the control and
+380 + 280 + 236 on the candidate. Control matched and reused 407 and
+714, candidate 407 and 715. The opening call generated 28 versus
+29 tokens, not identical ids. Both resumed requests together generated
+40 on every run. Count **both** returns, from HTTP send to end of
+stream, not the pause sending the next request or model load.
+Medians of three except all three wall observations and worst FPS.
+First is to the second tool call's first useful delta.
+
+| Path | Initial s | First s | Read / generate on returns, s | Both returns s | Median s | Worst FPS | Other cores |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Shipped, clean | 85.60 | 60.08 | 108.70 / 8.12 | 116.82 / 117.01 / 116.79 | 116.82 | 112.8 | 0.58–1.00 |
+| Preview, clean | 17.30 | 11.28 | 18.52 / 6.12 | 24.96 / 24.70 / 24.42 | **24.70** | 112.3 | 0.69–0.73 |
+| Shipped, scroll | 86.01 | 60.04 | 108.89 / 8.49 | 118.77 / 117.37 / 117.39 | 117.39 | 115.0 | 0.68–0.73 |
+| Preview, scroll | 18.49 | 12.01 | 19.82 / 6.35 | 29.15 / 25.93 / 26.18 | **26.18** | 111.5 | 0.81–0.90 |
+
+- **78.9% less wall clean, 77.7% less scrolling.** Most of the gain
+  came before generation. At least 26.51 GiB available after the
+  preview turns. No fault, halt, suspend or OOM on these six preview
+  sequences or the third clean control. The third scrolling control
+  finished its answers but failed at teardown with two halts (§4.88).
+  §4.88 also changed shutdown for subsequent rows, not the workload
+  while measuring.
+- **No desktop pass.** On the two return reads, Chrome late
+  2.7 / 6.5%, 2.8 / 2.7%, 2.2 / 6.5% on control; 6.9 / 5.9%,
+  6.1 / 3.8%, 4.4 / 4.3% on preview. Preview loaded idle 3.6%, 3.0%,
+  1.3%. Do not trade the frame bar for a shorter period below it.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5703,6 +5745,7 @@ decode runs unpaced (§4.9).
 | Agent cold regression | **27/27 correct lengths, desktop failed** (§4.90). | Both routers, three models, three blocks, three rounds | Do not release. |
 | Agent launch | **Passed** (§4.91). | Private chat, dashboard, save, restart, purge, SIGINT, SIGTERM, live state | No change to the installed endpoints. |
 | Agent source update | **Passed in isolation** (§4.92). | Installer handover and rollback, no live state changes | No release or timer rollout tested. |
+| Agent tool returns | **Speed and correctness passed, desktop failed** (§4.93). | Correct file calls and final answer; both returns 78.9% / 77.7% shorter | Keep the preview local. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
