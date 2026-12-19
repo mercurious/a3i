@@ -54,6 +54,22 @@ die()  { DIED=$*; printf 'a3i: error: %s\n' "$*" >&2; exit 1; }
 step() { printf '\na3i: == %s\n' "$*"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
+# Once a run, at a terminal: not under --auto (the journal) nor after a handover to a newer
+# installer, which would print it a second time.
+banner() {
+    [ "$AUTO" = 0 ] && [ -z "${A3I_REEXEC:-}" ] && [ -t 1 ] || return 0
+    cat <<'EOF'
+
+        _____  _
+  __ _ |___ / (_)
+ / _` |  |_ \ | |
+| (_| | ___) || |
+ \__,_||____/ |_|
+
+local LLMs on Asahi, without freezing the desktop
+EOF
+}
+
 usage() {
     cat <<'EOF'
 usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
@@ -322,6 +338,7 @@ fi
 
 # ---- the machine ----------------------------------------------------------
 
+banner
 step "Checking the machine"
 
 if [ "$(uname -m)" != aarch64 ]; then

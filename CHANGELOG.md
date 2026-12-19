@@ -54,6 +54,7 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - Faster short reads on ARM. Eligible dense Qwen 27B workers start GPU work
   earlier, and the measured Qwen3.8 file uses its built-in draft head on the
   64 GB M1 Max. Both can change even greedy answers. [Settings and opt-out](README.md#short-agent-turns).
+- The installer opens with an a3i logo when run from a terminal.
 - **Known limitation:** desktop responsiveness missed the target. This release
   accepts that tradeoff for the shorter turns. Desktop responsiveness is the
   next sprint's priority.
