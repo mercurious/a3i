@@ -292,6 +292,11 @@ the saved slot can also keep the previous, longer text conversation if it is sti
 in RAM and fits. To resume, the client must send the same history plus new input.
 This is not a chat archive. Running without the option does not read or erase the files.
 
+If your agent shortens a conversation, keep the tool call IDs, names, arguments
+and the result lines the next turn needs. In the fixed file task a summary alone
+made the model ask to read a file again, with or without cache reuse. Keeping
+those records let it answer directly (`DOSSIER.md` §4.98).
+
 After a title request and an eject, keeping the earlier conversation took the next
 tool call from 31.38 to 20.81 seconds including reload, versus saving just the title.
 The extra state cost 190 MiB for that conversation (same setup, AC, three clean rounds,

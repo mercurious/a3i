@@ -6154,6 +6154,49 @@ tile. The sign changed by 2,048 for wall; these data do not give a
 stable crossover for automatic selection. No desktop pass. Retain the
 shipped tile in the preview; the narrow build stays separate.
 
+### 4.107 Gate 4: nine fixed requests on the corrected preview
+
+12-19 08:05–08:19, `lab/results/b7/range-{cold,warm}{,-scroll}/`.
+§4.98's `--keep-tools` sequence with §4.101's worker. Short offload,
+no draft or disk restore. Fresh start then resident, private router
+and governor, 65,536, 8 ms. AC, both dashboards, 0.78–0.95 other
+cores. ≥26.87 GiB available afterwards, system swap up to 1,482 MiB.
+Four halts throughout, no new fault, timeout, OOM or suspend.
+
+**36/36 correct.** Same rendered ids on all four, 119 generated each,
+identical visible text and parsed tool calls. Reuse off vs on, **not**
+a stock-versus-preview speedup. Each cell one diagnostic, not a release
+comparison. Task starts with sending the first request and ends with
+the last follow-up, including the title, changed result, handoff and
+bookkeeping between requests. Resume is measured from sending the
+handoff request through first useful output on the compacted history.
+Server queue ≤0.514 ms.
+
+| Reuse, desktop | Reused / read | Prompt / generate s | Paced submits reading | Resume s | Task s | Worst FPS | Chrome late reading |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Off, clean | 0 / 5,603 | 194.99 / 29.43 | 30,351 | 49.57 | 226.25 | 110.0 | – |
+| On, clean | 3,579 / 2,024 | 79.76 / 24.99 | 11,097 | 19.82 | 106.06 | 112.9 | – |
+| On, scroll | 3,579 / 2,024 | 83.18 / 25.83 | 11,406 | 19.44 | 109.82 | 113.6 | 1.1–5.5% |
+| Off, scroll | 0 / 5,603 | 207.21 / 27.99 | 31,131 | 53.82 | 236.64 | 112.6 | 4.0–6.2% |
+
+- Both warm sequences reread just seven matching tokens after changing
+  the old file result and eight at compaction. On the call following
+  the title, only **one** input token matched the preceding request;
+  the selected RAM state matched and supplied **407**. Neither turn
+  speed nor frames can be read from the previous input alone. No
+  desktop pass.
+- `lab/b6_log.py`, offline, `lab/results/b7/gate4-turns.jsonl`.
+  125 observed requests including both incorrect summary-only replies,
+  plus the failed opening without a completed reply (§4.99). One line
+  per observation. `previous_input_common` compares client inputs;
+  `matched` compares against the server-selected state, generated
+  positions included. Keep its source, checkpoint reason and actual
+  reuse apart. Queue is from the server; first sample, visible delta
+  and finish are from client send and **include** queue time. Frame
+  minima by phase use the recorded eligible windows; null means no
+  reading. Overlapping work is not assigned to one client. No text,
+  prompt ids or generated token ids in this export.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6287,6 +6330,7 @@ decode runs unpaced (§4.9).
 | Corrected saved return | **33.7 / 35.0% less wall, frames failed** (§4.104). | Same call including persistence and reload, after a title | No default disk storage. |
 | B3 Inkling warm edit | **All eight replies correct; marginal speed pass, frames failed** (§4.105). | Both orders, same edit after 7,999 tokens and a recalled path | Keep f16. |
 | B3 Qwen4 tool call | **512 only in both orders, frames failed** (§4.106). | CPU, greedy, actual 511/512 assignments, up to 2,048 new positions before the tail | No routed switch. |
+| Corrected Gate 4 replay | **36/36 correct, frames failed** (§4.107). | Matching histories, same output, queue apart, both reuse modes with and without Chrome | Keep the receipts, not just a textual claim of prior tool use. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
@@ -7286,6 +7330,16 @@ a lab row.
 
 ### 13.1 B6. Where the wait between turns goes
 
+**12-19 result.** A title can replace the useful state on disk even
+when it is still in RAM. The preview's opt-in second record and exact
+verification-tail rollback fixed that case (§4.84, §4.87, §4.89,
+§4.95–4.96, §4.104). Retain the tool calls and relevant result lines
+in a handoff. The proxy does not rewrite conversations. §4.98 found
+a missed answer with a summary alone, not a cache bug. §4.100 crossed
+both retention thresholds without losing the matching system prefix.
+These are fixed text replays under the 65,536 engine, not a live-agent
+comparison of two client compaction policies or a screenshot workload.
+
 On the Mac, 92.4% of input tokens reused still left 45% of the model's time
 in prefill. Sixteen of 159 requests accounted for 61% of it (§4.54). In the
 Asahi boot repair, generation alone took 74% of elapsed time (§4.56). A
@@ -7567,6 +7621,14 @@ separate from any change of pacing or driver.
 
 ### 13.3 B8. What a verification pass costs
 
+**12-19 result.** Measured first on the original CPU and GPU and
+then with the four-column panel (§4.77, §4.79). The latter made
+verification economical. §4.81–4.83 and §4.86 compared actual draft,
+rejection and verification costs. Embedded MTP with three proposals
+is an option on the pinned Qwen3.8 file. DFlash2 needed another model
+without a 5% advantage over MTP on the matched edit, code and tool
+work together. Both changed prose. No external draft in the preview.
+
 Before adding a draft, feed fixed continuations to the same target at widths
 1, 2, 4, 8 and 16, on CPU and GPU. Record actual placement, time per pass
 including synchronisation, logits and greedy differences (§4.31). The
@@ -7578,6 +7640,16 @@ work, rejected proposals and replays, and test code, prose and tool calls.
 Tokens per cycle alone did not predict speed on the hybrids (§4.32).
 
 ### 13.4 B9. Frames during an unavoidable rebuild
+
+**12-19 result.** See §4.69 and §4.98–4.101. Avoiding a rebuild helped
+more than shortening the longest wait. The preview now bounds partial
+buffers by the device's actual storage range and no longer starts a
+large, unlearned dense dispatch with at most two parts. The longest
+wait in the minute trace fell from 98.7 to 24.4 ms. The desktop still
+missed the bar. No new controller or attention cut. The next missing
+timestamp is on the compositor side: which rendering deadline and
+scanout did a sent update actually reach? A client send is not that
+timestamp. Do not infer a cure from a smaller dispatch.
 
 Join Gate 4's rebuilds to actual presentations as in §4.41. Long gaps
 clustered in runs of wide attention even when every intersecting submission
