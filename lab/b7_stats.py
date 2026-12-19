@@ -14,6 +14,7 @@ import json
 import re
 import sys
 
+import b7_cdm
 import run
 from waitstats import LONG, cadence, feedback, intervals, timing
 
@@ -45,7 +46,7 @@ class Activity:
                            for k, v in self.to_wait.items()})
 
 
-def queue(path, row):
+def queue(path, row, steps=None):
     t = row['request']['timings']
     prompt, decode, other = Activity(), Activity(), Activity()
     phase = other
@@ -73,6 +74,8 @@ def queue(path, row):
                     phase.start = last_op = a
                 phase.widths.append(width)
                 if samples:
+                    if steps is not None:
+                        steps.append(dict(start=a, calls=[], waits=[]))
                     vectors = decode.calls['stock']['vector']
                     finals = len(decode.to_wait.get('final', ()))
             elif tag == 'T':
@@ -83,6 +86,8 @@ def queue(path, row):
                 if samples and (decode.calls['stock']['vector'] == vectors
                                 or len(decode.to_wait.get('final', ())) == finals):
                     raise ValueError(f'missing stock vector dispatches or final wait at sample {n}')
+                if steps is not None and samples:
+                    steps[-1]['end'] = a
                 samples = n
                 phase.end = a
                 if n in (1, t['predicted_n']):
@@ -119,10 +124,13 @@ def queue(path, row):
                             or (kind == 'empty') != (counts['nbuf'] == 0)
                             or (kind == 'paced') != (fence == 'pace')
                             or (fence == 'final' and kind != 'empty')
-                            or min(counts.values()) < 0 or counts['cooperative']
+                            or min(counts.values()) < 0
+                            or counts['cooperative'] != (counts['matrix'] if row['variant'] == 'coop8' else 0)
                             or counts['vector'] + counts['matrix'] + counts['attention'] > counts['dispatches']
                             or (counts['dispatches'] and (not counts['workgroups'] or kind == 'empty'))):
-                        raise ValueError(f'invalid submit or non-scalar shader at {line}')
+                        raise ValueError(f'invalid submit or unexpected shader path at {line}')
+                    if steps is not None and phase is decode:
+                        steps[-1]['calls'].append((a, b, sid, kind))
                     phase.calls[kind].update(counts, n=1)
                     phase.reasons[kind][reason] += 1
                     if kind in COMPUTE:
@@ -139,6 +147,8 @@ def queue(path, row):
                     if sid not in fences or fences[sid][0] != kind:
                         raise ValueError(f'unmatched fence wait at {line}')
                     _, submitted = fences.pop(sid)
+                    if steps is not None and phase is decode:
+                        steps[-1]['waits'].append((sid, kind, b))
                     phase.to_wait[kind].append(a - submitted)
                     phase.to_observation[kind].append(b - submitted)
                     label = 'wait.' + kind
@@ -216,7 +226,8 @@ def phase_frames(frames, gears, name, start, end):
 
 
 def analyze(directory, row):
-    prompt, decode, out = queue(directory / 'queue.gz', row)
+    steps = [] if row['variant'] == 'coop8' else None
+    prompt, decode, out = queue(directory / 'queue.gz', row, steps)
     frames, info = read_frames(directory / 'frames.gz', row)
     out.update(info)
     idle = Activity()
@@ -224,6 +235,8 @@ def analyze(directory, row):
     for name, p in (('idle', idle), ('prompt', prompt), ('decode', decode)):
         gaps, phase = phase_frames(frames, row['gears'], name, p.start, p.end)
         out[name] = dict(p.summary(), **phase, by_lead_us=associate(p.spans, gaps))
+    if steps is not None:
+        out['cdm'] = b7_cdm.analyze(directory / 'cdm.gz', steps, frames)
     return out
 
 
@@ -231,6 +244,10 @@ def report(row):
     out = analyze(run.RES, row)
     run.save('stats', out)
     print(out['pace_waits'], 'paced waits,', out['light_graphs'], 'light graphs; both match control')
+    if 'cdm' in out:
+        cdm = out['cdm']
+        print('Decode command wall:', cdm['command_wall'], 'between:', cdm['between'])
+        print('Probe intervals by predicted refresh:', dict(cdm['presentations']))
     for name in ('idle', 'prompt', 'decode'):
         phase = out[name]
         stock = phase['submits'].get('stock', {})

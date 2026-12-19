@@ -4512,6 +4512,73 @@ the installed hybrid, which generates on CPU. Next separate queue
 execution from presentation delay (§13.2); a faster token is not by
 itself a solution to the desktop stalls.
 
+### 4.67 B7: which clock can locate the delay? Offline only
+
+**The host got ahead, not necessarily the GPU.** Re-read §4.62's
+`qwen38-queue/{queue,frames}.gz` (Fedora, AC, 0.19 other cores). In
+each of 95 decode steps there were 17 single-buffer stock Vulkan calls,
+one single-buffer transfer and one empty final signal. From first call
+entry through **return of the empty call**: median 2.000 ms, longest
+2.858 ms. From there to observation of the final fence: median 188.238 ms.
+Of the 723 complete presentation pairs within individual `B`–`T` steps,
+710 were wholly in the latter interval. **All 440 long pairs** within
+steps were among those 710 (3–7 per step). Another 22 long pairs crossed
+step edges. This excludes a need for the host to still be issuing that
+step's Vulkan calls. It cannot distinguish a backlog, execution, preemption
+within a command or a compositor delay.
+
+**The unit to time is a firmware command, not a Vulkan call.** Pinned
+Honeykrisp PR `f852e0958e`, not a claim about §4.62's Fedora binary:
+
+- `src/asahi/vulkan/hk_cmd_buffer.c`, `merge_control_streams`: adjacent
+  compute streams in a command buffer coalesce unless the previous stream
+  has a timestamp. `hk_query_pool.c`, `hk_CmdWriteTimestamp2`, records
+  an **end** and can split the stream on the next write. Inserting a
+  start/end pair of Vulkan queries could change the work being timed.
+- `hk_queue.c` builds a compute command per remaining CDM stream. With
+  `HK_PERFTEST` unset, `max_commands_per_submit` is **one**. The loop
+  splits a larger submission into native ioctls. An empty submission can
+  transfer sync objects without a command. `src/asahi/lib/agx_device.c`,
+  `agx_submit`: the native path calls `drmIoctl`. Check containment on
+  the host; do not assume one ioctl per `Q`, or that a deferred submit
+  occurred within the call.
+- The UAPI `drm_asahi_cmd_compute.ts` takes a **pair** of object handles
+  and byte offsets on the existing command. The PR, installed headers and
+  §4.9's kernel tree have identical `asahi_drm.h`. `driver.rs` allows
+  parameter, clock, GEM, timestamp binding and submit on the render node;
+  `renderD128` is accessible here. Tracefs and debugfs are root-only.
+  No sudo, tracepoint or kernel change needed for this interface.
+- In `drivers/gpu/drm/asahi/queue/compute.rs` on G13, requesting either
+  stamp adds both firmware timestamp operations: **after StartCompute**
+  and **after WaitForIdle**, before FinalizeCompute. No extra command,
+  barrier or fence is needed. Not free: extra firmware work and host
+  calibration. The interval is wall time around that wait, not shader
+  time. A preempted command may span somebody else's work. A gap between
+  two commands may include dependencies, scheduling and firmware overhead.
+  Even an already returned submit does not establish runnable work.
+
+**Different clocks.** Vulkan advertises 64 valid bits and a 1 ns period;
+`hk_device.c` expects user timestamps already in ns. The kernel exposes
+1,000,000,000 units/s (`file.rs`). `GET_TIME` reads `CNTPCT_EL0` scaled
+by `base_clock_hz`, 24 MHz on T6001 (`hw/t600x.rs`), nominally 41.67 ns
+per tick. Neither 1 ns resolution nor a common epoch with the monotonic
+presentation clock follows. The actual granularity of the firmware
+writes is unmeasured. `wp_presentation` flags 7 in §4.62 report vsync,
+hardware clock and hardware completion. They do not report KWin's wake,
+render, scheduling deadline or the moment the client was ready.
+
+**Probe for one separately approved request.** `lab/b7_cdm.c` observes
+the native submit in the lab child only. `lab/b7_cdm.py` projects each
+step with the tightest monotonic bracket around `GET_TIME`, checks clock
+consistency, queue order and existing fence observations, and counts
+predicted refreshes within a stock command, between consecutive stock
+commands of that step, near an edge or outside. See `lab/README.md` for
+assumptions and rejection limits. Preserve the denominator and time in
+each region: overlap alone is not attribution. If the gaps are short and
+most wall time is in commands, this still does **not** separate compositor
+scheduling from GPU contention inside a command. That needs a separately
+timed foreground path. No native timestamp or new GPU measurement here.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5676,10 +5743,11 @@ of §11.5 is separate.
 
 ### 13.2 B7. Dense products and the driver
 
-**Fresh-session handoff, 2026-12-18.** On “Continue B7”, start in `lab/`.
+**Fresh-session handoff, 2026-12-19.** On “Continue B7”, start in `lab/`.
 **The approved four requests are complete (§4.66). Do not repeat them.**
-Next investigate the frame loss offline. No go for another measurement,
-no release or installed changes.
+The next probe is prepared offline (§4.67). Check live state and both
+dashboards, then ask for one watched native timing trace. **No go yet.**
+No release or installed changes.
 
 The packed q5_K shader cut isolated product time by 21.5% (§4.64).
 It matched 34/34 CPU cases across both arms and all 27 greedy IDs
@@ -5724,25 +5792,26 @@ The PR's faster prompt is real in these rows; neither the product gain nor
 the slower token explains the frame loss. §4.61 did not capture queue or
 presentation timestamps. Do not infer GPU occupancy from FPS or host time.
 
-#### Next: locate the desktop delay, not another speed sweep
+#### Next: one native timing trace, not another speed sweep
 
-Start offline. §4.62 has host queue calls and fence observations but
-not GPU start and end times. §4.66 has both orders and presentations
-but no per-submit trace. **Do not align different runs by token index
-and treat that as a GPU timeline.** The late fraction barely moved as
-the gap distribution changed. In particular, the packed arm has more
-intervals above 3.25 periods even though it has fewer above 2.75.
+Read §4.67 and `lab/README.md` “B7 native compute timestamps”. Only after
+a new go: `python3 b7_queue.py <new-label> --cdm`. One 512-in / 96-out
+request with the **§4.62 trace backend**, §4.66's private PR driver,
+default matrix and barrier policy. No packed shader. The bare command
+without `--cdm` is the old Fedora run. Neither this nor §4.62 measures
+untraced speed. Do not compare rows across builds as an A/B.
 
-Inspect the existing §4.62 trace and the pinned driver and kernel timing
-interfaces. Identify what can distinguish GPU execution within a submit,
-a wait for the next job to run, and a delayed compositor presentation.
-Check clock domains, resolution, availability without privilege and
-whether observing changes submission boundaries or forces extra waits.
-If an observation is missing, design the smallest lab-only probe for
-it and verify its analysis offline. Do not attribute command duration
-to a host wait, change scheduling or add a fence as a timing aid.
-Stop for the owner's go before any GPU run. Preserve §4.66's untraced
-comparison as the speed reference, not a workload to repeat.
+Check `cdm.gz`, `queue.gz`, `frames.gz`, `smoke.json`, `stats.json` and
+logs. Never impute a missing stamp or join by command number alone. A
+failed native capture is a result, not permission to retry. Report the
+stock command count and wall durations, time between them (including
+where the next native submit had already returned), late and long probe
+intervals with denominators in each region including uncertain edges.
+Check whether long intervals correspond to time in or between commands,
+not whether the CPU is waiting. Do not infer GPU occupancy, preemption
+or KWin deadlines. Keep §4.66 as the speed reference. No scheduling
+change or follow-on run. Record the result in §4.68, §8, here and
+`lab/README.md`.
 
 #### What must stay fixed
 
@@ -5787,10 +5856,10 @@ comparison as the speed reference, not a workload to repeat.
   `./b7-server --trace`. Reuse verified inputs. Measured Mesa base
   `7cda7850ed`, PR `f852e0958e`; never follow a moving branch.
 - `bench.py tune qwen38` defaults to **hybrid**. `b7_turn.py` compares
-  drivers, `b7_queue.py` traces Fedora and `b7_qualify.py` checks
-  correctness. None is the next command. Only the lab child gets
-  `VK_DRIVER_FILES` and its private shader cache; never export them
-  to the session, governor, KWin or Chrome.
+  drivers and `b7_qualify.py` checks correctness. Neither is next.
+  Only the lab server child gets `VK_DRIVER_FILES`, its private shader
+  cache and the CDM observer via `LD_PRELOAD`; never export them to
+  the session, governor, KWin or Chrome.
 - Check live state, not yesterday's PIDs. Keep the governor up and
   `http://127.0.0.1:8088/a3i/dashboard` open in Tern, Reduce Motion on.
   For a lab server reuse or start `python3 console.py` from `lab/` and

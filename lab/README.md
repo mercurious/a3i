@@ -365,6 +365,50 @@ and intervening time with unobserved work. `outside` stays in the denominator.
 The probe does not time KWin. Neither queue-to-observation nor wait duration
 is GPU execution time.
 
+**B7 native compute timestamps** (`../DOSSIER.md` §4.67). Prepared offline;
+no hardware result yet. Only after separate approval, with the same
+dashboard, unloaded router and visible probe precautions as above:
+`python3 b7_queue.py <new-label> --cdm`. **One** §4.62 request on the
+trace server, not `qualify`, using §4.66's private PR, cooperative matrix
+products, scalar attention, original q5_K. No speed comparison. Keep
+`LD_PRELOAD`, `ASAHI_MESA_DEBUG`, `MESA_VK_ENABLE_SUBMIT_THREAD` and
+driver overrides unset. No installed changes.
+
+The runner builds `b7_cdm.c` with GCC, the system `drm/asahi_drm.h` and
+`libdrm.so.2` into `../deps/b7/cdm.so`. Only the server child loads it.
+The observer allocates a shared writeback GEM object and binds it for
+timestamps on the submitting file. The first byte of `A3I_B7_CDM` is
+`R` when ready, `A` during the request, `D` afterwards. One pair of
+unused 64-bit locations per compute command after driver batching, up to
+16,384 commands; no slot reuse. No extra wait or query inside the
+command stream. Firmware timestamp writes and the extra clock ioctl
+are overhead. Read back at normal exit, not during generation.
+
+`cdm.gz`: final header `D 1000000000` (units/s), then decimal rows
+`index queue before device after returned start end`, then `E count`.
+Times in **ns**: `before` and `after` bracket the `GET_TIME` device clock
+read, `returned` follows the native submit, all three host stamps on
+CLOCK_MONOTONIC. `start` and `end` are firmware stamps. Keep failures
+including `X`, truncation and missing stamps. Never rerun automatically.
+
+`python3 b7_stats.py <label>` checks the trace offline. For each decode
+step require each ioctl inside one `Q` and at least one per stock `Q`.
+Require a single ordered stock queue and check the prefix and final
+fence observations. Transfers are not part of the stock train. Use one
+device-to-host offset per step, from the narrowest calibration bracket
+(≤50 µs). Reject distances over 450 ms or brackets inconsistent with
+2,000 ppm relative slew plus two 24 MHz ticks. That slew is an assumption,
+not a kernel guarantee. Exclude ±1 ms around projected edges from firm
+assignments. Raw within-step differences do not depend on the offset.
+
+`stats.json` → `cdm`: per-step calibration and submit/command IDs;
+`command_wall` and `between` summarize stock commands and intra-step
+gaps. `next_ioctl_returned_early` is the subset of gaps whose next
+submit returned at least 1 ms before the previous projected end.
+`presentations` assigns one predicted refresh per complete decode pair:
+`command`, `between`, `edge` or `outside` (including time between steps).
+These are not GPU busy/idle counters or compositor render timestamps.
+
 For `routes.py` (A3) use Fedora's **installed** driver. No Mesa build or ICD override.
 Start from `build-stock-src` with `export-counts`, `tiles-env` and `export-test` as
 above, and `build-src` with just the shipped patches. Patches below are relative to
@@ -670,6 +714,7 @@ python3 b7_qualify.py <new-label>             # only with approval: q5_K tails, 
 python3 b7_speed.py <new-label>               # separate approval: untraced q5_K generation and frames, both orders
 python3 b7_turn.py <new-label>      # B7, after the product gate: greedy check, then throughput and desktop
 python3 b7_queue.py <new-label>     # B7, only with approval: one Fedora queue/presentation trace
+python3 b7_queue.py <new-label> --cdm  # separate approval: one private PR native command/presentation trace
 python3 b7_stats.py <label>         # offline analysis of that trace
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \

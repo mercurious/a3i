@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""One authorised Fedora queue/presentation smoke: python3 b7_queue.py LABEL
+"""One authorised queue/presentation trace: python3 b7_queue.py LABEL [--cdm]
+
+Default: Fedora. --cdm: private PR and native command timestamps.
 
 Open the governor dashboard and lab console, unload the idle router and
 restore it afterwards. Keep both small Wayland windows visible. No retries.
@@ -15,6 +17,7 @@ import subprocess
 import sys
 import time
 
+import b7_cdm
 import b7_profile
 import b7_stats
 import b7_turn
@@ -28,16 +31,17 @@ import run
 
 MODEL = b7_turn.MODEL
 TRACE = run.LAB.parent / "deps/b7/trace"
-KIND = "queue-system"
 
 
-def arm(data):
-    spec, expected = b7_turn.arms()["system"]
+def arm(data, variant):
+    spec, expected = b7_turn.arms()[variant]
     del spec["GGML_VK_B7_TRACE"]
     # Start disabled even if the server fails before gate1.server yields.
     spec.update(lib=str(TRACE), args="--no-warmup+-lv+4", tokens="512", n="96",
                 GGML_VK_PACE_BUDGET_US="0", A3I_B7_QUEUE=str(run.RES / "queue"))
     b7_profile.overlay(data, expected, TRACE, "b7-queue.patch", "bin/llama-server", "frames")
+    if variant == "coop8":
+        b7_cdm.instrument(data, spec, expected)
     return spec, expected
 
 
@@ -65,7 +69,7 @@ def idle(data, row, probe, frames):
 
 
 def sample(row, srv):
-    progress.note("Fedora: 512 uncached tokens in, 96 out. LOW, 8 ms on heavy graphs, zero gap.")
+    progress.note(f"{row['name']}: 512 uncached tokens in, 96 out. LOW, 8 ms on heavy graphs, zero gap.")
     before = gate1.pace_read()
     try:
         gate1.pace_set(bench.BUDGET_US, 0, gate1.PACE_HEAVY_GRAPHS)
@@ -119,25 +123,29 @@ def archive(path):
         path.unlink()
 
 
-def measure(data, row, spec, expected):
-    row.update(variant="system", spec=spec, mem_available_before_gb=bench.mem_available_gb())
+def measure(data, row, variant, spec, expected):
+    row.update(variant=variant, spec=spec, mem_available_before_gb=bench.mem_available_gb())
     b7_profile.watched()
     lab_free()
-    with bench.server(MODEL, KIND, spec) as srv:
+    with bench.server(MODEL, row["name"], spec) as srv:
         row["mapped"] = b7_profile.mapped(srv.pid, expected)
-        log = run.RES / f"gate1-{MODEL}-{KIND}.log"
-        if "queue global priority LOW" not in log.read_text():
-            raise RuntimeError(f"LOW queue not confirmed in {log}")
+        log = run.RES / f"gate1-{MODEL}-{row['name']}.log"
+        text = log.read_text()
+        if "queue global priority LOW" not in text or "offloaded 66/66 layers to GPU" not in text:
+            raise RuntimeError(f"LOW queue or full offload not confirmed in {log}")
+        if variant == "coop8" and run.mapped(srv.pid, ("cdm.so",)) != {str(b7_cdm.LIB): data["cdm"]["library"]}:
+            raise RuntimeError("native clock library not mapped")
         b7_profile.check(data)
         with observe(data, row, run.RES / "frames"):
-            sample(row, srv)
+            with b7_cdm.recording() if variant == "coop8" else contextlib.nullcontext():
+                sample(row, srv)
 
 
 def interrupt(signum, frame):
     raise RuntimeError(f"B7 stopped by {signal.Signals(signum).name}")
 
 
-def main(label):
+def main(label, variant):
     parity.register(MODEL)
     run.RES = run.LAB / "results/b7" / label
     run.RES.mkdir(parents=True)
@@ -148,17 +156,17 @@ def main(label):
         signal.alarm(180)
         b7_profile.watched()
         data.update(b7_profile.conditions(1))
-        spec, expected = arm(data)
+        spec, expected = arm(data, variant)
         progress.note("Checking Qwen3.8 files before the queue trace")
         data.update(files=parity.check_files(MODEL), machine=parity.machine(), corpus_sha256=run.sha256(metal.LONG),
                     products_sha256=run.sha256(b7_turn.PRODUCTS))
         b7_profile.check(data)
         signal.alarm(0)  # gate1.server has its own load and shutdown deadlines
         try:
-            b7_profile.capture(data, KIND, "smoke", lambda row: measure(data, row, spec, expected))
+            b7_profile.capture(data, f"queue-{variant}", "smoke", lambda row: measure(data, row, variant, spec, expected))
         finally:
-            for path in (run.RES / "queue", run.RES / "frames"):
-                archive(path)
+            for stem in ("queue", "frames", "cdm"):
+                archive(run.RES / stem)
         b7_stats.report(data["runs"][0])
     except (Exception, SystemExit) as e:
         signal.alarm(0)
@@ -168,6 +176,6 @@ def main(label):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or not re.fullmatch(r"[\w-]+", sys.argv[1]):
+    if len(sys.argv) < 2 or sys.argv[2:] not in ([], ["--cdm"]) or not re.fullmatch(r"\w[\w-]*", sys.argv[1]):
         sys.exit(__doc__)
-    main(sys.argv[1])
+    main(sys.argv[1], "coop8" if sys.argv[2:] else "system")
