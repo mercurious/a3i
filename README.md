@@ -293,9 +293,9 @@ in RAM and fits. To resume, the client must send the same history plus new input
 This is not a chat archive. Running without the option does not read or erase the files.
 
 After a title request and an eject, keeping the earlier conversation took the next
-tool call from 32.74 to 20.99 seconds including reload, versus saving just the title.
+tool call from 31.38 to 20.81 seconds including reload, versus saving just the title.
 The extra state cost 190 MiB for that conversation (same setup, AC, three clean rounds,
-0.65–0.75 other cores, `DOSSIER.md` §4.96).
+0.67–0.75 other cores, `DOSSIER.md` §4.104).
 
 To stop saving and erase **only the preview cache** while running with `--remember`:
 

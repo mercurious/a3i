@@ -6030,6 +6030,33 @@ resumed reads 4.6 / 4.7%, 5.3 / 3.4%, 4.9 / 5.0%. On the edit read
 leave no ambiguity about the missed bar. Neither a general code
 benchmark nor a guarantee of identical greedy output.
 
+### 4.104 Saved thread on the corrected worker
+
+12-19 07:18–07:34. §4.96's title, eject and return comparison with
+both arms rebuilt as in §4.101. `lab/results/b7/range-{return,single}{,-scroll}/`.
+Both first, then primary alone; three fresh workers and private caches
+per row. `--short --mtp`, 65,536, active 8 ms, AC, both dashboards,
+0.67–0.91 other cores. ≥25.95 GiB available after requests. No further
+halt, GPU fault, timeout, suspend or OOM kill.
+
+**All 36 replies correct.** Same rendered inputs by digest, 28 tokens
+on every return. The title-only file loaded but gave the main thread
+zero tokens. The larger file restored exactly the 407 shared tokens.
+The extra 199,556,600 bytes still paid for themselves including
+save, unload, reload (6.34–6.49 s), restore and the full stream.
+Median seconds except individual finish times, worst eligible FPS.
+
+| Saved, desktop | Read | Save / restore ms | Visible s | Through finish s | Median s | Worst FPS |
+|---|---:|---:|---:|---:|---:|---:|
+| Title, clean | 687 | 174 / 50 | 28.51 | 31.59 / 31.32 / 31.38 | 31.38 | 111.8 |
+| Both, clean | 280 | 162 / 111 | 17.92 | 20.81 / 20.90 / 20.69 | **20.81** | 113.6 |
+| Title, scroll | 687 | 179 / 55 | 30.69 | 33.94 / 33.83 / 33.56 | 33.83 | 113.3 |
+| Both, scroll | 280 | 294 / 116 | 18.94 | 22.13 / 21.99 / 21.77 | **21.99** | 115.4 |
+
+**33.7% / 35.0% less wall.** Not a comparison with no persistence.
+Chrome missed 4.7 / 5.5 / 4.7% of frames on the title-only return
+read, 3.8 / 4.1 / 3.7% saving both. Neither passed. Opt-in only.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6160,6 +6187,7 @@ decode runs unpaced (§4.9).
 | Corrected cold worker | **27/27 cold lengths, frames failed** (§4.101). | Storage-safe backend and the real installed units, no slot changes | No release. |
 | Corrected preview admission | **Passed** (§4.102). | Actual worker selection, CPU and replay equality, greedy default, isolated update and rollback, chat and disk return | No claim of identical sampling with options. |
 | Corrected short turns | **67.4–79.4% less wall, all correct; frames failed** (§4.103). | Complete work after load, three rounds clean and scrolling | Keep earlier offload and drafting opt-in. |
+| Corrected saved return | **33.7 / 35.0% less wall, frames failed** (§4.104). | Same call including persistence and reload, after a title | No default disk storage. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
