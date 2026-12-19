@@ -5959,6 +5959,38 @@ windows. The time at the machine was not reserved.
   even across the two benches. Four halts throughout, no further
   fault, timeout, OOM kill or suspend. The services remained up.
 
+### 4.102 Admission, update and restart of the corrected preview
+
+12-19 06:50–07:05. `lab/results/b7/`, §4.101 binaries and governor.
+AC, both dashboards shown, 0.11–0.86 other cores across the checks.
+No new GPU fault, timeout, halt, OOM or suspend.
+
+- `range-products/` stopped **before starting**. The running console
+  saw the last installed journal snapshot as a fresh server log
+  (§4.101). At 06:51 it reported the 33-request plan ended. No
+  process restart. `safe-products/`: **363/363** Vulkan products
+  matched CPU at widths 64, 71, 92, 159, 232, 233, 276, 305, 378,
+  511 and 512. `range-edges/`: zero / 230 / 2,242 / 2,378 submits
+  on 63 / 64 / 511 / 512.
+- `range-select/`: the actual router started Qwen3.8 with threshold
+  64 and the native draft. Gemma, Inkling and Qwen4 stayed at 512
+  without a draft; opt-out 512 and an explicit 256 both held.
+  `range-panel/`, `range-rewind/`, `range-greedy/`: all 598,284 CPU
+  outputs, 993,280 replay scores live and restored, and both default
+  64-id greedy sequences matched their references. Not greedy
+  equivalence with the optional earlier GPU placement or drafting.
+- `preview-update/install.log`: ran §4.92's isolated source update
+  and rollback on `c6dcd73b31` too, comparing both new overlays to
+  the build inputs. Both re-execs reached `current`, service files
+  unchanged. No service or release-tag installation.
+- `range-launch/`: selected Qwen3.8 in the actual preview chat with all
+  three options on. **51** for 33 + 18. Followed with the 177-token
+  seed and interrupted the terminal. One 355,740,588-byte file, 0600
+  under 0700. Restart reused **193/194** from disk, one evaluated.
+  Disabled saving, deleted that test slot by API, closed the preview,
+  removed the temporary home. Both private ports free. Same live
+  services, same three installed files and no model loaded.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6087,6 +6119,7 @@ decode runs unpaced (§4.9).
 | B9. Dense scratch and first dispatch | **5,991-token worker abort**, then 30/30 CPU comparisons on each repair, 98.7 → 24.4 ms longest wait (§4.99). | Actual range and alignment limits, same greedy ids, ≥95% speed and ≥50% off longest wait | Require the real long input and cold regression again. |
 | Gate 4 at depth | **All 12 answers correct** (§4.100); cold frame losses remain. | 1,531 and 6,393 reused both sides of the old threshold, 207 evaluated | No new eviction heuristic. |
 | Corrected cold worker | **27/27 cold lengths, frames failed** (§4.101). | Storage-safe backend and the real installed units, no slot changes | No release. |
+| Corrected preview admission | **Passed** (§4.102). | Actual worker selection, CPU and replay equality, greedy default, isolated update and rollback, chat and disk return | No claim of identical sampling with options. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened

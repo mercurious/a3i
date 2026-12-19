@@ -151,3 +151,129 @@ ref=before-agent
 state=current
 before-agent: stock service files unchanged, isolated home, no units
 2026-12-19T04:02:36-05:00
+
+Storage-safe build: c6dcd73b31114769493ceb18c3e2db5869adbcff from 63159f59f7. Both new overlays match.
+2026-12-19T06:06:24-05:00
+Isolated PATH now includes the real shader compiler at /home/dave/.local/bin/glslc
+
+a3i: == Checking the machine
+a3i: kernel: compute preemption on
+a3i: earlier install recorded in /home/dave/checkouts/a3i-try-install/.a3i-install.env
+a3i: memory: 63 GiB, so 65536 tokens of context per model
+
+a3i: == Dependencies
+
+a3i: == Would do
+a3i: clone or update /home/dave/checkouts/a3i-try-remote at review-agent in /home/dave/checkouts/a3i-try-install; if it changed, go on with its own install.sh
+a3i: auto-update off: disable a3i-update.timer
+a3i: patch the llama.cpp tree at /home/dave/checkouts/a3i-try-llama
+a3i: build skipped (--no-build)
+a3i: services skipped (--no-services)
+a3i: widget skipped (--no-widget)
+a3i: harness configuration skipped
+
+a3i: == Checking the machine
+a3i: kernel: compute preemption on
+a3i: earlier install recorded in /home/dave/checkouts/a3i-try-install/.a3i-install.env
+a3i: memory: 63 GiB, so 65536 tokens of context per model
+
+a3i: == Dependencies
+
+a3i: == Repository at /home/dave/checkouts/a3i-try-install
+a3i: updating to review-agent
+a3i: a3i changed: going on with the installer of c6dcd73
+
+a3i: == Checking the machine
+a3i: kernel: compute preemption on
+a3i: earlier install recorded in /home/dave/checkouts/a3i-try-install/.a3i-install.env
+a3i: memory: 63 GiB, so 65536 tokens of context per model
+
+a3i: == Dependencies
+
+a3i: == Repository at /home/dave/checkouts/a3i-try-install
+a3i: updating to review-agent
+
+a3i: == llama.cpp b13019
+a3i: building from /home/dave/checkouts/a3i-try-llama
+
+a3i: == Patches
+a3i: ggml-vulkan-pace.patch: applied to /home/dave/checkouts/a3i-try-llama
+a3i: ggml-vulkan-low-priority.patch: applied to /home/dave/checkouts/a3i-try-llama
+a3i: ggml-vulkan-honeykrisp-tiles.patch: applied to /home/dave/checkouts/a3i-try-llama
+a3i: llama-server-cache.patch: applied to /home/dave/checkouts/a3i-try-llama
+a3i: build skipped (--no-build)
+a3i: warning: nothing under ~/models yet: a GGUF file, or a directory holding a model and its mmproj-*.gguf
+
+a3i: == Harnesses
+a3i: harness configuration skipped
+
+a3i: == Done
+a3i: record: /home/dave/checkouts/a3i-try-install/.a3i-install.env (uninstall.sh reads it)
+a3i: models: GGUF files under ~/models, then systemctl --user restart a3i-llama
+a3i: use port 8088, not 8080: the governor is what loosens the pace for an idle desktop
+a3i:   curl -s http://127.0.0.1:8088/v1/models
+a3i: uninstall: /home/dave/checkouts/a3i-try-install/uninstall.sh
+ref=review-agent
+state=current
+usage: a3i-preview [-h] [--short] [--mtp] [--remember]
+
+Run the ARM preview beside an idle installation. Ctrl-C closes the preview.
+Build once with lab/b7-server --agent. Nothing is installed. This preview uses
+its own router, governor, control block, sockets and slot directory. It does
+not share conversations with the installed service.
+
+options:
+  -h, --help  show this help message and exit
+  --short     also offload short dense Qwen 27B reads from 64 tokens
+  --mtp       verify and use the measured Qwen3.8-27B GGUF’s built-in draft
+              head
+  --remember  keep up to 8 GiB of recoverable conversation data, including the
+              previous longer text thread, in
+              $XDG_CACHE_HOME/a3i-preview/slots (default: off)
+review-agent: stock service files unchanged, isolated home, no units
+
+a3i: == Checking the machine
+a3i: kernel: compute preemption on
+a3i: earlier install recorded in /home/dave/checkouts/a3i-try-install/.a3i-install.env
+a3i: memory: 63 GiB, so 65536 tokens of context per model
+
+a3i: == Dependencies
+
+a3i: == Repository at /home/dave/checkouts/a3i-try-install
+a3i: updating to before-agent
+a3i: a3i changed: going on with the installer of 63159f5
+
+a3i: == Checking the machine
+a3i: kernel: compute preemption on
+a3i: earlier install recorded in /home/dave/checkouts/a3i-try-install/.a3i-install.env
+a3i: memory: 63 GiB, so 65536 tokens of context per model
+
+a3i: == Dependencies
+
+a3i: == Repository at /home/dave/checkouts/a3i-try-install
+a3i: updating to before-agent
+
+a3i: == llama.cpp b13019
+a3i: building from /home/dave/checkouts/a3i-try-llama
+
+a3i: == Patches
+a3i: ggml-vulkan-pace.patch: already applied to /home/dave/checkouts/a3i-try-llama
+a3i: ggml-vulkan-low-priority.patch: already applied to /home/dave/checkouts/a3i-try-llama
+a3i: ggml-vulkan-honeykrisp-tiles.patch: already applied to /home/dave/checkouts/a3i-try-llama
+a3i: llama-server-cache.patch: already applied to /home/dave/checkouts/a3i-try-llama
+a3i: build skipped (--no-build)
+a3i: warning: nothing under ~/models yet: a GGUF file, or a directory holding a model and its mmproj-*.gguf
+
+a3i: == Harnesses
+a3i: harness configuration skipped
+
+a3i: == Done
+a3i: record: /home/dave/checkouts/a3i-try-install/.a3i-install.env (uninstall.sh reads it)
+a3i: models: GGUF files under ~/models, then systemctl --user restart a3i-llama
+a3i: use port 8088, not 8080: the governor is what loosens the pace for an idle desktop
+a3i:   curl -s http://127.0.0.1:8088/v1/models
+a3i: uninstall: /home/dave/checkouts/a3i-try-install/uninstall.sh
+ref=before-agent
+state=current
+before-agent: stock service files unchanged, isolated home, no units
+2026-12-19T06:06:26-05:00
