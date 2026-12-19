@@ -4987,6 +4987,57 @@ halt, fault, timeout, suspend or OOM kill. `lab/results/b7/host-arm/`.
   A log older than the finished plan is not a new run. The existing
   console stayed open; the change applies at its next start.
 
+### 4.77 B8: how many tokens a verification pass must deliver
+
+2026-12-19 01:36–01:45. `lab/b8.py verify-control`, raw inputs, native
+logs, compressed graph placements and `widths.json` under `lab/results/b7/`.
+First attempt `verify-widths/` stopped at a Python argument error before
+any product check. M1 Max on AC, dashboards open and shown, Reduce Motion
+on, no other GPU workload started. 0.32–0.37 other cores, 34.79 GiB or
+more available after prefix processing, no new halt, timeout, fault, OOM
+kill or suspend. No draft, es2gears or Chrome, **not a desktop gate**.
+
+- b13019, §4.59 profile build `5275fbe95646…` on Fedora `9db58d81fd7d…`,
+  LOW, 8 ms heavy graphs, 8,192 context, F16 KV, flash attention, one
+  sequence. CPU means the normal host weights with the 512 floor and
+  original dots, not CPU_REPACK. Six threads at one, four at wider batches.
+  GPU means full offload. 203/203 CPU matches before timing: 33 shapes at
+  the prefix and five widths, plus the output head at each width.
+- Start from §4.70's 96 ids, save 163,188,532 bytes of sequence state on
+  **each** backend, restore its own state before each width. Feed the
+  same 16 ids of the first hybrid answer, regardless of the winner at
+  any position. Request logits on **every** token. Separate placement
+  children confirmed 497 products at the requested width for every pass,
+  all CPU or all Vulkan. No placement trace on the timed processes.
+- Time includes batch setup, `llama_process`, synchronization and getting
+  each logit pointer. Excludes sequence restore, logit comparison,
+  sampling and any work to propose tokens. One warm-up then three rounds,
+  reversing width order. Median of the rounds' mean pass times. The ratio
+  to a single step is the number of tokens a pass must deliver to break
+  even **before** draft costs and any replay.
+
+| Width | CPU ms | CPU break-even | GPU ms | GPU break-even |
+|---:|---:|---:|---:|---:|
+| 1 | 227.05 | 1 | 186.48 | 1 |
+| 2 | 529.06 | 2.33 | 301.02 | 1.61 |
+| 4 | 1,001.66 | 4.41 | 723.55 | 3.88 |
+| 8 | 1,929.55 | 8.50 | 2,842.89 | 15.25 |
+| 16 | 3,674.68 | 16.18 | 1,778.36 | 9.54 |
+
+- All three rounds repeated their argmaxes and difference measurements.
+  CPU: every wider path changed the winner on row 12 from id 1510 to
+  220, margin 0.0068 one way to 0.028 the other. Maximum absolute
+  difference from width one across all 16 × 248,320 logits: 0.416.
+  GPU: no argmax change; maxima 0.0047, 0.0048, 0.0068, 0.637. Between
+  CPU and GPU the one-wide winners differed on rows 8 and 12. This is
+  not sampling the answers again.
+- **No draft can pay at these median costs on the original CPU path.**
+  The all-GPU target has room at two, not eight. At four even perfect
+  acceptance and free drafting could not give 5%. Sixteen would require
+  more than twice §4.54's mean progress per cycle on a different engine.
+  Do not copy its width. Test the new ARM panels separately before
+  considering the embedded MTP layer on the hybrid.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5090,6 +5141,7 @@ decode runs unpaced (§4.9).
 | B7. Cached tools | **Time and answers passed; frames failed** (§4.74). Two returns in 28–31 s, worst 110.4 FPS; both arms under the bar. | ≥5% to finish, correct arguments, 118 FPS and ≤1.1% Chrome late reading | Test short CPU work with no extra GPU load. |
 | B7. ARM products | **Bitwise and local cost checks passed** (§4.75). Four-column panels in the activation workspace, ordinary weight order. | 448,713 graph outputs equal; verify turns separately | Keep the installed CPU library. |
 | B7. ARM hybrid | **64/64 greedy ids twice**, 23–25% off the 96-in request; no material generation gain (§4.76). | Same work, ≥5% and frames | One of two missed frames; check cached tasks. |
+| B8. Fixed verification | **Original CPU fails even at perfect acceptance**, GPU width two costs 1.61 single steps (§4.77). | Actual placement, synchronized cost, all logits | No draft without room for its costs. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,

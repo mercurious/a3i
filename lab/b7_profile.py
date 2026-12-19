@@ -142,6 +142,7 @@ def backend_ops(data, row, mode, path, names, output, settings, expected=None, b
                     continue
                 if not n:
                     row["mapped"] = mapped(proc.pid, expected)
+                    row["cpu"] = run.mapped(proc.pid, ("libggml-cpu-",))
                 if n >= len(names) or f"(name={names[n]}," not in line:
                     raise RuntimeError(f"unexpected result at {n}: {line}")
                 n += 1

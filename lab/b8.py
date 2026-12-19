@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""python3 b8.py LABEL   Qwen3.8 target-only verification at widths 1,2,4,8,16.
+
+Use §4.59's Fedora control, all GPU and host weights, no draft. CPU checks
+before the model, then a separate placement process per arm before timing.
+Require identical fixed input tokens and one output row per input. A pass
+must beat its width in single steps even with perfect acceptance to pursue.
+No server speed or desktop verdict. Keep the dashboards up and router empty.
+"""
+import gzip
+import json
+import os
+import re
+import shutil
+import signal
+import statistics
+import subprocess
+import sys
+import time
+
+import b7_profile
+import b7_queue
+import b7_turn
+import b7_widths
+import bench
+import gate1
+import parity
+import perop
+import progress
+import run
+
+BIN = b7_profile.BIN
+EXE = BIN.parent / 'verification'
+MODEL = 'qwen38'
+WIDTHS = (1, 2, 4, 8, 16)
+N = WIDTHS[-1]
+ROUNDS = 3
+
+
+def inputs():
+    # 96 prefix tokens, one output. Verification asks for all outputs, so
+    # the vocabulary projection is now wide too. Other weights are already
+    # represented among the 33 wide shapes (including layer 63).
+    ops = b7_widths.products([96, *WIDTHS])
+    lines = [perop.parse(x) for x in perop.ops_text(MODEL).splitlines()]
+    head, = [spec for spec, name, _, _ in lines if name == 'result_output']
+    fields = head.split()
+    if fields[2:4] != ['248320', '1'] or fields[-9:-3] != ['0', '5120', '1', '1', '1', '4']:
+        raise RuntimeError('not the Qwen3.8 output projection')
+    for width in WIDTHS:
+        fields[3] = fields[-7] = str(width)
+        fields[-2] = fields[-1] = str(width * int(fields[-3]))
+        ops[f'headx{width}'] = ' '.join(fields)
+    return ops
+
+
+def check_products(data, row):
+    ops = inputs()
+    path = run.RES / 'verify.ops'
+    path.write_text(''.join(f'{spec} {name}\n' for name, spec in ops.items()))
+    log = run.RES / 'test.log'
+    env = dict(b7_profile.PACE, LD_LIBRARY_PATH=str(BIN), TEST_ARG_PARALLEL_WORKERS='1')
+    row.update(env=env, inputs=run.sha256(path))
+    b7_profile.watched()
+    progress.note(f'Qwen3.8 · CPU agreement on {len(ops)} dense products including the output head')
+    b7_profile.backend_ops(data, row, 'test', path, list(ops), log, env, data['expected'])
+    row['passed'] = sum(s.startswith('  MUL_MAT(name=') and s.endswith('): OK')
+                        for s in perop.ANSI.sub('', log.read_text()).splitlines())
+    if row['passed'] != len(ops) or 'queue global priority LOW' not in log.with_suffix('.stderr').read_text():
+        raise RuntimeError('incomplete CPU matches or missing LOW queue')
+    print(row['passed'], 'verification product matches', flush=True)
+
+
+def placement(path):
+    graphs = b7_profile.assignments(path, {'MUL_MAT'})
+    if len(graphs) != len(WIDTHS)+1:
+        raise RuntimeError(f'prefix + five verification graphs expected, got {len(graphs)}')
+    out = {}
+    for w, g in zip([96, *WIDTHS], graphs, strict=True):
+        groups = {}
+        for device, counts in g['products'].items():
+            widths = {}
+            for key, count in counts.items():
+                cols = int(key.split()[1].split('x')[1])
+                widths[cols] = widths.get(cols, 0) + count
+            groups[device] = widths
+        out[w] = dict(splits=g['splits'], products=groups, nodes={d: sum(c.values()) for d, c in g['devices'].items()})
+    return out
+
+
+def read_pass(proc, raw, width, count, layout):
+    start = time.monotonic()
+    proc.stdin.write(f'{width} {count}\n')
+    proc.stdin.flush()
+    times, logits = [], []
+    for line in proc.stdout:
+        raw.write(line)
+        kind, *fields = line.split()
+        if kind == 'pass':
+            at, n, us = map(int, fields)
+            if at != len(times)*width or n != width or us <= 0:
+                raise RuntimeError(f'unexpected pass: {line}')
+            times.append(us)
+        elif kind == 'logits':
+            at, best, ref = map(int, fields[:3])
+            rm, cm, rms, maximum = map(float, fields[3:])
+            if at != len(logits) or not 0 <= best < 248320 or not 0 <= ref < 248320:
+                raise RuntimeError(f'bad logit row: {line}')
+            logits.append(dict(best=best, ref=ref, ref_margin=rm, margin=cm, rms=rms, max_abs=maximum))
+        elif line == f'end {width} {count}\n':
+            if len(times)*width != count or len(logits) != (0 if layout else count):
+                break
+            raw.flush()
+            return dict(width=width, pass_us=times, logits=logits, elapsed_s=time.monotonic()-start,
+                        changed=sum(x['best'] != x['ref'] for x in logits))
+        else:
+            raise RuntimeError(f'unexpected output: {line}')
+    raise RuntimeError('incomplete native verification; see stderr')
+
+
+def measure(data, row, device, layout):
+    b7_profile.watched()
+    b7_queue.lab_free()
+    b7_profile.check(data)
+    path = run.RES / (row['name'] + '.nodes')
+    env = dict(b7_profile.PACE, LD_LIBRARY_PATH=str(BIN), GGML_OP_OFFLOAD_MIN_BATCH='512',
+               GGML_VK_PACE_CTL=str(gate1.CTL))
+    if layout:
+        env['A3I_PLACEMENT'] = str(path)
+    gate1.CTL.unlink(missing_ok=True)
+    row.update(env=env, device=device, layout=layout, work=[], mem_before=bench.mem_available_gb())
+    errfile = run.RES / (row['name'] + '.stderr')
+    cmd = [EXE, BIN, run.MODELS[MODEL], device, 'layout' if layout else 'time']
+    with errfile.open('x') as err, (run.RES / (row['name'] + '.log')).open('x') as raw, \
+            subprocess.Popen(cmd, env=dict(os.environ, **env), text=True, stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE, stderr=err) as proc:
+        try:
+            signal.alarm(180)
+            progress.server(errfile)
+            progress.note(f'{device} · 96 fixed prefix ids and a private sequence checkpoint')
+            proc.stdin.write(' '.join(map(str, data['tokens'])) + '\n')
+            proc.stdin.flush()
+            line = proc.stdout.readline()
+            raw.write(line)
+            if not line.startswith('ready 248320 '):
+                raise RuntimeError(f'no Qwen3.8 checkpoint: {line!r}; see {errfile.name}')
+            _, _, size, first = line.split()
+            row.update(checkpoint_bytes=int(size), first=int(first), mapped=b7_profile.mapped(proc.pid, data['expected']),
+                       cpu=run.mapped(proc.pid, ('libggml-cpu-', 'libllama.so', 'libomp')), mem_loaded=bench.mem_available_gb())
+            if 'queue global priority LOW' not in errfile.read_text():
+                raise RuntimeError('no LOW priority queue')
+            gate1.pace_set(bench.BUDGET_US, 0, gate1.PACE_HEAVY_GRAPHS)
+            for i in range(1 if layout else ROUNDS + 1):
+                order = WIDTHS[::-1] if i % 2 else WIDTHS
+                for width in order:
+                    signal.alarm(120)
+                    b7_profile.check(data)
+                    b7_profile.watched()
+                    progress.note(f"{row['name']} · {'warm-up' if i==0 else 'round '+str(i)} · {width} logits per pass")
+                    count = width if layout or (i == 0 and width > 1) else N
+                    group = read_pass(proc, raw, width, count, layout)
+                    group.update(round=i)
+                    row['work'].append(group)
+                    progress.step()
+                    if not layout:
+                        print(row['name'], i, width, round(statistics.mean(group['pass_us'])/1000, 2), 'ms,',
+                              group['changed'], 'different argmax /', count, flush=True)
+                    if not layout and width == 1 and group['changed']:
+                        raise RuntimeError('one-token greedy path did not repeat')
+            proc.stdin.close()
+            if proc.wait(timeout=30):
+                raise RuntimeError(f'{row["name"]} exited {proc.returncode}')
+        finally:
+            signal.alarm(0)
+            if gate1.CTL.exists():
+                gate1.pace_set(0, 0, 0)
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=20)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+            if path.exists():
+                with path.open('rb') as src, gzip.open(path.with_suffix('.nodes.gz'), 'xb') as dest:
+                    shutil.copyfileobj(src, dest)
+    if layout:
+        row['placement'] = placement(path)
+        path.unlink()
+        for w in WIDTHS:
+            want = {'CPU' if device == 'host' else 'Vulkan0': {w: 497}}
+            if row['placement'][w]['products'] != want:
+                raise RuntimeError(f'{device} width {w}: {row["placement"][w]}')
+    else:
+        timed = [g for g in row['work'] if g['round']]
+        cost = {w: [sum(g['pass_us']) / len(g['pass_us']) for g in timed if g['width'] == w] for w in WIDTHS}
+        row['mean_pass_us'] = cost
+        base = statistics.median(cost[1])
+        row['break_even_tokens'] = {w: statistics.median(v) / base for w, v in cost.items()}
+        print(device, 'tokens required per pass before draft costs', row['break_even_tokens'], flush=True)
+
+
+def main(label):
+    run.RES = run.LAB / 'results/b7' / label
+    run.RES.mkdir(parents=True)
+    for sig in (signal.SIGALRM, signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, b7_queue.interrupt)
+    parity.register(MODEL)
+    b7_profile.watched()
+    data = b7_profile.conditions(2 * len(WIDTHS) * (ROUNDS+2))
+    source = run.LAB / 'b8.cpp'
+    headers = run.LAB.parent / 'build-src'
+    cmd = ['clang++', '-O3', '-std=c++17', '-Wall', '-Wextra', '-Werror', f'-I{headers}/include',
+           f'-I{headers}/ggml/include', str(source), '-o', str(EXE), f'-L{BIN}', '-lllama', '-lggml', '-lggml-base']
+    subprocess.run(cmd, check=True)
+    prior = run.RES.parent / 'qwen38-host/cpu.json'
+    record = json.loads(prior.read_text())
+    tokens = record['request']['prompt'] + record['runs'][0]['tokens'][:N]
+    if len(tokens) != 96+N or record['runs'][0]['tokens'] != record['runs'][-1]['tokens']:
+        raise RuntimeError('expected §4.70 fixed token ids')
+    _, expected = b7_turn.arms()['system']
+    data.update(source=run.sha256(source), compile=cmd, exe=run.sha256(EXE), expected=expected,
+                context=8192, prefix=96, continuation=N, n_threads=6, n_threads_batch=4, flash_attn=True,
+                model=MODEL, machine=parity.machine(), files=parity.check_files(MODEL),
+                input_sha256=run.sha256(prior), tokens=tokens)
+    b7_profile.capture(data, 'check-products', 'widths', lambda row: check_products(data, row))
+    for layout in (True, False):
+        for device in ('host', 'gpu'):
+            name = ('layout-' if layout else 'time-') + device
+            b7_profile.capture(data, name, 'widths', lambda row: measure(data, row, device, layout))
+
+
+if __name__ == '__main__':
+    if len(sys.argv) != 2 or not re.fullmatch(r'\w[\w-]*', sys.argv[1]):
+        sys.exit(__doc__)
+    main(sys.argv[1])

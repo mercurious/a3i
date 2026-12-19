@@ -468,6 +468,16 @@ loads. `dot` disables the panel via b13019's `GGML_CPU_TILED_MM=0`.
 Use `b7_agent.py` with `arm` for the 512 floor or `combined` with
 `A3I_DENSE_SHORT=1` on the private router.
 
+**B8 target widths** (`../DOSSIER.md` §4.77). `b8.py` builds `b8.cpp`
+against `../deps/b7/server/bin` and the b13019 headers. Use `./b7-server`
+first, Fedora only. Require §4.70's `qwen38-host/cpu.json` and §4.60's
+driver hashes. All width checks before placement, separate processes for
+timing, no speculation. The 96-token prefix has just its last output;
+the 16 fixed continuation ids always have all outputs. `widths.json`
+keeps each step's µs, winning token, margins and differences over the
+whole vocabulary against the arm's width-one logits. `elapsed_s` includes
+the copy of saved state and comparison; don't use it as target time.
+
 For `routes.py` (A3) use Fedora's **installed** driver. No Mesa build or ICD override.
 Start from `build-stock-src` with `export-counts`, `tiles-env` and `export-test` as
 above, and `build-src` with just the shipped patches. Patches below are relative to
@@ -787,6 +797,7 @@ python3 b7_agent.py <new-label> shipped clean  # shipped|dense|arm|combined, cle
 python3 b7_dot.py <new-label>       # isolated CPU dot comparison
 python3 b7_panel.py <check-label>   # after ./b7-server --arm: CPU graphs, bitwise then timing
 python3 b7_cpu.py <new-label> --arm <check-label>  # require §4.70's 64 greedy ids
+python3 b8.py <new-label>          # target-only width test: CPU and GPU, no draft
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
@@ -968,6 +979,7 @@ says where.
 | `results/b7/agent-{base,dense}[-scroll]{1,2}/` | 12-19 00:55–01:24 | B7 (`../DOSSIER.md` §4.74). `agent.json`, router, governor and run logs. AC, 0.51–1.42 other cores. Identical rendered histories, 24 correct replies. Faster returns with short offload, neither path passed desktop. Two rounds per condition |
 | `results/b7/dot-1/`, `results/b7/panel-1/`, `results/b7/panel-symbol/` | 12-19 01:07, 01:26–01:27 | B7 (`../DOSSIER.md` §4.75). AC, 0.79 / 0.20–0.52 other cores. `dot.json`, `probe.patch`, `panel.json`, the initial library lookup failure and logs. 7,168 bitwise matches on the two vector reductions and 448,713 on the complete CPU graphs with the panel off and on |
 | `results/b7/host-arm/`, `results/b7/agent-arm1/` | 12-19 01:27–01:29 | B7 (`../DOSSIER.md` §4.76). AC, 0.74 / 0.71 other cores. Same 64 greedy ids on both servers, shorter CPU reads. `cpu.json`, server and run logs. The next preflight stopped at the console's recognition of a recent earlier log before starting any server |
+| `results/b7/verify-widths/`, `results/b7/verify-control/` | 12-19 01:36–01:45 | B8 (`../DOSSIER.md` §4.77). AC, 0.32–0.37 other cores. First preflight error, then 203 CPU matches, 497 products on each requested device per pass. Original CPU width two cost 2.33 single steps; GPU 1.61. `widths.json`, `verify.ops`, placement, test and timing logs |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 
