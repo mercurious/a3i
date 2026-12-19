@@ -1,0 +1,96 @@
+--- a/common/common.h
++++ b/common/common.h
+@@ -1015,6 +1015,10 @@
+ struct common_gguf_info {
+     common_decision_type decision_type = COMMON_DECISION_TYPE_UNKNOWN; // UNKNOWN if the file is missing, unreadable, or invalid
+     uint32_t             n_ctx_train   = 0;                            // 0 if unknown
++    std::string          arch;
++    uint32_t             n_embd        = 0;
++    uint32_t             n_ff          = 0;
++    uint32_t             file_type     = LLAMA_FTYPE_GUESSED;
+     bool                 has_chat_tmpl = false;                        // has the default tokenizer.chat_template
+ };
+ 
+--- a/common/common.cpp
++++ b/common/common.cpp
+@@ -1212,7 +1212,8 @@
+     if (arch_id < 0 || gguf_get_kv_type(gguf_ctx.get(), arch_id) != GGUF_TYPE_STRING) {
+         return info; // no architecture in the metadata
+     }
+-    const std::string arch = gguf_get_val_str(gguf_ctx.get(), arch_id);
++    info.arch = gguf_get_val_str(gguf_ctx.get(), arch_id);
++    const std::string & arch = info.arch;
+     if (arch.empty()) {
+         return info;
+     }
+@@ -1224,11 +1225,15 @@
+         info.decision_type = common_decision_type_from_string(gguf_get_val_str(gguf_ctx.get(), type_id));
+     }
+ 
+-    // same key and type as the model loader
+-    const int64_t ctx_id = gguf_find_key(gguf_ctx.get(), (arch + ".context_length").c_str());
+-    if (ctx_id >= 0 && gguf_get_kv_type(gguf_ctx.get(), ctx_id) == GGUF_TYPE_UINT32) {
+-        info.n_ctx_train = gguf_get_val_u32(gguf_ctx.get(), ctx_id);
+-    }
++    const auto u32 = [&](const std::string & key, uint32_t missing = 0) {
++        const int64_t id = gguf_find_key(gguf_ctx.get(), key.c_str());
++        return id >= 0 && gguf_get_kv_type(gguf_ctx.get(), id) == GGUF_TYPE_UINT32
++            ? gguf_get_val_u32(gguf_ctx.get(), id) : missing;
++    };
++    info.n_ctx_train = u32(arch + ".context_length");
++    info.n_embd      = u32(arch + ".embedding_length");
++    info.n_ff        = u32(arch + ".feed_forward_length");
++    info.file_type   = u32("general.file_type", LLAMA_FTYPE_GUESSED);
+ 
+     // same key as llama_model_chat_template(model, nullptr)
+     info.has_chat_tmpl = gguf_find_key(gguf_ctx.get(), "tokenizer.chat_template") >= 0;
+--- a/tools/server/server-models.h
++++ b/tools/server/server-models.h
+@@ -88,6 +88,7 @@
+     bool hidden = false; // hidden from GET /models, but still accept if requested
+     json architecture = server_model_architecture_json(false, false, false, {"text"});
+     uint32_t n_ctx_train = 0; // trained context, read from the GGUF metadata; 0 when unknown
++    bool short_dense_batches = false; // qualified host-weighted products, never inferred from a filename
+ 
+     // only populated with --models-memory-margin, see server_models_sched
+     server_model_memory_info memory = {};
+--- a/tools/server/server-models.cpp
++++ b/tools/server/server-models.cpp
+@@ -353,6 +353,7 @@
+     // reset to the default so a failed refresh cannot keep old values
+     architecture = server_model_architecture_json(false, false, false, {"text"});
+     n_ctx_train  = 0;
++    short_dense_batches = false;
+ 
+     // resolve the model file offline; do not download
+     common_params params;
+@@ -400,6 +401,13 @@
+         const bool can_chat = !gen_audio || info.has_chat_tmpl;
+         output_modalities = server_model_output_modalities(info.decision_type, can_chat, gen_audio);
+         n_ctx_train       = info.n_ctx_train;
++
++        // Dense Qwen 27B, not qwen35moe. The hot products are 5120 x 17408
++        // in both directions. Keep unknown layouts and GPU-resident models out.
++        std::string ngl;
++        short_dense_batches = info.arch == "qwen35" && info.n_embd == 5120 && info.n_ff == 17408 &&
++                info.file_type == LLAMA_FTYPE_MOSTLY_Q4_K_M &&
++                preset.get_option("LLAMA_ARG_N_GPU_LAYERS", ngl) && ngl == "0";
+     }
+ 
+     // offline discovery cannot see video; a loaded model reports it
+@@ -1252,6 +1260,15 @@
+         std::vector<std::string> child_env  = base_env; // copy
+         child_env.push_back(std::string(SERVER_ENV_ROUTER_PORT) + "=" + std::to_string(base_params.port));
+ 
++        // Vulkan reads its threshold at device discovery, before model load.
++        // Change only this worker, and only with the paced hybrid defaults.
++        if (opts.role == SERVER_ROLE_INSTANCE && inst.meta.short_dense_batches &&
++                common_get_env("A3I_DENSE_SHORT") == "1" && !common_get_env("GGML_VK_PACE_CTL").empty() &&
++                common_get_env("GGML_VK_QUEUE_PRIORITY_LOW") == "1" && common_get_env("GGML_OP_OFFLOAD_MIN_BATCH") == "512") {
++            set_child_env(child_env, "GGML_OP_OFFLOAD_MIN_BATCH", "64");
++            SRV_INF("a3i: %s: dense hybrid offload from 64 tokens\n", inst.meta.name.c_str());
++        }
++
+         if (opts.role == SERVER_ROLE_DOWNLOAD) {
+             inst.meta.status = SERVER_MODEL_STATUS_DOWNLOADING;
+             child_env.push_back(std::string(SERVER_ENV_CHILD_ROLE) + "=" + server_role_type_to_str(SERVER_ROLE_DOWNLOAD));

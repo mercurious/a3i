@@ -3,8 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 rev=7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2
-patches=(patch/ggml-vulkan-{pace,low-priority,honeykrisp-tiles}.patch patch/llama-server-cache.patch
-         lab/perop/b7.patch lab/perop/export-test.patch lab/perop/export-counts.patch lab/perop/profile.patch)
+shipped=(patch/ggml-vulkan-{pace,low-priority,honeykrisp-tiles}.patch patch/llama-server-cache.patch)
+patches=("${shipped[@]}" lab/perop/b7.patch lab/perop/export-test.patch lab/perop/export-counts.patch lab/perop/profile.patch)
 case "$*" in
     '')      variant=server; targets=(llama-server test-backend-ops test-export-graph-ops) ;;
     --trace) variant=trace; targets=(llama-server); patches+=(lab/perop/b7-queue.patch) ;;
@@ -15,7 +15,8 @@ case "$*" in
         targets=(llama-server test-backend-ops)
         patches+=(lab/perop/b7-{vectors,q5,qualify}.patch)
         ;;
-    *)       echo "usage: $0 [--trace|--vectors|--q5|--qualify]" >&2; exit 2 ;;
+    --dense) variant=dense; targets=(llama-server); patches=("${shipped[@]}" lab/perop/b7-dense.patch) ;;
+    *)       echo "usage: $0 [--trace|--vectors|--q5|--qualify|--dense]" >&2; exit 2 ;;
 esac
 dir=deps/b7/$variant
 out=$PWD/$dir
@@ -40,6 +41,7 @@ case $variant in
         ;;
     vectors|q5) files=("$dir/bin/test-backend-ops") ;;
     qualify) files+=("$dir"/bin/{test-backend-ops,libllama.so}) ;;
+    dense) files+=("$dir"/bin/{libllama-common.so,libllama.so,libggml-cpu-*.so}) ;;
 esac
 if [[ $variant == q5 || $variant == qualify ]]; then
     files+=("$dir"/ggml/src/ggml-vulkan/vulkan-shaders.spv/mul_mat_vec_q5_k_f32_f32_{subgroup_no_shmem,packed}.spv)

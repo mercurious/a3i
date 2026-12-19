@@ -435,6 +435,18 @@ excludes `long`. The stage distributions are for consecutive ids only;
 pairs spanning other updates stay in the denominator. Count unresolved
 feedback at EOF, never substitute it for a discard.
 
+**B7 dense hybrid** (`../DOSSIER.md` §4.70–§4.72). `./b7-server --dense`
+builds b13019 with the installed stack and only `perop/b7-dense.patch`
+after it. Keep the two dashboards, Reduce Motion, empty router and
+safety stops as above. No system changes. `b7_router.py` generates
+the normal model presets in a private directory, starts the router on
+18733 and the governor on 18735 with private slots, events and lab pace
+control, and checks selection by reading the actual child environment.
+`A3I_DENSE_SHORT=1` belongs on the lab router only. Without it the
+worker inherits the parent threshold. No change to the three shipped
+models. The `build.txt` in `../deps/b7/dense/` identifies this candidate;
+the `server` and `trace` builds are not this one.
+
 For `routes.py` (A3) use Fedora's **installed** driver. No Mesa build or ICD override.
 Start from `build-stock-src` with `export-counts`, `tiles-env` and `export-test` as
 above, and `build-src` with just the shipped patches. Patches below are relative to
@@ -747,6 +759,7 @@ python3 b7_cycle.py <label>         # offline with stats.json
 python3 b7_cpu.py <new-label>       # hybrid, CPU, CPU without repacking and reverse: Qwen3.8 at 96 in / 64 out
 python3 b7_widths.py <check-label> 64 92 128 511  # §4.59's 33 wide products per width, CPU agreement
 python3 b7_cpu.py <new-label> --floor <check-label>  # 64 instead of 512 in a hybrid lab child
+python3 b7_router.py <new-label>    # after ./b7-server --dense: six loads, selection and fallback only
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
@@ -923,6 +936,7 @@ says where.
 | `results/b7/qwen38-cycle/` | 12-19 00:34–00:35 | B7 (`../DOSSIER.md` §4.69). Same server, native timestamps plus `cycles.gz`, `cycle.json`. AC, 0.35 other cores, both dashboard panes shown before and after. 721 discards, 4,615 presentations. All 281 late generation updates sent before the predicted refresh; 114.5 FPS worst generating, 114.8 idle. No long generation gaps |
 | `results/b7/qwen38-host/` | 12-19 00:37–00:43 | B7 (`../DOSSIER.md` §4.70). `cpu.json`, six server logs and `run.log`. AC, 0.55–0.67 other cores. Hybrid / CPU repack / plain CPU, then reverse. CPU repack saved 8.2 s of prompt work on 96 tokens, no similar gain generating. Same greedy ids within but not across arms |
 | `results/b7/qwen38-short-check/`, `results/b7/qwen38-floor/` | 12-19 00:43–00:47 | B7 (`../DOSSIER.md` §4.71). AC, 0.27 other cores on 132 CPU checks, 0.71 / 0.63 on 96 uncached in, 64 out. Hybrid offloading from 64: 20.09 / 20.47 s, 40.6 / 39.8% sooner, worst 114.8 FPS. `widths.json`, `check.ops`, `cpu.json` and logs |
+| `results/b7/dense-select/` | 12-19 00:53–00:55 | B7 (`../DOSSIER.md` §4.72). AC, 0.31–1.55 other cores. Actual private router workers: 64 for the opted-in Qwen3.8 hybrid, 512 for all three shipped models and with the option off, 256 with a custom threshold. `selection.json` and logs. No speed comparison |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

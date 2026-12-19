@@ -4793,6 +4793,36 @@ fault, suspend or OOM kill in either run. Both directories under
   useful answers, scrolling and time to finish. Include both sides of
   the floor. Keep 512 on the installed setup.
 
+### 4.72 B7: opt-in selection on the real router
+
+2026-12-19 00:53–00:55, AC. `lab/b7_router.py dense-select`, after
+`lab/b7-server --dense`. b13019 and the installed patch stack plus
+`lab/perop/b7-dense.patch`, **not** the cooperative driver or shaders.
+Fedora `9db58d81fd7d…`, newly built Vulkan backend `7d062f2dfcda…`,
+CPU `armv8.2_2` `a793286018fa…`, server `3a42aedc8d16…`. Real models
+and `systemd/a3i-presets` again at every router start, one worker,
+65,536 context, fresh private event socket, slots and control file and
+the governor on 18735. Both Tern dashboards open and shown, Reduce Motion
+on. 0.31–1.55 cores beside the lab processes, at least 10.05 GiB available
+after each load. No new halt, fault, timeout, suspend or OOM kill. The
+dashboards were absent at an earlier preflight: no worker started then.
+
+- Check the GGUF the router already reads, **not** the filename. The
+  qualified family is `qwen35` dense, 5,120 embedding, 17,408 feed-forward,
+  file type 15, host weights (`-ngl 0`). This identifies the product
+  dimensions and quantization family, not a unique mix of tensor types.
+  Do not change the parent environment or a custom threshold. The child
+  must inherit the choice before Vulkan discovers devices.
+- Read `GGML_OP_OFFLOAD_MIN_BATCH` from each loaded worker, then unload
+  through the private governor and wait for that process to exit. With
+  `A3I_DENSE_SHORT=1` on the router: **64** on Qwen3.8, **512** on
+  Gemma, Inkling and Qwen4 in that order. Without it: Qwen3.8 **512**;
+  with it but an explicit **256**, Qwen3.8 **256**. The opt-in also
+  requires the pace control and LOW queue settings.
+- `lab/results/b7/dense-select/selection.json`, router and governor logs.
+  Selection and reversal only. No throughput or desktop claim; no unit
+  change or installation.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -4891,6 +4921,7 @@ decode runs unpaced (§4.9).
 | B7. Frame cycle | **Sent before predicted refresh, still under 118 FPS** (§4.69). The probe sent all 281 late generation updates at least 4.14 ms early. No long generation gaps. | Join commit, send and feedback; no assumed compositor deadline | No client or pacing change. |
 | B7. Host layouts | **Short CPU read faster packed, not generation** (§4.70). Two orders; 96 tokens are below the hybrid floor. | ≥5% less time to finish | Test the dense read separately from generation. |
 | B7. Short dense read | **132 CPU checks passed, time passed, frames did not** (§4.71). 96 in / 64 out, about 40% sooner. | ≥5% on the request, 118 FPS | Test real tools through the router; no global change. |
+| B7. Dense router | **Selection passed** (§4.72), six worker environments including switch, off and custom threshold. | Change only the opted-in dense hybrid | Do not select by filename. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
