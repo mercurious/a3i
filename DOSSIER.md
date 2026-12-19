@@ -5193,6 +5193,38 @@ on the prompt). A width isn't the number delivered.
   embedded head into the private router as an option**, on the exact
   GGUF only, and measure the streamed edit and calls there. No release.
 
+### 4.82 B8: separate DFlash2 test, eight positions are not eight steps
+
+12-19 02:18–02:23, `lab/b8_mtp.py matched-dflash verify-preview
+--dflash native-mtp`. `lab/results/b7/matched-dflash/`. Same hashes and
+requests as §4.81; controls there, not repeated. Only `draft-dflash2`,
+seven proposals, draft on CPU. [Inco Q4_K_M](https://huggingface.co/incoai/Qwen3.8-27B-DFlash2-GGUF/tree/144eb06583b4fb0b6e54bc814b16a206a240f4d2),
+1,143,006,816 bytes, SHA-256 `d169ad335929adc0d77e10e2523f968f3e75f547637ad739b0a137ccde111b5f`.
+The [eight-position draft](https://huggingface.co/incoai/Qwen3.8-27B-DFlash2/blob/015e795645c74b1a0eeef3b570031fb62e769bc5/config.json)
+is from the family in §4.54, **not** the same engine, workload, target
+or quantization as Splash. AC, 0.61–0.89 other cores, both dashboards
+shown. ≥24.94 GiB available after requests. No new halt, timeout, fault,
+OOM kill or suspend. Worst measured window 115.0 FPS, no scrolling.
+
+| Work | Wall s | Generated t/s | Accepted / proposed | Target calls / rows | Delivered per call |
+|---|---:|---:|---:|---:|---:|
+| Count | 4.67 / 4.64 | 6.77 / 6.82 | 13 / 13 | 2 / 15 | 7.50 |
+| Edit | 32.20 / 31.86 | 8.37 / 8.15 | 115 / 119 | 17 / 136 | 7.76 |
+| Code | 21.14 / 21.24 | 5.26 / 5.23 | 75 / 137 | 20 / 157 | 4.75 |
+| Prose | 35.72 / 36.00 | 2.90 / 2.94 | 59 / 246 | 36 / 282 | 2.64 |
+| Tool | 30.37 / 31.37 | 7.10 / 6.92 | 22 / 28 | 4 / 32 | 6.50 |
+
+- Same ids on counting, edit and code, same correct function and path.
+  Prose again diverged at index 5. 79 calls, 259 rejected positions,
+  zero replays each round. Edit: target 14.16 / 14.50 s plus 1.51 /
+  1.59 s proposing, 0.08 / 0.08 s processing and 0.10 / 0.11 s on
+  the prompt. Prose delivered far below §4.79's 4.28 break-even even
+  before the head's 3.20 / 3.16 s proposing.
+- **Keep MTP, not the separate draft.** The edit, code and tool request
+  together cost 83.71 / 84.47 s against MTP's 84.75 / 84.47 and off's
+  104.72 / 101.20. No 5% over MTP, ≥5 GiB less available at load,
+  and a much slower prose continuation. No new download for the user.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5301,6 +5333,7 @@ decode runs unpaced (§4.9).
 | B8. Preview widths | **Four and eight have headroom** on the CPU (§4.79), two do not. | Include the actual draft and rejection cost next | Width is not predicted progress. |
 | B7. Preview integration | **Numerics, selection and edges passed**, short request under the desktop bar (§4.80). | Same binaries for product checks, switch, fallback and greedy answer | Keep isolated through the workload gates. |
 | B8. Embedded draft | **Edit and code faster, tool correct, prose diverged** (§4.81); worst 117.0 FPS. | Verified four-wide target, all costs included | Opt in for a measured edit, not a default. |
+| B8. DFlash2 | **No gain over MTP** across the matched edit, code and tool (§4.82). | Same weights on target, seven proposals, all costs | No external draft in the preview. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
