@@ -4310,6 +4310,74 @@ different dependencies from a fused graph, and the remaining ops were
 not timed. Leave the driver policy alone. Inspect the dominant vector
 kernels next. No change to the installed setup.
 
+### 4.64 B7: four adjacent q5_K values per lane cut product time by 21.5%
+
+2026-12-18 23:17–23:18. `lab/b7_products.py qwen38-q5 --q5` at
+`99e6051c16`, `lab/results/b7/qwen38-q5/`. M1 Max, AC, preemption on,
+Tern with Reduce Motion and both dashboards. 0.33 / 0.36 other cores
+checking, 0.32–0.33 timing. Router empty. No new GPU halt, timeout,
+fault or OOM kill. No model server, frame test or installed change.
+
+**One variable.** §4.63's six q5_K shapes, 195 generation nodes. Same
+PR `f852e0958e` (`88f0e7d74193…`), default barrier, LOW, 8 ms on heavy
+graphs. Same lab backend `cc7a290edaac…` on both arms. `b7-q5.patch`
+adds a second module to the `--vectors` build. The original single-
+subgroup SPIR-V matches §4.63 byte for byte (`2e8ea919a888…`); the new
+one (`6dfa87f3cdbe…`) is opt-in on dense q5_K × f32 with one column.
+
+- A 32-thread workgroup handles two output rows. Each half of it works
+  on a 256-weight block. For each group of 32 values eight lanes used to
+  take two pairs 16 positions apart. Instead give each lane four adjacent
+  positions. Read the two sets of nibbles and the fifth bits as three
+  32-bit words, and the corresponding activations as four `vec4`s.
+  Same scale and minimum calculation and subgroup reduction. Changing
+  which terms a lane adds changes floating-point grouping.
+- **12/12 CPU matches** on the six exported shapes. The traces confirm
+  the two module names, same specialization and grids. Not a check of
+  greedy tokens, arbitrary strides, odd tails or a fused server graph.
+  No tracing in perf. Same 32-repeat cap as §4.63. Sum each isolated
+  µs/run × generation count. Default then packed, then the reverse.
+
+| Six q5_K shapes, ms | First | Reverse | Mean |
+|---|---:|---:|---:|
+| Original | 90.60 | 90.77 | 90.69 |
+| Four adjacent | 71.56 | 70.77 | 71.16 |
+| Time cut | 21.0% | 22.0% | 21.5% |
+
+**1.274× on this list.** All six shapes faster in both orders. The
+largest saving, 5,120 → 17,408 × 57: 660.10 → 504.59 µs each, **8.86 ms**
+of the 19.52 ms saved. The reverse projection × 34 saved another 4.74 ms.
+The original 90.69 ms was within 0.4% of §4.63's 90.35. This clears
+§13.2's 9.2% time-cut target. `[INFERENCE]` Applying the measured ratio
+to q5_K alone, holding the rest of §4.63's list fixed, gives **1.126×
+on the 20 products**. That is not a measured token or frame gain.
+
+**What the compiler changed.** AGX disassembly in `test-{default,packed}.log`,
+shader statistics and dispatches in the corresponding `.stderr`. Count the
+first full-row loop from `while` through its backward `jmp_any` inclusive:
+`0x1bc–0xcbe` / `0x1a4–0xb10`. Every tested row count is even.
+
+| Static AGX counts | Original | Four adjacent |
+|---|---:|---:|
+| Whole shader instructions / GPRs | 1,084 / 111 | 954 / 103 |
+| Spills / fills | 0 / 0 | 0 / 0 |
+| Loop instructions | 420 | 358 |
+| `load` / `wait` | 28 / 18 | 18 / 10 |
+| `iadd` / `mov` | 72 / 64 | 50 / 43 |
+| `ffma` / `fmul` / `fadd` | 40 / 12 / 12 | 40 / 12 / 12 |
+
+Both loop bodies load **108 bytes per lane by instruction width**. For
+the two rows together, 20 → 14 weight loads (44 bytes) and 8 → 4 activation
+loads (64 bytes). The activation reads were already shared across the
+unrolled rows. Neither the width sum nor the instruction count measures
+physical memory traffic. No evidence for a spill fix.
+
+**Decision:** keep the candidate in the lab. Before a server comparison
+check the `vec4` addressing requirements beyond these contiguous inputs
+and guard the original path where they do not hold. Check greedy output
+and the desktop before considering deployment. The installed hybrid
+runs generation on CPU; this change cannot speed up that path.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -4404,7 +4472,7 @@ decode runs unpaced (§4.9).
 | 3. Kernel | **Done 2026-12-07, pass up to 4 ms jobs** (§4.9). Boot argument `asahi.debug_flags=281474976710656`; `run.py synthetic`, `gate1.py`, `gate1.py gap0`. Jobs of 8 and 16 ms still cost frames (87–91 and 48–51 FPS), so stock decode is smooth and stock prefill is not. | Compute probe p99 and es2gears FPS become independent of job length | Record and move on. |
 | M. macOS parity | **Done 2026-12-11** (§4.15). `lab/parity.py`: the same three models and request on the M1 Max under Asahi (stock, LOW queue unpaced, governor) and macOS (stock Metal, Splash). Hybrid rows added the same day (§4.16); with the patched server built like the bundle, the governor's prompt at 158% (Inkling) and 148% (Qwen4) of §4.15's governor, generation at 106% and 95%; gemma 103% and 82%. | None: a side-by-side | n/a |
 | M. Qwen3.8 27B | **Done 2026-12-18** (§4.55, §4.57). Same GGUF on Metal and paced Vulkan. All GPU finished sooner than hybrid but lost frames during generation. | None: a side-by-side | n/a |
-| B7. All-GPU Qwen3.8 | **Product gate passed, desktop failed** (§4.59–§4.63). Faster prompt on the PR, generation below the frame bar on both drivers. Fedora trace: long gaps in every step before the final spin. Full barrier +1.7% on isolated PR vector products. | 1.3× on prompt products to try a server; §12.5 to ship | Keep hybrid and the installed driver. |
+| B7. All-GPU Qwen3.8 | **Product gate passed, desktop failed** (§4.59–§4.64). Faster prompt on the PR, generation below the frame bar on both drivers. Long gaps before the final spin. Full barrier +1.7% on isolated PR vector products; adjacent q5_K reads −21.5% on six shapes, not yet tested in a server. | 1.3× on prompt products to try a server; §12.5 to ship | Keep hybrid and the installed driver. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
@@ -5475,11 +5543,11 @@ of §11.5 is separate.
 ### 13.2 B7. Dense products and the driver
 
 **Fresh-session handoff, 2026-12-18.** On “Continue B7”, start in `lab/`.
-**The Fedora trace and generation barrier comparison are complete
-(§4.62–§4.63). Do not repeat them.** The q5_K lane packing comparison
-is built but not run. Only with the owner's go: `python3 b7_products.py
-<new-label> --q5` from `lab/`. Read §4.59–§4.63 and “Follow the evidence”
-below. No scheduling fix follows from a host wait alone.
+**The Fedora trace, generation barrier and q5_K packing comparisons are
+complete (§4.62–§4.64). Do not repeat them.** Four adjacent q5_K reads
+won the isolated test. Next qualify that single change for a lab server.
+Start with the bounds and path checks below, not a benchmark. No inference
+about desktop or model speed from the 1.274× on six shapes.
 
 #### Why this is next
 
@@ -5498,6 +5566,7 @@ a token take different paths**. Dense Qwen3.8 27B UD-Q4_K_XL (`qwen38`,
 | `5fa224e7b1` | §4.61: greedy 27/27 IDs through EOS. Prompt +21.3% without / +13.6% with scrolling; generation −6.2% / −10.8%. **Neither driver passed desktop** | `b7/qwen38-turn/turn.json`, `run.log` and `gate1-*.log` in that directory |
 | `9ca8e8d0b9` instrument | §4.62: one Fedora trace. All 95 decode steps had long presentation gaps before the final spin. Host waits cover 98.4% of decode; not a GPU timeline | `b7/qwen38-queue/{smoke.json,stats.json,queue.gz,frames.gz}` |
 | `fc21da1b6b` instrument | §4.63: same PR, 40/40 CPU matches, identical vector paths. Default / full word 174.38 / 177.37 ms on 446 products. No frame comparison | `b7/qwen38-barrier/{products.json,products.csv,test-default.stderr}` |
+| `99e6051c16` instrument | §4.64: same PR, 12/12 CPU matches. q5_K products 90.69 → 71.16 ms on 195 nodes. Same grid, fewer loads, no spills | `b7/qwen38-q5/{products.json,products.csv,test-*.log,test-*.stderr}` |
 
 §4.61 was all GPU, context 8,192, 3,046 uncached in, 192 out. All 64
 generation windows below 85 FPS, even on Fedora. Chrome late generating:
@@ -5548,6 +5617,23 @@ longest presentation gap of the request.
 
 #### Follow the evidence
 
+- **Next: qualify the q5_K path.** `lab/b7-server --q5` currently builds
+  only `test-backend-ops`. Keep that measured build. Before enabling
+  the candidate in a separate lab server, follow `ggml_vk_mul_mat_vec_q_f16`
+  through descriptor offsets, `batch_stride_b`, views and copies into
+  `mul_mat_vec_base.glsl`'s `get_offsets`. `data_b_v4` needs four-float
+  alignment where the old `data_b_v2` needed two. Establish that or
+  select the original pipeline where it is not guaranteed. Keep the
+  original module available in the same process. Include odd row and
+  odd block tails and the relevant stride cases in correctness checks.
+- **Then, only with approval.** Check the actual dispatched q5_K path
+  on the same PR and default barrier. Compare greedy token IDs through
+  EOS first, locating the first difference if any (§4.31). Only after
+  correctness, propose the same all-GPU Qwen3.8 request on control and
+  packed, 8,192 context, one slot, generation t/s primary, whole
+  five-second windows and actual presentations as in §4.62. Do not
+  combine with a driver switch, pacing change or iq4_xs change. The
+  private driver is not qualified for delivery. Keep hybrid installed.
 - **Generation kernels.** `ffn_up-3#124` (q5_K × 57) and `ffn_gate-0#126`
   (iq4_xs × 53) are 39.1% of §4.63's default sum. b13019's
   `ggml_vk_mul_mat_vec_q_f16` selects 32 threads and one column for
@@ -5564,15 +5650,15 @@ longest presentation gap of the request.
   `vec2` reads become four `vec4` reads. Same values and scales across
   the subgroup, different floating-point grouping. Not a claim about
   memory traffic or bitwise equality. Both modules passed `spirv-val`;
-  the original module is byte-identical to §4.63's. Compare AGX loads,
-  registers and spills on the CPU checks. See `lab/README.md` “B7 q5_K
+  the original module is byte-identical to §4.63's. §4.64 compares AGX
+  loads, registers and spills. See `lab/README.md` “B7 q5_K
   packing”. Keep the default barrier and the existing grid.
 - **Scope before timing.** The six q5_K shapes (195 occurrences) are
   90.347 of §4.63's 174.379 ms. Holding all other products fixed, a 5%
   throughput gain on that list needs a **9.2% cut** on these six. On
   §4.59's separate Fedora isolated token sum (78.647 of 217.8 ms) it
-  would take 13.2%. Neither is a server prediction. Check against CPU
-  before timing the pair in both orders. No server run or rollout.
+  would take 13.2%. Neither is a server prediction. §4.64 cut 21.5%
+  on the six shapes on the PR. No server run or rollout.
 - **Driver vs vector work.** §4.35 measured Gemma's small ops, not Qwen3.8.
   Use `tiles.ops("qwen38", "generation")` (20 shapes, 95.3% of token
   product time), not `mesa.token_ops()` or the 19 prompt shapes.

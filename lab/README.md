@@ -255,8 +255,8 @@ Same approval, dashboards, router precautions and default PR driver as
 the vector comparison above. `python3 b7_products.py <new-label> --q5`
 checks the six q5_K shapes on both modules against CPU before timing.
 Require the intended module names, 32 threads, two rows, one column and
-matching grids. The CPU checks also capture AGX disassembly and shader
-statistics in `test-*.stderr`. No tracing during timing. Default / packed,
+matching grids. The CPU checks capture AGX disassembly in `test-*.log`
+and shader statistics in `test-*.stderr`. No tracing during timing. Default / packed,
 then packed / default. `products.json` and `products.csv` as above, weighted
 by 195 generation nodes. The delta is packed minus default. No server run.
 
@@ -786,6 +786,7 @@ says where.
 | `results/b7/qwen38-turn/` | 12-18 21:47–22:10 | B7 (`../DOSSIER.md` §4.61). AC. Fedora then `coop8`, more CPU work beside the PR. Greedy IDs agreed. Two rounds each without and with scrolling Chrome: faster prompt on the PR, desktop below the bar on both. `turn.json`, `run.log`, `gate1-qwen38-{greedy,bench}-*.log` |
 | `results/b7/qwen38-queue/` | 12-18 22:41–22:42 | B7 (`../DOSSIER.md` §4.62). One Fedora trace on AC, 0.19 other cores. 508 + 4 uncached in, 96 out. Both control counts agree. 17 stock submits per decode step, long gaps before the final spin on all 95 steps. `smoke.json`, `queue.gz`, `frames.gz`, `stats.json` and logs. `python3 b7_stats.py qwen38-queue` for offline analysis |
 | `results/b7/qwen38-barrier/` | 12-18 23:00–23:04 | B7 (`../DOSSIER.md` §4.63). AC, 0.32–0.37 other cores timing. Same PR, default vs full barrier. 40/40 CPU matches, identical scalar vector dispatches. Weighted generation products 174.38 / 177.37 ms (+1.72%). `products.json`, `products.csv`, input lists and raw harness logs. No server or frame measurement |
+| `results/b7/qwen38-q5/` | 12-18 23:17–23:18 | B7 (`../DOSSIER.md` §4.64). AC, 0.32–0.33 other cores timing. PR default barrier, same binary. 12/12 CPU matches. Four adjacent q5_K reads cut weighted time from 90.69 to 71.16 ms (−21.5%) on six shapes. `products.json`, `products.csv`, inputs, logs, AGX assembly and dispatches. No server or frame measurement |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 
