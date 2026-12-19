@@ -256,7 +256,7 @@ Open [chat](http://127.0.0.1:18735/a3i/chat) or the
 is `http://127.0.0.1:18735/v1`. To return to the installation, press **Ctrl-C**
 in the preview terminal and use `http://127.0.0.1:8088` again.
 
-For the measured Qwen3.8 setup, start `./lab/a3i-preview --short --mtp` instead.
+For the fastest measured Qwen3.8 turns, start `./lab/a3i-preview --short --mtp` instead.
 The options are independent and off by default:
 
 | Option | Effect |
@@ -279,6 +279,11 @@ Start without either option for less GPU work. In a separate comparison before
 the long-prompt fix, the same ARM code took 59.83 s clean and 62.34 s scrolling
 on the two returns. It matched the installed token counts and submitted no
 paced GPU work (AC, 0.70–0.97 other cores, `DOSSIER.md` §4.97).
+
+For file edits while working, `./lab/a3i-preview --mtp` kept the usual offload
+threshold. The same edit took 30.09 s clean and 29.25 s scrolling. Chrome was
+1.3–1.8% late reading, down from 4.9–7.3% with both options but still over the
+limit (AC, three rounds, 0.66–1.02 other cores, `DOSSIER.md` §4.108).
 
 With both options on, the preview fell to 113.2 FPS on the scrolling tool returns.
 Chrome was 3.4–5.3% late reading them, above the 1.1% limit. One installed-binary

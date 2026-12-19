@@ -6197,6 +6197,35 @@ Server queue ≤0.514 ms.
   reading. Overlapping work is not assigned to one client. No text,
   prompt ids or generated token ids in this export.
 
+### 4.108 Can drafting alone keep the desktop on the file edit?
+
+12-19 08:19–08:25. `lab/results/b7/range-mtp-edit{,-scroll}/`.
+§4.103's corrected preview, **`--mtp` without `--short`**. The same
+normal model path at 65,536, active 8 ms, threshold 512, no disk saves.
+Private ports. Same input digest as §4.94, no reuse, 163 read and
+133 generated through stop. All six replies returned the correct
+file; 594/594 proposals accepted. **Zero paced submits** in both
+phases of every edit. AC, both dashboards shown, ≥27.72 GiB available
+after requests. No new fault, halt, timeout, suspend or OOM.
+
+| Desktop | First s | Read / generate s | End s | Median s | Shipped median s | Worst FPS | Other cores |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Scroll | 16.13 | 16.13 / 12.97 | 30.25 / 29.25 / 28.98 | **29.25** | 65.30 | 115.9 | 0.92–1.02 |
+| Clean | 16.71 | 16.71 / 13.38 | 29.35 / 30.09 / 31.53 | **30.09** | 62.83 | 114.8 | 0.66–0.78 |
+
+- **55.2% / 52.1% less wall** than §4.94's shipped controls, counting
+  the CPU panel as well as the draft. About 8–10 s slower than also
+  switching on short offload. Chrome late while reading 1.3 / 1.8 /
+  1.3%, against 0.9 / 0.7 / 0.0% immediately before, and 5.5 / 4.9 /
+  7.3% for the faster §4.103 choice. One clean round held 118.5 FPS.
+  **Neither option combination passes.** A missed frame on this
+  workload cannot be explained by the duration of a paced submit.
+- `preview-exit/live.log`, 08:25–08:26. Same live service PIDs,
+  four models unloaded, no active requests, three installed slots
+  matching by inode, size and mtime (680,784,340 bytes). Private
+  ports free. Both dashboards still shown. Four GPU halts on this
+  boot, two on entry and two in §4.88. No suspend or OOM kill.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6331,6 +6360,7 @@ decode runs unpaced (§4.9).
 | B3 Inkling warm edit | **All eight replies correct; marginal speed pass, frames failed** (§4.105). | Both orders, same edit after 7,999 tokens and a recalled path | Keep f16. |
 | B3 Qwen4 tool call | **512 only in both orders, frames failed** (§4.106). | CPU, greedy, actual 511/512 assignments, up to 2,048 new positions before the tail | No routed switch. |
 | Corrected Gate 4 replay | **36/36 correct, frames failed** (§4.107). | Matching histories, same output, queue apart, both reuse modes with and without Chrome | Keep the receipts, not just a textual claim of prior tool use. |
+| Draft without early offload | **All six edits correct, frames failed** (§4.108). | No paced submits, 1.3–1.8% late reading, 114.8 FPS worst | A slower option with less scrolling loss, not a release. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened

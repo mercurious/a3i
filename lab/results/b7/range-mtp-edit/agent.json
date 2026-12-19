@@ -1,0 +1,1248 @@
+{
+ "boot": {
+  "boot_s": 55885,
+  "suspended_s": 0,
+  "suspends": 0,
+  "gpu_halts": 4,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 10,
+ "power": "AC",
+ "build": [
+  "b13019 7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2",
+  "7a169060524de98af2685dc4fa1f787a221de4c95aa5e76a03356f21325dd7a0  patch/ggml-vulkan-pace.patch",
+  "761a92c113c3dd52598ad94bae1c379c81fb42243e571f53c3a86befe6abf945  patch/ggml-vulkan-low-priority.patch",
+  "6e3be90bba493620d76d4eeba011bd9e52f4c21bfb82c4799d7646a684f21d12  patch/ggml-vulkan-honeykrisp-tiles.patch",
+  "e725b4a6fd4a9a910da558f65428e6927bea8d255cadb5d26308a5b405197a4a  patch/llama-server-cache.patch",
+  "1f0d8709ca43ae7d0cf9a5ebd8238c2294b1ae67b9e9c108af94cbbff9065c6a  lab/perop/b7-dense.patch",
+  "529a16adfa1b488dade2a8f4940035acdc3aaba76d302a0abe13e05246a750f8  lab/perop/b7-dot.patch",
+  "3fc1a7c054f3ddd62aeaa1d6b8e2620875e3778f36ddb56a1973eff61634bd65  lab/perop/b7-panel.patch",
+  "34eb336f4abb0db121929fbf816fc109bd7734ad766a27098b0af214160209ed  lab/perop/b7-arm6.patch",
+  "2f7ffebecadf3f287c5e635bc35341dfe59ab59321ce8235eecb5fddb2ec4a93  lab/perop/b7-unroll.patch",
+  "dadf264b8a1968296b065b99b798ed37fcec9c879bcdc047f7fc1931fecc5501  lab/perop/b8-pool.patch",
+  "95bf251f1eb6d009c269144314dd9dbc29d4c3a14964f4305fad512747f1fc31  lab/perop/b6-branch.patch",
+  "eaa3d9532d21667f9ed61d94d373ff9bd7cff7d33fb703b8e1665278a57fc211  lab/perop/b8-frontier.patch",
+  "675d15477f86b5cc3965411a8a19451d5727256f4d2334a31c096885843a77d4  lab/perop/b7-range.patch",
+  "f2a0cd8e529020555fea32c2bb2cf72d8d5cb018ecc72fd4f7079bd2aa54646c  lab/perop/b9-matrix.patch",
+  "75568bbc6d1a66343ba442383a48f5bf42c6495196d1dd2a0360245f7e352b21  lab/perop/export-test.patch",
+  "371c5b010f47e6d0ad34ce44e1c7f495888b0edd0f67400c93608bd24a4f1ef6  deps/b7/agent/bin/llama-server",
+  "5a744401e5905f80fdec75d71870e0e7a7a5b209c5a619128e0b7e7f42c8f833  deps/b7/agent/bin/libllama-server-impl.so",
+  "461f705bf0a753d70b8eed4fc2219f2e26d9552ecc99cfaff38da2dbf12c2280  deps/b7/agent/bin/libllama-common.so",
+  "0724d69a363328f176d791a2e0342db21587bde86c003fe07d3fc2d873ca83f8  deps/b7/agent/bin/libllama.so",
+  "28f1ea0519bf0f40c4bc4f784748ef78cbccc03cad1eef7941f4989d0653be93  deps/b7/agent/bin/libggml-cpu-armv8.0_1.so",
+  "92ef67ecc057db049b723aa2582f77c68733fa2907110b315efdccadd41b4223  deps/b7/agent/bin/libggml-cpu-armv8.2_1.so",
+  "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626  deps/b7/agent/bin/libggml-cpu-armv8.2_2.so",
+  "dd04a6b30dd7d65dfd5dced23297001fce161b43f78553f6094c06d1ff88b89e  deps/b7/agent/bin/libggml-cpu-armv8.2_3.so",
+  "5e3fd37f54613a2a44e4b4829f2b8c36632b897623ed05e2c3cef4eb67e1fbb5  deps/b7/agent/bin/libggml-cpu-armv8.6_1.so",
+  "f224f9df66b1d5a660290bbd89f321e1fd92ab32196c629c42546f9d443c7903  deps/b7/agent/bin/libggml-cpu-armv8.6_2.so",
+  "e87e70a8cd7158c219d9cb97f9751036e469df23e8e080ec0a054caa3585cdb7  deps/b7/agent/bin/libggml-cpu-armv9.2_1.so",
+  "5d6ef8abeb2658ffb9ccd2646a549d0ba8ecfc726f424c6f255a61e4dddea0f2  deps/b7/agent/bin/libggml-cpu-armv9.2_2.so",
+  "744a71611f77fcf96d5c18a19889db403698ca45da078153d28c7688e0f5c3ee  deps/b7/agent/bin/test-backend-ops",
+  "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d  deps/b7/agent/bin/libggml-base.so",
+  "9d973b1a34b1097a88ecfadd947bc3382041869cb73a9e56f134d5d79554c65a  deps/b7/agent/bin/libggml-vulkan.so"
+ ],
+ "runs": [
+  {
+   "name": "mtp-edit-1",
+   "started": "2026-12-19T08:22:51-0500",
+   "turns": [
+    {
+     "name": "edit",
+     "input_n": 163,
+     "prompt_sha256": "844c72ba0ec6d1000187b9bae5739fe8cf91fb0a0fe55363dd71f5408ad1664b",
+     "headers_s": 0.0016445159999420866,
+     "admission": {
+      "total": 163,
+      "cache": 0,
+      "processed": 0,
+      "time_ms": 0
+     },
+     "timings": {
+      "cache_n": 0,
+      "prompt_n": 163,
+      "prompt_ms": 16615.09,
+      "prompt_per_token_ms": 101.93306748466257,
+      "prompt_per_second": 9.810359137386556,
+      "predicted_n": 133,
+      "predicted_ms": 12737.507,
+      "predicted_per_token_ms": 96.49626515151515,
+      "predicted_per_second": 10.363095384363675,
+      "draft_n": 99,
+      "draft_n_accepted": 99
+     },
+     "first_token_s": 16.616635432001203,
+     "first_delta_s": 16.616635432001203,
+     "stop": "stop",
+     "message": {
+      "role": "assistant",
+      "content": "import json\nimport urllib.request\n\n\ndef fetch(url, timeout=10):\n    request = urllib.request.Request(url, headers={\"Accept\": \"application/json\"})\n    with urllib.request.urlopen(request, timeout=timeout) as response:\n        if response.status != 200:\n            raise ValueError(f\"unexpected HTTP status: {response.status}\")\n        return json.load(response)\n\n\ndef records(urls):\n    for url in urls:\n        document = fetch(url)\n        for record in document.get(\"items\", []):\n            if record.get(\"enabled\", False):\n                yield record[\"id\"], record[\"name\"]"
+     },
+     "span": [
+      55918.221136336,
+      55947.575897474
+     ],
+     "wall_s": 29.354761138005415,
+     "cpu": {
+      "server_cpu_cores": 4.75,
+      "other_cpu_cores": 0.77
+     },
+     "prefill": {
+      "light_graphs": 164,
+      "submits": 0,
+      "busy_us": 0,
+      "idle_us": 0,
+      "cores": 3.87,
+      "span": [
+       55918.222681768,
+       55934.837771768
+      ],
+      "gears_fps_windows": [
+       116.8,
+       115.6,
+       115.6
+      ],
+      "power": {
+       "Total System Power": 48.37,
+       "AC Input Power": 64.69,
+       "3.8 V Rail Power": 11.41,
+       "Heatpipe Power": 41.39,
+       "Fan 1 rpm": 4068.38,
+       "Fan 2 rpm": 4395.14,
+       "NAND Flash Temperature C": 35.23,
+       "Battery Hotspot C": 31.1,
+       "Charge Regulator Temp C": 49.59,
+       "WiFi/BT Module Temp C": 52.29,
+       "Backlight apple-panel-bl %": 6.2,
+       "samples": 66
+      }
+     },
+     "decode": {
+      "light_graphs": 0,
+      "submits": 0,
+      "busy_us": 0,
+      "idle_us": 0,
+      "cores": 5.91,
+      "span": [
+       55934.837771768,
+       55947.575897474
+      ],
+      "gears_fps_windows": [
+       114.8,
+       117.835
+      ],
+      "power": {
+       "Total System Power": 61.63,
+       "AC Input Power": 63.69,
+       "3.8 V Rail Power": 15.61,
+       "Heatpipe Power": 50.97,
+       "Fan 1 rpm": 4286.1,
+       "Fan 2 rpm": 4625.88,
+       "NAND Flash Temperature C": 35.33,
+       "Battery Hotspot C": 31.09,
+       "Charge Regulator Temp C": 49.77,
+       "WiFi/BT Module Temp C": 54.04,
+       "Backlight apple-panel-bl %": 6.2,
+       "samples": 50
+      }
+     },
+     "server_rss_gb": 4.87,
+     "mem_available_gb": 28.56,
+     "boot": {
+      "boot_s": 55948,
+      "suspended_s": 0,
+      "suspends": 0,
+      "gpu_halts": 4,
+      "oom_kills": 0
+     },
+     "before_processing_s": 0.0016611410028417595,
+     "observed": {
+      "capacity": 65536,
+      "checkpoint_bytes": 171145512,
+      "checkpoints": [
+       159
+      ],
+      "first_ms": 16616.486931,
+      "generated": 133,
+      "id": 1,
+      "input": 163,
+      "matched": 0,
+      "model": "Qwen3.8-27B-GGUF",
+      "path": "/v1/chat/completions",
+      "queue_ms": 0.033,
+      "ram_bytes": 0,
+      "ram_entries": 0,
+      "ram_evicted": 0,
+      "ram_limit": 8589934592,
+      "ram_restored": 0,
+      "ram_saved": 0,
+      "ram_tokens": 0,
+      "read": 163,
+      "read_ms": 16615.09,
+      "reason": "disabled",
+      "request": 1,
+      "reused": 0,
+      "session": 1,
+      "source": "cold",
+      "started": 1797686593.3111508,
+      "t": 1797686622.665732,
+      "timings": {
+       "cache_n": 0,
+       "draft_n": 99,
+       "draft_n_accepted": 99,
+       "predicted_ms": 12737.507,
+       "predicted_n": 133,
+       "predicted_per_second": 10.363095384363676,
+       "predicted_per_token_ms": 96.49626515151516,
+       "prompt_ms": 16615.09,
+       "prompt_n": 163,
+       "prompt_per_second": 9.810359137386556,
+       "prompt_per_token_ms": 101.93306748466256
+      },
+      "wall_ms": 29354.582054000002
+     },
+     "correct": true
+    }
+   ],
+   "block": "edit",
+   "router": [
+    "/home/dave/a3i/deps/b7/agent/bin/llama-server",
+    "--models-dir",
+    "/home/dave/models",
+    "--models-preset",
+    "/run/user/1000/a3i-b7-vba_82im/models.ini",
+    "--models-max",
+    "1",
+    "-c",
+    "65536",
+    "--parallel",
+    "1",
+    "--flash-attn",
+    "on",
+    "--fit",
+    "off",
+    "--slot-save-path",
+    "/run/user/1000/a3i-b7-vba_82im/slots",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18733",
+    "-lv",
+    "4"
+   ],
+   "proxy": [
+    "/home/dave/a3i/governor/target/release/a3i-governor",
+    "--listen",
+    "127.0.0.1:18735",
+    "--upstream",
+    "http://127.0.0.1:18733",
+    "--ctl",
+    "/run/user/1000/a3i-gate1-pace",
+    "--slot-dir",
+    "/run/user/1000/a3i-b7-vba_82im/slots",
+    "--slot-cache-gb",
+    "0",
+    "--budget-us",
+    "8000",
+    "--idle-s",
+    "0"
+   ],
+   "env": {
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+    "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin"
+   },
+   "preset": "; Written by a3i-presets at every start of a3i-llama: edits here are lost.\nversion = 1\n\n[*]\nngl = -1\n\n[Inkling-2-Mini-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen3.8-27B-GGUF]\nspec-type = draft-mtp\nspec-draft-n-max = 3\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen4-35B-A3B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n",
+   "mtp": true,
+   "workers": [
+    {
+     "model": "Qwen3.8-27B-GGUF",
+     "pid": 447432,
+     "load_s": 6.275798765003856,
+     "args": [
+      "/home/dave/a3i/deps/b7/agent/bin/llama-server",
+      "--host",
+      "127.0.0.1",
+      "--log-colors",
+      "off",
+      "--port",
+      "59057",
+      "--slot-save-path",
+      "/run/user/1000/a3i-b7-vba_82im/slots",
+      "--spec-draft-n-max",
+      "3",
+      "--spec-type",
+      "draft-mtp",
+      "--alias",
+      "Qwen3.8-27B-GGUF",
+      "--batch-size",
+      "4096",
+      "--ctx-size",
+      "65536",
+      "--flash-attn",
+      "on",
+      "--fit",
+      "off",
+      "--log-verbosity",
+      "4",
+      "--model",
+      "/home/dave/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf",
+      "--n-gpu-layers",
+      "0",
+      "--parallel",
+      "1",
+      "--threads",
+      "6",
+      "--threads-batch",
+      "4",
+      "--ubatch-size",
+      "4096"
+     ],
+     "env": {
+      "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+      "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+      "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+      "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin"
+     },
+     "mapped": {
+      "/home/dave/a3i/deps/b7/agent/bin/llama-server": "371c5b010f47e6d0ad34ce44e1c7f495888b0edd0f67400c93608bd24a4f1ef6",
+      "/home/dave/a3i/deps/b7/agent/bin/libggml-vulkan.so": "9d973b1a34b1097a88ecfadd947bc3382041869cb73a9e56f134d5d79554c65a",
+      "/home/dave/a3i/deps/b7/agent/bin/libggml-cpu-armv8.2_2.so": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+      "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+      "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+      "/home/dave/a3i/deps/b7/agent/bin/libggml-base.so.1.2.0": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+      "/home/dave/a3i/deps/b7/agent/bin/libllama.so.1.1.1": "0724d69a363328f176d791a2e0342db21587bde86c003fe07d3fc2d873ca83f8",
+      "/home/dave/a3i/deps/b7/agent/bin/libllama-common.so.1.1.1": "461f705bf0a753d70b8eed4fc2219f2e26d9552ecc99cfaff38da2dbf12c2280",
+      "/home/dave/a3i/deps/b7/agent/bin/libllama-server-impl.so": "5a744401e5905f80fdec75d71870e0e7a7a5b209c5a619128e0b7e7f42c8f833"
+     },
+     "mem_available_gb": 28.65
+    }
+   ],
+   "gears": [
+    [
+     55908.203723918,
+     5.0,
+     119.656
+    ],
+    [
+     55913.20363823,
+     5.0,
+     119.6
+    ],
+    [
+     55918.203676584,
+     5.0,
+     119.6
+    ],
+    [
+     55923.203839231,
+     5.0,
+     116.8
+    ],
+    [
+     55928.203991295,
+     5.0,
+     115.6
+    ],
+    [
+     55933.203998857,
+     5.0,
+     115.6
+    ],
+    [
+     55938.204443423,
+     5.0,
+     115.977
+    ],
+    [
+     55943.204225692,
+     5.0,
+     114.8
+    ],
+    [
+     55948.211961954,
+     5.0,
+     117.835
+    ]
+   ],
+   "idle_power": {
+    "Total System Power": 22.43,
+    "AC Input Power": 64.78,
+    "3.8 V Rail Power": 8.51,
+    "Heatpipe Power": 15.85,
+    "Fan 1 rpm": 4604.23,
+    "Fan 2 rpm": 4978.3,
+    "NAND Flash Temperature C": 35.12,
+    "Battery Hotspot C": 31.05,
+    "Charge Regulator Temp C": 49.74,
+    "WiFi/BT Module Temp C": 52.71,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 40,
+    "system_cpu_cores": 0.49
+   },
+   "idle_frames": {
+    "span": [
+     55908.198641703,
+     55918.19892808
+    ],
+    "gears_fps_windows": [
+     119.6
+    ]
+   },
+   "edit_s": 29.354761138005415,
+   "elapsed_s": 29.354761138005415,
+   "worst_fps": 114.8,
+   "whole_fps": [
+    115.6,
+    115.6,
+    115.977,
+    114.8
+   ],
+   "reports": [],
+   "boot": {
+    "boot_s": 55952,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 55.64,
+   "power": {
+    "Total System Power": 41.29,
+    "AC Input Power": 63.68,
+    "3.8 V Rail Power": 11.22,
+    "Heatpipe Power": 32.13,
+    "Fan 1 rpm": 4499.83,
+    "Fan 2 rpm": 4859.28,
+    "NAND Flash Temperature C": 35.22,
+    "Battery Hotspot C": 31.05,
+    "Charge Regulator Temp C": 49.81,
+    "WiFi/BT Module Temp C": 53.34,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 220
+   },
+   "other_cpu_cores": 0.66,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "mtp-edit-2",
+   "started": "2026-12-19T08:23:47-0500",
+   "turns": [
+    {
+     "name": "edit",
+     "input_n": 163,
+     "prompt_sha256": "844c72ba0ec6d1000187b9bae5739fe8cf91fb0a0fe55363dd71f5408ad1664b",
+     "headers_s": 0.0017115580048994161,
+     "admission": {
+      "total": 163,
+      "cache": 0,
+      "processed": 0,
+      "time_ms": 0
+     },
+     "timings": {
+      "cache_n": 0,
+      "prompt_n": 163,
+      "prompt_ms": 16712.076,
+      "prompt_per_token_ms": 102.52807361963191,
+      "prompt_per_second": 9.753426205098636,
+      "predicted_n": 133,
+      "predicted_ms": 13380.002,
+      "predicted_per_token_ms": 101.36365151515152,
+      "predicted_per_second": 9.865469377358838,
+      "draft_n": 99,
+      "draft_n_accepted": 99
+     },
+     "first_token_s": 16.713679870001215,
+     "first_delta_s": 16.713679870001215,
+     "stop": "stop",
+     "message": {
+      "role": "assistant",
+      "content": "import json\nimport urllib.request\n\n\ndef fetch(url, timeout=10):\n    request = urllib.request.Request(url, headers={\"Accept\": \"application/json\"})\n    with urllib.request.urlopen(request, timeout=timeout) as response:\n        if response.status != 200:\n            raise ValueError(f\"unexpected HTTP status: {response.status}\")\n        return json.load(response)\n\n\ndef records(urls):\n    for url in urls:\n        document = fetch(url)\n        for record in document.get(\"items\", []):\n            if record.get(\"enabled\", False):\n                yield record[\"id\"], record[\"name\"]"
+     },
+     "span": [
+      55973.839639704,
+      56003.93411524
+     ],
+     "wall_s": 30.0944755360033,
+     "cpu": {
+      "server_cpu_cores": 4.76,
+      "other_cpu_cores": 0.86
+     },
+     "prefill": {
+      "light_graphs": 164,
+      "submits": 0,
+      "busy_us": 0,
+      "idle_us": 0,
+      "cores": 3.86,
+      "span": [
+       55973.841243573996,
+       55990.553319574
+      ],
+      "gears_fps_windows": [
+       116.191,
+       115.815,
+       116.029
+      ],
+      "power": {
+       "Total System Power": 48.85,
+       "AC Input Power": 64.35,
+       "3.8 V Rail Power": 11.55,
+       "Heatpipe Power": 40.22,
+       "Fan 1 rpm": 3549.07,
+       "Fan 2 rpm": 3834.27,
+       "NAND Flash Temperature C": 35.64,
+       "Battery Hotspot C": 31.07,
+       "Charge Regulator Temp C": 50.47,
+       "WiFi/BT Module Temp C": 54.54,
+       "Backlight apple-panel-bl %": 6.2,
+       "samples": 67
+      }
+     },
+     "decode": {
+      "light_graphs": 0,
+      "submits": 0,
+      "busy_us": 0,
+      "idle_us": 0,
+      "cores": 5.9,
+      "span": [
+       55990.553319574,
+       56003.93411524
+      ],
+      "gears_fps_windows": [
+       118.292,
+       116.613
+      ],
+      "power": {
+       "Total System Power": 59.81,
+       "AC Input Power": 62.81,
+       "3.8 V Rail Power": 15.5,
+       "Heatpipe Power": 48.82,
+       "Fan 1 rpm": 3783.38,
+       "Fan 2 rpm": 4085.38,
+       "NAND Flash Temperature C": 35.83,
+       "Battery Hotspot C": 31.06,
+       "Charge Regulator Temp C": 51.27,
+       "WiFi/BT Module Temp C": 56.58,
+       "Backlight apple-panel-bl %": 6.2,
+       "samples": 53
+      }
+     },
+     "server_rss_gb": 4.86,
+     "mem_available_gb": 28.46,
+     "boot": {
+      "boot_s": 56004,
+      "suspended_s": 0,
+      "suspends": 0,
+      "gpu_halts": 4,
+      "oom_kills": 0
+     },
+     "before_processing_s": 0.0017285590001847595,
+     "observed": {
+      "capacity": 65536,
+      "checkpoint_bytes": 171145512,
+      "checkpoints": [
+       159
+      ],
+      "first_ms": 16713.563994,
+      "generated": 133,
+      "id": 1,
+      "input": 163,
+      "matched": 0,
+      "model": "Qwen3.8-27B-GGUF",
+      "path": "/v1/chat/completions",
+      "queue_ms": 0.044,
+      "ram_bytes": 0,
+      "ram_entries": 0,
+      "ram_evicted": 0,
+      "ram_limit": 8589934592,
+      "ram_restored": 0,
+      "ram_saved": 0,
+      "ram_tokens": 0,
+      "read": 163,
+      "read_ms": 16712.076,
+      "reason": "disabled",
+      "request": 1,
+      "reused": 0,
+      "session": 1,
+      "source": "cold",
+      "started": 1797686648.9296784,
+      "t": 1797686679.024035,
+      "timings": {
+       "cache_n": 0,
+       "draft_n": 99,
+       "draft_n_accepted": 99,
+       "predicted_ms": 13380.002,
+       "predicted_n": 133,
+       "predicted_per_second": 9.865469377358838,
+       "predicted_per_token_ms": 101.36365151515152,
+       "prompt_ms": 16712.076,
+       "prompt_n": 163,
+       "prompt_per_second": 9.753426205098636,
+       "prompt_per_token_ms": 102.52807361963193
+      },
+      "wall_ms": 30094.357576
+     },
+     "correct": true
+    }
+   ],
+   "block": "edit",
+   "router": [
+    "/home/dave/a3i/deps/b7/agent/bin/llama-server",
+    "--models-dir",
+    "/home/dave/models",
+    "--models-preset",
+    "/run/user/1000/a3i-b7-b1055apq/models.ini",
+    "--models-max",
+    "1",
+    "-c",
+    "65536",
+    "--parallel",
+    "1",
+    "--flash-attn",
+    "on",
+    "--fit",
+    "off",
+    "--slot-save-path",
+    "/run/user/1000/a3i-b7-b1055apq/slots",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18733",
+    "-lv",
+    "4"
+   ],
+   "proxy": [
+    "/home/dave/a3i/governor/target/release/a3i-governor",
+    "--listen",
+    "127.0.0.1:18735",
+    "--upstream",
+    "http://127.0.0.1:18733",
+    "--ctl",
+    "/run/user/1000/a3i-gate1-pace",
+    "--slot-dir",
+    "/run/user/1000/a3i-b7-b1055apq/slots",
+    "--slot-cache-gb",
+    "0",
+    "--budget-us",
+    "8000",
+    "--idle-s",
+    "0"
+   ],
+   "env": {
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+    "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin"
+   },
+   "preset": "; Written by a3i-presets at every start of a3i-llama: edits here are lost.\nversion = 1\n\n[*]\nngl = -1\n\n[Inkling-2-Mini-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen3.8-27B-GGUF]\nspec-type = draft-mtp\nspec-draft-n-max = 3\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen4-35B-A3B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n",
+   "mtp": true,
+   "workers": [
+    {
+     "model": "Qwen3.8-27B-GGUF",
+     "pid": 447842,
+     "load_s": 6.277630782002234,
+     "args": [
+      "/home/dave/a3i/deps/b7/agent/bin/llama-server",
+      "--host",
+      "127.0.0.1",
+      "--log-colors",
+      "off",
+      "--port",
+      "58063",
+      "--slot-save-path",
+      "/run/user/1000/a3i-b7-b1055apq/slots",
+      "--spec-draft-n-max",
+      "3",
+      "--spec-type",
+      "draft-mtp",
+      "--alias",
+      "Qwen3.8-27B-GGUF",
+      "--batch-size",
+      "4096",
+      "--ctx-size",
+      "65536",
+      "--flash-attn",
+      "on",
+      "--fit",
+      "off",
+      "--log-verbosity",
+      "4",
+      "--model",
+      "/home/dave/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf",
+      "--n-gpu-layers",
+      "0",
+      "--parallel",
+      "1",
+      "--threads",
+      "6",
+      "--threads-batch",
+      "4",
+      "--ubatch-size",
+      "4096"
+     ],
+     "env": {
+      "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+      "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+      "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+      "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin"
+     },
+     "mapped": {
+      "/home/dave/a3i/deps/b7/agent/bin/llama-server": "371c5b010f47e6d0ad34ce44e1c7f495888b0edd0f67400c93608bd24a4f1ef6",
+      "/home/dave/a3i/deps/b7/agent/bin/libggml-vulkan.so": "9d973b1a34b1097a88ecfadd947bc3382041869cb73a9e56f134d5d79554c65a",
+      "/home/dave/a3i/deps/b7/agent/bin/libggml-cpu-armv8.2_2.so": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+      "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+      "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+      "/home/dave/a3i/deps/b7/agent/bin/libggml-base.so.1.2.0": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+      "/home/dave/a3i/deps/b7/agent/bin/libllama.so.1.1.1": "0724d69a363328f176d791a2e0342db21587bde86c003fe07d3fc2d873ca83f8",
+      "/home/dave/a3i/deps/b7/agent/bin/libllama-common.so.1.1.1": "461f705bf0a753d70b8eed4fc2219f2e26d9552ecc99cfaff38da2dbf12c2280",
+      "/home/dave/a3i/deps/b7/agent/bin/libllama-server-impl.so": "5a744401e5905f80fdec75d71870e0e7a7a5b209c5a619128e0b7e7f42c8f833"
+     },
+     "mem_available_gb": 28.76
+    }
+   ],
+   "gears": [
+    [
+     55963.820392894,
+     5.0,
+     120.056
+    ],
+    [
+     55968.820403831,
+     5.0,
+     118.8
+    ],
+    [
+     55973.820443102,
+     5.0,
+     119.2
+    ],
+    [
+     55978.829428709,
+     5.0,
+     116.191
+    ],
+    [
+     55983.837394349,
+     5.0,
+     115.815
+    ],
+    [
+     55988.85401678,
+     5.0,
+     116.029
+    ],
+    [
+     55993.865842289,
+     5.0,
+     117.318
+    ],
+    [
+     55998.879137355,
+     5.0,
+     118.292
+    ],
+    [
+     56003.886823241,
+     5.0,
+     116.613
+    ]
+   ],
+   "idle_power": {
+    "Total System Power": 24.35,
+    "AC Input Power": 60.53,
+    "3.8 V Rail Power": 8.75,
+    "Heatpipe Power": 15.93,
+    "Fan 1 rpm": 3983.49,
+    "Fan 2 rpm": 4302.62,
+    "NAND Flash Temperature C": 35.41,
+    "Battery Hotspot C": 30.98,
+    "Charge Regulator Temp C": 49.94,
+    "WiFi/BT Module Temp C": 55.01,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 39,
+    "system_cpu_cores": 0.67
+   },
+   "idle_frames": {
+    "span": [
+     55963.815342178,
+     55973.81570389
+    ],
+    "gears_fps_windows": [
+     118.8
+    ]
+   },
+   "edit_s": 30.0944755360033,
+   "elapsed_s": 30.0944755360033,
+   "worst_fps": 115.815,
+   "whole_fps": [
+    115.815,
+    116.029,
+    117.318,
+    118.292,
+    116.613
+   ],
+   "reports": [],
+   "boot": {
+    "boot_s": 56008,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 56.4,
+   "power": {
+    "Total System Power": 41.78,
+    "AC Input Power": 58.82,
+    "3.8 V Rail Power": 11.41,
+    "Heatpipe Power": 31.56,
+    "Fan 1 rpm": 3914.97,
+    "Fan 2 rpm": 4228.97,
+    "NAND Flash Temperature C": 35.6,
+    "Battery Hotspot C": 31.03,
+    "Charge Regulator Temp C": 50.52,
+    "WiFi/BT Module Temp C": 55.57,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 224
+   },
+   "other_cpu_cores": 0.76,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "mtp-edit-3",
+   "started": "2026-12-19T08:24:43-0500",
+   "turns": [
+    {
+     "name": "edit",
+     "input_n": 163,
+     "prompt_sha256": "844c72ba0ec6d1000187b9bae5739fe8cf91fb0a0fe55363dd71f5408ad1664b",
+     "headers_s": 0.0016142659951583482,
+     "admission": {
+      "total": 163,
+      "cache": 0,
+      "processed": 0,
+      "time_ms": 0
+     },
+     "timings": {
+      "cache_n": 0,
+      "prompt_n": 163,
+      "prompt_ms": 17476.687,
+      "prompt_per_token_ms": 107.21893865030675,
+      "prompt_per_second": 9.32671049152508,
+      "predicted_n": 133,
+      "predicted_ms": 14046.887,
+      "predicted_per_token_ms": 106.41581060606062,
+      "predicted_per_second": 9.39709986988576,
+      "draft_n": 99,
+      "draft_n_accepted": 99
+     },
+     "first_token_s": 17.478380674998334,
+     "first_delta_s": 17.478380674998334,
+     "stop": "stop",
+     "message": {
+      "role": "assistant",
+      "content": "import json\nimport urllib.request\n\n\ndef fetch(url, timeout=10):\n    request = urllib.request.Request(url, headers={\"Accept\": \"application/json\"})\n    with urllib.request.urlopen(request, timeout=timeout) as response:\n        if response.status != 200:\n            raise ValueError(f\"unexpected HTTP status: {response.status}\")\n        return json.load(response)\n\n\ndef records(urls):\n    for url in urls:\n        document = fetch(url)\n        for record in document.get(\"items\", []):\n            if record.get(\"enabled\", False):\n                yield record[\"id\"], record[\"name\"]"
+     },
+     "span": [
+      56030.245917851,
+      56061.771719509
+     ],
+     "wall_s": 31.525801657997363,
+     "cpu": {
+      "server_cpu_cores": 4.72,
+      "other_cpu_cores": 0.95
+     },
+     "prefill": {
+      "light_graphs": 164,
+      "submits": 0,
+      "busy_us": 0,
+      "idle_us": 0,
+      "cores": 3.79,
+      "span": [
+       56030.247611526,
+       56047.724298526
+      ],
+      "gears_fps_windows": [
+       119.489,
+       119.6,
+       119.808
+      ],
+      "power": {
+       "Total System Power": 47.16,
+       "AC Input Power": 64.31,
+       "3.8 V Rail Power": 11.48,
+       "Heatpipe Power": 37.21,
+       "Fan 1 rpm": 3385.3,
+       "Fan 2 rpm": 3654.23,
+       "NAND Flash Temperature C": 36.32,
+       "Battery Hotspot C": 31.13,
+       "Charge Regulator Temp C": 51.62,
+       "WiFi/BT Module Temp C": 56.29,
+       "Backlight apple-panel-bl %": 6.2,
+       "samples": 69
+      }
+     },
+     "decode": {
+      "light_graphs": 0,
+      "submits": 0,
+      "busy_us": 0,
+      "idle_us": 0,
+      "cores": 5.88,
+      "span": [
+       56047.724298526,
+       56061.771719509
+      ],
+      "gears_fps_windows": [
+       118.492,
+       118.529
+      ],
+      "power": {
+       "Total System Power": 59.28,
+       "AC Input Power": 62.62,
+       "3.8 V Rail Power": 15.21,
+       "Heatpipe Power": 47.28,
+       "Fan 1 rpm": 3786.54,
+       "Fan 2 rpm": 4085.5,
+       "NAND Flash Temperature C": 36.5,
+       "Battery Hotspot C": 31.11,
+       "Charge Regulator Temp C": 52.26,
+       "WiFi/BT Module Temp C": 57.82,
+       "Backlight apple-panel-bl %": 6.2,
+       "samples": 56
+      }
+     },
+     "server_rss_gb": 4.86,
+     "mem_available_gb": 28.54,
+     "boot": {
+      "boot_s": 56062,
+      "suspended_s": 0,
+      "suspends": 0,
+      "gpu_halts": 4,
+      "oom_kills": 0
+     },
+     "before_processing_s": 0.0016308069971273653,
+     "observed": {
+      "capacity": 65536,
+      "checkpoint_bytes": 171145512,
+      "checkpoints": [
+       159
+      ],
+      "first_ms": 17478.174465,
+      "generated": 133,
+      "id": 1,
+      "input": 163,
+      "matched": 0,
+      "model": "Qwen3.8-27B-GGUF",
+      "path": "/v1/chat/completions",
+      "queue_ms": 0.034,
+      "ram_bytes": 0,
+      "ram_entries": 0,
+      "ram_evicted": 0,
+      "ram_limit": 8589934592,
+      "ram_restored": 0,
+      "ram_saved": 0,
+      "ram_tokens": 0,
+      "read": 163,
+      "read_ms": 17476.687,
+      "reason": "disabled",
+      "request": 1,
+      "reused": 0,
+      "session": 1,
+      "source": "cold",
+      "started": 1797686705.3359282,
+      "t": 1797686736.8616512,
+      "timings": {
+       "cache_n": 0,
+       "draft_n": 99,
+       "draft_n_accepted": 99,
+       "predicted_ms": 14046.887,
+       "predicted_n": 133,
+       "predicted_per_second": 9.39709986988576,
+       "predicted_per_token_ms": 106.41581060606062,
+       "prompt_ms": 17476.687,
+       "prompt_n": 163,
+       "prompt_per_second": 9.32671049152508,
+       "prompt_per_token_ms": 107.21893865030675
+      },
+      "wall_ms": 31525.72374
+     },
+     "correct": true
+    }
+   ],
+   "block": "edit",
+   "router": [
+    "/home/dave/a3i/deps/b7/agent/bin/llama-server",
+    "--models-dir",
+    "/home/dave/models",
+    "--models-preset",
+    "/run/user/1000/a3i-b7-d2oxrjhp/models.ini",
+    "--models-max",
+    "1",
+    "-c",
+    "65536",
+    "--parallel",
+    "1",
+    "--flash-attn",
+    "on",
+    "--fit",
+    "off",
+    "--slot-save-path",
+    "/run/user/1000/a3i-b7-d2oxrjhp/slots",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18733",
+    "-lv",
+    "4"
+   ],
+   "proxy": [
+    "/home/dave/a3i/governor/target/release/a3i-governor",
+    "--listen",
+    "127.0.0.1:18735",
+    "--upstream",
+    "http://127.0.0.1:18733",
+    "--ctl",
+    "/run/user/1000/a3i-gate1-pace",
+    "--slot-dir",
+    "/run/user/1000/a3i-b7-d2oxrjhp/slots",
+    "--slot-cache-gb",
+    "0",
+    "--budget-us",
+    "8000",
+    "--idle-s",
+    "0"
+   ],
+   "env": {
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+    "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin"
+   },
+   "preset": "; Written by a3i-presets at every start of a3i-llama: edits here are lost.\nversion = 1\n\n[*]\nngl = -1\n\n[Inkling-2-Mini-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen3.8-27B-GGUF]\nspec-type = draft-mtp\nspec-draft-n-max = 3\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen4-35B-A3B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n",
+   "mtp": true,
+   "workers": [
+    {
+     "model": "Qwen3.8-27B-GGUF",
+     "pid": 448299,
+     "load_s": 6.279083462999552,
+     "args": [
+      "/home/dave/a3i/deps/b7/agent/bin/llama-server",
+      "--host",
+      "127.0.0.1",
+      "--log-colors",
+      "off",
+      "--port",
+      "39165",
+      "--slot-save-path",
+      "/run/user/1000/a3i-b7-d2oxrjhp/slots",
+      "--spec-draft-n-max",
+      "3",
+      "--spec-type",
+      "draft-mtp",
+      "--alias",
+      "Qwen3.8-27B-GGUF",
+      "--batch-size",
+      "4096",
+      "--ctx-size",
+      "65536",
+      "--flash-attn",
+      "on",
+      "--fit",
+      "off",
+      "--log-verbosity",
+      "4",
+      "--model",
+      "/home/dave/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf",
+      "--n-gpu-layers",
+      "0",
+      "--parallel",
+      "1",
+      "--threads",
+      "6",
+      "--threads-batch",
+      "4",
+      "--ubatch-size",
+      "4096"
+     ],
+     "env": {
+      "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+      "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+      "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+      "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin"
+     },
+     "mapped": {
+      "/home/dave/a3i/deps/b7/agent/bin/llama-server": "371c5b010f47e6d0ad34ce44e1c7f495888b0edd0f67400c93608bd24a4f1ef6",
+      "/home/dave/a3i/deps/b7/agent/bin/libggml-cpu-armv8.2_2.so": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+      "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+      "/home/dave/a3i/deps/b7/agent/bin/libggml-vulkan.so": "9d973b1a34b1097a88ecfadd947bc3382041869cb73a9e56f134d5d79554c65a",
+      "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+      "/home/dave/a3i/deps/b7/agent/bin/libggml-base.so.1.2.0": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+      "/home/dave/a3i/deps/b7/agent/bin/libllama.so.1.1.1": "0724d69a363328f176d791a2e0342db21587bde86c003fe07d3fc2d873ca83f8",
+      "/home/dave/a3i/deps/b7/agent/bin/libllama-common.so.1.1.1": "461f705bf0a753d70b8eed4fc2219f2e26d9552ecc99cfaff38da2dbf12c2280",
+      "/home/dave/a3i/deps/b7/agent/bin/libllama-server-impl.so": "5a744401e5905f80fdec75d71870e0e7a7a5b209c5a619128e0b7e7f42c8f833"
+     },
+     "mem_available_gb": 28.8
+    }
+   ],
+   "gears": [
+    [
+     56020.237062766,
+     5.0,
+     119.864
+    ],
+    [
+     56025.241289952,
+     5.0,
+     120.28
+    ],
+    [
+     56030.245397804,
+     5.0,
+     120.304
+    ],
+    [
+     56035.25884433,
+     5.0,
+     119.489
+    ],
+    [
+     56040.258479597,
+     5.0,
+     119.6
+    ],
+    [
+     56045.266570987,
+     5.0,
+     119.808
+    ],
+    [
+     56050.275056965,
+     5.0,
+     119.409
+    ],
+    [
+     56055.287853275,
+     5.0,
+     118.492
+    ],
+    [
+     56060.290226902,
+     5.0,
+     118.529
+    ]
+   ],
+   "idle_power": {
+    "Total System Power": 23.45,
+    "AC Input Power": 55.51,
+    "3.8 V Rail Power": 8.64,
+    "Heatpipe Power": 12.86,
+    "Fan 1 rpm": 3623.93,
+    "Fan 2 rpm": 3915.7,
+    "NAND Flash Temperature C": 36.03,
+    "Battery Hotspot C": 31.05,
+    "Charge Regulator Temp C": 51.33,
+    "WiFi/BT Module Temp C": 56.91,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 40,
+    "system_cpu_cores": 0.58
+   },
+   "idle_frames": {
+    "span": [
+     56020.22326505,
+     56030.223604677
+    ],
+    "gears_fps_windows": [
+     120.28
+    ]
+   },
+   "edit_s": 31.525801657997363,
+   "elapsed_s": 31.525801657997363,
+   "worst_fps": 118.492,
+   "whole_fps": [
+    119.489,
+    119.6,
+    119.808,
+    119.409,
+    118.492,
+    118.529
+   ],
+   "reports": [],
+   "boot": {
+    "boot_s": 56066,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 57.81,
+   "power": {
+    "Total System Power": 41.23,
+    "AC Input Power": 57.79,
+    "3.8 V Rail Power": 11.39,
+    "Heatpipe Power": 29.67,
+    "Fan 1 rpm": 3712.18,
+    "Fan 2 rpm": 4007.77,
+    "NAND Flash Temperature C": 36.26,
+    "Battery Hotspot C": 31.08,
+    "Charge Regulator Temp C": 51.78,
+    "WiFi/BT Module Temp C": 57.32,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 229
+   },
+   "other_cpu_cores": 0.78,
+   "gpu_timeouts": 0
+  }
+ ],
+ "machine": {
+  "chrome_version": "Google Chrome 159.0.8154.112",
+  "kernel": "7.3.4-dpalt6.asahi.fc45.aarch64+16k",
+  "preemption": true,
+  "mesa": "Mesa 26.3.2",
+  "mesa_rpm": "mesa-vulkan-drivers-26.3.2-2.fc45.aarch64",
+  "boot": {
+   "boot_s": 55885,
+   "suspended_s": 0,
+   "suspends": 0,
+   "gpu_halts": 4,
+   "oom_kills": 0
+  },
+  "llama_server_stock": "version: 1.1.1-dev (build 13019, commit 2b6867fad)",
+  "llama_server_paced": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "paced_vulkan_sha256": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+  "a3i_commit": "02e1f6d",
+  "governor_commit": "01873e6"
+ },
+ "governor": "483531a76cb3c8ab0b2e13a0463da28b19f9c5a09877e901d233439b82a1f9e9",
+ "presets": "4a83121ff65373e057bb0d9f82a286d9d199676b9823d0504a76fa6cacc88c82",
+ "files": {
+  "qwen38": {
+   "Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf": "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211"
+  }
+ },
+ "variant": "mtp",
+ "expected": "import json\nimport urllib.request\n\n\ndef fetch(url, timeout=10):\n    request = urllib.request.Request(url, headers={\"Accept\": \"application/json\"})\n    with urllib.request.urlopen(request, timeout=timeout) as response:\n        if response.status != 200:\n            raise ValueError(f\"unexpected HTTP status: {response.status}\")\n        return json.load(response)\n\n\ndef records(urls):\n    for url in urls:\n        document = fetch(url)\n        for record in document.get(\"items\", []):\n            if record.get(\"enabled\", False):\n                yield record[\"id\"], record[\"name\"]",
+ "inputs": [
+  {
+   "stream": true,
+   "return_progress": true,
+   "timings_per_token": true,
+   "temperature": 0,
+   "seed": 42,
+   "messages": [
+    {
+     "role": "user",
+     "content": "Change only the default timeout to 10. Return the whole file without fences or commentary.\n\nimport json\nimport urllib.request\n\n\ndef fetch(url, timeout=5):\n    request = urllib.request.Request(url, headers={\"Accept\": \"application/json\"})\n    with urllib.request.urlopen(request, timeout=timeout) as response:\n        if response.status != 200:\n            raise ValueError(f\"unexpected HTTP status: {response.status}\")\n        return json.load(response)\n\n\ndef records(urls):\n    for url in urls:\n        document = fetch(url)\n        for record in document.get(\"items\", []):\n            if record.get(\"enabled\", False):\n                yield record[\"id\"], record[\"name\"]\n"
+    }
+   ],
+   "reasoning_effort": "none",
+   "model": "Qwen3.8-27B-GGUF",
+   "cache_prompt": false,
+   "max_tokens": 192
+  }
+ ]
+}
