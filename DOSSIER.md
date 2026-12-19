@@ -5402,6 +5402,48 @@ workload. No new halt, fault, timeout, OOM kill or suspend.
   serialization. Do not guess that the last token is punctuation, trim
   the text, or trust an unverified prefix.
 
+### 4.88 Safety stop after the shipped scrolling control
+
+12-19 03:07–03:11, AC, both dashboards shown, Reduce Motion on.
+`lab/results/b7/agent-base-scroll3/`. The installed binaries on private
+ports, no candidate code, no draft. Third scrolling control, **failed
+at shutdown**. 0.73 other cores, ≥29.47 GiB available after requests.
+Both tool calls and answer correct, 407 / 714 reused, the two returns
+117.387 s, worst 115.0 FPS; Chrome 2.6% late at loaded idle and 4.0,
+2.2 and 6.5% reading. No paced submits in any phase. These timings
+remain in the comparison; this is **not** a third passing control.
+
+- `kernel.log` on the monotonic clock: the last answer ended at
+  37193.489580 s with two halts on the boot. At 37195.036019, **1.546 s
+  later**, two timeouts, one unmapped read on DCMP(6), event slots
+  124 and 122, two recoveries attempted, halts 2 → 4. No OOM kill.
+  Five matching log lines, not five incidents. The router log has
+  the worker idle, with its exit command 9.58 s after it went idle.
+  This was **before** the worker unload. The termination requests to
+  the frame clients followed a 1.5 s wait for their reports; the old
+  lab did not timestamp those signals. `[INFERENCE]` The timing fits
+  teardown as in §4.47; the kernel does not name a client. The guard
+  stopped the sequence. No repeat of the failed arm.
+- `egl-utils-9.0.0-12.fc45`, [Mesa demos 9.0.0](https://archive.mesa3d.org/demos/mesa-demos-9.0.0.tar.xz):
+  `eglut_wayland.c` cleans up on window close but has no equivalent
+  SIGTERM handler. The lab also signalled Chrome's entire process group
+  during scrolling. Changed the lab only: on SIGTERM, finish EGL work
+  at the next swap on the owning thread, release the surface and context,
+  terminate EGL and reap the process. `gears-stop.c` is loaded only into
+  the lab's gears process. No extra wait while sampling. Then park the
+  page, acknowledge after two frame callbacks, signal only the browser
+  parent and wait for exit. Record both boundaries. The page acknowledgement
+  is not a GPU fence.
+- 03:16–03:19, AC, before more inference: `recovery-64/`, 33/33 CPU
+  matches on the same Fedora driver, 0.27 other cores. `drain-clients/`,
+  first readiness check rejected EGLUT's startup output before the marker;
+  Chrome parked and exited. `egl-drain/`, read through the marker: scroll,
+  video and WebGL with **no inference**. All three frame counters exited
+  0 in 11–20 ms; all three Chrome instances acknowledged and exited 0.
+  0.57–0.97 other cores, no further timeout, halt, fault, suspend or OOM.
+  Scroll alone: worst 116.0 FPS and 3.4% late. That is not an exemption
+  from the desktop gate or proof the fault cannot recur.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5516,6 +5558,7 @@ decode runs unpaced (§4.9).
 | B8. Streamed edit | **Exact on all controls, frames failed** (§4.85). | Same rendered 163, correct whole file, wall through last delta | Compare the pool change on the same edit. |
 | Agent worker | **Checks passed, frames failed** (§4.86). | Full build by hash, prompt and answer, isolated short offload + MTP | Keep on private ports. |
 | B6. Secondary state | **407 recovered without a draft; failed with MTP** (§4.87). | Preserve latest even when the extra state is damaged | Check the recurrent tail before taking the combined path. |
+| Teardown | **Two halts**, shipped control (§4.88). | Stopped. 33 CPU matches, all three orderly client exits after recovery | Keep failure and separate timestamps. No client attribution. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,

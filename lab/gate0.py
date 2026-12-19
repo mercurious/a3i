@@ -13,12 +13,12 @@ with Chrome busy as well as on a clean desktop.
 
 Results land in results/gate0.json (results/gate0-dose.json for `dose`).
 """
+import contextlib
 import functools
 import http.server
 import os
 import pathlib
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
@@ -38,15 +38,24 @@ POLICIES = sorted(pathlib.Path("/sys/devices/system/cpu/cpufreq").glob("policy*"
 reports = []   # (monotonic time, parsed query) from the page
 samples = []   # (monotonic time, [MHz per cpufreq policy], Chrome CPU seconds)
 profile_dir = None
+parking = threading.Event()
+parked = threading.Event()
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         url = urllib.parse.urlsplit(self.path)
+        if url.path == "/parked" and parking.is_set():
+            self.send_response(204)
+            self.end_headers()
+            parked.set()
+            return
         if url.path != "/report":
             return super().do_GET()
         reports.append((time.monotonic(), dict(urllib.parse.parse_qsl(url.query))))
         self.send_response(204)
+        if parking.is_set():
+            self.send_header("X-A3i-Park", "1")
         self.end_headers()
 
     def log_message(self, *args):
@@ -111,6 +120,8 @@ def make_clip():
 
 def start_chrome(mode):
     global profile_dir
+    parking.clear()
+    parked.clear()
     profile_dir = tempfile.mkdtemp(prefix="a3i-gate0-chrome-")
     n = len(reports)
     proc = subprocess.Popen(
@@ -133,21 +144,37 @@ def start_chrome(mode):
 
 def stop_chrome(proc):
     global profile_dir
-    try:
-        os.killpg(proc.pid, signal.SIGTERM)
-        proc.wait(timeout=10)
-    except (ProcessLookupError, subprocess.TimeoutExpired):
-        pass
-    time.sleep(1)
+    start = time.monotonic()
+    parking.set()
+    settled = proc.poll() is None and parked.wait(5)
+    stop = time.monotonic()
+    # The browser closes its own renderer and GPU processes. Signalling
+    # the process group can tear them down in the middle of a frame.
+    proc.terminate()
+    status = proc.wait(timeout=15)
+    print(f"chrome: park {start:.6f} settled {settled} stop {stop:.6f} exit {time.monotonic():.6f} status {status}",
+          flush=True)
     shutil.rmtree(profile_dir, ignore_errors=True)
     profile_dir = None
+    if not settled:
+        raise RuntimeError("Chrome workload did not acknowledge shutdown")
+
+
+@contextlib.contextmanager
+def foreground(mode):
+    """Start gears on top. Drain and reap each client separately after sampling."""
+    with contextlib.ExitStack() as clients:
+        if mode:
+            clients.callback(stop_chrome, start_chrome(mode))
+        run.GEARS = run.Gears()
+        clients.callback(run.stop_frames, run.GEARS.proc)
+        time.sleep(3)
+        yield
+    time.sleep(2)
 
 
 def block(name, mode, cases, out, save_as="gate0", fit=False):
-    chrome = start_chrome(mode) if mode else None
-    run.GEARS = run.Gears()  # after Chrome, so the gears window is on top and keeps getting frames
-    try:
-        time.sleep(3)
+    with foreground(mode):
         b = {"mode": mode, "loadavg": os.getloadavg()[0],
              # serial submit-and-wait of a trivial job: the regime marker from DOSSIER.md 4.6
              "round_trip_ms": run.vk_load([1, 64, 1, 1, "medium"], 3)["p50_ms"], "cases": {}}
@@ -167,11 +194,6 @@ def block(name, mode, cases, out, save_as="gate0", fit=False):
             print(f"{label:14s} duty {r['compute_duty']:5.3f} gears {r['gears_fps_windows']!s:26s} "
                   f"probe p99 {r['gpu_probe']['p99_ms']:5.2f}{chrome_txt} | MHz {r.get('cpufreq_mhz')}", flush=True)
             run.save(save_as, out)
-    finally:
-        run.GEARS.proc.terminate()
-        if chrome:
-            stop_chrome(chrome)
-        time.sleep(2)
 
 
 def verdict(out):
@@ -219,8 +241,10 @@ def main():
 
     # Calibrate once, on the clean desktop, so every block runs identical jobs.
     run.GEARS = run.Gears()
-    cal, iters_for = run.calibrate()
-    run.GEARS.proc.terminate()
+    try:
+        cal, iters_for = run.calibrate()
+    finally:
+        run.stop_frames(run.GEARS.proc)
     j1, j2, g = iters_for(1), iters_for(2), run.GROUPS
     out = {"calibration": cal, "seconds_per_case": SECONDS, "blocks": {}}
 

@@ -19,11 +19,14 @@ a submission. A plateau is a run of dispatch sizes that took the same time withi
 
 Results land in results/<name>.json.
 """
+import contextlib
+import functools
 import hashlib
 import json
 import os
 import pathlib
 import re
+import select
 import signal
 import subprocess
 import sys
@@ -80,13 +83,51 @@ def psi():
     return out
 
 
+@functools.cache
+def gears_guard():
+    # Never put a lab hook in the session environment or another GPU client.
+    directory = tempfile.TemporaryDirectory(prefix="a3i-gears-")
+    path = pathlib.Path(directory.name) / "gears-stop.so"
+    subprocess.run(["gcc", "-O2", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", "-o", path,
+                    LAB / "gears-stop.c", "-lEGL", "-ldl"], check=True)
+    return directory, str(path)
+
+
+def start_gears():
+    _, path = gears_guard()
+    proc = subprocess.Popen(["es2gears_wayland"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                            env=dict(os.environ, LD_PRELOAD=path), start_new_session=True, text=True)
+    # EGLUT prints its version and shader diagnostics before the first swap.
+    # Use the fd until ready: a buffered readline may consume the marker too.
+    deadline = time.monotonic() + 10
+    startup = bytearray()
+    while select.select([proc.stdout], [], [], max(0, deadline - time.monotonic()))[0]:
+        chunk = os.read(proc.stdout.fileno(), 4096)
+        if not chunk:
+            break
+        startup.extend(chunk)
+        if b"a3i: gears stop armed\n" in startup:
+            return proc
+    proc.terminate()
+    proc.wait(timeout=10)
+    raise RuntimeError(f"es2gears did not arm the EGL drain: {startup[:200]!r}")
+
+
+def stop_frames(proc):
+    start = time.monotonic()
+    proc.terminate()
+    status = proc.wait(timeout=10)
+    print(f"frames: stop {start:.6f} exit {time.monotonic():.6f} status {status}", flush=True)
+    if status and not (sys.platform == "darwin" and status == -signal.SIGTERM):
+        raise RuntimeError(f"frame counter exit {status}")
+
+
 class Gears:
     """One es2gears_wayland for the whole run. It reports FPS roughly every 5 s; windows
     are attributed to a phase when at least 80% of the window lies inside it."""
 
     def __init__(self):
-        self.proc = subprocess.Popen(["stdbuf", "-oL", "es2gears_wayland"], stdout=subprocess.PIPE,
-                                     stderr=subprocess.DEVNULL, text=True)
+        self.proc = start_gears()
         self.windows = []  # (end time, seconds, fps)
         threading.Thread(target=self._read, daemon=True).start()
         time.sleep(2)
@@ -381,16 +422,15 @@ def client_sweep():
              "d2ms+gap500us": ["load", iters_for(2), GROUPS, 1, 1, "medium", 500]}
     out = {"calibration": cal, "cases": {}}
     for extra in (0, 2, 6, 0):
-        others = [subprocess.Popen(["es2gears_wayland"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                  for _ in range(extra)]
-        time.sleep(2)
-        for name, argv in loads.items():
-            label = f"{name} +{extra} clients" + (" (repeat)" if f"{name} +{extra} clients" in out["cases"] else "")
-            out["cases"][label], line = measure(argv, 13.0)
-            print(f"{label:34s} {line}", flush=True)
-            save("clients", out)
-        for p in others:
-            p.terminate()
+        with contextlib.ExitStack() as clients:
+            for _ in range(extra):
+                clients.callback(stop_frames, start_gears())
+            time.sleep(2)
+            for name, argv in loads.items():
+                label = f"{name} +{extra} clients" + (" (repeat)" if f"{name} +{extra} clients" in out["cases"] else "")
+                out["cases"][label], line = measure(argv, 13.0)
+                print(f"{label:34s} {line}", flush=True)
+                save("clients", out)
         time.sleep(1)
 
 
@@ -592,4 +632,4 @@ if __name__ == "__main__":
         else:
             ollama(sys.argv[2])
     finally:
-        GEARS.proc.terminate()
+        stop_frames(GEARS.proc)

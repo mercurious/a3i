@@ -42,10 +42,10 @@ function tick(t) {
   if (dt > 25) stat.late25++;
   if (dt > stat.maxdt) stat.maxdt = dt;
   step(t);
-  requestAnimationFrame(tick);
+  frame = requestAnimationFrame(tick);
 }
 
-setInterval(() => {
+const reporter = setInterval(() => {
   const now = performance.now();
   const q = new URLSearchParams({
     mode, renderer, ms: (now - lastReport).toFixed(1), frames: stat.frames, late: stat.late,
@@ -58,7 +58,14 @@ setInterval(() => {
   }
   lastReport = now;
   stat.frames = stat.late = stat.late25 = stat.maxdt = stat.vframes = 0;
-  fetch("/report?" + q).catch(() => {});
+  fetch("/report?" + q).then(response => {
+    if (!response.headers.has("X-A3i-Park")) return;
+    clearInterval(reporter);
+    cancelAnimationFrame(frame);
+    if (video) video.pause();
+    // Submit no further work. Acknowledge after two more frame callbacks.
+    requestAnimationFrame(() => requestAnimationFrame(() => fetch("/parked").catch(() => {})));
+  }).catch(() => {});
 }, 1000);
 
 if (mode === "video") {
@@ -127,5 +134,5 @@ if (mode === "video") {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 }
-requestAnimationFrame(tick);
+let frame = requestAnimationFrame(tick);
 </script>

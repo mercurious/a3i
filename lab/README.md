@@ -697,7 +697,10 @@ targets, not the quantised target directories, for conversion:
 | [Inkling](https://huggingface.co/incoai/Inkling-2-Mini-DFlash2/tree/4f9088ea66c21f2b99ed657d1941c306b03e84d2) | [Thinking Machines](https://huggingface.co/thinkingmachines/Inkling-2-Mini/tree/5703cc202c340ac1bfcaa761345d5fd4cfc1d21c), including `model.llm.embed_norm.weight` | `78971d31d38c60f9862fce9a7d14dba62ce86919c59673885741edf016fbdb34` |
 
 `proto/` holds `xdg-shell.xml` and `presentation-time.xml` from wayland-protocols plus the
-`wayland-scanner` output. Needs `vulkan-loader-devel`, `wayland-devel`, `glslc`, `es2gears_wayland`;
+`wayland-scanner` output. Needs `vulkan-loader-devel`, `wayland-devel`, `glslc`, `es2gears_wayland`,
+`gcc` and EGL headers. On Asahi `run.Gears` builds `gears-stop.c` in a temporary directory and
+loads it into **only** the gears child. It drains EGL on shutdown. The Chrome page acknowledges
+that it has stopped drawing before the browser is closed (`../DOSSIER.md` §4.88).
 `gate0.py` also needs `google-chrome` (or, without it, `chromium-browser`) and `ffmpeg` (it generates `gate0/clip.webm` on first use).
 `gate1.py` needs the patched llama.cpp build in `llama-paced/`; `../patch/README.md` builds it.
 `gate2.py` also needs the governor; `../governor/README.md` builds it. `idle.py` needs all of that
@@ -1018,6 +1021,7 @@ says where.
 | `results/b7/edit-{shipped1,preview1,mtp1,fast1,fast2}/` | 12-19 02:31–02:37 | B8 (`../DOSSIER.md` §4.85). AC, 0.49–0.58 other cores. Streamed 163-token edit on fresh private workers, 133 out, exact file every time. `agent.json`, router, governor and run logs |
 | `results/b7/final-{panel,products,edges,select,greedy}/`, `agent-edit-{fast1,fast2,mtp1,fast-scroll1}/` | 12-19 02:39–02:54 | Integrated agent build (`../DOSSIER.md` §4.86). AC, 0–1.67 other cores. CPU, Vulkan, boundaries, preset changes, fallback and greedy checks. Same 133-token file through the generation pool. Per-arm JSON, inputs and logs |
 | `results/b7/branch-{plain1,title1,max1,safety}/`, `mtp-tool-frontier/` | 12-19 02:54–03:06 | B6 (`../DOSSIER.md` §4.87). AC, 0.48–0.62 other cores. Recovered 407 tokens after title then eject; latest, changed and two damage cases. Failed combined MTP return and the live checkpoint that explains it. `return.json` or `agent.json`, logs |
+| `results/b7/{agent-base-scroll3,recovery-64,drain-clients,egl-drain}/` | 12-19 03:07–03:19 | Safety stop (`../DOSSIER.md` §4.88). AC, 0.27–0.97 other cores. Third shipped scroll control: two halts after answer, before model unload. Kernel log, failed arm, small recovery check, first readiness stop and three acknowledged client exits. `agent.json`, `widths.json`, `clients.json`, logs |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

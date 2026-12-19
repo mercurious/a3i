@@ -133,16 +133,8 @@ def server(model_key, kind, extra_env=None, paced=None, extra_args=()):
 @contextlib.contextmanager
 def desktop(mode):
     """es2gears on top of, if `mode` is given, a Chrome running that workload."""
-    chrome = gate0.start_chrome(mode) if mode else None
-    run.GEARS = run.Gears()  # after Chrome, so the gears window is on top and keeps getting frames
-    try:
-        time.sleep(3)
+    with gate0.foreground(mode):
         yield
-    finally:
-        run.GEARS.proc.terminate()
-        if chrome:
-            gate0.stop_chrome(chrome)
-        time.sleep(2)
 
 
 def phases(model_key, srv, pattern, only=None):
