@@ -5545,9 +5545,9 @@ of §11.5 is separate.
 **Fresh-session handoff, 2026-12-18.** On “Continue B7”, start in `lab/`.
 **The Fedora trace, generation barrier and q5_K packing comparisons are
 complete (§4.62–§4.64). Do not repeat them.** Four adjacent q5_K reads
-won the isolated test. Next qualify that single change for a lab server.
-Start with the bounds and path checks below, not a benchmark. No inference
-about desktop or model speed from the 1.274× on six shapes.
+won the isolated test. Next, **only with approval**, check the two paths
+against CPU and replay the greedy prompt: `python3 b7_qualify.py <new-label>`.
+No inference about desktop or model speed from the 1.274× on six shapes.
 
 #### Why this is next
 
@@ -5617,15 +5617,24 @@ longest presentation gap of the request.
 
 #### Follow the evidence
 
-- **Next: qualify the q5_K path.** `lab/b7-server --q5` currently builds
-  only `test-backend-ops`. Keep that measured build. Before enabling
-  the candidate in a separate lab server, follow `ggml_vk_mul_mat_vec_q_f16`
-  through descriptor offsets, `batch_stride_b`, views and copies into
-  `mul_mat_vec_base.glsl`'s `get_offsets`. `data_b_v4` needs four-float
-  alignment where the old `data_b_v2` needed two. Establish that or
-  select the original pipeline where it is not guaranteed. Keep the
-  original module available in the same process. Include odd row and
-  odd block tails and the relevant stride cases in correctness checks.
+- **Qualification build.** `lab/b7-server --qualify` adds
+  `perop/b7-qualify.patch` on §4.64's stack in a separate build.
+  The PR sets `HK_MIN_SSBO_ALIGNMENT` to 16 bytes. b13019's matmul
+  support check includes `view_offs`; `ggml_vk_tensor_subbuffer` binds
+  the actual offset (relative to the Vulkan buffer for mapped host
+  memory), not an offset rounded down with a residual for the shader.
+  That aligns batch zero, not the next one: `ggml_vk_dim01_contiguous`
+  does not require a packed `nb[2]`.
+- **Select at dispatch.** `mul_mat_vec_base.glsl` adds
+  `batch_idx * batch_stride_b`, in floats, to the activation index.
+  For one column, K a multiple of 256, `data_b_v4` needs a multiple
+  of four floats between batches. At two modulo four keep the original
+  `data_b_v2` shader. At odd strides even that would round down, so use
+  the existing contiguous copy on both arms. In `ggml_vk_mul_mat_vec_q_f16`
+  choose on `d_Y.offset` and `stride_batch_y` **after** copies, with no
+  stride requirement on a single batch. Leave multi-column and other
+  kernels on their existing paths. `lab/README.md` “B7 q5_K qualification”
+  has the test sequence.
 - **Then, only with approval.** Check the actual dispatched q5_K path
   on the same PR and default barrier. Compare greedy token IDs through
   EOS first, locating the first difference if any (§4.31). Only after
@@ -5695,10 +5704,10 @@ longest presentation gap of the request.
 - Work locally. Do not run `install.sh` (it follows release tags), change
   the installed driver, kernel, units, hybrid presets or governor, push
   or tag. Local ignored inputs at handoff: `deps/b7/drivers.json`,
-  `deps/b7/{server,trace,vectors,q5}/{build.txt,bin/}`, `deps/b7/trace/frames`.
+  `deps/b7/{server,trace,vectors,q5,qualify}/{build.txt,bin/}`, `deps/b7/trace/frames`.
   If missing see `lab/README.md` “B7”: `python3 honeykrisp.py`,
   `./b7-server`, `./b7-server --trace`, `./b7-server --vectors` or
-  `./b7-server --q5` as needed from `lab/`. Reuse verified
+  `./b7-server --q5` or `./b7-server --qualify` as needed from `lab/`. Reuse verified
   inputs. Measured Mesa base `7cda7850ed`, PR
   `f852e0958e`; never follow a moving branch.
 - `parity.register("qwen38")` first. `bench.py tune qwen38` defaults to

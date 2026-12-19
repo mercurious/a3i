@@ -260,6 +260,26 @@ and shader statistics in `test-*.stderr`. No tracing during timing. Default / pa
 then packed / default. `products.json` and `products.csv` as above, weighted
 by 195 generation nodes. The delta is packed minus default. No server run.
 
+**B7 q5_K qualification** (`../DOSSIER.md` §13.2). `./b7-server --qualify`
+builds `test-backend-ops` and `llama-server` in `../deps/b7/qualify/bin/`.
+`perop/b7-qualify.patch` follows `perop/b7-q5.patch`; it keeps both pipelines
+available in the same backend. The two SPIR-V hashes must match §4.64.
+
+Only with approval and the same dashboard and router precautions, run
+`python3 b7_qualify.py <new-label>`. One PR driver, default barrier.
+`check.ops` has ten layout probes, then all seven q5_K generation shapes.
+The layout probes give explicit byte strides and append source view offsets
+in bytes after the name. Check both arms against CPU. A direct two-float
+but not four-float batch stride must take the original pipeline. Odd float
+strides need a contiguous copy even for the original. Check the effective
+offset, stride and module, not just the numerical result.
+
+Then replay §4.61's short greedy request on two fresh servers, tracing the
+q5_K grids between samples. Require the same uncached prompt, answer and
+token IDs through EOS. `results/b7/<label>/qualify.json` records dispatch
+checks and the first differing token, if any. Keep the logs. This command
+does not time a workload or change the installation.
+
 **B7 server comparison** (`../DOSSIER.md` §4.61). After the product gate,
 `python3 b7_turn.py <new-label>` checks the Qwen3.8 file and verifies the
 server's mapped libraries against `results/b7/qwen38-products/products.json`.
@@ -614,6 +634,7 @@ python3 perop.py qwen38             # B7, after export; placement and table sepa
 python3 b7_products.py <new-label>  # B7, after profiling: 19 Qwen3.8 prompt shapes, four settings
 python3 b7_products.py <new-label> --barrier  # only with approval: 20 generation shapes, same PR, two barrier words
 python3 b7_products.py <new-label> --q5       # only with approval: six q5_K generation shapes, same PR, two lane layouts
+python3 b7_qualify.py <new-label>             # only with approval: q5_K tails, strides, module choice and greedy IDs
 python3 b7_turn.py <new-label>      # B7, after the product gate: greedy check, then throughput and desktop
 python3 b7_queue.py <new-label>     # B7, only with approval: one Fedora queue/presentation trace
 python3 b7_stats.py <label>         # offline analysis of that trace

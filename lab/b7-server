@@ -10,7 +10,12 @@ case "$*" in
     --trace) variant=trace; targets=(llama-server); patches+=(lab/perop/b7-queue.patch) ;;
     --vectors) variant=vectors; targets=(test-backend-ops); patches+=(lab/perop/b7-vectors.patch) ;;
     --q5)    variant=q5; targets=(test-backend-ops); patches+=(lab/perop/b7-{vectors,q5}.patch) ;;
-    *)       echo "usage: $0 [--trace|--vectors|--q5]" >&2; exit 2 ;;
+    --qualify)
+        variant=qualify
+        targets=(llama-server test-backend-ops)
+        patches+=(lab/perop/b7-{vectors,q5,qualify}.patch)
+        ;;
+    *)       echo "usage: $0 [--trace|--vectors|--q5|--qualify]" >&2; exit 2 ;;
 esac
 dir=deps/b7/$variant
 out=$PWD/$dir
@@ -33,13 +38,12 @@ case $variant in
             lab/proto/{xdg-shell,presentation-time}-protocol.c -lwayland-client -lpthread
         files+=("$dir/bin/libllama.so" "$dir/frames" lab/wlvsync.c)
         ;;
-    vectors|q5)
-        files=("$dir/bin/test-backend-ops")
-        if [[ $variant == q5 ]]; then
-            files+=("$dir"/ggml/src/ggml-vulkan/vulkan-shaders.spv/mul_mat_vec_q5_k_f32_f32_{subgroup_no_shmem,packed}.spv)
-        fi
-        ;;
+    vectors|q5) files=("$dir/bin/test-backend-ops") ;;
+    qualify) files+=("$dir"/bin/{test-backend-ops,libllama.so}) ;;
 esac
+if [[ $variant == q5 || $variant == qualify ]]; then
+    files+=("$dir"/ggml/src/ggml-vulkan/vulkan-shaders.spv/mul_mat_vec_q5_k_f32_f32_{subgroup_no_shmem,packed}.spv)
+fi
 {
     echo "b13019 $rev"
     sha256sum "${patches[@]}" "${files[@]}" "$dir"/bin/{libggml-base.so,libggml-vulkan.so}

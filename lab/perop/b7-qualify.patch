@@ -1,0 +1,130 @@
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -3658,13 +3658,16 @@
+             ggml_vk_create_pipeline(device, device->pipeline_dequant_mul_mat_vec_f32_f32[w][GGML_TYPE_Q2_K][i], "mul_mat_vec_q2_k_f32_f32", arr_dmmv_q2_k_f32_f32_len[reduc16], arr_dmmv_q2_k_f32_f32_data[reduc16], "main", mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {rm_kq, 1, 1}, {wg_size_subgroup16, rm_kq, i+1}, 1, true, use_subgroups16, force_subgroup_size16);
+             ggml_vk_create_pipeline(device, device->pipeline_dequant_mul_mat_vec_f32_f32[w][GGML_TYPE_Q3_K][i], "mul_mat_vec_q3_k_f32_f32", arr_dmmv_q3_k_f32_f32_len[reduc16], arr_dmmv_q3_k_f32_f32_data[reduc16], "main", mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {rm_kq, 1, 1}, {wg_size_subgroup16, rm_kq, i+1}, 1, true, use_subgroups16, force_subgroup_size16);
+             ggml_vk_create_pipeline(device, device->pipeline_dequant_mul_mat_vec_f32_f32[w][GGML_TYPE_Q4_K][i], "mul_mat_vec_q4_k_f32_f32", arr_dmmv_q4_k_f32_f32_len[reduc16], arr_dmmv_q4_k_f32_f32_data[reduc16], "main", mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {rm_kq, 1, 1}, {wg_size_subgroup16, rm_kq, i+1}, 1, true, use_subgroups16, force_subgroup_size16);
+-            const bool packed = b7_packed && i == 0 && reduc16 == SHADER_REDUCTION_MODE_SUBGROUP;
+             ggml_vk_create_pipeline(device, device->pipeline_dequant_mul_mat_vec_f32_f32[w][GGML_TYPE_Q5_K][i],
+-                    packed ? "mul_mat_vec_q5_k_f32_f32_packed" : "mul_mat_vec_q5_k_f32_f32",
+-                    packed ? mul_mat_vec_q5_k_f32_f32_packed_len : arr_dmmv_q5_k_f32_f32_len[reduc16],
+-                    packed ? mul_mat_vec_q5_k_f32_f32_packed_data : arr_dmmv_q5_k_f32_f32_data[reduc16],
++                    "mul_mat_vec_q5_k_f32_f32", arr_dmmv_q5_k_f32_f32_len[reduc16], arr_dmmv_q5_k_f32_f32_data[reduc16],
+                     "main", mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {rm_kq, 1, 1},
+                     {wg_size_subgroup16, rm_kq, i+1}, 1, true, use_subgroups16, force_subgroup_size16);
++            if (b7_packed && i == 0 && reduc16 == SHADER_REDUCTION_MODE_SUBGROUP) {
++                ggml_vk_create_pipeline(device, device->b7_q5_packed, "mul_mat_vec_q5_k_f32_f32_packed",
++                        mul_mat_vec_q5_k_f32_f32_packed_len, mul_mat_vec_q5_k_f32_f32_packed_data,
++                        "main", mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {rm_kq, 1, 1},
++                        {wg_size_subgroup16, rm_kq, 1}, 1, true, use_subgroups16, force_subgroup_size16);
++            }
+             ggml_vk_create_pipeline(device, device->pipeline_dequant_mul_mat_vec_f32_f32[w][GGML_TYPE_Q6_K][i], "mul_mat_vec_q6_k_f32_f32", arr_dmmv_q6_k_f32_f32_len[reduc16], arr_dmmv_q6_k_f32_f32_data[reduc16], "main", mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {rm_kq, 1, 1}, {wg_size_subgroup16, rm_kq, i+1}, 1, true, use_subgroups16, force_subgroup_size16);
+             ggml_vk_create_pipeline(device, device->pipeline_dequant_mul_mat_vec_f32_f32[w][GGML_TYPE_TQ1_0][i], "mul_mat_vec_tq1_0_f32_f32", arr_dmmv_tq1_0_f32_f32_len[reduc16], arr_dmmv_tq1_0_f32_f32_data[reduc16], "main", mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {rm_kq, 1, 1}, {wg_size_subgroup16, rm_kq, i+1}, 1, true, use_subgroups16, force_subgroup_size16);
+             ggml_vk_create_pipeline(device, device->pipeline_dequant_mul_mat_vec_f32_f32[w][GGML_TYPE_TQ2_0][i], "mul_mat_vec_tq2_0_f32_f32", arr_dmmv_tq2_0_f32_f32_len[reduc16], arr_dmmv_tq2_0_f32_f32_data[reduc16], "main", mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants), {rm_kq, 1, 1}, {wg_size_subgroup16, rm_kq, i+1}, 1, true, use_subgroups16, force_subgroup_size16);
+@@ -8101,7 +8104,12 @@
+ 
+     // BF16 src1 has no mul_mat_vec B-type; widen to F32
+     const bool widen_bf16 = src1->type == GGML_TYPE_BF16;
+-    const bool y_non_contig = !ggml_vk_dim01_contiguous(src1) || widen_bf16;
++    // Even the original q5_K kernel indexes B in pairs. A contiguous first
++    // row does not imply an even stride between batches. Stage those on both arms.
++    const bool batched = ne12 > 1 || ne13 > 1;
++    const bool odd_batch = src0->type == GGML_TYPE_Q5_K && src1->type == GGML_TYPE_F32 &&
++                           batched && src1->nb[2] % (2 * sizeof(float)) != 0;
++    const bool y_non_contig = !ggml_vk_dim01_contiguous(src1) || widen_bf16 || odd_batch;
+ 
+     const ggml_type y_kernel_type = widen_bf16 ? GGML_TYPE_F32 : src1->type;
+     const bool f16_f32_kernel = y_kernel_type == GGML_TYPE_F32;
+@@ -8286,7 +8294,20 @@
+         }
+     }
+ 
++    // Select after any copy, using the descriptor and the actual shader stride
++    // (floats). K is a multiple of 256. With one batch the stride is unused.
++    // The identity check excludes other column counts, MMVQ and 64-bit variants.
++    if (ctx->device->b7_q5_packed && src1->type == GGML_TYPE_F32 &&
++        dmmv == ctx->device->pipeline_dequant_mul_mat_vec_f32_f32[DMMV_WG_SIZE_SUBGROUP][GGML_TYPE_Q5_K][0] &&
++        d_Y.offset % (4 * sizeof(float)) == 0 && (!batched || stride_batch_y % 4 == 0)) {
++        dmmv = ctx->device->b7_q5_packed;
++    }
++
+     ggml_pipeline_request_descriptor_sets(ctx, dmmv, CEIL_DIV(ne12 * ne13, ctx->device->properties.limits.maxComputeWorkGroupCount[1]));
++    if (batched && src0->type == GGML_TYPE_Q5_K && !dmmv->b7_trace.empty()) {
++        GGML_LOG_INFO("b7: activation offset=%llu stride=%u staged=%d\n",
++                      (unsigned long long) d_Y.offset, stride_batch_y, (int) qy_needs_dequant);
++    }
+ 
+     uint32_t base_work_group_y = 0;
+     while (base_work_group_y < ne12 * ne13) {
+--- a/ggml/src/ggml-vulkan/ggml-vulkan-types.h
++++ b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
+@@ -889,6 +889,7 @@
+     vk_pipeline pipeline_dequant_transpose[GGML_TYPE_COUNT]; // fused dequant+transpose for FA quant-KV
+     vk_pipeline pipeline_fa_kv_rows_copy;
+     vk_pipeline pipeline_dequant_mul_mat_vec_f32_f32[DMMV_WG_SIZE_COUNT][GGML_TYPE_COUNT][mul_mat_vec_max_cols];
++    vk_pipeline b7_q5_packed;
+     vk_pipeline pipeline_dequant_mul_mat_vec_f16_f32[DMMV_WG_SIZE_COUNT][GGML_TYPE_COUNT][mul_mat_vec_max_cols];
+     vk_pipeline pipeline_dequant_mul_mat_vec_id_f32[DMMV_WG_SIZE_COUNT][GGML_TYPE_COUNT];
+ 
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -11623,6 +11623,7 @@
+     ggml_type type;
+     std::array<int64_t, 4> ne;
+     std::array<size_t, 4> nb; // strides (0 = use default contiguous strides)
++    size_t offset = 0; // optional view offset in bytes in a B7 test file
+ };
+ 
+ static bool is_non_contiguous(const input_tensor & src) {
+@@ -11698,7 +11699,7 @@
+         for (size_t i = 0; i < source_count; ++i) {
+             const input_tensor& src = sources[i];
+ 
+-            if (is_non_contiguous(src)) {
++            if (src.offset || is_non_contiguous(src)) {
+                 size_t total_size;
+                 const size_t blck_size = ggml_blck_size(src.type);
+                 if (blck_size == 1) {
+@@ -11715,12 +11716,12 @@
+ 
+                 // Convert bytes to elements, padded to block size for quantized types
+                 const size_t type_size = ggml_type_size(src.type);
+-                size_t backing_elements = (total_size * blck_size + type_size - 1) / type_size;
++                size_t backing_elements = ((total_size + src.offset) * blck_size + type_size - 1) / type_size;
+                 backing_elements = ((backing_elements + blck_size - 1) / blck_size) * blck_size;
+                 ggml_tensor * backing = ggml_new_tensor_1d(ctx, src.type, backing_elements);
+                 source_tensors[i] = ggml_view_4d(ctx, backing,
+                     src.ne[0], src.ne[1], src.ne[2], src.ne[3],
+-                    src.nb[1], src.nb[2], src.nb[3], 0);
++                    src.nb[1], src.nb[2], src.nb[3], src.offset);
+                 // nb[0] does not get set by view_4d, so set it manually
+                 source_tensors[i]->nb[0] = src.nb[0];
+             } else {
+@@ -16935,6 +16936,14 @@
+             name = "";
+         }
+ 
++        // B7 layout probes give explicit strides and append one byte offset
++        // per input after the name. Ordinary exports end at the name.
++        for (auto & src : sources) {
++            if (!(iss >> src.offset)) {
++                break;
++            }
++            GGML_ASSERT(!src.offset || src.nb[0]);
++        }
+         test_cases.emplace_back(new test_generic_op(op, type, ne, op_params, sources, std::move(name)));
+     }
+ 
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -2469,6 +2469,10 @@
+     }
+ 
+     void report_sample(server_slot & slot) const {
++        static const bool b7_trace = getenv("GGML_VK_B7_TRACE") != nullptr;
++        if (b7_trace) {
++            SRV_INF("b7: sample %d\n", (int) slot.stats.n_gen);
++        }
+         if (!slot.task->a3i_request) {
+             return;
+         }
