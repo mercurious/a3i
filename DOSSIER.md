@@ -4170,6 +4170,90 @@ desktop bars. Keep the private driver in the lab and the installed hybrid
 split unchanged. Next separate generation shader work from synchronisation
 and compare submissions to actual presentations (§13.2). No release run.
 
+### 4.62 B7: Qwen3.8 loses frames before the final spin
+
+2026-12-18 22:41–22:42, M1 Max on AC, preemption on, Fedora Mesa 26.3.2.
+One `lab/b7_queue.py qwen38-queue` request at `9ca8e8d`; raw queue and
+presentation records, server log, `smoke.json` and `stats.json` in
+`lab/results/b7/qwen38-queue/`. The server mapped the trace backend
+`448021fc2db7…` and Fedora `9db58d81fd7d…` without an ICD override. LOW,
+8 ms on heavy graphs, zero gap, flash attention, 66/66 layers on Vulkan,
+one 8,192-token slot. Tern with Reduce Motion and both dashboards, no
+Chrome workload. 0.19 other CPU cores during the request, 29.64 W idle
+with the model loaded, 37.64 GiB available after. The router stayed
+empty. No new GPU halt, timeout, fault or OOM kill.
+
+**The first sample is not a decode graph.** No warm-up, 512 uncached
+tokens of the long corpus, 96 sampled. The server checkpointed at 508.
+The 508-wide graph had 1,023 FINE and 2,236 paced submits; the four-token
+tail had 18 stock submits. Then 95 one-token graphs. The trace and control
+agree: **2,236 paced waits and 96 light graphs**, one of them prompt.
+All observed matrix and attention modules were scalar. Server prompt /
+generation 36.03 / 5.24 t/s. A diagnostic, not a comparison with §4.61.
+
+**The host issued the work well before it observed completion.** Every
+decode step had 17 stock submits, 1,557 dispatches, 497 vector products,
+16 attentions and no matrix-matrix dispatches. Across 95 steps: 1,615
+stock calls (188 pre-node flushes, 1,332 batches and 95 tails), 147,915
+dispatches. From entry of the first stock queue call to return of the
+last: median 1.982 ms, range 1.858–2.838. The graph returned, then one
+transfer and an empty fence submission per step. The almost-ready fence
+was on submit 13 every time, after 393 of the 497 vector dispatches.
+
+| Host interval in 18.123 s of decode | Count | Median | Total |
+|---|---:|---:|---:|
+| Stock `queue.submit` call alone | 1,615 | 10 µs | 21.0 ms |
+| Blocking wait on almost-ready | 95 | 143.947 ms | 13.662 s |
+| Status spin on final fence | 95 | 44.171 ms | 4.173 s |
+
+The two waits cover **98.4%** of generation wall time. Graph return to
+observation of the final fence: median 188.254 ms. The final fence was
+already submitted when the first wait began. Do not add its time from
+submission to observation to that of the almost-ready fence. Neither wait
+times a shader or measures time that removing the wait would save.
+
+**Frames.** All 3,526 presentations increased, period 8,333,333 ns,
+sequence always zero. As in §4.41 take one expected refresh per complete
+interval of the 96 × 96 surface. Late >1.5 periods, long >2.75. es2gears
+is a different window; only whole five-second windows below.
+
+| Phase | es2gears FPS | Probe/s | Intervals | Late | Long | Longest ms |
+|---|---|---:|---:|---:|---:|---:|
+| Loaded, idle | 115.3 | 103.49 | 1,241 | 132 (10.6%) | 0 | 21.1 |
+| Prompt | 100.4 / 100.5 | 79.62 | 1,128 | 337 (29.9%) | 46 (4.1%) | 100.0 |
+| Generation | 46.8 / 47.9 / 47.8 | 45.13 | 817 | 747 (91.4%) | 462 (56.5%) | 41.7 |
+
+The **longest** gap was in the short prompt tail. From its `B` to sample
+1 took 684 ms: 8 of 10 complete intervals long, against 38 of 1,117 in
+the 508-token part. One interval crossed that boundary. During the entire
+prompt 335 late and 46 long out of 1,119 expected refreshes inside a queue
+call, wait or intervening interval; 2 late and none long out of 9 outside.
+
+| Host at the expected refresh in generation | Intervals | Late | Long |
+|---|---:|---:|---:|
+| Blocking on almost-ready | 613 | 548 (89.4%) | 361 (58.9%) |
+| Spinning on final | 176 | 176 (100%) | 101 (57.4%) |
+| In a queue call or between calls and waits | 25 | 20 (80%) | 0 |
+| Outside | 3 | 3 (100%) | 0 |
+
+- Sampling 4 ms / 8.333 ms / 50 ms earlier puts **462 / 462 / 441** of
+  the 462 long gaps in waits, out of 808 / 804 / 793 expected refreshes
+  there. The split between blocking and spinning moves: 366 / 406 / 337
+  long in the blocking wait alone. Three outside at zero lead cannot
+  establish an unloaded rate. Use the idle segment for that.
+- **Without predicting a refresh:** take both actual presentation times
+  inside the same `W` record. 337 of 530 intervals wholly inside an
+  almost-ready wait were long, **at least two in every one of the 95
+  steps**, before the spin. 34 of 85 wholly inside a spin were long.
+  Allow the endpoints to straddle the transition within one step: 440
+  long out of 710 complete intervals from blocking start to spin end.
+- The final spin cannot by itself account for the stalls. Neither can
+  the time spent inside host submit calls. But almost all the wall time
+  is in waits, so overlap alone does **not** implicate the waits. The
+  trace has no individual GPU completion times, compositor deadlines or
+  preemption events. It does not distinguish sustained vector work from
+  driver or queue scheduling. No pacing change or private driver rollout.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -4264,6 +4348,7 @@ decode runs unpaced (§4.9).
 | 3. Kernel | **Done 2026-12-07, pass up to 4 ms jobs** (§4.9). Boot argument `asahi.debug_flags=281474976710656`; `run.py synthetic`, `gate1.py`, `gate1.py gap0`. Jobs of 8 and 16 ms still cost frames (87–91 and 48–51 FPS), so stock decode is smooth and stock prefill is not. | Compute probe p99 and es2gears FPS become independent of job length | Record and move on. |
 | M. macOS parity | **Done 2026-12-11** (§4.15). `lab/parity.py`: the same three models and request on the M1 Max under Asahi (stock, LOW queue unpaced, governor) and macOS (stock Metal, Splash). Hybrid rows added the same day (§4.16); with the patched server built like the bundle, the governor's prompt at 158% (Inkling) and 148% (Qwen4) of §4.15's governor, generation at 106% and 95%; gemma 103% and 82%. | None: a side-by-side | n/a |
 | M. Qwen3.8 27B | **Done 2026-12-18** (§4.55, §4.57). Same GGUF on Metal and paced Vulkan. All GPU finished sooner than hybrid but lost frames during generation. | None: a side-by-side | n/a |
+| B7. All-GPU Qwen3.8 | **Product gate passed, desktop failed** (§4.59–§4.62). Faster prompt on the PR, generation below the frame bar on both drivers. Fedora trace: long gaps in every step before the final spin. | 1.3× on prompt products to try a server; §12.5 to ship | Keep hybrid and the installed driver. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
@@ -5334,12 +5419,12 @@ of §11.5 is separate.
 ### 13.2 B7. Dense products and the driver
 
 **Fresh-session handoff, 2026-12-18.** On “Continue B7”, start in `lab/`.
-The queue and presentation diagnostic is built, **not run on Qwen**.
-Next, with the owner's go, one Fedora smoke below. Establish where the
-lost frames occur before changing scheduling, shaders or Mesa. No need
-to rerun the build experiments, profile or server comparison. Read
-§4.59–§4.61 for the evidence and §4.41–§4.42 for the method and its limits.
-`lab/README.md` “B7 queue and presentations” has the recipe and trace format.
+**The authorised Fedora smoke is complete (§4.62). Do not repeat it.**
+Next separate the cost of the generation vector products from the driver's
+barrier policy. Start with code and archived data, not a benchmark. Read
+§4.59–§4.62, §4.35 and “Follow the evidence” below. `lab/README.md` “B7
+queue and presentations” has the trace format. No scheduling fix follows
+from a host wait alone.
 
 #### Why this is next
 
@@ -5356,6 +5441,7 @@ a token take different paths**. Dense Qwen3.8 27B UD-Q4_K_XL (`qwen38`,
 | `0f59e77ce7` | §4.59: 142/142 CPU checks. Products are 88.8% of the isolated Vulkan prompt sum and 78.4% of the token. Hybrid sends 493 wide prompt products to Vulkan and generates entirely on CPU. All GPU sends all 497 one-column generation products to Vulkan's `ggml_vk_mul_mat_vec_q_f16`, **not** the cooperative tile | `perop/qwen38/{asahi.json,table.md,placement.json,gpu.nodes,hybrid.nodes}`; input `lab/perop/qwen38.ops` |
 | `2b9e4a0334` | §4.60: 19 shapes, 95.4% of prompt product time. Weighted 1.338× Fedora, 1.234× PR scalar. Passed the 1.3× **product** gate only | `b7/qwen38-products/{products.json,products.csv}` |
 | `5fa224e7b1` | §4.61: greedy 27/27 IDs through EOS. Prompt +21.3% without / +13.6% with scrolling; generation −6.2% / −10.8%. **Neither driver passed desktop** | `b7/qwen38-turn/turn.json`, `run.log` and `gate1-*.log` in that directory |
+| `9ca8e8d0b9` instrument | §4.62: one Fedora trace. All 95 decode steps had long presentation gaps before the final spin. Host waits cover 98.4% of decode; not a GPU timeline | `b7/qwen38-queue/{smoke.json,stats.json,queue.gz,frames.gz}` |
 
 §4.61 was all GPU, context 8,192, 3,046 uncached in, 192 out. All 64
 generation windows below 85 FPS, even on Fedora. Chrome late generating:
@@ -5395,23 +5481,26 @@ built here is `448021fc2db7…`, not §4.61's control.
   with denominators, including the earlier samples (§4.41). This is the
   96 × 96 surface, not KWin's render trace or proof of preemption.
 
-**Next stopping point, only with approval:** `python3 b7_queue.py <new-label>`.
-One uncached Qwen3.8 request, 512 in / 96 out. Fedora, one slot, all GPU
-at 8,192, LOW, 8 ms, zero gap, heavy graphs only. Keep the probe and
-es2gears visible. Require idle, prompt and generation coverage, multiple
-whole five-second generation windows, verified shader paths, paced waits
-and light graphs matching the control deltas and stock dispatches, submits
-and synchronization in decode. Keep `results/b7/<label>/` even on failure.
-`python3 b7_stats.py <label>` reanalyzes without a server. Record the counts,
-late and long rates and conditions in the next §4 entry before proposing
-a fix. No depth ladder or driver comparison.
+**Recorded once.** `python3 b7_stats.py qwen38-queue` reanalyzes offline.
+512 uncached in (508 + 4), 96 out, one slot, all GPU at 8,192. Each step
+after sample 1 issued 17 stock submits with 497 vector products. Median
+1.98 ms from first to last queue call, then the host waited on the 13th
+submit and the final fence. 337 long intervals lay wholly inside blocking
+waits, 34 wholly inside spins. This does not tell us which dispatch the
+GPU was executing. Keep the four-token prompt tail separate: it had the
+longest presentation gap of the request.
 
 #### Follow the evidence
 
 - **Driver vs vector work.** §4.35 measured Gemma's small ops, not Qwen3.8.
   Use `tiles.ops("qwen38", "generation")` (20 shapes, 95.3% of token
-  product time), not `mesa.token_ops()` or the 19 prompt shapes. For a
-  separate approved barrier comparison use the **same PR binary**,
+  product time), not `mesa.token_ops()` or the 19 prompt shapes.
+  `b7_products.py` currently selects and checks **prompt** matrices;
+  `b7.dispatch()` expects `matmul_` and the control's `GGML_VK_B7_TRACE`
+  does not report `mul_mat_vec`. Verify actual vector dispatches before
+  timing, not cooperative capability. Weight by `generation_nodes` and
+  preserve the prompt gate. For a separately approved barrier comparison
+  use the **same PR binary**,
   matrix setting and launch policy. Compare the normal non-sparse G13X
   word `0x17f` (override unset) with `HK_CDM_BARRIER_MASK=1048575`
   (`0xfffff`) on the test child alone. Keep `HK_PERFTEST` fixed. Check
