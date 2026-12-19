@@ -3809,10 +3809,11 @@ visible when it happens, and the frames a rebuild costs, which the Mac did not h
 2026-12-18 14:11–14:52, macOS 27.2.1, `metal.py run qwen38 qwen38 …`, `lab/results/metal/qwen38.json`
 (`qwen38.log`, `qwen38-preconditions.txt`, the two server logs). b13019 on Metal, all on the GPU,
 `unsloth/Qwen3.8-27B-GGUF` UD-Q4_K_XL (§11.6 has the file). Three rounds a row, `macos/frames`
-beside it. The laptop as it was: on battery, Tern open with this session in it, oMLX and Splash
-idle with their own copy of the model loaded (about 8 GB resident), load average 5.0, 3 h 52 min after
-boot. The GPU drew 32–33 W and its mean clock while on was 1,156–1,164 MHz for the prompt and
-933–992 MHz generating; §4.20 read 1,296 MHz in both on AC.
+beside it. **On AC except for about two minutes at the start**, with no measurable effect on
+the results, per the owner. `machine.power` and `qwen38-preconditions.txt` report only the
+source at startup. Tern open, oMLX and Splash idle with their own copy of the model loaded
+(about 8 GB resident), load average 5.0, 3 h 52 min after boot. The GPU drew 32–33 W and its
+mean clock while on was 1,156–1,164 MHz for the prompt and 933–992 MHz generating.
 
 | Request | Prompt t/s | Generation t/s | First token | Worst frame window | Footprint |
 |---|---|---|---|---|---|
@@ -3829,8 +3830,7 @@ boot. The GPU drew 32–33 W and its mean clock while on was 1,156–1,164 MHz f
 - **The prompt loses a tenth from 3,046 to 23,184 tokens**, 80.0 to 72.4 t/s; generation does not
   move. The server used 0.01–0.03 of a core: all of it is the GPU.
 - The third-party 131 and 12.3 t/s for a 27B Q4_K_M on this chip (§4.3) were not met: 61% and 59%
-  of them. On battery and at a lower clock than §4.20's; how much of the distance that is was not
-  measured.
+  of them. The reason for the difference was not measured.
 - **For §11.6** this is the parity bar in §4.15's sense: 80.0 and 7.3 t/s. a3i's installed setup
   reads its three models at 38–71% of Metal's prompt (§11.1).
 
@@ -3881,7 +3881,8 @@ the boot before and after, no suspend.
 the unit's split for this 16.4 GiB file: batches of 512 or more can go to the GPU, generation
 on six CPU threads. All GPU is `-ngl -1`. Medians of server timings, read plus generation for
 the total, no load. Frames: lowest 5 s es2gears window reading / generating. Other cores:
-work beside the server. For comparison Metal was on battery, three rounds, `macos/frames`.
+work beside the server. Metal: three rounds with `macos/frames`, on AC except for the first
+two minutes or so (§4.55).
 
 | Setup | Context | Out | Prompt / generation t/s | Read / total s | Worst FPS | Other cores |
 |---|---:|---:|---:|---:|---:|---:|
@@ -4627,8 +4628,8 @@ sha256sum Qwen3.8-27B-UD-Q4_K_XL.gguf
 `lab/console.py` at `http://127.0.0.1:18737/` in Tern with Reduce Motion on (§4.50): `tune`
 runs on port 18733 with its own control file, so the installed dashboard on 8088 does not see
 its requests. Release the router's loaded model through the governor before loading a lab
-model (§4.51). The power the machine is on, as it is: §4.55's Metal row was taken on battery.
-Record the boot's age, suspends and halts, and what else was at work beside the server.
+model (§4.51). Record the power source at the start and any known changes during the run,
+the boot's age, suspends and halts, and what else was at work beside the server.
 
 **Steps**, from `lab/`, two rounds a cell (§11.4), each read before the next is started:
 
