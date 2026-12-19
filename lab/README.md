@@ -813,6 +813,7 @@ python3 b8.py <new-label> --panel <check-label>  # host-weighted verification wi
 python3 b8_mtp.py <new-label> <width-label>  # after ./b7-server --mtp: same target plus counters, off/MTP/MTP/off
 # With §4.82's exact Qwen3.8-27B-DFlash2-Q4_K_M.gguf under ../deps/dflash2/, not ~/models:
 python3 b8_mtp.py <new-label> <width-label> --dflash <mtp-label>  # two arms against those controls
+python3 b8.py <new-label> --threads <width-label>  # four-wide native CPU verification only: four and six threads
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
@@ -1001,6 +1002,7 @@ says where.
 | `results/b7/preview-{products,edges,select,greedy}/` | 12-19 01:57–02:06 | B7 (`../DOSSIER.md` §4.80). AC, 0.27–0.75 other cores. Integrated CPU and Vulkan libraries, 264 CPU matches, four boundary and six selection checks, 64 identical greedy ids in both controls. `widths.json`, `boundary.json`, `selection.json`, `cpu.json`, test inputs and logs |
 | `results/b7/native-mtp/` | 12-19 02:08–02:18 | B8 (`../DOSSIER.md` §4.81). AC, 0.53–0.84 other cores. Qwen3.8 embedded head vs off; identical edit and code ids, tool call correct, prose parted at token index 5. `mtp.json`, driver and worker logs |
 | `results/b7/matched-dflash/` | 12-19 02:18–02:23 | B8 (`../DOSSIER.md` §4.82). AC, 0.61–0.89 other cores. Same target by hash, Inco DFlash2 on CPU. Two rounds, no gain over MTP across matched work. `mtp.json` and logs |
+| `results/b7/{verify-threads,edit-products,edit-check}/` | 12-19 02:23–02:24 | B8 (`../DOSSIER.md` §4.83). AC, 0.34–0.49 other cores. Six threads on the four-wide verifier, same recorded logits summaries, 79.5% of four threads' time. Console preflight stop and 33 CPU matches at 159. `widths.json` and logs |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

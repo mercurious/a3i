@@ -1,4 +1,4 @@
-// b8.py supplies an archived prefix and fixed continuation, then (width, count)
+// b8.py supplies an archived prefix and fixed continuation, then (width, count, threads)
 // requests. Restore the same sequence before each request. No sampler or draft.
 #include "llama.h"
 #include "ggml-backend.h"
@@ -64,8 +64,10 @@ int main(int argc, char ** argv) {
 
     std::vector<float> reference(placement ? 0 : length * vocab);
     bool have_ref = false;
-    int width, count;
-    while (scanf("%d %d", &width, &count) == 2) {
+    int width, count, threads;
+    while (scanf("%d %d %d", &width, &count, &threads) == 3) {
+        GGML_ASSERT(threads == 4 || (threads == 6 && !gpu && width == 4));
+        llama_set_n_threads(ctx, cp.n_threads, threads);
         GGML_ASSERT(width > 0 && width <= length && count >= width && count <= length && count % width == 0);
         GGML_ASSERT(placement || have_ref || (width == 1 && count == length));
         auto mem = llama_get_memory(ctx);

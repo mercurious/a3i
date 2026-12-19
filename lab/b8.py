@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""python3 b8.py LABEL [--panel CHECK]  Qwen3.8 verification at widths 1,2,4,8,16.
+"""python3 b8.py LABEL [--panel CHECK | --threads WIDTH_RUN]   Qwen3.8 verification.
+
+--threads: four CPU positions only, same panel library and inputs as a
+completed --panel run. Try the six generation threads for verification
+instead of the four hybrid prompt threads. No wide prompts or GPU changes.
+Require identical decisions and >=5% less time to try a server.
 
 Use §4.59's Fedora control, all GPU and host weights, no draft. CPU checks
 before the model, then a separate placement process per arm before timing.
@@ -107,9 +112,9 @@ def host_placement(path):
     return out
 
 
-def read_pass(proc, raw, width, count, layout):
+def read_pass(proc, raw, width, count, layout, threads):
     start = time.monotonic()
-    proc.stdin.write(f'{width} {count}\n')
+    proc.stdin.write(f'{width} {count} {threads}\n')
     proc.stdin.flush()
     times, logits = [], []
     for line in proc.stdout:
@@ -177,19 +182,23 @@ def measure(data, row, device, layout):
                 raise RuntimeError('no LOW priority queue')
             gate1.pace_set(bench.BUDGET_US, 0, gate1.PACE_HEAVY_GRAPHS)
             for i in range(1 if layout else ROUNDS + 1):
-                order = WIDTHS[::-1] if i % 2 else WIDTHS
-                for width in order:
+                if data.get('thread_control'):
+                    order = [(4, 4), (4, 6)] if i else [(1, 4), (4, 4), (4, 6)]
+                else:
+                    order = [(width, 4) for width in WIDTHS]
+                for width, threads in (reversed(order) if i % 2 else order):
                     signal.alarm(120)
                     b7_profile.check(data)
                     b7_profile.watched()
-                    progress.note(f"{row['name']} · {'warm-up' if i==0 else 'round '+str(i)} · {width} logits per pass")
+                    progress.note(f"{row['name']} · {'warm-up' if i==0 else 'round '+str(i)} · {width} logits per pass, "
+                                  f"{threads if width > 1 else 6} CPU threads")
                     count = width if layout or (i == 0 and width > 1) else N
-                    group = read_pass(proc, raw, width, count, layout)
-                    group.update(round=i)
+                    group = read_pass(proc, raw, width, count, layout, threads)
+                    group.update(round=i, threads=threads if width > 1 else 6)
                     row['work'].append(group)
                     progress.step()
                     if not layout:
-                        print(row['name'], i, width, round(statistics.mean(group['pass_us'])/1000, 2), 'ms,',
+                        print(row['name'], i, width, group['threads'], 'threads,', round(statistics.mean(group['pass_us'])/1000, 2), 'ms,',
                               group['changed'], 'different argmax /', count, flush=True)
                     if not layout and width == 1 and group['changed']:
                         raise RuntimeError('one-token greedy path did not repeat')
@@ -222,6 +231,14 @@ def measure(data, row, device, layout):
                 raise RuntimeError(f'{device} width {w}: {row["placement"][w]}')
     else:
         timed = [g for g in row['work'] if g['round']]
+        if data.get('thread_control'):
+            if any(g['logits'] != timed[0]['logits'] for g in timed[1:]):
+                raise RuntimeError('verification logits summaries changed between thread counts')
+            by_thread = {n: [statistics.mean(g['pass_us']) for g in timed if g['threads'] == n] for n in (4, 6)}
+            row['thread_us'] = by_thread
+            row['share'] = statistics.median(by_thread[6]) / statistics.median(by_thread[4])
+            print('six / four threads:', round(row['share'], 4), flush=True)
+            return
         cost = {w: [sum(g['pass_us']) / len(g['pass_us']) for g in timed if g['width'] == w] for w in WIDTHS}
         row['mean_pass_us'] = cost
         base = statistics.median(cost[1])
@@ -229,7 +246,7 @@ def measure(data, row, device, layout):
         print(device, 'tokens required per pass before draft costs', row['break_even_tokens'], flush=True)
 
 
-def main(label, checked=None):
+def main(label, checked=None, threads=False):
     run.RES = run.LAB / 'results/b7' / label
     run.RES.mkdir(parents=True)
     for sig in (signal.SIGALRM, signal.SIGINT, signal.SIGTERM):
@@ -237,7 +254,7 @@ def main(label, checked=None):
     parity.register(MODEL)
     b7_profile.watched()
     devices = ('host',) if checked else ('host', 'gpu')
-    data = b7_profile.conditions(len(devices) * len(WIDTHS) * (ROUNDS+2))
+    data = b7_profile.conditions(3 + 2*ROUNDS if threads else len(devices) * len(WIDTHS) * (ROUNDS+2))
     source = run.LAB / 'b8.cpp'
     headers = run.LAB.parent / 'build-src'
     cmd = ['clang++', '-O3', '-std=c++17', '-Wall', '-Wextra', '-Werror', f'-I{headers}/include',
@@ -253,6 +270,14 @@ def main(label, checked=None):
                 context=8192, prefix=96, continuation=N, n_threads=6, n_threads_batch=4, flash_attn=True,
                 model=MODEL, machine=parity.machine(), files=parity.check_files(MODEL),
                 input_sha256=run.sha256(prior), tokens=tokens)
+    if threads:
+        data['thread_control'] = checked
+        control = json.loads((run.RES.parent / checked / 'widths.json').read_text())
+        if (control['tokens'] != tokens or control['files'] != data['files'] or
+                [r['name'] for r in control['runs'] if 'error' not in r] != ['layout-host', 'time-host'] or
+                control['runs'][0]['placement']['4']['products'] != {'CPU': {'4': 497}}):
+            raise RuntimeError('expected the same verified four-wide CPU workload')
+        checked = control['panel']['checked']
     if checked:
         prior = json.loads((run.RES.parent / checked / 'panel.json').read_text())
         root = b7_router.BUILDS[prior.get('variant', 'arm')]
@@ -266,14 +291,14 @@ def main(label, checked=None):
         data['expected'] = {fedora: expected[fedora], str(vk): run.sha256(vk)}
     else:
         b7_profile.capture(data, 'check-products', 'widths', lambda row: check_products(data, row))
-    for layout in (True, False):
+    for layout in ((False,) if threads else (True, False)):
         for device in devices:
             name = ('layout-' if layout else 'time-') + device
             b7_profile.capture(data, name, 'widths', lambda row: measure(data, row, device, layout))
 
 
 if __name__ == '__main__':
-    if not ((len(sys.argv) == 2 or (len(sys.argv) == 4 and sys.argv[2] == '--panel'))
+    if not ((len(sys.argv) == 2 or (len(sys.argv) == 4 and sys.argv[2] in ('--panel', '--threads')))
             and all(re.fullmatch(r'\w[\w-]*', s) for s in sys.argv[1::2])):
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[3] if len(sys.argv) == 4 else None)
+    main(sys.argv[1], sys.argv[3] if len(sys.argv) == 4 else None, sys.argv[2:3] == ['--threads'])

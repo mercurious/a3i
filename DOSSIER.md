@@ -5225,6 +5225,32 @@ OOM kill or suspend. Worst measured window 115.0 FPS, no scrolling.
   104.72 / 101.20. No 5% over MTP, ≥5 GiB less available at load,
   and a much slower prose continuation. No new download for the user.
 
+### 4.83 B8: verification does not share the GPU's prompt workload
+
+12-19 02:23–02:24. `lab/b8.py verify-threads --threads verify-preview`.
+§4.81's edit has **33 four-row target calls**, every row returns logits.
+b13019's `llama_context::process_ubatch` takes the batch pool for
+`n_tokens > 1`, so these use the four prompt threads even though §4.79
+found all 497 products on CPU. This is not a reason to increase `-tb`
+during offloaded prefill (§4.18).
+
+Same binary libraries, inputs, checkpoint and per-logit comparison as
+the host in §4.79. One worker, same 16 fixed positions, change threads
+only for width four, reverse order each round. Four threads 406.89 /
+404.78 / 406.24 ms a call, six **313.89 / 322.92 / 336.91** (79.5% of
+the median). Same reported winners, margins and error summaries over
+all positions in all six groups, including §4.79's one discrepancy
+against serial. AC, 0.49 other cores, both dashboards shown, no frame
+probe, ≥35.01 GiB available after load. `lab/results/b7/verify-threads/`.
+**Try the generation pool for the host verifier**, not for the draft or
+wide read. Require an actual wall saving over the same MTP head.
+
+`edit-products/`: old console still reported a lab run on the first
+preflight; stopped before touching the GPU. After it reported the plan
+ended, `edit-check/`: all 33 preview CPU matches on Vulkan at 159
+columns (the edit's 163 less the checkpoint tail). 0.34 other cores.
+No new halt, fault, timeout, OOM kill or suspend in these checks.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5334,6 +5360,7 @@ decode runs unpaced (§4.9).
 | B7. Preview integration | **Numerics, selection and edges passed**, short request under the desktop bar (§4.80). | Same binaries for product checks, switch, fallback and greedy answer | Keep isolated through the workload gates. |
 | B8. Embedded draft | **Edit and code faster, tool correct, prose diverged** (§4.81); worst 117.0 FPS. | Verified four-wide target, all costs included | Opt in for a measured edit, not a default. |
 | B8. DFlash2 | **No gain over MTP** across the matched edit, code and tool (§4.82). | Same weights on target, seven proposals, all costs | No external draft in the preview. |
+| B8. Verification pool | **Six threads saved 20.5%** on identical four-position target calls (§4.83). | Same logits summaries | Check the completed edit; no change to wide prompts. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
