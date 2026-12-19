@@ -5991,6 +5991,45 @@ No new GPU fault, timeout, halt, OOM or suspend.
   removed the temporary home. Both private ports free. Same live
   services, same three installed files and no model loaded.
 
+### 4.103 Tool returns and file edit on the corrected worker
+
+12-19 07:05–07:18, `lab/results/b7/range-fast-{clean,scroll,edit-scroll,edit}/`.
+§4.101 build, normal model path on private ports, `--short --mtp`,
+active 8 ms, 65,536, no disk slots. Three fresh workers in each block.
+AC, both dashboards up, Tern Reduce Motion, ≥26.03 GiB available
+after the requests. No further halt, fault, timeout, OOM or suspend.
+
+**Same work as §4.93 and §4.94.** Reuse those shipped controls, not
+the earlier candidate measurements. The third scrolling tool control
+had two GPU halts at teardown after all answers (§4.88). Identical
+rendered inputs by digest. Correct file names in order, exact final
+measurements and exact edited file on every preview request (24/24).
+On the returns 407 + 715 reused, 280 + 236 evaluated, 28 + 12
+generated. One more token generated on the opening call and one
+more reused on the last return than shipped, as in §4.93. Edits all
+163 in, 133 out. Accepted 21/21 and 9/9 proposals on the returns
+and 99/99 on the edit each time.
+
+Wall from send to last delta and stream end, after loading. For the
+tools sum the two returns; opening call 16.97 / 17.64 s clean / scroll
+on preview, not in the sum. First useful output on the first measured
+request. Rates of improvement from medians, not fastest rounds.
+Worst 5 s frame windows over the measured work.
+
+| Work | Shipped median s | Preview rounds s | Median s | Saved | First s | Read / generate s | Worst FPS | Other cores |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Tools clean | 116.82 | 25.99 / 24.08 / 22.96 | **24.08** | 79.4% | 11.18 | 18.15 / 5.92 | 112.8 | 0.72–0.79 |
+| Tools scroll | 117.39 | 24.70 / 24.82 / 24.64 | **24.70** | 79.0% | 11.49 | 18.84 / 5.88 | 113.2 | 0.80–0.89 |
+| Edit clean | 62.83 | 19.99 / 20.24 / 20.58 | **20.24** | 67.8% | 5.83 | 5.83 / 14.43 | 114.8 | 0.61–0.74 |
+| Edit scroll | 65.30 | 20.68 / 21.30 / 21.85 | **21.30** | 67.4% | 6.26 | 6.26 / 15.04 | 113.0 | 0.78–0.94 |
+
+**Speed and task pass; desktop fails.** Chrome late on the two
+resumed reads 4.6 / 4.7%, 5.3 / 3.4%, 4.9 / 5.0%. On the edit read
+5.5 / 4.9 / 7.3%. Loaded idle immediately before the six sequences
+0.3–0.4% late, gears ≥120.3 FPS. This time even the idle readings
+leave no ambiguity about the missed bar. Neither a general code
+benchmark nor a guarantee of identical greedy output.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6120,6 +6159,7 @@ decode runs unpaced (§4.9).
 | Gate 4 at depth | **All 12 answers correct** (§4.100); cold frame losses remain. | 1,531 and 6,393 reused both sides of the old threshold, 207 evaluated | No new eviction heuristic. |
 | Corrected cold worker | **27/27 cold lengths, frames failed** (§4.101). | Storage-safe backend and the real installed units, no slot changes | No release. |
 | Corrected preview admission | **Passed** (§4.102). | Actual worker selection, CPU and replay equality, greedy default, isolated update and rollback, chat and disk return | No claim of identical sampling with options. |
+| Corrected short turns | **67.4–79.4% less wall, all correct; frames failed** (§4.103). | Complete work after load, three rounds clean and scrolling | Keep earlier offload and drafting opt-in. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened

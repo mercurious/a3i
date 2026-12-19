@@ -268,21 +268,23 @@ The options are independent and off by default:
 On the M1 Max 64 GB, Qwen3.8 27B, AC, 65,536-token context, three rounds each
 after model load. Median seconds through the same completed work, installed
 binaries versus `--short --mtp` on private ports. The desktop was in use
-(0.57–1.00 other CPU cores); “clean” means no scripted scrolling.
+(0.58–1.00 other CPU cores); “clean” means no scripted scrolling.
 
 | Work | Installed, clean | Preview, clean | Installed, scrolling | Preview, scrolling |
 |---|---:|---:|---:|---:|
-| Two returns after file reads, through the correct answer | 116.82 | **24.70** | 117.39 | **26.18** |
-| Edit one timeout and return the full file | 62.83 | **19.84** | 65.30 | **20.39** |
+| Two returns after file reads, through the correct answer | 116.82 | **24.08** | 117.39 | **24.70** |
+| Edit one timeout and return the full file | 62.83 | **20.24** | 65.30 | **21.30** |
 
-Without either option, the preview took 59.83 s clean and 62.34 s scrolling on
-the two file returns, with the same token counts as the installed worker (AC,
-0.70–0.97 other cores, `DOSSIER.md` §4.97). Start there for less GPU work.
+Start without either option for less GPU work. In a separate comparison before
+the long-prompt fix, the same ARM code took 59.83 s clean and 62.34 s scrolling
+on the two returns. It matched the installed token counts and submitted no
+paced GPU work (AC, 0.70–0.97 other cores, `DOSSIER.md` §4.97).
 
-With both options on, the preview fell to 111.5 FPS scrolling and Chrome was
-3.8–6.9% late on the return reads. One control finished correctly but the GPU halted
-twice during lab teardown. See `DOSSIER.md` §4.88, §4.93–4.94. These are specific
-short tasks, not a speedup for long prompts or all models.
+With both options on, the preview fell to 113.2 FPS on the scrolling tool returns.
+Chrome was 3.4–5.3% late reading them, above the 1.1% limit. One installed-binary
+control finished correctly but the GPU halted twice during lab teardown.
+See `DOSSIER.md` §4.88, §4.93–4.94 and §4.103. These are specific short tasks,
+not a speedup for long prompts or all models.
 
 Short offload and multi-token verification can change even greedy answers. For a
 comparison with the original generation path, omit both options. With `--remember`,
