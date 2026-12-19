@@ -2,6 +2,11 @@
 
 Instruments and raw data behind `../DOSSIER.md`. Unprivileged; nothing here installs anything.
 
+For the owner's next full-steam-ahead session, the standing run approval
+in [`../DOSSIER.md` §13.2](../DOSSIER.md#132-b7-dense-products-and-the-driver)
+satisfies the per-run approval steps below. Dashboard, workload isolation,
+safety stops and evidence requirements still apply.
+
 ## Build
 
 ```sh

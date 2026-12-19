@@ -1,8 +1,9 @@
 # a3i feasibility dossier
 
-**[Fresh session: continue B7](#132-b7-dense-products-and-the-driver).**
-Start with the missing trace of Qwen3.8 generation, not another benchmark.
-The private driver stays in the lab. Keep B6 on Fedora with the hybrid preset.
+**[Fresh session: continue B7, full steam ahead](#132-b7-dense-products-and-the-driver).**
+The native timing trace is complete (§4.68). The owner has approved all
+runs for the next session through a product ready to ship. Start at the
+handoff, not by repeating the trace.
 
 2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536; §4.54–§4.57, agent sessions and Qwen3.8 on both boots; §13, B6–B9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
@@ -5839,11 +5840,65 @@ of §11.5 is separate.
 
 ### 13.2 B7. Dense products and the driver
 
-**Fresh-session handoff, 2026-12-19.** On “Continue B7”, start in `lab/`.
-**The four requests (§4.66) and single native timing trace (§4.68)
-are complete. Do not repeat them.** Next work is offline: separate
-the probe's frame cycle from GPU command timing. No go for another
-measurement, no release or installed changes.
+**Fresh-session handoff, 2026-12-19.** On “Continue B7” or “Full steam
+ahead”, start in `lab/`. The owner will be away. **All runs are approved
+for this next session on the owner's M1 Max, until a new product is ready
+to ship.** This is the go for correctness checks, probes, watched runs,
+long comparisons, justified repeats, follow-ons and release benchmarks.
+It covers the per-run approval language in `AGENTS.md`, `lab/README.md`
+and earlier handoffs. Keep working through the results without waiting
+for a reply after each step. Tell the owner what is running through the
+console and leave a record they can read on return.
+
+**Finish with a user-visible improvement, not an instrument.** The goal
+is a faster useful answer on a desktop the owner can still use. Prefer
+a faster Qwen3.8 turn that holds the desktop, delivered through a3i's
+normal model path. A shader that speeds up only a private all-GPU lab
+server is not that product. Neither is a dashboard diagnosis alone.
+Run approval is not approval to change the live installation, publish,
+tag or push the next session's work. Leave a locally committed candidate
+for the owner to review and ship.
+
+#### Work through to a product
+
+1. **Start from the evidence.** §4.66 and §4.68 are complete. Start with
+   the frame-cycle question below. Use the archives to verify the join
+   before the first live capture. Then run it, read it and act on it
+   without another go. Do not spend the session improving a probe once
+   it can distinguish the decisions at hand.
+2. **Test the decision.** If the client is late to submit, separate
+   that from delay after submission. If frames are lost with work
+   already queued, locate the delay before changing pacing. If the
+   severe stalls don't recur, keep that result and move on. Do not
+   chase a cleaner desktop. Compare a single change to the real
+   baseline on identical work. For Qwen3.8 that includes the shipped
+   hybrid, not only PR default versus packed. Include active use,
+   scrolling and the actual model selection path.
+3. **Follow the strongest result.** If B7 cannot beat the installed
+   path at acceptable frames, keep the lab result and move to an
+   evidence-backed product change rather than stopping to ask. Two
+   leads already on Fedora: narrow routed products for short turns
+   (§12.3), or preserving more of a conversation on return (§13.1,
+   Gate 4). Pick by measured time saved on real turns; don't launch
+   every matrix. Keep failed rows and change course when they rule
+   something out. No speculative decoding without §13.3's width test.
+4. **Qualify the deliverable.** Name the workload and primary measure
+   before timing. Apply §11.4 and §12.5. Test the exact candidate,
+   including how it is selected and how unsupported cases stay on the
+   working path. Verify updates and rollback in isolation. A private
+   build does not become the installed baseline: `bench.py run`'s
+   `installed` block measures the live services, and `BENCH_ICD` skips
+   that block. Record which binaries and driver actually ran. No credit
+   for a gate that was not run on the candidate.
+5. **Hand back.** Commit each whole change locally, including its
+   evidence. Finish with the runnable product, what changed for the
+   user, how to try it and roll it back, matched numbers, gate results,
+   limitations, and the release decision. Update the user docs and
+   changelog, including `### Measured` for speed changes. Mark this
+   session's approval spent here and in `AGENTS.md` at handback. If a
+   safety stop or external dependency blocks one path, do safe work on
+   the others. If none can ship, identify the actual blocker and the
+   best verified result; never lower a bar or call a lab win a release.
 
 The packed q5_K shader cut isolated product time by 21.5% (§4.64).
 It matched 34/34 CPU cases across both arms and all 27 greedy IDs
@@ -5889,7 +5944,7 @@ The PR's faster prompt is real in these rows; neither the product gain nor
 the slower token explains the frame loss. §4.61 did not capture queue or
 presentation timestamps. Do not infer GPU occupancy from FPS or host time.
 
-#### Next: which part of the probe's frame cycle was late?
+#### First question: which part of the probe's frame cycle was late?
 
 Start offline with §4.68 and `lab/wlvsync.c`. The server submitted
 ahead. There were presentations inside compute commands, but neither
@@ -5909,11 +5964,10 @@ probe and §4.62 hashes intact. Verify the join offline including discarded
 and outstanding feedback. Don't add a round trip, a wait or any change
 to how often the client draws to time it.
 
-Record dashboard visibility beside a future authorised run, not as a
-switch to sweep. §4.50's damage and mailbox readings are context, not
-proof about this run. Never close a dashboard to take a measurement.
-The severe stalls did not recur, so don't infer a remedy. No new GPU
-run without the owner's word, no change of pacing or driver.
+Record dashboard visibility beside the run, not as a switch to sweep.
+§4.50's damage and mailbox readings are context, not proof about §4.68.
+Never close a dashboard to take a measurement. Keep the first observation
+separate from any change of pacing or driver.
 
 #### What must stay fixed
 
@@ -5948,9 +6002,11 @@ run without the owner's word, no change of pacing or driver.
 
 #### Run contract
 
-- Work locally. Do not run `install.sh` (it follows release tags), change
-  the installed driver, kernel, units, hybrid presets or governor. No
-  further push or tag without the owner's word. Ignored local inputs:
+- Work locally. Stage changes in isolation: the live units are linked
+  to this checkout. Do not run the installer against the owner's system
+  (it follows release tags), change the installed driver, kernel, units,
+  presets or governor, or restart the desktop. No sudo or reboot.
+  Ignored local inputs:
   `deps/b7/drivers.json`, `deps/b7/{server,qualify}/{build.txt,bin/}`,
   the two `qualify` SPIR-V files named in its manifest and
   `deps/b7/trace/frames`. If missing, see `lab/README.md` “B7” for
@@ -5966,20 +6022,27 @@ run without the owner's word, no change of pacing or driver.
   `http://127.0.0.1:8088/a3i/dashboard` open in Tern, Reduce Motion on.
   For a lab server reuse or start `python3 console.py` from `lab/` and
   open `http://127.0.0.1:18737/` before running; 8088 cannot see lab
-  requests. Tell the owner. Check for active requests. Unload an idle
-  router model through the governor first and restore it on exit, including
-  failure. Never interrupt live work.
-- This handoff authorises no new benchmark. Get the owner's go before
-  a watched run or long comparison.
-  Use fresh labels, keep failures, record AC/battery, concurrent work,
-  driver hashes and boot counters. No repeats to remove confounds. Halt,
-  GPU fault, timeout or OOM ends the arm. For a runaway write budget zero
-  to **the lab's** `gate1.CTL` before stopping it, never the installed file.
-- New shapes need CPU agreement before timing. For any later speed claim
-  use §11.4 and §12.5: at least 5% on the named workload, correctness,
-  worst-window 118 FPS and at most 1.1% late Chrome frames reading,
-  cold bench and measured changelog. Keep results and logs with
-  `lab/README.md`, the next §4 entry and this handoff; commit locally.
+  requests. Announce the run; don't wait for an acknowledgement. Use
+  `progress` and `python3 progress.py note '<decision>'` so the console
+  explains the work in flight. Check `/a3i/requests` for active work
+  and `/v1/models` for router state. Unload an idle router model through
+  the governor first and restore it on exit, including failure. Never
+  interrupt live work or run competing GPU arms concurrently.
+- Use fresh labels, keep failures, record AC/battery, concurrent work,
+  dashboard visibility, loaded library hashes and boot counters. Use
+  repeats to answer a specific question, not to remove confounds. A
+  halt, GPU fault, timeout or OOM ends the arm. For a runaway write
+  budget zero to **the lab's** `gate1.CTL` before stopping it, never
+  the installed file. Preserve the logs, diagnose before resuming and
+  never loop on a failing workload.
+- New shapes need CPU agreement before timing; new shader paths need
+  greedy agreement too. Follow `AGENTS.md`'s backend checks before
+  timing a new dispatch cut. Speed bar: ≥5% on the named workload,
+  ≥118 FPS worst window and ≤1.1% late Chrome frames reading. Two
+  rounds for a first look, three for quoted numbers. Include the cold
+  `python3 bench.py run <fresh-label>` regression check on all three
+  shipped models. Keep results and logs with `lab/README.md`, the
+  next §4 entry (start at §4.69), §8 and this handoff; commit locally.
 
 
 ### 13.3 B8. What a verification pass costs
