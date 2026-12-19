@@ -4378,6 +4378,65 @@ and guard the original path where they do not hold. Check greedy output
 and the desktop before considering deployment. The installed hybrid
 runs generation on CPU; this change cannot speed up that path.
 
+### 4.65 B7: the packed q5_K path in a server, correctness only
+
+2026-12-18 23:33:59–23:35:19. `lab/b7_qualify.py qwen38-qualify` at
+`6f7a40eff8`; `lab/results/b7/qwen38-qualify/`. M1 Max on AC, preemption
+on, Tern with Reduce Motion and both dashboards. Router empty. Other CPU
+cores 0.34 / 0.32 checking layouts, 0.31 / 0.41 for the server arms.
+No new GPU halt, timeout, fault or OOM kill. No timing or frame comparison.
+
+**The base address is not enough.** The PR requires a 16-byte aligned
+storage buffer descriptor. The next activation vector can still start
+two floats off a four-float boundary: `ggml_vk_dim01_contiguous` allows
+padding between batches. `b7-qualify.patch` keeps both §4.64 modules
+in the same process and selects after any copy, on the bound offset and
+effective batch stride. At odd float strides even the original shader's
+index in pairs would round down. Stage those inputs contiguously on both
+arms. No change to the installed backend.
+
+**34/34 CPU matches.** Each arm ran ten layout probes followed by all
+seven exported q5_K generation shapes, including the V projection below
+§4.63's selection threshold. The two SPIR-V hashes matched §4.64. The
+control dispatched the original shader on all 17. On the packed arm:
+
+| Case | What ran |
+|---|---|
+| One 256-weight block, odd output rows, three blocks, both odd with nonzero view offsets | Packed on all four, including the last row of 65 |
+| 768 floats with batch stride 772 | Direct, packed |
+| Same with stride 770 | Direct, original |
+| Stride 769, padded row, padded fourth dimension | All three copied to offset 0, stride 768, then packed |
+| Two columns | Original |
+| All seven generation shapes | Packed |
+
+`check.ops` has dimensions, byte strides and view offsets.
+`layouts-*.log` and `.stderr` have CPU verdicts, effective strides and
+dispatches. This is the harness's numerical check, not bitwise equality.
+
+**Greedy agreement with actual use.** Two fresh servers, one request
+each, no warm-up. Both mapped the same PR `88f0e7d74193…` at the default
+barrier and qualification backend `d14e04c8e198…`. LOW, 8 ms on heavy
+graphs, gap zero, all 66 layers on GPU, flash attention, one 8,192-token
+slot. Same §4.61 question, 558 uncached tokens, reasoning off, temperature
+zero, seed 42. Both answered with the same **27 IDs through EOS** and the
+same text as each other and §4.61. No first difference.
+
+- `gate1-qwen38-greedy-*.log.gz` separates the prompt from generation at
+  sample 1. Before it, 199 two-column and 199 four-column q5_K vector
+  dispatches stayed on the original path in both arms. Each server also
+  reported 986 cooperative matrix and 480 scalar attention dispatches
+  over the request.
+- In **every** subsequent step the six grid sizes and their counts matched
+  the seven exported shapes (two share an output width). 199 one-column
+  q5_K dispatches × 26 steps = **5,174**, all original in the control
+  and all packed in the candidate. `qualify.json` keeps both answers,
+  the check results, hashes and conditions.
+
+One greedy answer, not model-wide equivalence. Dispatch tracing was on:
+do not use these server timings for speed. The candidate can now go to
+a separately approved all-GPU speed and presentation comparison (§13.2).
+No release or preset change.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -4472,7 +4531,7 @@ decode runs unpaced (§4.9).
 | 3. Kernel | **Done 2026-12-07, pass up to 4 ms jobs** (§4.9). Boot argument `asahi.debug_flags=281474976710656`; `run.py synthetic`, `gate1.py`, `gate1.py gap0`. Jobs of 8 and 16 ms still cost frames (87–91 and 48–51 FPS), so stock decode is smooth and stock prefill is not. | Compute probe p99 and es2gears FPS become independent of job length | Record and move on. |
 | M. macOS parity | **Done 2026-12-11** (§4.15). `lab/parity.py`: the same three models and request on the M1 Max under Asahi (stock, LOW queue unpaced, governor) and macOS (stock Metal, Splash). Hybrid rows added the same day (§4.16); with the patched server built like the bundle, the governor's prompt at 158% (Inkling) and 148% (Qwen4) of §4.15's governor, generation at 106% and 95%; gemma 103% and 82%. | None: a side-by-side | n/a |
 | M. Qwen3.8 27B | **Done 2026-12-18** (§4.55, §4.57). Same GGUF on Metal and paced Vulkan. All GPU finished sooner than hybrid but lost frames during generation. | None: a side-by-side | n/a |
-| B7. All-GPU Qwen3.8 | **Product gate passed, desktop failed** (§4.59–§4.64). Faster prompt on the PR, generation below the frame bar on both drivers. Long gaps before the final spin. Full barrier +1.7% on isolated PR vector products; adjacent q5_K reads −21.5% on six shapes, not yet tested in a server. | 1.3× on prompt products to try a server; §12.5 to ship | Keep hybrid and the installed driver. |
+| B7. All-GPU Qwen3.8 | **Product gate passed, desktop failed** (§4.59–§4.65). Faster prompt on the PR, generation below the frame bar on both drivers. Long gaps before the final spin. Adjacent q5_K reads −21.5% on six shapes, CPU and greedy checks passed, server speed and frames untested for this change. | 1.3× on prompt products to try a server; §12.5 to ship | Keep hybrid and the installed driver. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
@@ -5543,11 +5602,12 @@ of §11.5 is separate.
 ### 13.2 B7. Dense products and the driver
 
 **Fresh-session handoff, 2026-12-18.** On “Continue B7”, start in `lab/`.
-**The Fedora trace, generation barrier and q5_K packing comparisons are
-complete (§4.62–§4.64). Do not repeat them.** Four adjacent q5_K reads
-won the isolated test. Next, **only with approval**, check the two paths
-against CPU and replay the greedy prompt: `python3 b7_qualify.py <new-label>`.
-No inference about desktop or model speed from the 1.274× on six shapes.
+**Through §4.65. The trace, barrier, q5_K product and correctness runs
+are complete. Do not repeat them.** The packed shader ran on all 5,174
+q5_K decode dispatches and matched the greedy answer. Next build the
+untraced comparison below, starting with the archived evidence. No
+server speed or desktop result yet for this change. Get the owner's go
+before running it.
 
 #### Why this is next
 
@@ -5567,6 +5627,7 @@ a token take different paths**. Dense Qwen3.8 27B UD-Q4_K_XL (`qwen38`,
 | `9ca8e8d0b9` instrument | §4.62: one Fedora trace. All 95 decode steps had long presentation gaps before the final spin. Host waits cover 98.4% of decode; not a GPU timeline | `b7/qwen38-queue/{smoke.json,stats.json,queue.gz,frames.gz}` |
 | `fc21da1b6b` instrument | §4.63: same PR, 40/40 CPU matches, identical vector paths. Default / full word 174.38 / 177.37 ms on 446 products. No frame comparison | `b7/qwen38-barrier/{products.json,products.csv,test-default.stderr}` |
 | `99e6051c16` instrument | §4.64: same PR, 12/12 CPU matches. q5_K products 90.69 → 71.16 ms on 195 nodes. Same grid, fewer loads, no spills | `b7/qwen38-q5/{products.json,products.csv,test-*.log,test-*.stderr}` |
+| `6f7a40eff8` instrument | §4.65: 34/34 CPU layout and shape checks, 27/27 greedy IDs through EOS. Both modules exercised in the packed server | `b7/qwen38-qualify/qualify.json`, `layouts-*` and `gate1-qwen38-greedy-*.log.gz` |
 
 §4.61 was all GPU, context 8,192, 3,046 uncached in, 192 out. All 64
 generation windows below 85 FPS, even on Fedora. Chrome late generating:
@@ -5615,6 +5676,28 @@ waits, 34 wholly inside spins. This does not tell us which dispatch the
 GPU was executing. Keep the four-token prompt tail separate: it had the
 longest presentation gap of the request.
 
+#### Proposed next comparison — not authorised by this handoff
+
+- Primary: **server generation t/s**. §4.62's workload: 512 uncached
+  tokens of the long corpus, 96 out, all GPU, context 8,192, one slot,
+  flash attention, LOW, fixed 8 ms on heavy graphs, no gap. Normal
+  checkpoints. Default / packed, then packed / default. Same §4.65 PR,
+  default barrier, same server and shader cache. Change only
+  `GGML_VK_B7_Q5_PACKED` on the test child. No Fedora arm or iq4_xs change.
+- Reuse `b7_qualify.arms()` and verify the mapped hashes against §4.65.
+  Remove `GGML_VK_B7_TRACE` **on both**. `b7_qualify.py` runs correctness,
+  not this comparison. `b7_queue.py` selects Fedora and the queue-trace
+  build; reuse its frame probe lifecycle, not that command. Require whole
+  five-second es2gears windows and increasing `wp_presentation` feedback
+  covering idle, prompt and generation. Keep the four-token tail in
+  prompt. Use actual phase boundaries, not the first HTTP body byte or
+  the 80% overlap rule. Record what the phase clock measures.
+- Show both orders, speeds, worst whole windows and late/long intervals
+  with denominators. Require at least 5% faster generation to pursue the
+  change. Report the desktop separately even on a speed win. This is not
+  a release gate: §11.4 and §12.5 still apply. The installed hybrid uses
+  CPU generation, and the private driver remains unqualified.
+
 #### Follow the evidence
 
 - **Qualification build.** `lab/b7-server --qualify` adds
@@ -5635,14 +5718,9 @@ longest presentation gap of the request.
   stride requirement on a single batch. Leave multi-column and other
   kernels on their existing paths. `lab/README.md` “B7 q5_K qualification”
   has the test sequence.
-- **Then, only with approval.** Check the actual dispatched q5_K path
-  on the same PR and default barrier. Compare greedy token IDs through
-  EOS first, locating the first difference if any (§4.31). Only after
-  correctness, propose the same all-GPU Qwen3.8 request on control and
-  packed, 8,192 context, one slot, generation t/s primary, whole
-  five-second windows and actual presentations as in §4.62. Do not
-  combine with a driver switch, pacing change or iq4_xs change. The
-  private driver is not qualified for delivery. Keep hybrid installed.
+- **Correctness passed on the named cases (§4.65).** Keep the measured
+  `deps/b7/qualify/` build. The dispatch logs are for path checks, not
+  timing. A different shader needs its own CPU and greedy checks.
 - **Generation kernels.** `ffn_up-3#124` (q5_K × 57) and `ffn_gate-0#126`
   (iq4_xs × 53) are 39.1% of §4.63's default sum. b13019's
   `ggml_vk_mul_mat_vec_q_f16` selects 32 threads and one column for

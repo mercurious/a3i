@@ -1,0 +1,801 @@
+{
+ "boot": {
+  "boot_s": 24165,
+  "suspended_s": 0,
+  "suspends": 0,
+  "gpu_halts": 2,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 5,
+ "power": "AC",
+ "build": [
+  "b13019 7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2",
+  "7a169060524de98af2685dc4fa1f787a221de4c95aa5e76a03356f21325dd7a0  patch/ggml-vulkan-pace.patch",
+  "761a92c113c3dd52598ad94bae1c379c81fb42243e571f53c3a86befe6abf945  patch/ggml-vulkan-low-priority.patch",
+  "6e3be90bba493620d76d4eeba011bd9e52f4c21bfb82c4799d7646a684f21d12  patch/ggml-vulkan-honeykrisp-tiles.patch",
+  "e725b4a6fd4a9a910da558f65428e6927bea8d255cadb5d26308a5b405197a4a  patch/llama-server-cache.patch",
+  "a65b554c627cd345ac2ba396e6a85a93612a828211392abf5a55c7b47e13d7b5  lab/perop/b7.patch",
+  "75568bbc6d1a66343ba442383a48f5bf42c6495196d1dd2a0360245f7e352b21  lab/perop/export-test.patch",
+  "4fb97b5fed765fd857b7c75a31e8ed30faaaf390163312c3aa664ec0f3f32dff  lab/perop/export-counts.patch",
+  "0f603834ac6130f9e381825624dc50a9cc43ffa20d656091e4037b7cba209f31  lab/perop/profile.patch",
+  "55e915074cc48091bf11c005a00a119b31b107ee28e12ea450994821a534cf81  lab/perop/b7-vectors.patch",
+  "addadba8fbb9585ff68ab6a75d38310486af64fec8bdeb39cf7bf2cd2cb3068b  lab/perop/b7-q5.patch",
+  "7b8b90a332abdb18b32973a5fe07f3cb4f2b3e33bf6bf0f192a8d14f6514b91e  lab/perop/b7-qualify.patch",
+  "44c99f93f582e721be8f9e354734dbc046e47411c13bd14adac3ed509a025fe0  deps/b7/qualify/bin/llama-server",
+  "cdb69f94e5ba3ffda7dda88aa464cc9346c827a266f35355063240de02f1c85d  deps/b7/qualify/bin/libllama-server-impl.so",
+  "53679d1ec3402d9fe6702318ae57bde72cc3943a4d5aab7e5b7b6d43e641a0c6  deps/b7/qualify/bin/test-backend-ops",
+  "97da8809b98387db73f0110a627792f251cfd21031570696d80d26a5c08d4f01  deps/b7/qualify/bin/libllama.so",
+  "2e8ea919a8883f9839740913d217bd0f61a4b1355c63c0b30176c8e17c05ce22  deps/b7/qualify/ggml/src/ggml-vulkan/vulkan-shaders.spv/mul_mat_vec_q5_k_f32_f32_subgroup_no_shmem.spv",
+  "6dfa87f3cdbeef26c35b9c556e5a7606660841101c8df66f2a9be29690a5b9ef  deps/b7/qualify/ggml/src/ggml-vulkan/vulkan-shaders.spv/mul_mat_vec_q5_k_f32_f32_packed.spv",
+  "d99c68904b12c72f9d409ad2f2420b6e50543d79b2cb5990f214899dc8a08158  deps/b7/qualify/bin/libggml-base.so",
+  "d14e04c8e19879293d38a12e888c27c723c2278b8b80a9e4115a5d67416b721d  deps/b7/qualify/bin/libggml-vulkan.so"
+ ],
+ "runs": [
+  {
+   "name": "layouts-default",
+   "started": "2026-12-18T23:33:59-0500",
+   "env": {
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/qualify/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/qualify/bin/libggml-vulkan.so": "d14e04c8e19879293d38a12e888c27c723c2278b8b80a9e4115a5d67416b721d"
+   },
+   "exit": 0,
+   "shapes": 17,
+   "dispatch": {
+    "one-block": [
+     false,
+     1,
+     33,
+     1
+    ],
+    "odd-rows": [
+     false,
+     1,
+     33,
+     1
+    ],
+    "odd-blocks": [
+     false,
+     1,
+     33,
+     1
+    ],
+    "offset-both-tails": [
+     false,
+     1,
+     33,
+     1
+    ],
+    "padded-vec4": [
+     false,
+     1,
+     33,
+     3
+    ],
+    "padded-vec2": [
+     false,
+     1,
+     33,
+     3
+    ],
+    "odd-stride": [
+     false,
+     1,
+     33,
+     3
+    ],
+    "copy-row": [
+     false,
+     1,
+     33,
+     3
+    ],
+    "copy-plane": [
+     false,
+     1,
+     33,
+     4
+    ],
+    "two-columns": [
+     false,
+     2,
+     33,
+     1
+    ],
+    "Vcur-3#99": [
+     false,
+     1,
+     512,
+     1
+    ],
+    "linear_attn_out-4#104": [
+     false,
+     1,
+     2560,
+     1
+    ],
+    "ffn_out-3#105": [
+     false,
+     1,
+     2560,
+     1
+    ],
+    "z-0#111": [
+     false,
+     1,
+     3072,
+     1
+    ],
+    "node_19#115": [
+     false,
+     1,
+     5120,
+     1
+    ],
+    "Qcur_full-3#120": [
+     false,
+     1,
+     6144,
+     1
+    ],
+    "ffn_up-3#124": [
+     false,
+     1,
+     8704,
+     1
+    ]
+   },
+   "boot": {
+    "boot_s": 24172,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 6.96,
+   "power": {
+    "Total System Power": 36.74,
+    "AC Input Power": 38.89,
+    "3.8 V Rail Power": 7.86,
+    "Heatpipe Power": 26.42,
+    "Fan 1 rpm": 4568.18,
+    "Fan 2 rpm": 4935.0,
+    "NAND Flash Temperature C": 38.73,
+    "Battery Hotspot C": 35.1,
+    "Charge Regulator Temp C": 49.92,
+    "WiFi/BT Module Temp C": 52.79,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 28
+   },
+   "other_cpu_cores": 0.34,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "layouts-packed",
+   "started": "2026-12-18T23:34:06-0500",
+   "env": {
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_B7_Q5_PACKED": "1",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/qualify/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/qualify/bin/libggml-vulkan.so": "d14e04c8e19879293d38a12e888c27c723c2278b8b80a9e4115a5d67416b721d"
+   },
+   "exit": 0,
+   "shapes": 17,
+   "dispatch": {
+    "one-block": [
+     true,
+     1,
+     33,
+     1
+    ],
+    "odd-rows": [
+     true,
+     1,
+     33,
+     1
+    ],
+    "odd-blocks": [
+     true,
+     1,
+     33,
+     1
+    ],
+    "offset-both-tails": [
+     true,
+     1,
+     33,
+     1
+    ],
+    "padded-vec4": [
+     true,
+     1,
+     33,
+     3
+    ],
+    "padded-vec2": [
+     false,
+     1,
+     33,
+     3
+    ],
+    "odd-stride": [
+     true,
+     1,
+     33,
+     3
+    ],
+    "copy-row": [
+     true,
+     1,
+     33,
+     3
+    ],
+    "copy-plane": [
+     true,
+     1,
+     33,
+     4
+    ],
+    "two-columns": [
+     false,
+     2,
+     33,
+     1
+    ],
+    "Vcur-3#99": [
+     true,
+     1,
+     512,
+     1
+    ],
+    "linear_attn_out-4#104": [
+     true,
+     1,
+     2560,
+     1
+    ],
+    "ffn_out-3#105": [
+     true,
+     1,
+     2560,
+     1
+    ],
+    "z-0#111": [
+     true,
+     1,
+     3072,
+     1
+    ],
+    "node_19#115": [
+     true,
+     1,
+     5120,
+     1
+    ],
+    "Qcur_full-3#120": [
+     true,
+     1,
+     6144,
+     1
+    ],
+    "ffn_up-3#124": [
+     true,
+     1,
+     8704,
+     1
+    ]
+   },
+   "boot": {
+    "boot_s": 24178,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 5.65,
+   "power": {
+    "Total System Power": 40.82,
+    "AC Input Power": 40.96,
+    "3.8 V Rail Power": 7.98,
+    "Heatpipe Power": 25.76,
+    "Fan 1 rpm": 4471.13,
+    "Fan 2 rpm": 4832.22,
+    "NAND Flash Temperature C": 38.48,
+    "Battery Hotspot C": 35.02,
+    "Charge Regulator Temp C": 49.55,
+    "WiFi/BT Module Temp C": 52.37,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 23
+   },
+   "other_cpu_cores": 0.32,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "greedy-default",
+   "started": "2026-12-18T23:34:24-0500",
+   "variant": "coop8",
+   "spec": {
+    "budget": "8000",
+    "c": "8192",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "0",
+    "lib": "/home/dave/a3i/deps/b7/qualify",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "args": "--no-warmup+-lv+4"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/qualify/bin/libggml-vulkan.so": "d14e04c8e19879293d38a12e888c27c723c2278b8b80a9e4115a5d67416b721d",
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd"
+   },
+   "request": {
+    "prompt": "<|im_start|>user\n# Contributors\n\nThe project differentiates between 3 levels of contributors:\n\n- Contributors: people who have contributed before (no special privileges)\n- Collaborators (Triage): people with significant contributions, who may be responsible for some parts of the code, and are expected to maintain and review contributions for the code they own\n- Maintainers: responsible for reviewing and merging PRs, after approval from the code owners\n\n# AI Usage\n\nIf you use AI tools, see [AGENTS.md](AGENTS.md).\n\n# Pull requests (for contributors & collaborators)\n\n### Before you start\n\n- Search for existing discussions and PRs first\n- Bug-fix PRs must include a reproducible issue and usually a regression test that fails before the change\n- Prefer simple and small PRs when possible\n- If you are a new contributor\n  - Limit your open PRs to 1\n  - Do not submit trivial fixes (e.g. typos, formatting changes)\n\n### Preparing your PR\n\n- llama.cpp uses the ggml tensor library for model evaluation. If you are unfamiliar with ggml, consider taking a look at the [examples in the ggml repository](https://github.com/ggml-org/ggml/tree/master/examples/). [simple](https://github.com/ggml-org/ggml/tree/master/examples/simple) shows the bare minimum for using ggml. [gpt-2](https://github.com/ggml-org/ggml/tree/master/examples/gpt-2) has minimal implementations for language model inference using GPT-2. [mnist](https://github.com/ggml-org/ggml/tree/master/examples/mnist) demonstrates how to train and evaluate a simple image classifier\n- Test your changes:\n  - Execute [the full CI locally on your machine](ci/README.md) before publishing\n  - Verify that the perplexity and the performance are not affected negatively by your changes (use `llama-perplexity` and `llama-bench`)\n  - If you modified the `ggml` source, run the `test-backend-ops` tool to check whether different backend implementations of the `ggml` operators produce consistent results (this requires access to at least two different `ggml` backends)\n  - If you modified a `ggml` operator or added a new one, add the corresponding test cases to `test-backend-ops`\n\nFrom the excerpt, list the three contributor levels in order on the first line. On the second line list the command names for checking perplexity, performance and backend consistency, in that order. Separate entries with commas. No other text.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+    "temperature": 0,
+    "seed": 42,
+    "n_predict": 96,
+    "cache_prompt": false,
+    "return_tokens": true
+   },
+   "tokens": [
+    51205,
+    9195,
+    11,
+    46962,
+    2878,
+    318,
+    51,
+    8510,
+    681,
+    41468,
+    19943,
+    198,
+    636,
+    2933,
+    16520,
+    8838,
+    477,
+    11,
+    90448,
+    1402,
+    19159,
+    11,
+    1228,
+    86891,
+    12,
+    3595,
+    248046
+   ],
+   "text": "Contributors, Collaborators (Triage), Maintainers\nllama-perplexity, llama-bench, test-backend-ops",
+   "stop_type": "eos",
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 558,
+    "prompt_ms": 12231.742,
+    "prompt_per_token_ms": 21.92068458781362,
+    "prompt_per_second": 45.6190132198668,
+    "predicted_n": 27,
+    "predicted_ms": 5160.986,
+    "predicted_per_token_ms": 198.49946153846153,
+    "predicted_per_second": 5.037797041108036
+   },
+   "shaders": [
+    [
+     "flash_attn_f32_f16_aligned",
+     "scalar"
+    ],
+    [
+     "matmul_iq4_nl_f16_f16acc_aligned_0",
+     "coopmat"
+    ],
+    [
+     "matmul_iq4_xs_f16_f16acc_aligned_0",
+     "coopmat"
+    ],
+    [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "coopmat"
+    ],
+    [
+     "mul_mat_vec_iq4_nl_f32_f32",
+     "scalar"
+    ],
+    [
+     "mul_mat_vec_iq4_xs_f32_f32",
+     "scalar"
+    ],
+    [
+     "mul_mat_vec_q3_k_f32_f32",
+     "scalar"
+    ],
+    [
+     "mul_mat_vec_q4_k_f32_f32",
+     "scalar"
+    ],
+    [
+     "mul_mat_vec_q5_k_f32_f32",
+     "scalar"
+    ],
+    [
+     "mul_mat_vec_q6_k_f32_f32",
+     "scalar"
+    ],
+    [
+     "mul_mat_vec_q8_0_f32_f32",
+     "scalar"
+    ]
+   ],
+   "decode_q5": 5174,
+   "boot": {
+    "boot_s": 24217,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 27.91,
+   "power": {
+    "Total System Power": 55.33,
+    "AC Input Power": 51.69,
+    "3.8 V Rail Power": 12.17,
+    "Heatpipe Power": 37.41,
+    "Fan 1 rpm": 3987.03,
+    "Fan 2 rpm": 4305.21,
+    "NAND Flash Temperature C": 37.85,
+    "Battery Hotspot C": 34.87,
+    "Charge Regulator Temp C": 49.76,
+    "WiFi/BT Module Temp C": 52.49,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 110
+   },
+   "other_cpu_cores": 0.31,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "greedy-packed",
+   "started": "2026-12-18T23:34:52-0500",
+   "variant": "coop8",
+   "spec": {
+    "budget": "8000",
+    "c": "8192",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "0",
+    "lib": "/home/dave/a3i/deps/b7/qualify",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_B7_Q5_PACKED": "1",
+    "args": "--no-warmup+-lv+4"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/qualify/bin/libggml-vulkan.so": "d14e04c8e19879293d38a12e888c27c723c2278b8b80a9e4115a5d67416b721d"
+   },
+   "request": {
+    "prompt": "<|im_start|>user\n# Contributors\n\nThe project differentiates between 3 levels of contributors:\n\n- Contributors: people who have contributed before (no special privileges)\n- Collaborators (Triage): people with significant contributions, who may be responsible for some parts of the code, and are expected to maintain and review contributions for the code they own\n- Maintainers: responsible for reviewing and merging PRs, after approval from the code owners\n\n# AI Usage\n\nIf you use AI tools, see [AGENTS.md](AGENTS.md).\n\n# Pull requests (for contributors & collaborators)\n\n### Before you start\n\n- Search for existing discussions and PRs first\n- Bug-fix PRs must include a reproducible issue and usually a regression test that fails before the change\n- Prefer simple and small PRs when possible\n- If you are a new contributor\n  - Limit your open PRs to 1\n  - Do not submit trivial fixes (e.g. typos, formatting changes)\n\n### Preparing your PR\n\n- llama.cpp uses the ggml tensor library for model evaluation. If you are unfamiliar with ggml, consider taking a look at the [examples in the ggml repository](https://github.com/ggml-org/ggml/tree/master/examples/). [simple](https://github.com/ggml-org/ggml/tree/master/examples/simple) shows the bare minimum for using ggml. [gpt-2](https://github.com/ggml-org/ggml/tree/master/examples/gpt-2) has minimal implementations for language model inference using GPT-2. [mnist](https://github.com/ggml-org/ggml/tree/master/examples/mnist) demonstrates how to train and evaluate a simple image classifier\n- Test your changes:\n  - Execute [the full CI locally on your machine](ci/README.md) before publishing\n  - Verify that the perplexity and the performance are not affected negatively by your changes (use `llama-perplexity` and `llama-bench`)\n  - If you modified the `ggml` source, run the `test-backend-ops` tool to check whether different backend implementations of the `ggml` operators produce consistent results (this requires access to at least two different `ggml` backends)\n  - If you modified a `ggml` operator or added a new one, add the corresponding test cases to `test-backend-ops`\n\nFrom the excerpt, list the three contributor levels in order on the first line. On the second line list the command names for checking perplexity, performance and backend consistency, in that order. Separate entries with commas. No other text.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+    "temperature": 0,
+    "seed": 42,
+    "n_predict": 96,
+    "cache_prompt": false,
+    "return_tokens": true
+   },
+   "tokens": [
+    51205,
+    9195,
+    11,
+    46962,
+    2878,
+    318,
+    51,
+    8510,
+    681,
+    41468,
+    19943,
+    198,
+    636,
+    2933,
+    16520,
+    8838,
+    477,
+    11,
+    90448,
+    1402,
+    19159,
+    11,
+    1228,
+    86891,
+    12,
+    3595,
+    248046
+   ],
+   "text": "Contributors, Collaborators (Triage), Maintainers\nllama-perplexity, llama-bench, test-backend-ops",
+   "stop_type": "eos",
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 558,
+    "prompt_ms": 12146.606,
+    "prompt_per_token_ms": 21.76811111111111,
+    "prompt_per_second": 45.938758530572244,
+    "predicted_n": 27,
+    "predicted_ms": 4529.8,
+    "predicted_per_token_ms": 174.22307692307692,
+    "predicted_per_second": 5.7397677601660115
+   },
+   "shaders": [
+    [
+     "flash_attn_f32_f16_aligned",
+     "scalar"
+    ],
+    [
+     "matmul_iq4_nl_f16_f16acc_aligned_0",
+     "coopmat"
+    ],
+    [
+     "matmul_iq4_xs_f16_f16acc_aligned_0",
+     "coopmat"
+    ],
+    [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "coopmat"
+    ],
+    [
+     "mul_mat_vec_iq4_nl_f32_f32",
+     "scalar"
+    ],
+    [
+     "mul_mat_vec_iq4_xs_f32_f32",
+     "scalar"
+    ],
+    [
+     "mul_mat_vec_q3_k_f32_f32",
+     "scalar"
+    ],
+    [
+     "mul_mat_vec_q4_k_f32_f32",
+     "scalar"
+    ],
+    [
+     "mul_mat_vec_q5_k_f32_f32",
+     "scalar"
+    ],
+    [
+     "mul_mat_vec_q5_k_f32_f32_packed",
+     "scalar"
+    ],
+    [
+     "mul_mat_vec_q6_k_f32_f32",
+     "scalar"
+    ],
+    [
+     "mul_mat_vec_q8_0_f32_f32",
+     "scalar"
+    ]
+   ],
+   "decode_q5": 5174,
+   "boot": {
+    "boot_s": 24245,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 27.45,
+   "power": {
+    "Total System Power": 57.04,
+    "AC Input Power": 52.38,
+    "3.8 V Rail Power": 12.46,
+    "Heatpipe Power": 37.2,
+    "Fan 1 rpm": 3512.17,
+    "Fan 2 rpm": 3795.15,
+    "NAND Flash Temperature C": 37.97,
+    "Battery Hotspot C": 34.74,
+    "Charge Regulator Temp C": 51.92,
+    "WiFi/BT Module Temp C": 55.86,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 109
+   },
+   "other_cpu_cores": 0.41,
+   "gpu_timeouts": 0
+  }
+ ],
+ "control_build": [
+  "b13019 7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2",
+  "7a169060524de98af2685dc4fa1f787a221de4c95aa5e76a03356f21325dd7a0  patch/ggml-vulkan-pace.patch",
+  "761a92c113c3dd52598ad94bae1c379c81fb42243e571f53c3a86befe6abf945  patch/ggml-vulkan-low-priority.patch",
+  "6e3be90bba493620d76d4eeba011bd9e52f4c21bfb82c4799d7646a684f21d12  patch/ggml-vulkan-honeykrisp-tiles.patch",
+  "e725b4a6fd4a9a910da558f65428e6927bea8d255cadb5d26308a5b405197a4a  patch/llama-server-cache.patch",
+  "a65b554c627cd345ac2ba396e6a85a93612a828211392abf5a55c7b47e13d7b5  lab/perop/b7.patch",
+  "75568bbc6d1a66343ba442383a48f5bf42c6495196d1dd2a0360245f7e352b21  lab/perop/export-test.patch",
+  "4fb97b5fed765fd857b7c75a31e8ed30faaaf390163312c3aa664ec0f3f32dff  lab/perop/export-counts.patch",
+  "0f603834ac6130f9e381825624dc50a9cc43ffa20d656091e4037b7cba209f31  lab/perop/profile.patch",
+  "63a89d55a3a53a2d54b72cc3ad2a2841ad95073519a20083d0f509ce794232df  deps/b7/server/bin/llama-server",
+  "7d10c7ec41d36f6d6e2fc41e3651511a59ae03f01ad83474e05932f87e153920  deps/b7/server/bin/libllama-server-impl.so",
+  "4c764d23003975fae76934d2ddb9f2cbc9a1c22bb00f8d722d01b87d5eb9322c  deps/b7/server/bin/test-backend-ops",
+  "09bbd1528dd1d13ff5680f89aaeb297e9bcb670b4e13c6959d5b3e141719e7b6  deps/b7/server/bin/test-export-graph-ops",
+  "474ae96504c7f7a1db7681da03d31d9a01f8fa3fc281531fbcc1e82ade1dc283  deps/b7/server/bin/libggml-base.so",
+  "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555  deps/b7/server/bin/libggml-vulkan.so"
+ ],
+ "driver": {
+  "icd": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+  "library": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so",
+  "sha256": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd"
+ },
+ "prior_sha256": "eb29a82728a8a5b79f61a1d5227c2b884444f50f8ed7eaa5eb89dcdb4b4bcfca",
+ "model": "qwen38",
+ "layouts": {
+  "one-block": {
+   "m": 65,
+   "cols": 1,
+   "batches": 1,
+   "packed": true,
+   "staged": false,
+   "stride": 256
+  },
+  "odd-rows": {
+   "m": 65,
+   "cols": 1,
+   "batches": 1,
+   "packed": true,
+   "staged": false,
+   "stride": 512
+  },
+  "odd-blocks": {
+   "m": 66,
+   "cols": 1,
+   "batches": 1,
+   "packed": true,
+   "staged": false,
+   "stride": 768
+  },
+  "offset-both-tails": {
+   "m": 65,
+   "cols": 1,
+   "batches": 1,
+   "packed": true,
+   "staged": false,
+   "stride": 768
+  },
+  "padded-vec4": {
+   "m": 65,
+   "cols": 1,
+   "batches": 3,
+   "packed": true,
+   "staged": false,
+   "stride": 772
+  },
+  "padded-vec2": {
+   "m": 65,
+   "cols": 1,
+   "batches": 3,
+   "packed": false,
+   "staged": false,
+   "stride": 770
+  },
+  "odd-stride": {
+   "m": 65,
+   "cols": 1,
+   "batches": 3,
+   "packed": true,
+   "staged": true,
+   "stride": 768
+  },
+  "copy-row": {
+   "m": 65,
+   "cols": 1,
+   "batches": 3,
+   "packed": true,
+   "staged": true,
+   "stride": 768
+  },
+  "copy-plane": {
+   "m": 65,
+   "cols": 1,
+   "batches": 4,
+   "packed": true,
+   "staged": true,
+   "stride": 768
+  },
+  "two-columns": {
+   "m": 65,
+   "cols": 2,
+   "batches": 1,
+   "packed": false,
+   "staged": false,
+   "stride": 1536
+  },
+  "Vcur-3#99": {
+   "m": 1024,
+   "cols": 1,
+   "batches": 1,
+   "packed": true
+  },
+  "linear_attn_out-4#104": {
+   "m": 5120,
+   "cols": 1,
+   "batches": 1,
+   "packed": true
+  },
+  "ffn_out-3#105": {
+   "m": 5120,
+   "cols": 1,
+   "batches": 1,
+   "packed": true
+  },
+  "z-0#111": {
+   "m": 6144,
+   "cols": 1,
+   "batches": 1,
+   "packed": true
+  },
+  "node_19#115": {
+   "m": 10240,
+   "cols": 1,
+   "batches": 1,
+   "packed": true
+  },
+  "Qcur_full-3#120": {
+   "m": 12288,
+   "cols": 1,
+   "batches": 1,
+   "packed": true
+  },
+  "ffn_up-3#124": {
+   "m": 17408,
+   "cols": 1,
+   "batches": 1,
+   "packed": true
+  }
+ },
+ "generation_grids": {
+  "512": 4,
+  "2560": 70,
+  "3072": 32,
+  "5120": 28,
+  "6144": 8,
+  "8704": 57
+ },
+ "machine": {
+  "chrome_version": "Google Chrome 159.0.8154.112",
+  "kernel": "7.3.4-dpalt6.asahi.fc45.aarch64+16k",
+  "preemption": true,
+  "mesa": "Mesa 26.3.2",
+  "mesa_rpm": "mesa-vulkan-drivers-26.3.2-2.fc45.aarch64",
+  "boot": {
+   "boot_s": 24165,
+   "suspended_s": 0,
+   "suspends": 0,
+   "gpu_halts": 2,
+   "oom_kills": 0
+  },
+  "llama_server_stock": "version: 1.1.1-dev (build 13019, commit 2b6867fad)",
+  "llama_server_paced": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "paced_vulkan_sha256": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+  "a3i_commit": "6f7a40e",
+  "governor_commit": "01873e6"
+ },
+ "files": {
+  "Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf": "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211"
+ },
+ "first_difference": null,
+ "agreement": true
+}

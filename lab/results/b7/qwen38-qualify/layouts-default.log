@@ -1,0 +1,29 @@
+Testing 2 devices
+
+Backend 1/2: Vulkan0
+  Device description: Apple M1 Max (G13C C0)
+  Device memory: 57739 MB (57739 MB free)
+
+  MUL_MAT(name=one-block,type=f32,ne=[65,1,1,1],op_params=[],sources=q5_K[256,65,1,1],f32[256,1,1,1]): [1;32mOK[0m
+  MUL_MAT(name=odd-rows,type=f32,ne=[65,1,1,1],op_params=[],sources=q5_K[512,65,1,1],f32[512,1,1,1]): [1;32mOK[0m
+  MUL_MAT(name=odd-blocks,type=f32,ne=[66,1,1,1],op_params=[],sources=q5_K[768,66,1,1],f32[768,1,1,1]): [1;32mOK[0m
+  MUL_MAT(name=offset-both-tails,type=f32,ne=[65,1,1,1],op_params=[],sources=q5_K[768,65,1,1],f32[768,1,1,1]): [1;32mOK[0m
+  MUL_MAT(name=padded-vec4,type=f32,ne=[65,1,3,1],op_params=[],sources=q5_K[768,65,1,1],f32[768,1,3,1]nb[4,3072,3088,9264]): [1;32mOK[0m
+  MUL_MAT(name=padded-vec2,type=f32,ne=[65,1,3,1],op_params=[],sources=q5_K[768,65,1,1],f32[768,1,3,1]nb[4,3072,3080,9240]): [1;32mOK[0m
+  MUL_MAT(name=odd-stride,type=f32,ne=[65,1,3,1],op_params=[],sources=q5_K[768,65,1,1],f32[768,1,3,1]nb[4,3072,3076,9228]): [1;32mOK[0m
+  MUL_MAT(name=copy-row,type=f32,ne=[65,1,3,1],op_params=[],sources=q5_K[768,65,1,1],f32[768,1,3,1]nb[4,3080,3080,9240]): [1;32mOK[0m
+  MUL_MAT(name=copy-plane,type=f32,ne=[65,1,2,2],op_params=[],sources=q5_K[768,65,1,1],f32[768,1,2,2]nb[4,3072,3072,6152]): [1;32mOK[0m
+  MUL_MAT(name=two-columns,type=f32,ne=[65,2,1,1],op_params=[],sources=q5_K[768,65,1,1],f32[768,2,1,1]): [1;32mOK[0m
+  MUL_MAT(name=Vcur-3#99,type=f32,ne=[1024,1,1,1],op_params=[],sources=q5_K[5120,1024,1,1],f32[5120,1,1,1]): [1;32mOK[0m
+  MUL_MAT(name=linear_attn_out-4#104,type=f32,ne=[5120,1,1,1],op_params=[],sources=q5_K[6144,5120,1,1],f32[6144,1,1,1]): [1;32mOK[0m
+  MUL_MAT(name=ffn_out-3#105,type=f32,ne=[5120,1,1,1],op_params=[],sources=q5_K[17408,5120,1,1],f32[17408,1,1,1]): [1;32mOK[0m
+  MUL_MAT(name=z-0#111,type=f32,ne=[6144,1,1,1],op_params=[],sources=q5_K[5120,6144,1,1],f32[5120,1,1,1]): [1;32mOK[0m
+  MUL_MAT(name=node_19#115,type=f32,ne=[10240,1,1,1],op_params=[],sources=q5_K[5120,10240,1,1],f32[5120,1,1,1]): [1;32mOK[0m
+  MUL_MAT(name=Qcur_full-3#120,type=f32,ne=[12288,1,1,1],op_params=[],sources=q5_K[5120,12288,1,1],f32[5120,1,1,1]): [1;32mOK[0m
+  MUL_MAT(name=ffn_up-3#124,type=f32,ne=[17408,1,1,1],op_params=[],sources=q5_K[5120,17408,1,1],f32[5120,1,1,1]): [1;32mOK[0m
+  17/17 tests passed
+  Backend Vulkan0: [1;32mOK[0m
+Backend 2/2: CPU
+  Skipping
+2/2 backends passed
+[1;32mOK[0m
