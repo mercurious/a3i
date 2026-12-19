@@ -107,7 +107,7 @@ def capture(data, name, record, fn):
         children = resource.getrusage(resource.RUSAGE_CHILDREN)
         return bench.busy_seconds() - children.ru_stime - children.ru_utime
 
-    progress.note(f"Qwen3.8: {name}")
+    progress.note(f"{data.get('model_name', 'Qwen3.8')}: {name}")
     start, other = time.monotonic(), busy()
     row = dict(name=name, started=time.strftime("%FT%T%z"))
     data["runs"].append(row)
@@ -125,9 +125,12 @@ def capture(data, name, record, fn):
         run.save(record, data)
 
 
-def backend_ops(data, row, mode, path, names, output, settings, expected=None, bin_dir=BIN):
+def backend_ops(data, row, mode, path, names, output, settings, expected=None, bin_dir=BIN, op=None):
     """Run the ordered list once. Sample the actual libraries while the harness is alive."""
     cmd = [bin_dir / "test-backend-ops", mode, "-b", "Vulkan0", "--test-file", path]
+    if op:
+        cmd.extend(["-o", op])
+        row["command"] = list(map(str, cmd))
     # Keep pacing warnings and diagnostic dispatches out of the result lines.
     with output.open("w") as out, output.with_suffix(".stderr").open("w") as err, \
             subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err, text=True,

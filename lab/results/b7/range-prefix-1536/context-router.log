@@ -1,0 +1,913 @@
+0.00.000.534 I srv  llama_server: initializing ...
+0.00.018.084 I load_backend: loaded Vulkan backend from /home/dave/a3i/deps/b7/agent/bin/libggml-vulkan.so
+0.00.020.016 I load_backend: loaded CPU backend from /home/dave/a3i/deps/b7/agent/bin/libggml-cpu-armv8.2_2.so
+0.00.020.052 I cmn  common_param: common_params_print_info: build 1 (7f6ead1) with Clang 23.1.6 for Linux aarch64
+0.00.020.054 I cmn  common_param: common_params_print_info: verbosity = 4 (adjust with the `-lv N` CLI arg)
+0.00.020.074 I cmn  common_param: system_info: n_threads = 10 (n_threads_batch = 10) / 10 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | DOTPROD = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.00.020.077 I srv  server_run_r: starting server in router mode. models will be automatically loaded on-demand
+0.00.020.116 I srv          init: using 9 threads for HTTP server
+0.00.020.778 I srv   load_models: Loaded 0 cached model presets from /home/dave/.cache/huggingface/hub
+0.00.020.838 I srv   load_models: Loaded 4 local model presets from /home/dave/models
+0.00.020.960 I srv   load_models: Loaded 3 custom model presets from /run/user/1000/a3i-b7-3i4c4_op/models.ini
+0.00.021.186 I mtmd_model_loader: model name:   Inkling-2-Mini
+0.00.021.188 I mtmd_model_loader: description:  
+0.00.021.189 I mtmd_model_loader: GGUF version: 3
+0.00.021.190 I mtmd_model_loader: alignment:    32
+0.00.021.190 I mtmd_model_loader: n_tensors:    422
+0.00.021.190 I mtmd_model_loader: n_kv:         19
+0.00.021.191 I 
+0.00.021.192 I mtmd_model_loader: has vision encoder
+0.00.157.828 I srv    operator(): Available models (4):
+0.00.157.833 I srv    operator():   [    preset] Inkling-2-Mini-GGUF
+0.00.157.833 I srv    operator():   [    preset] Qwen3.8-27B-GGUF
+0.00.157.833 I srv    operator():   [    preset] Qwen4-35B-A3B-GGUF
+0.00.157.833 I srv    operator():   [models_dir] gemma-4-E4B_q4_0-it
+0.00.157.909 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.157.916 W srv  server_setup: security: router mode enabled - do not expose to untrusted environments
+0.00.159.248 I srv  server_on_li: listening on http://127.0.0.1:18733
+0.00.420.517 I srv          load: spawning server instance with name=Qwen3.8-27B-GGUF on port 33017
+0.00.420.540 I srv          load: a3i: Qwen3.8-27B-GGUF: dense hybrid offload from 64 tokens
+0.00.420.542 I srv          load: spawning server instance with args:
+0.00.420.542 I srv          load:   /home/dave/a3i/deps/b7/agent/bin/llama-server
+0.00.420.542 I srv          load:   --host
+0.00.420.542 I srv          load:   127.0.0.1
+0.00.420.542 I srv          load:   --log-colors
+0.00.420.542 I srv          load:   off
+0.00.420.542 I srv          load:   --port
+0.00.420.543 I srv          load:   33017
+0.00.420.543 I srv          load:   --slot-save-path
+0.00.420.543 I srv          load:   /home/dave/a3i/deps/b7/agent/tmpfmf7nzl9/slots
+0.00.420.543 I srv          load:   --alias
+0.00.420.543 I srv          load:   Qwen3.8-27B-GGUF
+0.00.420.543 I srv          load:   --batch-size
+0.00.420.543 I srv          load:   4096
+0.00.420.543 I srv          load:   --ctx-size
+0.00.420.543 I srv          load:   65536
+0.00.420.543 I srv          load:   --flash-attn
+0.00.420.544 I srv          load:   on
+0.00.420.544 I srv          load:   --fit
+0.00.420.544 I srv          load:   off
+0.00.420.544 I srv          load:   --log-verbosity
+0.00.420.544 I srv          load:   4
+0.00.420.544 I srv          load:   --model
+0.00.420.544 I srv          load:   /home/dave/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf
+0.00.420.544 I srv          load:   --n-gpu-layers
+0.00.420.545 I srv          load:   0
+0.00.420.546 I srv          load:   --parallel
+0.00.420.546 I srv          load:   1
+0.00.420.546 I srv          load:   --threads
+0.00.420.546 I srv          load:   6
+0.00.420.546 I srv          load:   --threads-batch
+0.00.420.546 I srv          load:   4
+0.00.420.546 I srv          load:   --ubatch-size
+0.00.420.546 I srv          load:   4096
+[33017] 0.00.018.808 I load_backend: loaded Vulkan backend from /home/dave/a3i/deps/b7/agent/bin/libggml-vulkan.so
+[33017] 0.00.020.836 I load_backend: loaded CPU backend from /home/dave/a3i/deps/b7/agent/bin/libggml-cpu-armv8.2_2.so
+[33017] 0.00.020.966 I srv  llama_server: initializing ...
+[33017] 0.00.020.980 I cmn  common_param: common_params_print_info: build 1 (7f6ead1) with Clang 23.1.6 for Linux aarch64
+[33017] 0.00.020.982 I cmn  common_param: common_params_print_info: verbosity = 4 (adjust with the `-lv N` CLI arg)
+[33017] 0.00.020.982 I cmn  common_param: device_info:
+[33017] 0.00.021.033 I cmn  common_param:   - Vulkan0 : Apple M1 Max (G13C C0) (32077 MiB, 32077 MiB free)
+[33017] 0.00.021.036 I cmn  common_param:   - CPU     : CPU (64154 MiB, 64154 MiB free)
+[33017] 0.00.021.060 I cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 4) / 10 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | DOTPROD = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+[33017] 0.00.021.110 I srv          init: using 9 threads for HTTP server
+[33017] 0.00.021.154 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[33017] 0.00.022.442 I srv    load_model: loading model '/home/dave/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf'
+[33017] 0.00.022.444 I srv    load_model: local path '/home/dave/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf'
+[33017] 0.00.054.993 I llama_model_loader: loaded meta data with 50 key-value pairs and 866 tensors from /home/dave/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf (version GGUF V3 (latest))
+[33017] 0.00.055.027 I llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+[33017] 0.00.055.034 I llama_model_loader: - kv   0:                       general.architecture str              = qwen35
+[33017] 0.00.055.035 I llama_model_loader: - kv   1:                               general.type str              = model
+[33017] 0.00.055.038 I llama_model_loader: - kv   2:                     general.sampling.top_k i32              = 20
+[33017] 0.00.055.044 I llama_model_loader: - kv   3:                     general.sampling.top_p f32              = 0.950000
+[33017] 0.00.055.046 I llama_model_loader: - kv   4:                      general.sampling.temp f32              = 1.000000
+[33017] 0.00.055.047 I llama_model_loader: - kv   5:                               general.name str              = Qwen3.8-27B
+[33017] 0.00.055.047 I llama_model_loader: - kv   6:                           general.basename str              = Qwen3.8-27B
+[33017] 0.00.055.048 I llama_model_loader: - kv   7:                        general.description str              = Renewal of the beloved Qwen model, de...
+[33017] 0.00.055.048 I llama_model_loader: - kv   8:                       general.quantized_by str              = Unsloth
+[33017] 0.00.055.049 I llama_model_loader: - kv   9:                         general.size_label str              = 27B
+[33017] 0.00.055.049 I llama_model_loader: - kv  10:                            general.license str              = apache-2.0
+[33017] 0.00.055.050 I llama_model_loader: - kv  11:                           general.repo_url str              = https://huggingface.co/unsloth
+[33017] 0.00.055.051 I llama_model_loader: - kv  12:                   general.base_model.count u32              = 1
+[33017] 0.00.055.051 I llama_model_loader: - kv  13:                  general.base_model.0.name str              = Qwen3.8 27B
+[33017] 0.00.055.051 I llama_model_loader: - kv  14:          general.base_model.0.organization str              = Qwen
+[33017] 0.00.055.052 I llama_model_loader: - kv  15:              general.base_model.0.repo_url str              = https://huggingface.co/Qwen/Qwen3.8-27B
+[33017] 0.00.055.054 I llama_model_loader: - kv  16:                               general.tags arr[str,1]       = ["unsloth"]
+[33017] 0.00.055.055 I llama_model_loader: - kv  17:                         qwen35.block_count u32              = 65
+[33017] 0.00.055.055 I llama_model_loader: - kv  18:                      qwen35.context_length u32              = 262144
+[33017] 0.00.055.055 I llama_model_loader: - kv  19:                    qwen35.embedding_length u32              = 5120
+[33017] 0.00.055.056 I llama_model_loader: - kv  20:                 qwen35.feed_forward_length u32              = 17408
+[33017] 0.00.055.056 I llama_model_loader: - kv  21:                qwen35.attention.head_count u32              = 24
+[33017] 0.00.055.056 I llama_model_loader: - kv  22:             qwen35.attention.head_count_kv u32              = 4
+[33017] 0.00.055.058 I llama_model_loader: - kv  23:             qwen35.rope.dimension_sections arr[i32,4]       = [11, 11, 10, 0]
+[33017] 0.00.055.059 I llama_model_loader: - kv  24:                      qwen35.rope.freq_base f32              = 10000000.000000
+[33017] 0.00.055.059 I llama_model_loader: - kv  25:    qwen35.attention.layer_norm_rms_epsilon f32              = 0.000001
+[33017] 0.00.055.060 I llama_model_loader: - kv  26:                qwen35.attention.key_length u32              = 256
+[33017] 0.00.055.060 I llama_model_loader: - kv  27:              qwen35.attention.value_length u32              = 256
+[33017] 0.00.055.060 I llama_model_loader: - kv  28:                qwen35.nextn_predict_layers u32              = 1
+[33017] 0.00.055.061 I llama_model_loader: - kv  29:                     qwen35.ssm.conv_kernel u32              = 4
+[33017] 0.00.055.062 I llama_model_loader: - kv  30:                      qwen35.ssm.state_size u32              = 128
+[33017] 0.00.055.063 I llama_model_loader: - kv  31:                     qwen35.ssm.group_count u32              = 16
+[33017] 0.00.055.063 I llama_model_loader: - kv  32:                  qwen35.ssm.time_step_rank u32              = 48
+[33017] 0.00.055.063 I llama_model_loader: - kv  33:                      qwen35.ssm.inner_size u32              = 6144
+[33017] 0.00.055.063 I llama_model_loader: - kv  34:             qwen35.full_attention_interval u32              = 4
+[33017] 0.00.055.064 I llama_model_loader: - kv  35:                qwen35.rope.dimension_count u32              = 64
+[33017] 0.00.055.064 I llama_model_loader: - kv  36:                       tokenizer.ggml.model str              = gpt2
+[33017] 0.00.055.064 I llama_model_loader: - kv  37:                         tokenizer.ggml.pre str              = qwen35
+[33017] 0.00.055.066 I llama_model_loader: - kv  38:                      tokenizer.ggml.tokens arr[str,248320]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+[33017] 0.00.055.067 I llama_model_loader: - kv  39:                  tokenizer.ggml.token_type arr[i32,248320]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+[33017] 0.00.055.068 I llama_model_loader: - kv  40:                      tokenizer.ggml.merges arr[str,247587]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+[33017] 0.00.055.068 I llama_model_loader: - kv  41:                tokenizer.ggml.eos_token_id u32              = 248046
+[33017] 0.00.055.069 I llama_model_loader: - kv  42:            tokenizer.ggml.padding_token_id u32              = 248055
+[33017] 0.00.055.069 I llama_model_loader: - kv  43:                tokenizer.ggml.bos_token_id u32              = 248044
+[33017] 0.00.055.069 I llama_model_loader: - kv  44:               general.quantization_version u32              = 2
+[33017] 0.00.055.069 I llama_model_loader: - kv  45:                          general.file_type u32              = 15
+[33017] 0.00.055.070 I llama_model_loader: - kv  46:                      quantize.imatrix.file str              = Qwen3.8-27B-GGUF/imatrix_unsloth.gguf
+[33017] 0.00.055.070 I llama_model_loader: - kv  47:             quantize.imatrix.entries_count u32              = 497
+[33017] 0.00.055.070 I llama_model_loader: - kv  48:              quantize.imatrix.chunks_count u32              = 1251
+[33017] 0.00.055.072 I llama_model_loader: - kv  49:                    tokenizer.chat_template str              = {%- set image_count = namespace(value...
+[33017] 0.00.055.072 I llama_model_loader: - type  f32:  360 tensors
+[33017] 0.00.055.073 I llama_model_loader: - type q8_0:  119 tensors
+[33017] 0.00.055.073 I llama_model_loader: - type q3_K:    1 tensors
+[33017] 0.00.055.073 I llama_model_loader: - type q4_K:   37 tensors
+[33017] 0.00.055.073 I llama_model_loader: - type q5_K:  199 tensors
+[33017] 0.00.055.073 I llama_model_loader: - type q6_K:   50 tensors
+[33017] 0.00.055.074 I llama_model_loader: - type iq4_nl:    9 tensors
+[33017] 0.00.055.074 I llama_model_loader: - type iq4_xs:   91 tensors
+[33017] 0.00.055.076 I print_info: file format = GGUF V3 (latest)
+[33017] 0.00.055.076 I print_info: file type   = Q4_K - Medium
+[33017] 0.00.055.077 I print_info: file size   = 16.44 GiB (5.17 BPW) 
+[33017] 0.00.055.163 I llama_prepare_model_devices: using device Vulkan0 (Apple M1 Max (G13C C0)) (unknown id) - 32077 MiB free
+[33017] 0.00.116.404 I load: 0 unused tokens
+[33017] 0.00.135.177 I load: printing all EOG tokens:
+[33017] 0.00.135.181 I load:   - 248044 ('<|endoftext|>')
+[33017] 0.00.135.181 I load:   - 248046 ('<|im_end|>')
+[33017] 0.00.135.182 I load:   - 248063 ('<|fim_pad|>')
+[33017] 0.00.135.182 I load:   - 248064 ('<|repo_name|>')
+[33017] 0.00.135.182 I load:   - 248065 ('<|file_sep|>')
+[33017] 0.00.135.393 I load: special tokens cache size = 33
+[33017] 0.00.156.625 I load: token to piece cache size = 1.7581 MB
+[33017] 0.00.156.643 I print_info: arch                  = qwen35
+[33017] 0.00.156.645 I print_info: vocab_only            = 0
+[33017] 0.00.156.646 I print_info: no_alloc              = 0
+[33017] 0.00.156.646 I print_info: n_ctx_train           = 262144
+[33017] 0.00.156.647 I print_info: n_embd_inp            = 5120
+[33017] 0.00.156.647 I print_info: n_embd                = 5120
+[33017] 0.00.156.648 I print_info: n_embd_out            = 5120
+[33017] 0.00.156.649 I print_info: n_layer               = 64
+[33017] 0.00.156.649 I print_info: n_layer_all           = 65
+[33017] 0.00.156.659 I print_info: n_head                = 24
+[33017] 0.00.156.662 I print_info: n_head_kv             = 4
+[33017] 0.00.156.664 I print_info: n_rot                 = 64
+[33017] 0.00.156.664 I print_info: n_swa                 = 0
+[33017] 0.00.156.665 I print_info: is_swa_any            = 0
+[33017] 0.00.156.666 I print_info: non_causal_type       = 0
+[33017] 0.00.156.666 I print_info: n_embd_head_k         = 256
+[33017] 0.00.156.666 I print_info: n_embd_head_v         = 256
+[33017] 0.00.156.668 I print_info: n_gqa                 = 6
+[33017] 0.00.156.670 I print_info: n_embd_k_gqa          = 1024
+[33017] 0.00.156.671 I print_info: n_embd_v_gqa          = 1024
+[33017] 0.00.156.672 I print_info: f_norm_eps            = 0.0e+00
+[33017] 0.00.156.672 I print_info: f_norm_rms_eps        = 1.0e-06
+[33017] 0.00.156.673 I print_info: f_clamp_kqv           = 0.0e+00
+[33017] 0.00.156.673 I print_info: f_max_alibi_bias      = 0.0e+00
+[33017] 0.00.156.673 I print_info: f_logit_scale         = 0.0e+00
+[33017] 0.00.156.673 I print_info: f_attn_scale          = 0.0e+00
+[33017] 0.00.156.673 I print_info: f_attn_value_scale    = 0.0000
+[33017] 0.00.156.675 I print_info: n_ff                  = 17408
+[33017] 0.00.156.675 I print_info: n_expert              = 0
+[33017] 0.00.156.676 I print_info: n_expert_used         = 0
+[33017] 0.00.156.677 I print_info: n_expert_groups       = 0
+[33017] 0.00.156.677 I print_info: n_group_used          = 0
+[33017] 0.00.156.677 I print_info: causal attn           = 1
+[33017] 0.00.156.677 I print_info: pooling type          = -1
+[33017] 0.00.156.677 I print_info: rope type             = 40
+[33017] 0.00.156.677 I print_info: rope scaling          = linear
+[33017] 0.00.156.678 I print_info: freq_base_train       = 10000000.0
+[33017] 0.00.156.678 I print_info: freq_scale_train      = 1
+[33017] 0.00.156.679 I print_info: n_ctx_orig_yarn       = 262144
+[33017] 0.00.156.679 I print_info: rope_yarn_log_mul     = 0.0000
+[33017] 0.00.156.679 I print_info: rope_finetuned        = unknown
+[33017] 0.00.156.679 I print_info: mrope sections        = [11, 11, 10, 0]
+[33017] 0.00.156.680 I print_info: ssm_d_conv            = 4
+[33017] 0.00.156.680 I print_info: ssm_d_inner           = 6144
+[33017] 0.00.156.680 I print_info: ssm_d_state           = 128
+[33017] 0.00.156.680 I print_info: ssm_dt_rank           = 48
+[33017] 0.00.156.680 I print_info: ssm_n_group           = 16
+[33017] 0.00.156.681 I print_info: ssm_dt_b_c_rms        = 0
+[33017] 0.00.156.681 I print_info: model type            = 27B
+[33017] 0.00.156.682 I print_info: model params          = 27.32 B
+[33017] 0.00.156.682 I print_info: general.name          = Qwen3.8-27B
+[33017] 0.00.156.685 I print_info: vocab type            = BPE
+[33017] 0.00.156.685 I print_info: n_vocab               = 248320
+[33017] 0.00.156.685 I print_info: n_merges              = 247587
+[33017] 0.00.156.685 I print_info: BOS token             = 248044 '<|endoftext|>'
+[33017] 0.00.156.685 I print_info: EOS token             = 248046 '<|im_end|>'
+[33017] 0.00.156.686 I print_info: EOT token             = 248046 '<|im_end|>'
+[33017] 0.00.156.686 I print_info: PAD token             = 248055 '<|vision_pad|>'
+[33017] 0.00.156.686 I print_info: LF token              = 198 'Ċ'
+[33017] 0.00.156.686 I print_info: FIM PRE token         = 248060 '<|fim_prefix|>'
+[33017] 0.00.156.687 I print_info: FIM SUF token         = 248062 '<|fim_suffix|>'
+[33017] 0.00.156.687 I print_info: FIM MID token         = 248061 '<|fim_middle|>'
+[33017] 0.00.156.687 I print_info: FIM PAD token         = 248063 '<|fim_pad|>'
+[33017] 0.00.156.687 I print_info: FIM REP token         = 248064 '<|repo_name|>'
+[33017] 0.00.156.687 I print_info: FIM SEP token         = 248065 '<|file_sep|>'
+[33017] 0.00.156.688 I print_info: EOG token             = 248044 '<|endoftext|>'
+[33017] 0.00.156.688 I print_info: EOG token             = 248046 '<|im_end|>'
+[33017] 0.00.156.688 I print_info: EOG token             = 248063 '<|fim_pad|>'
+[33017] 0.00.156.688 I print_info: EOG token             = 248064 '<|repo_name|>'
+[33017] 0.00.156.688 I print_info: EOG token             = 248065 '<|file_sep|>'
+[33017] 0.00.156.688 I print_info: max token length      = 256
+[33017] 0.00.156.807 I load_tensors: loading model tensors, this can take a while... (load_mode = none)
+[33017] 0.00.156.897 I ggml_vulkan: queue global priority LOW
+[33017] 0.00.164.637 W model has unused tensor blk.64.attn_norm.weight (size = 20480 bytes) -- ignoring
+[33017] 0.00.164.642 W model has unused tensor blk.64.post_attention_norm.weight (size = 20480 bytes) -- ignoring
+[33017] 0.00.164.656 W model has unused tensor blk.64.attn_q.weight (size = 51609600 bytes) -- ignoring
+[33017] 0.00.164.668 W model has unused tensor blk.64.attn_k.weight (size = 5570560 bytes) -- ignoring
+[33017] 0.00.164.680 W model has unused tensor blk.64.attn_v.weight (size = 5570560 bytes) -- ignoring
+[33017] 0.00.164.698 W model has unused tensor blk.64.attn_output.weight (size = 25804800 bytes) -- ignoring
+[33017] 0.00.164.710 W model has unused tensor blk.64.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+[33017] 0.00.164.714 W model has unused tensor blk.64.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+[33017] 0.00.164.718 W model has unused tensor blk.64.ffn_gate.weight (size = 73113600 bytes) -- ignoring
+[33017] 0.00.164.728 W model has unused tensor blk.64.ffn_down.weight (size = 73113600 bytes) -- ignoring
+[33017] 0.00.164.740 W model has unused tensor blk.64.ffn_up.weight (size = 73113600 bytes) -- ignoring
+[33017] 0.00.164.752 W model has unused tensor blk.64.nextn.eh_proj.weight (size = 43008000 bytes) -- ignoring
+[33017] 0.00.164.764 W model has unused tensor blk.64.nextn.enorm.weight (size = 20480 bytes) -- ignoring
+[33017] 0.00.164.768 W model has unused tensor blk.64.nextn.hnorm.weight (size = 20480 bytes) -- ignoring
+[33017] 0.00.164.784 W model has unused tensor blk.64.nextn.shared_head_norm.weight (size = 20480 bytes) -- ignoring
+[33017] 0.01.032.498 I load_tensors: offloading 0 repeating layers to GPU
+[33017] 0.01.032.500 I load_tensors: offloaded 0/66 layers to GPU
+[33017] 0.01.032.505 I load_tensors:  Vulkan_Host model buffer size = 16500.53 MiB
+[33017] 0.05.387.645 I cmn  common_init_: added <|endoftext|> logit bias = -inf
+[33017] 0.05.387.649 I cmn  common_init_: added <|im_end|> logit bias = -inf
+[33017] 0.05.387.650 I cmn  common_init_: added <|fim_pad|> logit bias = -inf
+[33017] 0.05.387.650 I cmn  common_init_: added <|repo_name|> logit bias = -inf
+[33017] 0.05.387.650 I cmn  common_init_: added <|file_sep|> logit bias = -inf
+[33017] 0.05.387.709 I llama_context: constructing llama_context
+[33017] 0.05.387.715 I llama_context: n_seq_max             = 1
+[33017] 0.05.387.715 I llama_context: n_ctx                 = 65536
+[33017] 0.05.387.716 I llama_context: n_ctx_seq             = 65536
+[33017] 0.05.387.716 I llama_context: n_batch               = 4096
+[33017] 0.05.387.716 I llama_context: n_ubatch              = 4096
+[33017] 0.05.387.716 I llama_context: causal_attn           = 1
+[33017] 0.05.387.717 I llama_context: flash_attn            = enabled
+[33017] 0.05.387.717 I llama_context: kv_unified            = false
+[33017] 0.05.387.719 I llama_context: freq_base             = 10000000.0
+[33017] 0.05.387.719 I llama_context: freq_scale            = 1
+[33017] 0.05.387.719 I llama_context: n_rs_seq              = 0
+[33017] 0.05.387.719 I llama_context: rs_replay             = false
+[33017] 0.05.387.720 I llama_context: n_outputs_max         = 1
+[33017] 0.05.387.720 I llama_context: n_outputs_max_per_seq = 1
+[33017] 0.05.387.720 I llama_context: n_ctx_seq (65536) < n_ctx_train (262144) -- the full capacity of the model will not be utilized
+[33017] 0.05.387.811 I llama_context:        CPU  output buffer size =     0.95 MiB
+[33017] 0.05.485.649 I llama_kv_cache:        CPU KV buffer size =  4096.00 MiB
+[33017] 0.05.485.655 I llama_kv_cache: size = 4096.00 MiB ( 65536 cells,  16 layers,  1/1 seqs), K (f16): 2048.00 MiB, V (f16): 2048.00 MiB
+[33017] 0.05.485.657 I llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 256
+[33017] 0.05.485.658 I llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 256
+[33017] 0.05.489.915 I llama_memory_recurrent:        CPU RS buffer size =   149.62 MiB
+[33017] 0.05.489.921 I llama_memory_recurrent: size =  149.62 MiB (     1 cells,  64 layers,  1 seqs  0 rs_seq), R (f32):    5.62 MiB, S (f32):  144.00 MiB, P (f32):    0.00 MiB
+[33017] 0.05.489.928 I sched_reserve: reserving ...
+[33017] 0.05.490.264 I resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+[33017] 0.05.491.316 I resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+[33017] 0.05.492.128 I resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+[33017] 0.05.492.914 I resolve_fused_ops: fused DeepSeek V4 HC post enabled
+[33017] 0.05.634.676 I sched_reserve:    Vulkan0 compute buffer size =  1840.03 MiB
+[33017] 0.05.634.681 I sched_reserve: Vulkan_Host compute buffer size =   832.33 MiB
+[33017] 0.05.634.683 I sched_reserve: graph (pp bs=4096, tg bs=1): nodes = 4090 / 4090, splits = 1071 / 1, input objects = 4 / 4, input tensors = 10 / 10
+[33017] 0.05.634.685 I sched_reserve: reserve took 144.75 ms, sched copies = 1
+[33017] 0.05.634.725 I cmn          init: llama threadpool init, n_threads = 6
+[33017] 0.05.634.742 I cmn  common_init_: warming up the model with an empty run - please wait ... (--no-warmup to disable)
+[33017] 0.06.680.167 I cmn  common_conte: the context does not support partial sequence removal
+[33017] 0.06.728.465 I srv    load_model: speculative decoding will use checkpoints
+[33017] 0.06.728.468 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 65536, kv_unified = 'false'
+[33017] 0.06.728.476 I spec common_specu: no implementations specified for speculative decoding
+[33017] 0.06.728.479 I slot   load_model: id  0 | task -1 | new slot, n_ctx = 65536
+[33017] 0.06.728.495 I srv    load_model: prompt cache is enabled, size limit: 8192 MiB
+[33017] 0.06.728.497 I srv    load_model: use `--cache-ram 0` to disable the prompt cache
+[33017] 0.06.728.499 I srv    load_model: for more info see https://github.com/ggml-org/llama.cpp/pull/16391
+[33017] 0.06.728.499 I srv    load_model: context checkpoints enabled, max = 32, min spacing = 8192
+[33017] 0.06.728.511 I srv          init: idle slots will be saved to prompt cache upon starting a new task
+[33017] 0.06.731.181 I srv          init: init: chat template, example_format: '<|im_start|>system
+[33017] Reasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.
+[33017] 
+[33017] You are a helpful assistant<|im_end|>
+[33017] <|im_start|>user
+[33017] Hello<|im_end|>
+[33017] <|im_start|>assistant
+[33017] <think>
+[33017] 
+[33017] </think>
+[33017] 
+[33017] Hi there<|im_end|>
+[33017] <|im_start|>user
+[33017] How are you?<|im_end|>
+[33017] <|im_start|>assistant
+[33017] <think>
+[33017] '
+[33017] 0.06.731.393 I srv          init: init: chat template, thinking = 1
+[33017] 0.06.731.409 I srv          init: preserve_reasoning kwarg: true
+[33017] 0.06.731.410 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+[33017] 0.06.731.434 I srv  server_run_i: model loaded
+[33017] 0.06.731.624 I srv  server_on_li: listening on http://127.0.0.1:33017
+[33017] 0.06.731.675 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+[33017] 0.06.731.688 I srv  update_slots: all slots are idle
+0.07.298.094 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.300.083 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.303.243 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.305.122 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.307.748 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.309.025 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.311.585 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.313.197 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.316.112 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.317.410 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.319.954 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.321.533 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.324.018 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.325.171 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.327.143 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.328.662 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.330.732 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.331.862 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.333.689 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.335.199 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.337.217 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.338.528 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.340.575 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.342.221 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.344.402 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.345.552 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.347.394 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.348.932 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.350.940 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.352.051 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.354.460 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.355.955 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.357.993 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.359.087 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.361.170 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.362.771 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.365.865 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.372.703 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.401.553 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.405.556 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.421.352 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.423.840 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.432.536 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.434.298 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.439.662 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.441.786 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.449.732 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.451.900 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.459.141 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.461.128 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.467.280 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.469.122 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.474.568 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.476.368 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.481.709 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.483.509 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.489.474 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.491.435 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.496.870 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.498.885 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.504.325 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.505.920 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.507.986 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.07.508.868 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+0.24.139.201 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+[33017] 0.23.717.720 I srv  server_strea: conv_id= (empty=1)
+[33017] 0.23.723.128 I slot       select: id  0 | task -1 |  - skipping, slot is empty
+[33017] 0.23.723.131 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+[33017] 0.23.723.147 I srv        update:  - cache state: 0 prompts, 0.000 MiB (limits: 8192.000 MiB, 65536 tokens, 8589934592 est)
+[33017] 0.23.723.149 I srv  update_promp: prompt cache update took 0.01 ms
+[33017] 0.23.723.253 I slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+[33017] 0.23.723.260 I slot launch_slot_: id  0 | task -1 | sampler params: 
+[33017] 	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+[33017] 	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+[33017] 	top_k = 20, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+[33017] 	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+[33017] 0.23.723.261 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+[33017] 0.23.723.272 I slot   operator(): id  0 | task 0 | new prompt, n_ctx_slot = 65536, n_keep = 0, task.n_tokens = 5991
+[33017] 0.23.723.296 I slot   operator(): id  0 | task 0 | cached n_tokens = 0, memory_seq_rm [0, end)
+[33017] 1.06.654.672 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   1531, progress = 0.26, t =  42.93 s / 35.66 tokens per second
+[33017] 1.06.654.675 I slot   operator(): id  0 | task 0 | cached n_tokens = 1531, memory_seq_rm [1531, end)
+[33017] 1.06.663.383 I slot create_check: id  0 | task 0 | created context checkpoint 1 of 32 (pos_min = 1530, pos_max = 1530, n_tokens = 1531, size = 149.626 MiB)
+[33017] 1.06.665.213 I sched_graph_realloc: graph reallocation: nodes = 6308 (changed = 0), splits = 1071, n_same = 1, n_diff = 0
+[33017] 1.17.524.321 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   1895, progress = 0.32, t =  53.80 s / 35.22 tokens per second
+[33017] 1.17.524.322 I slot   operator(): id  0 | task 0 | cached n_tokens = 1895, memory_seq_rm [1895, end)
+[33017] 1.17.534.781 I slot create_check: id  0 | task 0 | created context checkpoint 2 of 32 (pos_min = 1894, pos_max = 1894, n_tokens = 1895, size = 149.626 MiB)
+[33017] 1.17.539.147 I sched_graph_realloc: graph reallocation: nodes = 6308 (changed = 0), splits = 1071, n_same = 2, n_diff = 0
+[33017] 3.17.306.189 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   5987, progress = 1.00, t = 173.58 s / 34.49 tokens per second
+[33017] 3.17.306.191 I slot   operator(): id  0 | task 0 | cached n_tokens = 5987, memory_seq_rm [5987, end)
+[33017] 3.17.306.858 I slot init_sampler: id  0 | task 0 | init sampler, took 0.66 ms, tokens: text = 5991, total = 5991
+[33017] 3.17.315.479 I slot create_check: id  0 | task 0 | created context checkpoint 3 of 32 (pos_min = 5986, pos_max = 5986, n_tokens = 5987, size = 149.626 MiB)
+[33017] 3.26.174.614 I slot print_timing: id  0 | task 0 | prompt eval time =  174500.92 ms /  5991 tokens (   29.13 ms per token,    34.33 tokens per second)
+[33017] 3.26.174.619 I slot print_timing: id  0 | task 0 |        eval time =    7950.33 ms /    28 tokens (  294.46 ms per token,     3.40 tokens per second)
+[33017] 3.26.174.620 I slot print_timing: id  0 | task 0 |       total time =  182451.25 ms /  6019 tokens
+[33017] 3.26.174.621 I slot print_timing: id  0 | task 0 |    graphs reused =         27
+[33017] 3.26.174.621 I slot print_timing: id  0 | task 0 |   graph reallocs =          2    /     0        (same size) / (changed size)
+[33017] 3.26.174.802 I slot      release: id  0 | task 0 | stop processing: n_tokens = 6018, truncated = 0
+[33017] 3.26.174.809 I srv  update_slots: all slots are idle
+3.26.621.542 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+[33017] 3.26.311.527 I slot save_slot_ch: id  0 | task -1 | appended 3 context checkpoint(s) (448.879 MiB) to '/home/dave/a3i/deps/b7/agent/tmpfmf7nzl9/slots/history.slot'
+[33017] 3.26.311.550 I srv  update_slots: all slots are idle
+3.26.807.558 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+[33017] 3.26.385.382 I srv  server_strea: conv_id= (empty=1)
+[33017] 3.26.386.275 I slot       select: id  0 | task -1 |  - checking sim = 0.002 (1/558) > 0.100
+[33017] 3.26.386.277 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 6018, t_last = 47526312961
+[33017] 3.26.386.439 I srv   prompt_save:  - saving prompt with length 6018, total state size = 525.889 MiB (draft: 0.000 MiB)
+[33017] 3.26.414.670 I slot  prompt_save: id  0 | task -1 | prompt cache save took 28.37 ms
+[33017] 3.26.414.678 I srv        update:  - cache state: 1 prompts, 974.768 MiB (limits: 8192.000 MiB, 65536 tokens, 65536 est)
+[33017] 3.26.414.679 I srv        update:    - prompt 0x2532a2c0:    6018 tokens, checkpoints:  3,   974.768 MiB
+[33017] 3.26.414.679 I srv  update_promp: prompt cache update took 28.39 ms
+[33017] 3.26.414.739 I slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+[33017] 3.26.414.745 I slot launch_slot_: id  0 | task -1 | sampler params: 
+[33017] 	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+[33017] 	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+[33017] 	top_k = 20, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+[33017] 	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+[33017] 3.26.414.748 I slot launch_slot_: id  0 | task 33 | processing task, is_child = 0
+[33017] 3.26.414.755 I slot   operator(): id  0 | task 33 | new prompt, n_ctx_slot = 65536, n_keep = 0, task.n_tokens = 558
+[33017] 3.26.414.763 I srv    operator(): checking checkpoint with [5986, 5986] against 1...
+[33017] 3.26.414.765 I srv    operator(): checking checkpoint with [1894, 1894] against 1...
+[33017] 3.26.414.765 I srv    operator(): checking checkpoint with [1530, 1530] against 1...
+[33017] 3.26.414.766 I slot   operator(): id  0 | task 33 | forcing full prompt re-processing due to lack of cache data (likely due to SWA or hybrid/recurrent memory, see https://github.com/ggml-org/llama.cpp/pull/13194#issuecomment-2868343055)
+[33017] 3.26.414.767 I slot   operator(): id  0 | task 33 | erased invalidated context checkpoint (pos_min = 1530, pos_max = 1530, n_tokens = 1531, n_swa = 0, pos_next = 0, size = 149.626 MiB)
+[33017] 3.26.414.770 I slot   operator(): id  0 | task 33 | erased invalidated context checkpoint (pos_min = 1894, pos_max = 1894, n_tokens = 1895, n_swa = 0, pos_next = 0, size = 149.626 MiB)
+[33017] 3.26.414.771 I slot   operator(): id  0 | task 33 | erased invalidated context checkpoint (pos_min = 5986, pos_max = 5986, n_tokens = 5987, n_swa = 0, pos_next = 0, size = 149.626 MiB)
+[33017] 3.26.414.805 I slot   operator(): id  0 | task 33 | cached n_tokens = 0, memory_seq_rm [0, end)
+[33017] 3.41.660.201 I slot print_timing: id  0 | task 33 | prompt processing, n_tokens =    554, progress = 0.99, t =  15.25 s / 36.34 tokens per second
+[33017] 3.41.660.204 I slot   operator(): id  0 | task 33 | cached n_tokens = 554, memory_seq_rm [554, end)
+[33017] 3.41.660.275 I slot init_sampler: id  0 | task 33 | init sampler, took 0.06 ms, tokens: text = 558, total = 558
+[33017] 3.41.670.543 I slot create_check: id  0 | task 33 | created context checkpoint 1 of 32 (pos_min = 553, pos_max = 553, n_tokens = 554, size = 149.626 MiB)
+[33017] 3.43.077.088 I slot print_timing: id  0 | task 33 | prompt eval time =   15818.16 ms /   558 tokens (   28.35 ms per token,    35.28 tokens per second)
+[33017] 3.43.077.092 I slot print_timing: id  0 | task 33 |        eval time =     844.14 ms /     4 tokens (  281.38 ms per token,     3.55 tokens per second)
+[33017] 3.43.077.093 I slot print_timing: id  0 | task 33 |       total time =   16662.29 ms /   562 tokens
+[33017] 3.43.077.093 I slot print_timing: id  0 | task 33 |    graphs reused =         29
+[33017] 3.43.077.093 I slot print_timing: id  0 | task 33 |   graph reallocs =          2    /     0        (same size) / (changed size)
+[33017] 3.43.077.134 I slot      release: id  0 | task 33 | stop processing: n_tokens = 561, truncated = 0
+[33017] 3.43.077.142 I srv  update_slots: all slots are idle
+3.43.592.545 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33017
+[33017] 3.43.172.032 I srv  server_strea: conv_id= (empty=1)
+[33017] 3.43.174.118 I slot       select: id  0 | task -1 |  - checking sim = 0.001 (1/1738) > 0.100
+[33017] 3.43.174.120 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 561, t_last = 47543215293
+[33017] 3.43.174.131 I srv    operator(): checking checkpoint with [553, 553] against 1...
+[33017] 3.43.174.134 I srv    operator(): checking checkpoint with [5986, 5986] against 1534...
+[33017] 3.43.174.134 I srv    operator(): checking checkpoint with [1894, 1894] against 1534...
+[33017] 3.43.174.134 I srv    operator(): checking checkpoint with [1530, 1530] against 1534...
+[33017] 3.43.174.196 I srv   prompt_save:  - saving prompt with length 561, total state size = 184.702 MiB (draft: 0.000 MiB)
+[33017] 3.43.186.645 I slot  prompt_save: id  0 | task -1 | prompt cache save took 12.50 ms
+[33017] 3.43.214.635 I srv          load: slot 0: prompt cache restore took 27.95 ms
+[33017] 3.43.214.642 I srv        update:  - cache state: 2 prompts, 1309.096 MiB (limits: 8192.000 MiB, 65536 tokens, 65536 est)
+[33017] 3.43.214.643 I srv        update:    - prompt 0x253d2c50:     561 tokens, checkpoints:  1,   334.328 MiB
+[33017] 3.43.214.643 I srv        update:    - prompt 0x2532a2c0:    6018 tokens, checkpoints:  3,   974.768 MiB
+[33017] 3.43.214.644 I srv  update_promp: prompt cache update took 40.52 ms
+[33017] 3.43.214.746 I slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+[33017] 3.43.214.751 I slot launch_slot_: id  0 | task -1 | sampler params: 
+[33017] 	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+[33017] 	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+[33017] 	top_k = 20, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+[33017] 	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+[33017] 3.43.214.754 I slot launch_slot_: id  0 | task 39 | processing task, is_child = 0
+[33017] 3.43.214.761 I slot   operator(): id  0 | task 39 | new prompt, n_ctx_slot = 65536, n_keep = 0, task.n_tokens = 1738
+[33017] 3.43.214.767 I srv    operator(): checking checkpoint with [5986, 5986] against 1534...
+[33017] 3.43.214.768 I srv    operator(): checking checkpoint with [1894, 1894] against 1534...
+[33017] 3.43.214.769 I srv    operator(): checking checkpoint with [1530, 1530] against 1534...
+[33017] 3.43.222.792 I slot   operator(): id  0 | task 39 | restored context checkpoint (pos_min = 1530, pos_max = 1530, n_tokens = 1531, n_past = 1531, size = 149.626 MiB)
+[33017] 3.43.222.796 I slot   operator(): id  0 | task 39 | erased invalidated context checkpoint (pos_min = 1894, pos_max = 1894, n_tokens = 1895, n_swa = 0, pos_next = 1531, size = 149.626 MiB)
+[33017] 3.43.222.797 I slot   operator(): id  0 | task 39 | erased invalidated context checkpoint (pos_min = 5986, pos_max = 5986, n_tokens = 5987, n_swa = 0, pos_next = 1531, size = 149.626 MiB)
+[33017] 3.43.222.841 I slot   operator(): id  0 | task 39 | cached n_tokens = 1531, memory_seq_rm [1531, end)
+[33017] 3.48.662.058 I slot print_timing: id  0 | task 39 | prompt processing, n_tokens =    138, progress = 0.96, t =   5.45 s / 25.33 tokens per second
+[33017] 3.48.662.061 I slot   operator(): id  0 | task 39 | cached n_tokens = 1669, memory_seq_rm [1669, end)
+[33017] 3.48.671.374 I slot create_check: id  0 | task 39 | created context checkpoint 2 of 32 (pos_min = 1668, pos_max = 1668, n_tokens = 1669, size = 149.626 MiB)
+[33017] 3.52.449.127 I slot print_timing: id  0 | task 39 | prompt processing, n_tokens =    203, progress = 1.00, t =   9.23 s / 21.98 tokens per second
+[33017] 3.52.449.130 I slot   operator(): id  0 | task 39 | cached n_tokens = 1734, memory_seq_rm [1734, end)
+[33017] 3.52.449.328 I slot init_sampler: id  0 | task 39 | init sampler, took 0.19 ms, tokens: text = 1738, total = 1738
+[33017] 3.52.458.673 I slot create_check: id  0 | task 39 | created context checkpoint 3 of 32 (pos_min = 1733, pos_max = 1733, n_tokens = 1734, size = 149.626 MiB)
+[33017] 3.56.436.763 I slot print_timing: id  0 | task 39 | prompt eval time =    9986.73 ms /   207 tokens (   48.25 ms per token,    20.73 tokens per second)
+[33017] 3.56.436.766 I slot print_timing: id  0 | task 39 |        eval time =    3235.23 ms /    12 tokens (  294.11 ms per token,     3.40 tokens per second)
+[33017] 3.56.436.767 I slot print_timing: id  0 | task 39 |       total time =   13221.96 ms /   219 tokens
+[33017] 3.56.436.767 I slot print_timing: id  0 | task 39 |    graphs reused =         39
+[33017] 3.56.436.767 I slot print_timing: id  0 | task 39 |   graph reallocs =          2    /     0        (same size) / (changed size)
+[33017] 3.56.436.850 I slot      release: id  0 | task 39 | stop processing: n_tokens = 1749, truncated = 0
+[33017] 3.56.436.861 I srv  update_slots: all slots are idle
+3.56.911.822 I srv        unload: stopping model instance name=Qwen3.8-27B-GGUF
+[33017] 3.56.489.024 I srv    operator(): exit command received, exiting...
+[33017] 3.56.490.562 I srv    operator(): operator(): cleaning up before exit...
+[33017] 3.56.491.082 I common_memory_breakdown_print: | memory breakdown [MiB]               | total    free     self   model   context   compute    unaccounted |
+[33017] 3.56.491.084 I common_memory_breakdown_print: |   - Vulkan0 (Apple M1 Max (G13C C0)) | 32077 = 32077 + ( 1840 =     0 +       0 +    1840) +       -1840 |
+[33017] 3.56.491.084 I common_memory_breakdown_print: |   - Host                             |                  21578 = 16500 +    4245 +     832                |
+3.57.444.413 I srv           run: instance name=Qwen3.8-27B-GGUF exited with status 0
+3.57.731.846 I srv          load: spawning server instance with name=Qwen3.8-27B-GGUF on port 33459
+3.57.731.865 I srv          load: a3i: Qwen3.8-27B-GGUF: dense hybrid offload from 64 tokens
+3.57.731.866 I srv          load: spawning server instance with args:
+3.57.731.866 I srv          load:   /home/dave/a3i/deps/b7/agent/bin/llama-server
+3.57.731.866 I srv          load:   --host
+3.57.731.866 I srv          load:   127.0.0.1
+3.57.731.867 I srv          load:   --log-colors
+3.57.731.867 I srv          load:   off
+3.57.731.867 I srv          load:   --port
+3.57.731.867 I srv          load:   33459
+3.57.731.867 I srv          load:   --slot-save-path
+3.57.731.867 I srv          load:   /home/dave/a3i/deps/b7/agent/tmpfmf7nzl9/slots
+3.57.731.868 I srv          load:   --alias
+3.57.731.868 I srv          load:   Qwen3.8-27B-GGUF
+3.57.731.868 I srv          load:   --batch-size
+3.57.731.868 I srv          load:   4096
+3.57.731.868 I srv          load:   --ctx-size
+3.57.731.869 I srv          load:   65536
+3.57.731.869 I srv          load:   --flash-attn
+3.57.731.869 I srv          load:   on
+3.57.731.869 I srv          load:   --fit
+3.57.731.869 I srv          load:   off
+3.57.731.869 I srv          load:   --log-verbosity
+3.57.731.869 I srv          load:   4
+3.57.731.869 I srv          load:   --model
+3.57.731.869 I srv          load:   /home/dave/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf
+3.57.731.869 I srv          load:   --n-gpu-layers
+3.57.731.870 I srv          load:   0
+3.57.731.870 I srv          load:   --parallel
+3.57.731.870 I srv          load:   1
+3.57.731.870 I srv          load:   --threads
+3.57.731.870 I srv          load:   6
+3.57.731.870 I srv          load:   --threads-batch
+3.57.731.870 I srv          load:   4
+3.57.731.870 I srv          load:   --ubatch-size
+3.57.731.870 I srv          load:   4096
+[33459] 0.00.018.471 I load_backend: loaded Vulkan backend from /home/dave/a3i/deps/b7/agent/bin/libggml-vulkan.so
+[33459] 0.00.020.553 I load_backend: loaded CPU backend from /home/dave/a3i/deps/b7/agent/bin/libggml-cpu-armv8.2_2.so
+[33459] 0.00.020.661 I srv  llama_server: initializing ...
+[33459] 0.00.020.677 I cmn  common_param: common_params_print_info: build 1 (7f6ead1) with Clang 23.1.6 for Linux aarch64
+[33459] 0.00.020.680 I cmn  common_param: common_params_print_info: verbosity = 4 (adjust with the `-lv N` CLI arg)
+[33459] 0.00.020.680 I cmn  common_param: device_info:
+[33459] 0.00.020.733 I cmn  common_param:   - Vulkan0 : Apple M1 Max (G13C C0) (32077 MiB, 32077 MiB free)
+[33459] 0.00.020.734 I cmn  common_param:   - CPU     : CPU (64154 MiB, 64154 MiB free)
+[33459] 0.00.020.765 I cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 4) / 10 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | DOTPROD = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+[33459] 0.00.020.814 I srv          init: using 9 threads for HTTP server
+[33459] 0.00.020.857 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[33459] 0.00.022.140 I srv    load_model: loading model '/home/dave/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf'
+[33459] 0.00.022.141 I srv    load_model: local path '/home/dave/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf'
+[33459] 0.00.054.757 I llama_model_loader: loaded meta data with 50 key-value pairs and 866 tensors from /home/dave/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf (version GGUF V3 (latest))
+[33459] 0.00.054.790 I llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+[33459] 0.00.054.795 I llama_model_loader: - kv   0:                       general.architecture str              = qwen35
+[33459] 0.00.054.795 I llama_model_loader: - kv   1:                               general.type str              = model
+[33459] 0.00.054.797 I llama_model_loader: - kv   2:                     general.sampling.top_k i32              = 20
+[33459] 0.00.054.804 I llama_model_loader: - kv   3:                     general.sampling.top_p f32              = 0.950000
+[33459] 0.00.054.805 I llama_model_loader: - kv   4:                      general.sampling.temp f32              = 1.000000
+[33459] 0.00.054.805 I llama_model_loader: - kv   5:                               general.name str              = Qwen3.8-27B
+[33459] 0.00.054.806 I llama_model_loader: - kv   6:                           general.basename str              = Qwen3.8-27B
+[33459] 0.00.054.807 I llama_model_loader: - kv   7:                        general.description str              = Renewal of the beloved Qwen model, de...
+[33459] 0.00.054.807 I llama_model_loader: - kv   8:                       general.quantized_by str              = Unsloth
+[33459] 0.00.054.807 I llama_model_loader: - kv   9:                         general.size_label str              = 27B
+[33459] 0.00.054.807 I llama_model_loader: - kv  10:                            general.license str              = apache-2.0
+[33459] 0.00.054.808 I llama_model_loader: - kv  11:                           general.repo_url str              = https://huggingface.co/unsloth
+[33459] 0.00.054.808 I llama_model_loader: - kv  12:                   general.base_model.count u32              = 1
+[33459] 0.00.054.809 I llama_model_loader: - kv  13:                  general.base_model.0.name str              = Qwen3.8 27B
+[33459] 0.00.054.809 I llama_model_loader: - kv  14:          general.base_model.0.organization str              = Qwen
+[33459] 0.00.054.809 I llama_model_loader: - kv  15:              general.base_model.0.repo_url str              = https://huggingface.co/Qwen/Qwen3.8-27B
+[33459] 0.00.054.812 I llama_model_loader: - kv  16:                               general.tags arr[str,1]       = ["unsloth"]
+[33459] 0.00.054.812 I llama_model_loader: - kv  17:                         qwen35.block_count u32              = 65
+[33459] 0.00.054.812 I llama_model_loader: - kv  18:                      qwen35.context_length u32              = 262144
+[33459] 0.00.054.812 I llama_model_loader: - kv  19:                    qwen35.embedding_length u32              = 5120
+[33459] 0.00.054.813 I llama_model_loader: - kv  20:                 qwen35.feed_forward_length u32              = 17408
+[33459] 0.00.054.813 I llama_model_loader: - kv  21:                qwen35.attention.head_count u32              = 24
+[33459] 0.00.054.813 I llama_model_loader: - kv  22:             qwen35.attention.head_count_kv u32              = 4
+[33459] 0.00.054.815 I llama_model_loader: - kv  23:             qwen35.rope.dimension_sections arr[i32,4]       = [11, 11, 10, 0]
+[33459] 0.00.054.816 I llama_model_loader: - kv  24:                      qwen35.rope.freq_base f32              = 10000000.000000
+[33459] 0.00.054.816 I llama_model_loader: - kv  25:    qwen35.attention.layer_norm_rms_epsilon f32              = 0.000001
+[33459] 0.00.054.817 I llama_model_loader: - kv  26:                qwen35.attention.key_length u32              = 256
+[33459] 0.00.054.817 I llama_model_loader: - kv  27:              qwen35.attention.value_length u32              = 256
+[33459] 0.00.054.817 I llama_model_loader: - kv  28:                qwen35.nextn_predict_layers u32              = 1
+[33459] 0.00.054.817 I llama_model_loader: - kv  29:                     qwen35.ssm.conv_kernel u32              = 4
+[33459] 0.00.054.818 I llama_model_loader: - kv  30:                      qwen35.ssm.state_size u32              = 128
+[33459] 0.00.054.818 I llama_model_loader: - kv  31:                     qwen35.ssm.group_count u32              = 16
+[33459] 0.00.054.818 I llama_model_loader: - kv  32:                  qwen35.ssm.time_step_rank u32              = 48
+[33459] 0.00.054.818 I llama_model_loader: - kv  33:                      qwen35.ssm.inner_size u32              = 6144
+[33459] 0.00.054.819 I llama_model_loader: - kv  34:             qwen35.full_attention_interval u32              = 4
+[33459] 0.00.054.819 I llama_model_loader: - kv  35:                qwen35.rope.dimension_count u32              = 64
+[33459] 0.00.054.819 I llama_model_loader: - kv  36:                       tokenizer.ggml.model str              = gpt2
+[33459] 0.00.054.819 I llama_model_loader: - kv  37:                         tokenizer.ggml.pre str              = qwen35
+[33459] 0.00.054.821 I llama_model_loader: - kv  38:                      tokenizer.ggml.tokens arr[str,248320]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+[33459] 0.00.054.822 I llama_model_loader: - kv  39:                  tokenizer.ggml.token_type arr[i32,248320]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+[33459] 0.00.054.823 I llama_model_loader: - kv  40:                      tokenizer.ggml.merges arr[str,247587]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+[33459] 0.00.054.823 I llama_model_loader: - kv  41:                tokenizer.ggml.eos_token_id u32              = 248046
+[33459] 0.00.054.823 I llama_model_loader: - kv  42:            tokenizer.ggml.padding_token_id u32              = 248055
+[33459] 0.00.054.824 I llama_model_loader: - kv  43:                tokenizer.ggml.bos_token_id u32              = 248044
+[33459] 0.00.054.824 I llama_model_loader: - kv  44:               general.quantization_version u32              = 2
+[33459] 0.00.054.824 I llama_model_loader: - kv  45:                          general.file_type u32              = 15
+[33459] 0.00.054.825 I llama_model_loader: - kv  46:                      quantize.imatrix.file str              = Qwen3.8-27B-GGUF/imatrix_unsloth.gguf
+[33459] 0.00.054.825 I llama_model_loader: - kv  47:             quantize.imatrix.entries_count u32              = 497
+[33459] 0.00.054.825 I llama_model_loader: - kv  48:              quantize.imatrix.chunks_count u32              = 1251
+[33459] 0.00.054.826 I llama_model_loader: - kv  49:                    tokenizer.chat_template str              = {%- set image_count = namespace(value...
+[33459] 0.00.054.827 I llama_model_loader: - type  f32:  360 tensors
+[33459] 0.00.054.827 I llama_model_loader: - type q8_0:  119 tensors
+[33459] 0.00.054.827 I llama_model_loader: - type q3_K:    1 tensors
+[33459] 0.00.054.828 I llama_model_loader: - type q4_K:   37 tensors
+[33459] 0.00.054.828 I llama_model_loader: - type q5_K:  199 tensors
+[33459] 0.00.054.828 I llama_model_loader: - type q6_K:   50 tensors
+[33459] 0.00.054.828 I llama_model_loader: - type iq4_nl:    9 tensors
+[33459] 0.00.054.828 I llama_model_loader: - type iq4_xs:   91 tensors
+[33459] 0.00.054.830 I print_info: file format = GGUF V3 (latest)
+[33459] 0.00.054.831 I print_info: file type   = Q4_K - Medium
+[33459] 0.00.054.831 I print_info: file size   = 16.44 GiB (5.17 BPW) 
+[33459] 0.00.054.915 I llama_prepare_model_devices: using device Vulkan0 (Apple M1 Max (G13C C0)) (unknown id) - 32077 MiB free
+[33459] 0.00.117.916 I load: 0 unused tokens
+[33459] 0.00.136.147 I load: printing all EOG tokens:
+[33459] 0.00.136.150 I load:   - 248044 ('<|endoftext|>')
+[33459] 0.00.136.150 I load:   - 248046 ('<|im_end|>')
+[33459] 0.00.136.150 I load:   - 248063 ('<|fim_pad|>')
+[33459] 0.00.136.150 I load:   - 248064 ('<|repo_name|>')
+[33459] 0.00.136.151 I load:   - 248065 ('<|file_sep|>')
+[33459] 0.00.136.361 I load: special tokens cache size = 33
+[33459] 0.00.157.867 I load: token to piece cache size = 1.7581 MB
+[33459] 0.00.157.884 I print_info: arch                  = qwen35
+[33459] 0.00.157.884 I print_info: vocab_only            = 0
+[33459] 0.00.157.884 I print_info: no_alloc              = 0
+[33459] 0.00.157.884 I print_info: n_ctx_train           = 262144
+[33459] 0.00.157.885 I print_info: n_embd_inp            = 5120
+[33459] 0.00.157.886 I print_info: n_embd                = 5120
+[33459] 0.00.157.887 I print_info: n_embd_out            = 5120
+[33459] 0.00.157.887 I print_info: n_layer               = 64
+[33459] 0.00.157.887 I print_info: n_layer_all           = 65
+[33459] 0.00.157.899 I print_info: n_head                = 24
+[33459] 0.00.157.901 I print_info: n_head_kv             = 4
+[33459] 0.00.157.904 I print_info: n_rot                 = 64
+[33459] 0.00.157.904 I print_info: n_swa                 = 0
+[33459] 0.00.157.905 I print_info: is_swa_any            = 0
+[33459] 0.00.157.905 I print_info: non_causal_type       = 0
+[33459] 0.00.157.906 I print_info: n_embd_head_k         = 256
+[33459] 0.00.157.906 I print_info: n_embd_head_v         = 256
+[33459] 0.00.157.907 I print_info: n_gqa                 = 6
+[33459] 0.00.157.909 I print_info: n_embd_k_gqa          = 1024
+[33459] 0.00.157.910 I print_info: n_embd_v_gqa          = 1024
+[33459] 0.00.157.911 I print_info: f_norm_eps            = 0.0e+00
+[33459] 0.00.157.912 I print_info: f_norm_rms_eps        = 1.0e-06
+[33459] 0.00.157.912 I print_info: f_clamp_kqv           = 0.0e+00
+[33459] 0.00.157.912 I print_info: f_max_alibi_bias      = 0.0e+00
+[33459] 0.00.157.912 I print_info: f_logit_scale         = 0.0e+00
+[33459] 0.00.157.912 I print_info: f_attn_scale          = 0.0e+00
+[33459] 0.00.157.912 I print_info: f_attn_value_scale    = 0.0000
+[33459] 0.00.157.914 I print_info: n_ff                  = 17408
+[33459] 0.00.157.914 I print_info: n_expert              = 0
+[33459] 0.00.157.915 I print_info: n_expert_used         = 0
+[33459] 0.00.157.915 I print_info: n_expert_groups       = 0
+[33459] 0.00.157.916 I print_info: n_group_used          = 0
+[33459] 0.00.157.916 I print_info: causal attn           = 1
+[33459] 0.00.157.916 I print_info: pooling type          = -1
+[33459] 0.00.157.916 I print_info: rope type             = 40
+[33459] 0.00.157.916 I print_info: rope scaling          = linear
+[33459] 0.00.157.917 I print_info: freq_base_train       = 10000000.0
+[33459] 0.00.157.917 I print_info: freq_scale_train      = 1
+[33459] 0.00.157.917 I print_info: n_ctx_orig_yarn       = 262144
+[33459] 0.00.157.917 I print_info: rope_yarn_log_mul     = 0.0000
+[33459] 0.00.157.918 I print_info: rope_finetuned        = unknown
+[33459] 0.00.157.918 I print_info: mrope sections        = [11, 11, 10, 0]
+[33459] 0.00.157.919 I print_info: ssm_d_conv            = 4
+[33459] 0.00.157.919 I print_info: ssm_d_inner           = 6144
+[33459] 0.00.157.919 I print_info: ssm_d_state           = 128
+[33459] 0.00.157.919 I print_info: ssm_dt_rank           = 48
+[33459] 0.00.157.919 I print_info: ssm_n_group           = 16
+[33459] 0.00.157.919 I print_info: ssm_dt_b_c_rms        = 0
+[33459] 0.00.157.920 I print_info: model type            = 27B
+[33459] 0.00.157.920 I print_info: model params          = 27.32 B
+[33459] 0.00.157.921 I print_info: general.name          = Qwen3.8-27B
+[33459] 0.00.157.924 I print_info: vocab type            = BPE
+[33459] 0.00.157.924 I print_info: n_vocab               = 248320
+[33459] 0.00.157.924 I print_info: n_merges              = 247587
+[33459] 0.00.157.924 I print_info: BOS token             = 248044 '<|endoftext|>'
+[33459] 0.00.157.924 I print_info: EOS token             = 248046 '<|im_end|>'
+[33459] 0.00.157.924 I print_info: EOT token             = 248046 '<|im_end|>'
+[33459] 0.00.157.925 I print_info: PAD token             = 248055 '<|vision_pad|>'
+[33459] 0.00.157.925 I print_info: LF token              = 198 'Ċ'
+[33459] 0.00.157.925 I print_info: FIM PRE token         = 248060 '<|fim_prefix|>'
+[33459] 0.00.157.925 I print_info: FIM SUF token         = 248062 '<|fim_suffix|>'
+[33459] 0.00.157.925 I print_info: FIM MID token         = 248061 '<|fim_middle|>'
+[33459] 0.00.157.926 I print_info: FIM PAD token         = 248063 '<|fim_pad|>'
+[33459] 0.00.157.926 I print_info: FIM REP token         = 248064 '<|repo_name|>'
+[33459] 0.00.157.926 I print_info: FIM SEP token         = 248065 '<|file_sep|>'
+[33459] 0.00.157.926 I print_info: EOG token             = 248044 '<|endoftext|>'
+[33459] 0.00.157.926 I print_info: EOG token             = 248046 '<|im_end|>'
+[33459] 0.00.157.927 I print_info: EOG token             = 248063 '<|fim_pad|>'
+[33459] 0.00.157.927 I print_info: EOG token             = 248064 '<|repo_name|>'
+[33459] 0.00.157.927 I print_info: EOG token             = 248065 '<|file_sep|>'
+[33459] 0.00.157.927 I print_info: max token length      = 256
+[33459] 0.00.158.042 I load_tensors: loading model tensors, this can take a while... (load_mode = none)
+[33459] 0.00.158.120 I ggml_vulkan: queue global priority LOW
+[33459] 0.00.165.656 W model has unused tensor blk.64.attn_norm.weight (size = 20480 bytes) -- ignoring
+[33459] 0.00.165.662 W model has unused tensor blk.64.post_attention_norm.weight (size = 20480 bytes) -- ignoring
+[33459] 0.00.165.676 W model has unused tensor blk.64.attn_q.weight (size = 51609600 bytes) -- ignoring
+[33459] 0.00.165.688 W model has unused tensor blk.64.attn_k.weight (size = 5570560 bytes) -- ignoring
+[33459] 0.00.165.700 W model has unused tensor blk.64.attn_v.weight (size = 5570560 bytes) -- ignoring
+[33459] 0.00.165.717 W model has unused tensor blk.64.attn_output.weight (size = 25804800 bytes) -- ignoring
+[33459] 0.00.165.729 W model has unused tensor blk.64.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+[33459] 0.00.165.733 W model has unused tensor blk.64.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+[33459] 0.00.165.737 W model has unused tensor blk.64.ffn_gate.weight (size = 73113600 bytes) -- ignoring
+[33459] 0.00.165.747 W model has unused tensor blk.64.ffn_down.weight (size = 73113600 bytes) -- ignoring
+[33459] 0.00.165.758 W model has unused tensor blk.64.ffn_up.weight (size = 73113600 bytes) -- ignoring
+[33459] 0.00.165.771 W model has unused tensor blk.64.nextn.eh_proj.weight (size = 43008000 bytes) -- ignoring
+[33459] 0.00.165.783 W model has unused tensor blk.64.nextn.enorm.weight (size = 20480 bytes) -- ignoring
+[33459] 0.00.165.787 W model has unused tensor blk.64.nextn.hnorm.weight (size = 20480 bytes) -- ignoring
+[33459] 0.00.165.803 W model has unused tensor blk.64.nextn.shared_head_norm.weight (size = 20480 bytes) -- ignoring
+[33459] 0.01.037.166 I load_tensors: offloading 0 repeating layers to GPU
+[33459] 0.01.037.168 I load_tensors: offloaded 0/66 layers to GPU
+[33459] 0.01.037.176 I load_tensors:  Vulkan_Host model buffer size = 16500.53 MiB
+[33459] 0.05.416.165 I cmn  common_init_: added <|endoftext|> logit bias = -inf
+[33459] 0.05.416.168 I cmn  common_init_: added <|im_end|> logit bias = -inf
+[33459] 0.05.416.169 I cmn  common_init_: added <|fim_pad|> logit bias = -inf
+[33459] 0.05.416.169 I cmn  common_init_: added <|repo_name|> logit bias = -inf
+[33459] 0.05.416.169 I cmn  common_init_: added <|file_sep|> logit bias = -inf
+[33459] 0.05.416.232 I llama_context: constructing llama_context
+[33459] 0.05.416.237 I llama_context: n_seq_max             = 1
+[33459] 0.05.416.238 I llama_context: n_ctx                 = 65536
+[33459] 0.05.416.238 I llama_context: n_ctx_seq             = 65536
+[33459] 0.05.416.239 I llama_context: n_batch               = 4096
+[33459] 0.05.416.240 I llama_context: n_ubatch              = 4096
+[33459] 0.05.416.241 I llama_context: causal_attn           = 1
+[33459] 0.05.416.242 I llama_context: flash_attn            = enabled
+[33459] 0.05.416.242 I llama_context: kv_unified            = false
+[33459] 0.05.416.243 I llama_context: freq_base             = 10000000.0
+[33459] 0.05.416.244 I llama_context: freq_scale            = 1
+[33459] 0.05.416.244 I llama_context: n_rs_seq              = 0
+[33459] 0.05.416.244 I llama_context: rs_replay             = false
+[33459] 0.05.416.244 I llama_context: n_outputs_max         = 1
+[33459] 0.05.416.247 I llama_context: n_outputs_max_per_seq = 1
+[33459] 0.05.416.247 I llama_context: n_ctx_seq (65536) < n_ctx_train (262144) -- the full capacity of the model will not be utilized
+[33459] 0.05.416.342 I llama_context:        CPU  output buffer size =     0.95 MiB
+[33459] 0.05.513.991 I llama_kv_cache:        CPU KV buffer size =  4096.00 MiB
+[33459] 0.05.513.996 I llama_kv_cache: size = 4096.00 MiB ( 65536 cells,  16 layers,  1/1 seqs), K (f16): 2048.00 MiB, V (f16): 2048.00 MiB
+[33459] 0.05.513.998 I llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 256
+[33459] 0.05.513.999 I llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 256
+[33459] 0.05.518.488 I llama_memory_recurrent:        CPU RS buffer size =   149.62 MiB
+[33459] 0.05.518.497 I llama_memory_recurrent: size =  149.62 MiB (     1 cells,  64 layers,  1 seqs  0 rs_seq), R (f32):    5.62 MiB, S (f32):  144.00 MiB, P (f32):    0.00 MiB
+[33459] 0.05.518.506 I sched_reserve: reserving ...
+[33459] 0.05.518.896 I resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+[33459] 0.05.519.861 I resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+[33459] 0.05.520.530 I resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+[33459] 0.05.521.198 I resolve_fused_ops: fused DeepSeek V4 HC post enabled
+[33459] 0.05.664.455 I sched_reserve:    Vulkan0 compute buffer size =  1840.03 MiB
+[33459] 0.05.664.459 I sched_reserve: Vulkan_Host compute buffer size =   832.33 MiB
+[33459] 0.05.664.461 I sched_reserve: graph (pp bs=4096, tg bs=1): nodes = 4090 / 4090, splits = 1071 / 1, input objects = 4 / 4, input tensors = 10 / 10
+[33459] 0.05.664.463 I sched_reserve: reserve took 145.95 ms, sched copies = 1
+[33459] 0.05.664.506 I cmn          init: llama threadpool init, n_threads = 6
+[33459] 0.05.664.521 I cmn  common_init_: warming up the model with an empty run - please wait ... (--no-warmup to disable)
+[33459] 0.06.822.929 I cmn  common_conte: the context does not support partial sequence removal
+[33459] 0.06.872.280 I srv    load_model: speculative decoding will use checkpoints
+[33459] 0.06.872.286 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 65536, kv_unified = 'false'
+[33459] 0.06.872.296 I spec common_specu: no implementations specified for speculative decoding
+[33459] 0.06.872.298 I slot   load_model: id  0 | task -1 | new slot, n_ctx = 65536
+[33459] 0.06.872.315 I srv    load_model: prompt cache is enabled, size limit: 8192 MiB
+[33459] 0.06.872.315 I srv    load_model: use `--cache-ram 0` to disable the prompt cache
+[33459] 0.06.872.317 I srv    load_model: for more info see https://github.com/ggml-org/llama.cpp/pull/16391
+[33459] 0.06.872.317 I srv    load_model: context checkpoints enabled, max = 32, min spacing = 8192
+[33459] 0.06.872.329 I srv          init: idle slots will be saved to prompt cache upon starting a new task
+[33459] 0.06.875.117 I srv          init: init: chat template, example_format: '<|im_start|>system
+[33459] Reasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.
+[33459] 
+[33459] You are a helpful assistant<|im_end|>
+[33459] <|im_start|>user
+[33459] Hello<|im_end|>
+[33459] <|im_start|>assistant
+[33459] <think>
+[33459] 
+[33459] </think>
+[33459] 
+[33459] Hi there<|im_end|>
+[33459] <|im_start|>user
+[33459] How are you?<|im_end|>
+[33459] <|im_start|>assistant
+[33459] <think>
+[33459] '
+[33459] 0.06.875.327 I srv          init: init: chat template, thinking = 1
+[33459] 0.06.875.343 I srv          init: preserve_reasoning kwarg: true
+[33459] 0.06.875.343 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+[33459] 0.06.875.370 I srv  server_run_i: model loaded
+[33459] 0.06.875.571 I srv  server_on_li: listening on http://127.0.0.1:33459
+[33459] 0.06.875.605 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+[33459] 0.06.875.630 I srv  update_slots: all slots are idle
+4.04.870.503 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33459
+[33459] 0.07.322.283 I slot load_slot_ch: id  0 | task -1 | restored 3 context checkpoint(s) from '/home/dave/a3i/deps/b7/agent/tmpfmf7nzl9/slots/history.slot'
+[33459] 0.07.322.328 I srv  update_slots: all slots are idle
+4.05.083.521 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33459
+[33459] 0.07.350.992 I srv  server_strea: conv_id= (empty=1)
+[33459] 0.07.356.771 I slot       select: id  0 | task -1 |  - checking sim = 0.956 (6018/6298) > 0.100
+[33459] 0.07.356.773 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.956 (> 0.100 thold), f_keep = 1.000
+[33459] 0.07.356.894 I slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+[33459] 0.07.356.899 I slot launch_slot_: id  0 | task -1 | sampler params: 
+[33459] 	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+[33459] 	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+[33459] 	top_k = 20, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+[33459] 	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+[33459] 0.07.356.901 I slot launch_slot_: id  0 | task 1 | processing task, is_child = 0
+[33459] 0.07.356.909 I slot   operator(): id  0 | task 1 | new prompt, n_ctx_slot = 65536, n_keep = 0, task.n_tokens = 6298
+[33459] 0.07.356.934 I slot   operator(): id  0 | task 1 | cached n_tokens = 6018, memory_seq_rm [6018, end)
+[33459] 0.07.366.312 I slot create_check: id  0 | task 1 | created context checkpoint 4 of 32 (pos_min = 6017, pos_max = 6017, n_tokens = 6018, size = 149.626 MiB)
+[33459] 0.17.851.127 I slot print_timing: id  0 | task 1 | prompt processing, n_tokens =    276, progress = 1.00, t =  10.49 s / 26.30 tokens per second
+[33459] 0.17.851.131 I slot   operator(): id  0 | task 1 | cached n_tokens = 6294, memory_seq_rm [6294, end)
+[33459] 0.17.851.847 I slot init_sampler: id  0 | task 1 | init sampler, took 0.70 ms, tokens: text = 6298, total = 6298
+[33459] 0.17.860.984 I slot create_check: id  0 | task 1 | created context checkpoint 5 of 32 (pos_min = 6293, pos_max = 6293, n_tokens = 6294, size = 149.626 MiB)
+[33459] 0.26.888.336 I slot print_timing: id  0 | task 1 | prompt eval time =   11384.04 ms /   280 tokens (   40.66 ms per token,    24.60 tokens per second)
+[33459] 0.26.888.344 I slot print_timing: id  0 | task 1 |        eval time =    8147.35 ms /    28 tokens (  301.75 ms per token,     3.31 tokens per second)
+[33459] 0.26.888.344 I slot print_timing: id  0 | task 1 |       total time =   19531.39 ms /   308 tokens
+[33459] 0.26.888.347 I slot print_timing: id  0 | task 1 |    graphs reused =         27
+[33459] 0.26.888.347 I slot print_timing: id  0 | task 1 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[33459] 0.26.888.544 I slot      release: id  0 | task 1 | stop processing: n_tokens = 6325, truncated = 0
+[33459] 0.26.888.549 I srv  update_slots: all slots are idle
+4.24.696.817 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33459
+[33459] 0.26.963.364 I srv  server_strea: conv_id= (empty=1)
+[33459] 0.26.965.123 I slot       select: id  0 | task -1 |  - checking sim = 0.002 (1/558) > 0.100
+[33459] 0.26.965.129 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 6325, t_last = 47584338012
+[33459] 0.26.965.298 I srv   prompt_save:  - saving prompt with length 6325, total state size = 545.084 MiB (draft: 0.000 MiB)
+[33459] 0.26.999.482 I slot  prompt_save: id  0 | task -1 | prompt cache save took 34.33 ms
+[33459] 0.26.999.512 I srv        update:  - cache state: 1 prompts, 1293.214 MiB (limits: 8192.000 MiB, 65536 tokens, 65536 est)
+[33459] 0.26.999.514 I srv        update:    - prompt 0x123022c0:    6325 tokens, checkpoints:  5,  1293.214 MiB
+[33459] 0.26.999.515 I srv  update_promp: prompt cache update took 34.37 ms
+[33459] 0.26.999.578 I slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+[33459] 0.26.999.582 I slot launch_slot_: id  0 | task -1 | sampler params: 
+[33459] 	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+[33459] 	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+[33459] 	top_k = 20, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+[33459] 	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+[33459] 0.26.999.584 I slot launch_slot_: id  0 | task 31 | processing task, is_child = 0
+[33459] 0.26.999.591 I slot   operator(): id  0 | task 31 | new prompt, n_ctx_slot = 65536, n_keep = 0, task.n_tokens = 558
+[33459] 0.26.999.594 I srv    operator(): checking checkpoint with [6293, 6293] against 1...
+[33459] 0.26.999.594 I srv    operator(): checking checkpoint with [6017, 6017] against 1...
+[33459] 0.26.999.595 I srv    operator(): checking checkpoint with [5986, 5986] against 1...
+[33459] 0.26.999.595 I srv    operator(): checking checkpoint with [1894, 1894] against 1...
+[33459] 0.26.999.595 I srv    operator(): checking checkpoint with [1530, 1530] against 1...
+[33459] 0.26.999.595 I slot   operator(): id  0 | task 31 | forcing full prompt re-processing due to lack of cache data (likely due to SWA or hybrid/recurrent memory, see https://github.com/ggml-org/llama.cpp/pull/13194#issuecomment-2868343055)
+[33459] 0.26.999.596 I slot   operator(): id  0 | task 31 | erased invalidated context checkpoint (pos_min = 1530, pos_max = 1530, n_tokens = 1531, n_swa = 0, pos_next = 0, size = 149.626 MiB)
+[33459] 0.26.999.598 I slot   operator(): id  0 | task 31 | erased invalidated context checkpoint (pos_min = 1894, pos_max = 1894, n_tokens = 1895, n_swa = 0, pos_next = 0, size = 149.626 MiB)
+[33459] 0.26.999.598 I slot   operator(): id  0 | task 31 | erased invalidated context checkpoint (pos_min = 5986, pos_max = 5986, n_tokens = 5987, n_swa = 0, pos_next = 0, size = 149.626 MiB)
+[33459] 0.26.999.598 I slot   operator(): id  0 | task 31 | erased invalidated context checkpoint (pos_min = 6017, pos_max = 6017, n_tokens = 6018, n_swa = 0, pos_next = 0, size = 149.626 MiB)
+[33459] 0.26.999.599 I slot   operator(): id  0 | task 31 | erased invalidated context checkpoint (pos_min = 6293, pos_max = 6293, n_tokens = 6294, n_swa = 0, pos_next = 0, size = 149.626 MiB)
+[33459] 0.26.999.636 I slot   operator(): id  0 | task 31 | cached n_tokens = 0, memory_seq_rm [0, end)
+[33459] 0.42.376.498 I slot print_timing: id  0 | task 31 | prompt processing, n_tokens =    554, progress = 0.99, t =  15.38 s / 36.03 tokens per second
+[33459] 0.42.376.501 I slot   operator(): id  0 | task 31 | cached n_tokens = 554, memory_seq_rm [554, end)
+[33459] 0.42.376.574 I slot init_sampler: id  0 | task 31 | init sampler, took 0.07 ms, tokens: text = 558, total = 558
+[33459] 0.42.385.890 I slot create_check: id  0 | task 31 | created context checkpoint 1 of 32 (pos_min = 553, pos_max = 553, n_tokens = 554, size = 149.626 MiB)
+[33459] 0.44.054.138 I slot print_timing: id  0 | task 31 | prompt eval time =   16144.12 ms /   558 tokens (   28.93 ms per token,    34.56 tokens per second)
+[33459] 0.44.054.142 I slot print_timing: id  0 | task 31 |        eval time =     910.36 ms /     4 tokens (  303.45 ms per token,     3.30 tokens per second)
+[33459] 0.44.054.142 I slot print_timing: id  0 | task 31 |       total time =   17054.48 ms /   562 tokens
+[33459] 0.44.054.142 I slot print_timing: id  0 | task 31 |    graphs reused =         29
+[33459] 0.44.054.143 I slot print_timing: id  0 | task 31 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[33459] 0.44.054.272 I slot      release: id  0 | task 31 | stop processing: n_tokens = 561, truncated = 0
+[33459] 0.44.054.314 I srv  update_slots: all slots are idle
+4.41.903.681 I srv  proxy_reques: proxying request to model Qwen3.8-27B-GGUF on port 33459
+[33459] 0.44.172.524 I srv  server_strea: conv_id= (empty=1)
+[33459] 0.44.177.302 I slot       select: id  0 | task -1 |  - checking sim = 0.001 (1/1738) > 0.100
+[33459] 0.44.177.306 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 561, t_last = 47601503749
+[33459] 0.44.177.329 I srv    operator(): checking checkpoint with [553, 553] against 1...
+[33459] 0.44.177.332 I srv    operator(): checking checkpoint with [6293, 6293] against 1534...
+[33459] 0.44.177.333 I srv    operator(): checking checkpoint with [6017, 6017] against 1534...
+[33459] 0.44.177.333 I srv    operator(): checking checkpoint with [5986, 5986] against 1534...
+[33459] 0.44.177.334 I srv    operator(): checking checkpoint with [1894, 1894] against 1534...
+[33459] 0.44.177.334 I srv    operator(): checking checkpoint with [1530, 1530] against 1534...
+[33459] 0.44.177.397 I srv   prompt_save:  - saving prompt with length 561, total state size = 184.702 MiB (draft: 0.000 MiB)
+[33459] 0.44.190.262 I slot  prompt_save: id  0 | task -1 | prompt cache save took 12.92 ms
+[33459] 0.44.219.920 I srv          load: slot 0: prompt cache restore took 29.62 ms
+[33459] 0.44.219.927 I srv        update:  - cache state: 2 prompts, 1627.542 MiB (limits: 8192.000 MiB, 65536 tokens, 65536 est)
+[33459] 0.44.219.928 I srv        update:    - prompt 0x123aab30:     561 tokens, checkpoints:  1,   334.328 MiB
+[33459] 0.44.219.928 I srv        update:    - prompt 0x123022c0:    6325 tokens, checkpoints:  5,  1293.214 MiB
+[33459] 0.44.219.929 I srv  update_promp: prompt cache update took 42.60 ms
+[33459] 0.44.220.032 I slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+[33459] 0.44.220.038 I slot launch_slot_: id  0 | task -1 | sampler params: 
+[33459] 	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+[33459] 	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+[33459] 	top_k = 20, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+[33459] 	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+[33459] 0.44.220.041 I slot launch_slot_: id  0 | task 37 | processing task, is_child = 0
+[33459] 0.44.220.047 I slot   operator(): id  0 | task 37 | new prompt, n_ctx_slot = 65536, n_keep = 0, task.n_tokens = 1738
+[33459] 0.44.220.051 I srv    operator(): checking checkpoint with [6293, 6293] against 1534...
+[33459] 0.44.220.052 I srv    operator(): checking checkpoint with [6017, 6017] against 1534...
+[33459] 0.44.220.052 I srv    operator(): checking checkpoint with [5986, 5986] against 1534...
+[33459] 0.44.220.052 I srv    operator(): checking checkpoint with [1894, 1894] against 1534...
+[33459] 0.44.220.053 I srv    operator(): checking checkpoint with [1530, 1530] against 1534...
+[33459] 0.44.227.798 I slot   operator(): id  0 | task 37 | restored context checkpoint (pos_min = 1530, pos_max = 1530, n_tokens = 1531, n_past = 1531, size = 149.626 MiB)
+[33459] 0.44.227.804 I slot   operator(): id  0 | task 37 | erased invalidated context checkpoint (pos_min = 1894, pos_max = 1894, n_tokens = 1895, n_swa = 0, pos_next = 1531, size = 149.626 MiB)
+[33459] 0.44.227.805 I slot   operator(): id  0 | task 37 | erased invalidated context checkpoint (pos_min = 5986, pos_max = 5986, n_tokens = 5987, n_swa = 0, pos_next = 1531, size = 149.626 MiB)
+[33459] 0.44.227.806 I slot   operator(): id  0 | task 37 | erased invalidated context checkpoint (pos_min = 6017, pos_max = 6017, n_tokens = 6018, n_swa = 0, pos_next = 1531, size = 149.626 MiB)
+[33459] 0.44.227.806 I slot   operator(): id  0 | task 37 | erased invalidated context checkpoint (pos_min = 6293, pos_max = 6293, n_tokens = 6294, n_swa = 0, pos_next = 1531, size = 149.626 MiB)
+[33459] 0.44.227.877 I slot   operator(): id  0 | task 37 | cached n_tokens = 1531, memory_seq_rm [1531, end)
+[33459] 0.50.272.786 I slot print_timing: id  0 | task 37 | prompt processing, n_tokens =    138, progress = 0.96, t =   6.05 s / 22.80 tokens per second
+[33459] 0.50.272.794 I slot   operator(): id  0 | task 37 | cached n_tokens = 1669, memory_seq_rm [1669, end)
+[33459] 0.50.290.908 I slot create_check: id  0 | task 37 | created context checkpoint 2 of 32 (pos_min = 1668, pos_max = 1668, n_tokens = 1669, size = 149.626 MiB)
+[33459] 0.54.438.389 I slot print_timing: id  0 | task 37 | prompt processing, n_tokens =    203, progress = 1.00, t =  10.22 s / 19.87 tokens per second
+[33459] 0.54.438.393 I slot   operator(): id  0 | task 37 | cached n_tokens = 1734, memory_seq_rm [1734, end)
+[33459] 0.54.438.633 I slot init_sampler: id  0 | task 37 | init sampler, took 0.23 ms, tokens: text = 1738, total = 1738
+[33459] 0.54.447.911 I slot create_check: id  0 | task 37 | created context checkpoint 3 of 32 (pos_min = 1733, pos_max = 1733, n_tokens = 1734, size = 149.626 MiB)
+[33459] 0.58.287.437 I slot print_timing: id  0 | task 37 | prompt eval time =   11007.45 ms /   207 tokens (   53.18 ms per token,    18.81 tokens per second)
+[33459] 0.58.287.444 I slot print_timing: id  0 | task 37 |        eval time =    3059.90 ms /    12 tokens (  278.17 ms per token,     3.59 tokens per second)
+[33459] 0.58.287.444 I slot print_timing: id  0 | task 37 |       total time =   14067.35 ms /   219 tokens
+[33459] 0.58.287.445 I slot print_timing: id  0 | task 37 |    graphs reused =         39
+[33459] 0.58.287.445 I slot print_timing: id  0 | task 37 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[33459] 0.58.287.528 I slot      release: id  0 | task 37 | stop processing: n_tokens = 1749, truncated = 0
+[33459] 0.58.287.542 I srv  update_slots: all slots are idle
+4.59.843.609 I srv        unload: stopping model instance name=Qwen3.8-27B-GGUF
+[33459] 1.02.109.504 I srv    operator(): exit command received, exiting...
+[33459] 1.02.109.555 I srv    operator(): operator(): cleaning up before exit...
+[33459] 1.02.109.869 I common_memory_breakdown_print: | memory breakdown [MiB]               | total    free     self   model   context   compute    unaccounted |
+[33459] 1.02.109.871 I common_memory_breakdown_print: |   - Vulkan0 (Apple M1 Max (G13C C0)) | 32077 = 32077 + ( 1840 =     0 +       0 +    1840) +       -1840 |
+[33459] 1.02.109.871 I common_memory_breakdown_print: |   - Host                             |                  21578 = 16500 +    4245 +     832                |
+5.00.324.819 I srv           run: instance name=Qwen3.8-27B-GGUF exited with status 0
+5.00.556.106 I srv    operator(): operator(): cleaning up before exit...

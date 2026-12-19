@@ -1,0 +1,494 @@
+0.00.020.254 W DEPRECATED: argument '-ngl' specified multiple times, use comma-separated values instead (only last value will be used)
+0.00.020.262 W DEPRECATED: argument '-c' specified multiple times, use comma-separated values instead (only last value will be used)
+0.00.020.320 I srv  llama_server: initializing ...
+0.00.020.330 I cmn  common_param: common_params_print_info: build 1 (7f6ead1) with Clang 23.1.6 for Linux aarch64
+0.00.020.333 I cmn  common_param: common_params_print_info: verbosity = 4 (adjust with the `-lv N` CLI arg)
+0.00.020.333 I cmn  common_param: device_info:
+0.00.020.386 I cmn  common_param:   - Vulkan0 : Apple M1 Max (G13C C0) (32077 MiB, 32077 MiB free)
+0.00.020.388 I cmn  common_param:   - CPU     : CPU (64154 MiB, 64154 MiB free)
+0.00.020.409 I cmn  common_param: system_info: n_threads = 6 (n_threads_batch = 4) / 10 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | DOTPROD = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.00.020.461 I srv          init: using 9 threads for HTTP server
+0.00.020.506 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.021.783 I srv    load_model: loading model '/home/dave/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf'
+0.00.021.785 I srv    load_model: local path '/home/dave/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf'
+0.00.054.066 I llama_model_loader: loaded meta data with 50 key-value pairs and 866 tensors from /home/dave/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf (version GGUF V3 (latest))
+0.00.054.100 I llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+0.00.054.106 I llama_model_loader: - kv   0:                       general.architecture str              = qwen35
+0.00.054.107 I llama_model_loader: - kv   1:                               general.type str              = model
+0.00.054.108 I llama_model_loader: - kv   2:                     general.sampling.top_k i32              = 20
+0.00.054.116 I llama_model_loader: - kv   3:                     general.sampling.top_p f32              = 0.950000
+0.00.054.116 I llama_model_loader: - kv   4:                      general.sampling.temp f32              = 1.000000
+0.00.054.117 I llama_model_loader: - kv   5:                               general.name str              = Qwen3.8-27B
+0.00.054.117 I llama_model_loader: - kv   6:                           general.basename str              = Qwen3.8-27B
+0.00.054.119 I llama_model_loader: - kv   7:                        general.description str              = Renewal of the beloved Qwen model, de...
+0.00.054.119 I llama_model_loader: - kv   8:                       general.quantized_by str              = Unsloth
+0.00.054.119 I llama_model_loader: - kv   9:                         general.size_label str              = 27B
+0.00.054.120 I llama_model_loader: - kv  10:                            general.license str              = apache-2.0
+0.00.054.120 I llama_model_loader: - kv  11:                           general.repo_url str              = https://huggingface.co/unsloth
+0.00.054.120 I llama_model_loader: - kv  12:                   general.base_model.count u32              = 1
+0.00.054.121 I llama_model_loader: - kv  13:                  general.base_model.0.name str              = Qwen3.8 27B
+0.00.054.121 I llama_model_loader: - kv  14:          general.base_model.0.organization str              = Qwen
+0.00.054.122 I llama_model_loader: - kv  15:              general.base_model.0.repo_url str              = https://huggingface.co/Qwen/Qwen3.8-27B
+0.00.054.124 I llama_model_loader: - kv  16:                               general.tags arr[str,1]       = ["unsloth"]
+0.00.054.125 I llama_model_loader: - kv  17:                         qwen35.block_count u32              = 65
+0.00.054.126 I llama_model_loader: - kv  18:                      qwen35.context_length u32              = 262144
+0.00.054.127 I llama_model_loader: - kv  19:                    qwen35.embedding_length u32              = 5120
+0.00.054.127 I llama_model_loader: - kv  20:                 qwen35.feed_forward_length u32              = 17408
+0.00.054.127 I llama_model_loader: - kv  21:                qwen35.attention.head_count u32              = 24
+0.00.054.127 I llama_model_loader: - kv  22:             qwen35.attention.head_count_kv u32              = 4
+0.00.054.129 I llama_model_loader: - kv  23:             qwen35.rope.dimension_sections arr[i32,4]       = [11, 11, 10, 0]
+0.00.054.130 I llama_model_loader: - kv  24:                      qwen35.rope.freq_base f32              = 10000000.000000
+0.00.054.131 I llama_model_loader: - kv  25:    qwen35.attention.layer_norm_rms_epsilon f32              = 0.000001
+0.00.054.131 I llama_model_loader: - kv  26:                qwen35.attention.key_length u32              = 256
+0.00.054.131 I llama_model_loader: - kv  27:              qwen35.attention.value_length u32              = 256
+0.00.054.132 I llama_model_loader: - kv  28:                qwen35.nextn_predict_layers u32              = 1
+0.00.054.132 I llama_model_loader: - kv  29:                     qwen35.ssm.conv_kernel u32              = 4
+0.00.054.132 I llama_model_loader: - kv  30:                      qwen35.ssm.state_size u32              = 128
+0.00.054.132 I llama_model_loader: - kv  31:                     qwen35.ssm.group_count u32              = 16
+0.00.054.132 I llama_model_loader: - kv  32:                  qwen35.ssm.time_step_rank u32              = 48
+0.00.054.133 I llama_model_loader: - kv  33:                      qwen35.ssm.inner_size u32              = 6144
+0.00.054.133 I llama_model_loader: - kv  34:             qwen35.full_attention_interval u32              = 4
+0.00.054.133 I llama_model_loader: - kv  35:                qwen35.rope.dimension_count u32              = 64
+0.00.054.134 I llama_model_loader: - kv  36:                       tokenizer.ggml.model str              = gpt2
+0.00.054.134 I llama_model_loader: - kv  37:                         tokenizer.ggml.pre str              = qwen35
+0.00.054.135 I llama_model_loader: - kv  38:                      tokenizer.ggml.tokens arr[str,248320]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+0.00.054.137 I llama_model_loader: - kv  39:                  tokenizer.ggml.token_type arr[i32,248320]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+0.00.054.138 I llama_model_loader: - kv  40:                      tokenizer.ggml.merges arr[str,247587]  = ["Ġ Ġ", "ĠĠ ĠĠ", "i n", "Ġ t",...
+0.00.054.138 I llama_model_loader: - kv  41:                tokenizer.ggml.eos_token_id u32              = 248046
+0.00.054.138 I llama_model_loader: - kv  42:            tokenizer.ggml.padding_token_id u32              = 248055
+0.00.054.138 I llama_model_loader: - kv  43:                tokenizer.ggml.bos_token_id u32              = 248044
+0.00.054.139 I llama_model_loader: - kv  44:               general.quantization_version u32              = 2
+0.00.054.139 I llama_model_loader: - kv  45:                          general.file_type u32              = 15
+0.00.054.139 I llama_model_loader: - kv  46:                      quantize.imatrix.file str              = Qwen3.8-27B-GGUF/imatrix_unsloth.gguf
+0.00.054.140 I llama_model_loader: - kv  47:             quantize.imatrix.entries_count u32              = 497
+0.00.054.140 I llama_model_loader: - kv  48:              quantize.imatrix.chunks_count u32              = 1251
+0.00.054.141 I llama_model_loader: - kv  49:                    tokenizer.chat_template str              = {%- set image_count = namespace(value...
+0.00.054.142 I llama_model_loader: - type  f32:  360 tensors
+0.00.054.142 I llama_model_loader: - type q8_0:  119 tensors
+0.00.054.142 I llama_model_loader: - type q3_K:    1 tensors
+0.00.054.142 I llama_model_loader: - type q4_K:   37 tensors
+0.00.054.143 I llama_model_loader: - type q5_K:  199 tensors
+0.00.054.143 I llama_model_loader: - type q6_K:   50 tensors
+0.00.054.143 I llama_model_loader: - type iq4_nl:    9 tensors
+0.00.054.143 I llama_model_loader: - type iq4_xs:   91 tensors
+0.00.054.145 I print_info: file format = GGUF V3 (latest)
+0.00.054.145 I print_info: file type   = Q4_K - Medium
+0.00.054.146 I print_info: file size   = 16.44 GiB (5.17 BPW) 
+0.00.054.232 I llama_prepare_model_devices: using device Vulkan0 (Apple M1 Max (G13C C0)) (unknown id) - 32077 MiB free
+0.00.118.266 I load: 0 unused tokens
+0.00.139.542 I load: printing all EOG tokens:
+0.00.139.545 I load:   - 248044 ('<|endoftext|>')
+0.00.139.545 I load:   - 248046 ('<|im_end|>')
+0.00.139.546 I load:   - 248063 ('<|fim_pad|>')
+0.00.139.546 I load:   - 248064 ('<|repo_name|>')
+0.00.139.546 I load:   - 248065 ('<|file_sep|>')
+0.00.139.748 I load: special tokens cache size = 33
+0.00.161.217 I load: token to piece cache size = 1.7581 MB
+0.00.161.236 I print_info: arch                  = qwen35
+0.00.161.237 I print_info: vocab_only            = 0
+0.00.161.237 I print_info: no_alloc              = 0
+0.00.161.237 I print_info: n_ctx_train           = 262144
+0.00.161.238 I print_info: n_embd_inp            = 5120
+0.00.161.238 I print_info: n_embd                = 5120
+0.00.161.240 I print_info: n_embd_out            = 5120
+0.00.161.240 I print_info: n_layer               = 64
+0.00.161.240 I print_info: n_layer_all           = 65
+0.00.161.251 I print_info: n_head                = 24
+0.00.161.253 I print_info: n_head_kv             = 4
+0.00.161.253 I print_info: n_rot                 = 64
+0.00.161.254 I print_info: n_swa                 = 0
+0.00.161.255 I print_info: is_swa_any            = 0
+0.00.161.255 I print_info: non_causal_type       = 0
+0.00.161.255 I print_info: n_embd_head_k         = 256
+0.00.161.255 I print_info: n_embd_head_v         = 256
+0.00.161.257 I print_info: n_gqa                 = 6
+0.00.161.258 I print_info: n_embd_k_gqa          = 1024
+0.00.161.260 I print_info: n_embd_v_gqa          = 1024
+0.00.161.260 I print_info: f_norm_eps            = 0.0e+00
+0.00.161.261 I print_info: f_norm_rms_eps        = 1.0e-06
+0.00.161.261 I print_info: f_clamp_kqv           = 0.0e+00
+0.00.161.261 I print_info: f_max_alibi_bias      = 0.0e+00
+0.00.161.261 I print_info: f_logit_scale         = 0.0e+00
+0.00.161.261 I print_info: f_attn_scale          = 0.0e+00
+0.00.161.262 I print_info: f_attn_value_scale    = 0.0000
+0.00.161.264 I print_info: n_ff                  = 17408
+0.00.161.264 I print_info: n_expert              = 0
+0.00.161.265 I print_info: n_expert_used         = 0
+0.00.161.265 I print_info: n_expert_groups       = 0
+0.00.161.265 I print_info: n_group_used          = 0
+0.00.161.265 I print_info: causal attn           = 1
+0.00.161.266 I print_info: pooling type          = -1
+0.00.161.266 I print_info: rope type             = 40
+0.00.161.266 I print_info: rope scaling          = linear
+0.00.161.267 I print_info: freq_base_train       = 10000000.0
+0.00.161.267 I print_info: freq_scale_train      = 1
+0.00.161.267 I print_info: n_ctx_orig_yarn       = 262144
+0.00.161.267 I print_info: rope_yarn_log_mul     = 0.0000
+0.00.161.268 I print_info: rope_finetuned        = unknown
+0.00.161.268 I print_info: mrope sections        = [11, 11, 10, 0]
+0.00.161.268 I print_info: ssm_d_conv            = 4
+0.00.161.269 I print_info: ssm_d_inner           = 6144
+0.00.161.269 I print_info: ssm_d_state           = 128
+0.00.161.269 I print_info: ssm_dt_rank           = 48
+0.00.161.269 I print_info: ssm_n_group           = 16
+0.00.161.269 I print_info: ssm_dt_b_c_rms        = 0
+0.00.161.270 I print_info: model type            = 27B
+0.00.161.270 I print_info: model params          = 27.32 B
+0.00.161.270 I print_info: general.name          = Qwen3.8-27B
+0.00.161.273 I print_info: vocab type            = BPE
+0.00.161.273 I print_info: n_vocab               = 248320
+0.00.161.273 I print_info: n_merges              = 247587
+0.00.161.274 I print_info: BOS token             = 248044 '<|endoftext|>'
+0.00.161.274 I print_info: EOS token             = 248046 '<|im_end|>'
+0.00.161.274 I print_info: EOT token             = 248046 '<|im_end|>'
+0.00.161.274 I print_info: PAD token             = 248055 '<|vision_pad|>'
+0.00.161.275 I print_info: LF token              = 198 'Ċ'
+0.00.161.275 I print_info: FIM PRE token         = 248060 '<|fim_prefix|>'
+0.00.161.275 I print_info: FIM SUF token         = 248062 '<|fim_suffix|>'
+0.00.161.275 I print_info: FIM MID token         = 248061 '<|fim_middle|>'
+0.00.161.276 I print_info: FIM PAD token         = 248063 '<|fim_pad|>'
+0.00.161.276 I print_info: FIM REP token         = 248064 '<|repo_name|>'
+0.00.161.276 I print_info: FIM SEP token         = 248065 '<|file_sep|>'
+0.00.161.276 I print_info: EOG token             = 248044 '<|endoftext|>'
+0.00.161.277 I print_info: EOG token             = 248046 '<|im_end|>'
+0.00.161.277 I print_info: EOG token             = 248063 '<|fim_pad|>'
+0.00.161.277 I print_info: EOG token             = 248064 '<|repo_name|>'
+0.00.161.277 I print_info: EOG token             = 248065 '<|file_sep|>'
+0.00.161.277 I print_info: max token length      = 256
+0.00.161.411 I load_tensors: loading model tensors, this can take a while... (load_mode = none)
+0.00.161.492 I ggml_vulkan: queue global priority LOW
+0.00.169.596 W model has unused tensor blk.64.attn_norm.weight (size = 20480 bytes) -- ignoring
+0.00.169.602 W model has unused tensor blk.64.post_attention_norm.weight (size = 20480 bytes) -- ignoring
+0.00.169.616 W model has unused tensor blk.64.attn_q.weight (size = 51609600 bytes) -- ignoring
+0.00.169.626 W model has unused tensor blk.64.attn_k.weight (size = 5570560 bytes) -- ignoring
+0.00.169.635 W model has unused tensor blk.64.attn_v.weight (size = 5570560 bytes) -- ignoring
+0.00.169.651 W model has unused tensor blk.64.attn_output.weight (size = 25804800 bytes) -- ignoring
+0.00.169.661 W model has unused tensor blk.64.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+0.00.169.663 W model has unused tensor blk.64.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+0.00.169.666 W model has unused tensor blk.64.ffn_gate.weight (size = 73113600 bytes) -- ignoring
+0.00.169.676 W model has unused tensor blk.64.ffn_down.weight (size = 73113600 bytes) -- ignoring
+0.00.169.685 W model has unused tensor blk.64.ffn_up.weight (size = 73113600 bytes) -- ignoring
+0.00.169.696 W model has unused tensor blk.64.nextn.eh_proj.weight (size = 43008000 bytes) -- ignoring
+0.00.169.706 W model has unused tensor blk.64.nextn.enorm.weight (size = 20480 bytes) -- ignoring
+0.00.169.709 W model has unused tensor blk.64.nextn.hnorm.weight (size = 20480 bytes) -- ignoring
+0.00.169.725 W model has unused tensor blk.64.nextn.shared_head_norm.weight (size = 20480 bytes) -- ignoring
+0.01.030.073 I load_tensors: offloading 0 repeating layers to GPU
+0.01.030.076 I load_tensors: offloaded 0/66 layers to GPU
+0.01.030.082 I load_tensors:  Vulkan_Host model buffer size = 16500.53 MiB
+0.05.330.547 I cmn  common_init_: added <|endoftext|> logit bias = -inf
+0.05.330.552 I cmn  common_init_: added <|im_end|> logit bias = -inf
+0.05.330.553 I cmn  common_init_: added <|fim_pad|> logit bias = -inf
+0.05.330.553 I cmn  common_init_: added <|repo_name|> logit bias = -inf
+0.05.330.553 I cmn  common_init_: added <|file_sep|> logit bias = -inf
+0.05.330.618 I llama_context: constructing llama_context
+0.05.330.626 I llama_context: n_seq_max             = 1
+0.05.330.626 I llama_context: n_ctx                 = 65536
+0.05.330.627 I llama_context: n_ctx_seq             = 65536
+0.05.330.627 I llama_context: n_batch               = 4096
+0.05.330.627 I llama_context: n_ubatch              = 4096
+0.05.330.627 I llama_context: causal_attn           = 1
+0.05.330.628 I llama_context: flash_attn            = enabled
+0.05.330.628 I llama_context: kv_unified            = false
+0.05.330.630 I llama_context: freq_base             = 10000000.0
+0.05.330.630 I llama_context: freq_scale            = 1
+0.05.330.630 I llama_context: n_rs_seq              = 0
+0.05.330.630 I llama_context: rs_replay             = false
+0.05.330.630 I llama_context: n_outputs_max         = 1
+0.05.330.630 I llama_context: n_outputs_max_per_seq = 1
+0.05.330.631 I llama_context: n_ctx_seq (65536) < n_ctx_train (262144) -- the full capacity of the model will not be utilized
+0.05.330.730 I llama_context:        CPU  output buffer size =     0.95 MiB
+0.05.424.417 I llama_kv_cache:        CPU KV buffer size =  4096.00 MiB
+0.05.424.423 I llama_kv_cache: size = 4096.00 MiB ( 65536 cells,  16 layers,  1/1 seqs), K (f16): 2048.00 MiB, V (f16): 2048.00 MiB
+0.05.424.425 I llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 256
+0.05.424.425 I llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 256
+0.05.430.400 I llama_memory_recurrent:        CPU RS buffer size =   149.62 MiB
+0.05.430.408 I llama_memory_recurrent: size =  149.62 MiB (     1 cells,  64 layers,  1 seqs  0 rs_seq), R (f32):    5.62 MiB, S (f32):  144.00 MiB, P (f32):    0.00 MiB
+0.05.430.416 I sched_reserve: reserving ...
+0.05.430.896 I resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+0.05.431.961 I resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+0.05.432.685 I resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+0.05.433.406 I resolve_fused_ops: fused DeepSeek V4 HC post enabled
+0.05.575.167 I sched_reserve:    Vulkan0 compute buffer size =  1840.03 MiB
+0.05.575.171 I sched_reserve: Vulkan_Host compute buffer size =   832.33 MiB
+0.05.575.173 I sched_reserve: graph (pp bs=4096, tg bs=1): nodes = 4090 / 4090, splits = 1071 / 1, input objects = 4 / 4, input tensors = 10 / 10
+0.05.575.175 I sched_reserve: reserve took 144.76 ms, sched copies = 1
+0.05.575.216 I cmn          init: llama threadpool init, n_threads = 6
+0.06.071.056 I cmn  common_conte: the context does not support partial sequence removal
+0.06.119.739 I srv    load_model: speculative decoding will use checkpoints
+0.06.119.743 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 65536, kv_unified = 'false'
+0.06.119.751 I spec common_specu: no implementations specified for speculative decoding
+0.06.119.753 I slot   load_model: id  0 | task -1 | new slot, n_ctx = 65536
+0.06.119.769 I srv    load_model: prompt cache is enabled, size limit: 8192 MiB
+0.06.119.771 I srv    load_model: use `--cache-ram 0` to disable the prompt cache
+0.06.119.773 I srv    load_model: for more info see https://github.com/ggml-org/llama.cpp/pull/16391
+0.06.119.773 I srv    load_model: context checkpoints enabled, max = 32, min spacing = 8192
+0.06.119.786 I srv          init: idle slots will be saved to prompt cache upon starting a new task
+0.06.122.505 I srv          init: init: chat template, example_format: '<|im_start|>system
+Reasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.
+
+You are a helpful assistant<|im_end|>
+<|im_start|>user
+Hello<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
+Hi there<|im_end|>
+<|im_start|>user
+How are you?<|im_end|>
+<|im_start|>assistant
+<think>
+'
+0.06.122.714 I srv          init: init: chat template, thinking = 1
+0.06.122.730 I srv          init: preserve_reasoning kwarg: true
+0.06.122.732 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.06.122.757 I srv  server_run_i: model loaded
+0.06.122.947 I srv  server_on_li: listening on http://127.0.0.1:18733
+0.06.122.965 I srv  update_slots: all slots are idle
+0.17.477.020 I srv  server_strea: conv_id= (empty=1)
+0.17.477.215 I slot       select: id  0 | task -1 |  - skipping, slot is empty
+0.17.477.220 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.17.477.230 I srv        update:  - cache state: 0 prompts, 0.000 MiB (limits: 8192.000 MiB, 65536 tokens, 8589934592 est)
+0.17.477.231 I srv  update_promp: prompt cache update took 0.01 ms
+0.17.477.261 I slot launch_slot_: id  0 | task -1 | sampler chain: logits -> logit-bias -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.17.477.268 I slot launch_slot_: id  0 | task -1 | sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 20, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.17.477.269 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.17.477.279 I slot   operator(): id  0 | task 0 | new prompt, n_ctx_slot = 65536, n_keep = 0, task.n_tokens = 2048
+0.17.477.282 I slot   operator(): id  0 | task 0 | cached n_tokens = 0, memory_seq_rm [0, end)
+0.17.593.021 W ggml_vulkan: pace: 55984 us at budget 8000, estimated 107164: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 25600 of 51200 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.17.644.156 W ggml_vulkan: pace: 51119 us at budget 8000, estimated 107164: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 25600 of 51200 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.17.744.454 W ggml_vulkan: pace: 31097 us at budget 8000, estimated 32135: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.17.776.125 W ggml_vulkan: pace: 31639 us at budget 8000, estimated 32135: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.17.809.947 W ggml_vulkan: pace: 28460 us at budget 8000, estimated 64303: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.17.843.183 W ggml_vulkan: pace: 33229 us at budget 8000, estimated 64303: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.17.987.732 W ggml_vulkan: pace: 66751 us at budget 8000, estimated 182172: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 43520 of 87040 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.18.053.723 W ggml_vulkan: pace: 65967 us at budget 8000, estimated 182172: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 43520 of 87040 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.18.154.402 W ggml_vulkan: pace: 92100 us at budget 8000, estimated 182172: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 43520 of 87040 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.18.247.078 W ggml_vulkan: pace: 92649 us at budget 8000, estimated 182172: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 43520 of 87040 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.18.337.900 W ggml_vulkan: pace: 78914 us at budget 8000, estimated 27330: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 17920 of 35840 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.18.412.557 W ggml_vulkan: pace: 74650 us at budget 8000, estimated 27330: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 17920 of 35840 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.18.466.497 W ggml_vulkan: pace: 47107 us at budget 8000, estimated 107164: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 25600 of 51200 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.18.518.864 W ggml_vulkan: pace: 52361 us at budget 8000, estimated 107164: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 25600 of 51200 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.18.616.441 W ggml_vulkan: pace: 28526 us at budget 8000, estimated 29844: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.18.645.762 W ggml_vulkan: pace: 29310 us at budget 8000, estimated 29844: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.18.683.010 W ggml_vulkan: pace: 31535 us at budget 8000, estimated 64303: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.18.714.596 W ggml_vulkan: pace: 31576 us at budget 8000, estimated 64303: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.18.753.899 W ggml_vulkan: pace: 33263 us at budget 8000, estimated 33180: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.18.788.236 W ggml_vulkan: pace: 34313 us at budget 8000, estimated 33180: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.18.821.913 W ggml_vulkan: pace: 33657 us at budget 8000, estimated 33180: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.18.855.438 W ggml_vulkan: pace: 33516 us at budget 8000, estimated 33180: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.18.881.242 W ggml_vulkan: pace: 17488 us at budget 8000, estimated 16628: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.18.902.935 W ggml_vulkan: pace: 21682 us at budget 8000, estimated 16628: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.18.920.087 W ggml_vulkan: pace: 17143 us at budget 8000, estimated 16628: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.18.937.751 W ggml_vulkan: pace: 17656 us at budget 8000, estimated 16628: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.18.955.455 W ggml_vulkan: pace: 17697 us at budget 8000, estimated 16628: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.18.972.939 W ggml_vulkan: pace: 17478 us at budget 8000, estimated 16628: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.18.990.044 W ggml_vulkan: pace: 17097 us at budget 8000, estimated 16628: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.19.007.233 W ggml_vulkan: pace: 17181 us at budget 8000, estimated 16628: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.19.098.608 W ggml_vulkan: pace: 80091 us at budget 8000, estimated 182184: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 17920 of 35840 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.19.174.478 W ggml_vulkan: pace: 75842 us at budget 8000, estimated 182184: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 17920 of 35840 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.19.206.025 W ggml_vulkan: pace: 24833 us at budget 8000, estimated 24867: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 12800 of 51200 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.19.231.002 W ggml_vulkan: pace: 24946 us at budget 8000, estimated 24867: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 12800 of 51200 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.19.255.878 W ggml_vulkan: pace: 24843 us at budget 8000, estimated 24867: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 12800 of 51200 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.19.280.557 W ggml_vulkan: pace: 24649 us at budget 8000, estimated 24867: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 12800 of 51200 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.19.414.173 W ggml_vulkan: pace: 19762 us at budget 8000, estimated 15684: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 7680 of 30720 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.19.434.893 W ggml_vulkan: pace: 16005 us at budget 8000, estimated 15778: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 7680 of 30720 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.19.451.736 W ggml_vulkan: pace: 16838 us at budget 8000, estimated 15778: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 7680 of 30720 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.19.468.476 W ggml_vulkan: pace: 16734 us at budget 8000, estimated 15778: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 7680 of 30720 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.19.484.696 W ggml_vulkan: pace: 16210 us at budget 8000, estimated 15778: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 7680 of 30720 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.19.841.897 W ggml_vulkan: pace: 39900 us at budget 8000, estimated 38983: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.19.882.036 W ggml_vulkan: pace: 40117 us at budget 8000, estimated 38983: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.19.922.398 W ggml_vulkan: pace: 40341 us at budget 8000, estimated 38983: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.19.957.924 W ggml_vulkan: pace: 35503 us at budget 8000, estimated 38983: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.20.030.500 W ggml_vulkan: pace: 61964 us at budget 8000, estimated 63963: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 30720 of 61440 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.20.092.630 W ggml_vulkan: pace: 62105 us at budget 8000, estimated 63963: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 30720 of 61440 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.20.439.247 W ggml_vulkan: pace: 88513 us at budget 8000, estimated 84783: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 43520 of 87040 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.20.528.061 W ggml_vulkan: pace: 88794 us at budget 8000, estimated 84783: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 43520 of 87040 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.20.630.268 W ggml_vulkan: pace: 95063 us at budget 8000, estimated 90689: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 43520 of 87040 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.20.729.025 W ggml_vulkan: pace: 98731 us at budget 8000, estimated 90689: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 43520 of 87040 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.20.832.950 W ggml_vulkan: pace: 93895 us at budget 8000, estimated 37732: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 17920 of 35840 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.20.922.515 W ggml_vulkan: pace: 89530 us at budget 8000, estimated 37732: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 17920 of 35840 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.20.955.568 W ggml_vulkan: pace: 26012 us at budget 8000, estimated 26776: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 12800 of 51200 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.20.982.246 W ggml_vulkan: pace: 26632 us at budget 8000, estimated 26776: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 12800 of 51200 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.21.009.047 W ggml_vulkan: pace: 26775 us at budget 8000, estimated 26776: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 12800 of 51200 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.21.039.803 W ggml_vulkan: pace: 30741 us at budget 8000, estimated 26776: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 12800 of 51200 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.21.209.396 W ggml_vulkan: pace: 32000 us at budget 8000, estimated 34700: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.21.240.991 W ggml_vulkan: pace: 31568 us at budget 8000, estimated 34700: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.21.464.280 W ggml_vulkan: pace: 45017 us at budget 8000, estimated 44327: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.21.509.234 W ggml_vulkan: pace: 44934 us at budget 8000, estimated 44327: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.21.554.197 W ggml_vulkan: pace: 44942 us at budget 8000, estimated 44327: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.21.599.102 W ggml_vulkan: pace: 44879 us at budget 8000, estimated 44327: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.21.660.430 W ggml_vulkan: pace: 47374 us at budget 8000, estimated 45856: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.21.708.763 W ggml_vulkan: pace: 48305 us at budget 8000, estimated 45856: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.21.756.853 W ggml_vulkan: pace: 48058 us at budget 8000, estimated 45856: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.21.800.020 W ggml_vulkan: pace: 43137 us at budget 8000, estimated 45856: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.22.096.832 W ggml_vulkan: pace: 16064 us at budget 8000, estimated 15892: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 7680 of 30720 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.22.117.543 W ggml_vulkan: pace: 20701 us at budget 8000, estimated 15892: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 7680 of 30720 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.22.495.276 W ggml_vulkan: pace: 23830 us at budget 8000, estimated 22993: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.22.519.494 W ggml_vulkan: pace: 24209 us at budget 8000, estimated 22993: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.22.544.076 W ggml_vulkan: pace: 24574 us at budget 8000, estimated 22993: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.22.568.730 W ggml_vulkan: pace: 24648 us at budget 8000, estimated 22993: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.22.593.479 W ggml_vulkan: pace: 24743 us at budget 8000, estimated 22993: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.22.618.285 W ggml_vulkan: pace: 24799 us at budget 8000, estimated 22993: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.22.647.185 W ggml_vulkan: pace: 28893 us at budget 8000, estimated 22993: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.22.666.549 W ggml_vulkan: pace: 19343 us at budget 8000, estimated 22993: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.22.726.034 W ggml_vulkan: pace: 52099 us at budget 8000, estimated 53469: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 25600 of 51200 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.22.779.008 W ggml_vulkan: pace: 52952 us at budget 8000, estimated 53469: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 25600 of 51200 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.23.060.352 W ggml_vulkan: pace: 79346 us at budget 8000, estimated 189289: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 43520 of 87040 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.23.140.425 W ggml_vulkan: pace: 80066 us at budget 8000, estimated 189289: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 43520 of 87040 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.23.195.254 W ggml_vulkan: pace: 47683 us at budget 8000, estimated 48448: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.23.247.410 W ggml_vulkan: pace: 52129 us at budget 8000, estimated 48448: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.23.295.395 W ggml_vulkan: pace: 47963 us at budget 8000, estimated 48448: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.23.343.144 W ggml_vulkan: pace: 47739 us at budget 8000, estimated 48448: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.23.442.541 W ggml_vulkan: pace: 89226 us at budget 8000, estimated 34585: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 17920 of 35840 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.23.527.504 W ggml_vulkan: pace: 84947 us at budget 8000, estimated 34585: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 17920 of 35840 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.23.592.586 W ggml_vulkan: pace: 57898 us at budget 8000, estimated 72781: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 30720 of 61440 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.23.649.719 W ggml_vulkan: pace: 57117 us at budget 8000, estimated 72781: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 30720 of 61440 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.24.084.817 W ggml_vulkan: pace: 24768 us at budget 8000, estimated 24256: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.24.108.860 W ggml_vulkan: pace: 24030 us at budget 8000, estimated 24256: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.24.133.317 W ggml_vulkan: pace: 24446 us at budget 8000, estimated 24256: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.24.158.027 W ggml_vulkan: pace: 24700 us at budget 8000, estimated 24256: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.24.182.409 W ggml_vulkan: pace: 24370 us at budget 8000, estimated 24256: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.24.206.231 W ggml_vulkan: pace: 23810 us at budget 8000, estimated 24256: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.24.230.452 W ggml_vulkan: pace: 24200 us at budget 8000, estimated 24256: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.24.259.122 W ggml_vulkan: pace: 28643 us at budget 8000, estimated 24256: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.24.309.799 W ggml_vulkan: pace: 40567 us at budget 8000, estimated 38391: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.24.350.123 W ggml_vulkan: pace: 40318 us at budget 8000, estimated 38391: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.24.390.490 W ggml_vulkan: pace: 40360 us at budget 8000, estimated 38391: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.24.426.410 W ggml_vulkan: pace: 35913 us at budget 8000, estimated 38391: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.25.134.812 W ggml_vulkan: pace: 44841 us at budget 8000, estimated 43543: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.25.180.333 W ggml_vulkan: pace: 45509 us at budget 8000, estimated 43543: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.25.225.229 W ggml_vulkan: pace: 44877 us at budget 8000, estimated 43543: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.25.265.373 W ggml_vulkan: pace: 40124 us at budget 8000, estimated 43543: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.25.958.133 W ggml_vulkan: pace: 19986 us at budget 8000, estimated 19263: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.25.978.778 W ggml_vulkan: pace: 20635 us at budget 8000, estimated 19263: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.25.998.883 W ggml_vulkan: pace: 20100 us at budget 8000, estimated 19263: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.26.019.185 W ggml_vulkan: pace: 20297 us at budget 8000, estimated 19263: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.26.039.542 W ggml_vulkan: pace: 20352 us at budget 8000, estimated 19263: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.26.060.349 W ggml_vulkan: pace: 20802 us at budget 8000, estimated 19263: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.26.081.359 W ggml_vulkan: pace: 21005 us at budget 8000, estimated 19263: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.26.097.520 W ggml_vulkan: pace: 16156 us at budget 8000, estimated 19263: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.26.443.983 W ggml_vulkan: pace: 22353 us at budget 8000, estimated 22210: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.26.466.574 W ggml_vulkan: pace: 22582 us at budget 8000, estimated 22210: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.26.489.238 W ggml_vulkan: pace: 22653 us at budget 8000, estimated 22210: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.26.512.088 W ggml_vulkan: pace: 22842 us at budget 8000, estimated 22210: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.26.535.381 W ggml_vulkan: pace: 23286 us at budget 8000, estimated 22210: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.26.558.681 W ggml_vulkan: pace: 23296 us at budget 8000, estimated 22210: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.26.581.964 W ggml_vulkan: pace: 23274 us at budget 8000, estimated 22210: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.26.604.581 W ggml_vulkan: pace: 22610 us at budget 8000, estimated 22210: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.27.012.724 W ggml_vulkan: pace: 46472 us at budget 8000, estimated 77785: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 30720 of 61440 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.27.059.493 W ggml_vulkan: pace: 46755 us at budget 8000, estimated 77785: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 30720 of 61440 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.27.859.978 W ggml_vulkan: pace: 38596 us at budget 8000, estimated 61099: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 25600 of 51200 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.27.899.142 W ggml_vulkan: pace: 39143 us at budget 8000, estimated 61099: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 25600 of 51200 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.27.988.463 W ggml_vulkan: pace: 23819 us at budget 8000, estimated 29995: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.28.012.510 W ggml_vulkan: pace: 24034 us at budget 8000, estimated 29995: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.29.314.764 W ggml_vulkan: pace: 20780 us at budget 8000, estimated 19487: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.29.335.482 W ggml_vulkan: pace: 20711 us at budget 8000, estimated 19487: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.29.355.914 W ggml_vulkan: pace: 20426 us at budget 8000, estimated 19487: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.29.376.314 W ggml_vulkan: pace: 20395 us at budget 8000, estimated 19487: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.29.396.693 W ggml_vulkan: pace: 20372 us at budget 8000, estimated 19487: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.29.417.224 W ggml_vulkan: pace: 20526 us at budget 8000, estimated 19487: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.29.437.466 W ggml_vulkan: pace: 20237 us at budget 8000, estimated 19487: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.29.719.003 W ggml_vulkan: pace: 28275 us at budget 8000, estimated 31004: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.29.747.553 W ggml_vulkan: pace: 28540 us at budget 8000, estimated 31004: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.30.300.115 W ggml_vulkan: pace: 28758 us at budget 8000, estimated 28754: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 61440 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.30.329.368 W ggml_vulkan: pace: 29242 us at budget 8000, estimated 28754: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 61440 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.30.358.590 W ggml_vulkan: pace: 29215 us at budget 8000, estimated 28754: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 61440 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.30.387.514 W ggml_vulkan: pace: 28917 us at budget 8000, estimated 28754: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 61440 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.30.563.508 W ggml_vulkan: pace: 23353 us at budget 8000, estimated 36170: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.30.587.494 W ggml_vulkan: pace: 23979 us at budget 8000, estimated 36170: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.32.270.848 W ggml_vulkan: pace: 40622 us at budget 8000, estimated 39853: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.32.311.800 W ggml_vulkan: pace: 40919 us at budget 8000, estimated 39853: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.32.352.281 W ggml_vulkan: pace: 40474 us at budget 8000, estimated 39853: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.32.392.809 W ggml_vulkan: pace: 40522 us at budget 8000, estimated 39853: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.35.356.159 W ggml_vulkan: pace: 42074 us at budget 8000, estimated 66071: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 25600 of 51200 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.35.398.944 W ggml_vulkan: pace: 42775 us at budget 8000, estimated 66071: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 25600 of 51200 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.37.148.732 W ggml_vulkan: pace: 30568 us at budget 8000, estimated 31017: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 61440 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.37.179.522 W ggml_vulkan: pace: 30782 us at budget 8000, estimated 31017: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 61440 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.37.210.683 W ggml_vulkan: pace: 31149 us at budget 8000, estimated 31017: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 61440 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.37.241.542 W ggml_vulkan: pace: 30851 us at budget 8000, estimated 31017: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 61440 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.41.086.264 W ggml_vulkan: pace: 23290 us at budget 8000, estimated 23307: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 15360 of 61440 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.41.109.806 W ggml_vulkan: pace: 23534 us at budget 8000, estimated 23307: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 15360 of 61440 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.41.133.331 W ggml_vulkan: pace: 23520 us at budget 8000, estimated 23307: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 15360 of 61440 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.41.156.868 W ggml_vulkan: pace: 23532 us at budget 8000, estimated 23307: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 15360 of 61440 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.41.415.357 W ggml_vulkan: pace: 19950 us at budget 8000, estimated 19985: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.41.435.497 W ggml_vulkan: pace: 20130 us at budget 8000, estimated 19985: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.41.456.105 W ggml_vulkan: pace: 20592 us at budget 8000, estimated 19985: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.41.476.304 W ggml_vulkan: pace: 20185 us at budget 8000, estimated 19985: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.41.496.329 W ggml_vulkan: pace: 20011 us at budget 8000, estimated 19985: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.41.516.792 W ggml_vulkan: pace: 20446 us at budget 8000, estimated 19985: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.41.537.032 W ggml_vulkan: pace: 20232 us at budget 8000, estimated 19985: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.41.557.570 W ggml_vulkan: pace: 20532 us at budget 8000, estimated 19985: 1 dispatch(es), matmul_iq4_nl_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.42.202.926 W ggml_vulkan: pace: 37834 us at budget 8000, estimated 35386: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.42.238.694 W ggml_vulkan: pace: 35751 us at budget 8000, estimated 35386: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 15360 of 30720 workgroups, 2 part(s) of at most 2, run 0 time(s)
+0.43.156.370 W ggml_vulkan: pace: 16254 us at budget 8000, estimated 7581: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3840 of 30720 workgroups, 8 part(s) of at most 16, run 6 time(s)
+0.43.172.770 W ggml_vulkan: pace: 16392 us at budget 8000, estimated 7581: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3840 of 30720 workgroups, 8 part(s) of at most 16, run 6 time(s)
+0.43.189.448 W ggml_vulkan: pace: 16651 us at budget 8000, estimated 7581: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3840 of 30720 workgroups, 8 part(s) of at most 16, run 6 time(s)
+0.43.205.947 W ggml_vulkan: pace: 16474 us at budget 8000, estimated 7581: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3840 of 30720 workgroups, 8 part(s) of at most 16, run 6 time(s)
+0.43.222.219 W ggml_vulkan: pace: 16261 us at budget 8000, estimated 7581: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3840 of 30720 workgroups, 8 part(s) of at most 16, run 6 time(s)
+0.43.238.495 W ggml_vulkan: pace: 16241 us at budget 8000, estimated 7581: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3840 of 30720 workgroups, 8 part(s) of at most 16, run 6 time(s)
+0.43.254.821 W ggml_vulkan: pace: 16299 us at budget 8000, estimated 7581: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3840 of 30720 workgroups, 8 part(s) of at most 16, run 6 time(s)
+0.43.301.259 W ggml_vulkan: pace: 25127 us at budget 8000, estimated 7639: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3424 of 30720 workgroups, 9 part(s) of at most 16, run 14 time(s)
+0.43.319.087 W ggml_vulkan: pace: 17807 us at budget 8000, estimated 7639: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3424 of 30720 workgroups, 9 part(s) of at most 16, run 14 time(s)
+0.44.907.320 W ggml_vulkan: pace: 19543 us at budget 8000, estimated 15464: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 7680 of 61440 workgroups, 8 part(s) of at most 8, run 2 time(s)
+0.46.863.432 W ggml_vulkan: pace: 17186 us at budget 8000, estimated 7899: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3424 of 30720 workgroups, 9 part(s) of at most 16, run 7 time(s)
+0.47.860.640 W ggml_vulkan: pace: 18124 us at budget 8000, estimated 7832: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3072 of 30720 workgroups, 10 part(s) of at most 16, run 18 time(s)
+0.49.516.552 W ggml_vulkan: pace: 19759 us at budget 8000, estimated 19435: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 12800 of 51200 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.49.537.721 W ggml_vulkan: pace: 21163 us at budget 8000, estimated 19435: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 12800 of 51200 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.49.565.297 W ggml_vulkan: pace: 27569 us at budget 8000, estimated 19435: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 12800 of 51200 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.49.590.103 W ggml_vulkan: pace: 24799 us at budget 8000, estimated 19435: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 12800 of 51200 workgroups, 4 part(s) of at most 4, run 1 time(s)
+0.50.780.064 W ggml_vulkan: pace: 16267 us at budget 8000, estimated 7943: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 2784 of 30720 workgroups, 11 part(s) of at most 16, run 20 time(s)
+0.54.783.427 W ggml_vulkan: pace: 19319 us at budget 8000, estimated 7656: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 2560 of 30720 workgroups, 12 part(s) of at most 16, run 19 time(s)
+0.55.892.629 W ggml_vulkan: pace: 20209 us at budget 8000, estimated 7596: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 2368 of 30720 workgroups, 13 part(s) of at most 16, run 20 time(s)
+1.02.422.116 W ggml_vulkan: pace: 16320 us at budget 8000, estimated 7580: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3424 of 51200 workgroups, 15 part(s) of at most 16, run 19 time(s)
+1.02.453.620 W ggml_vulkan: pace: 16008 us at budget 8000, estimated 7580: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 3424 of 51200 workgroups, 15 part(s) of at most 16, run 19 time(s)
+1.02.629.328 W ggml_vulkan: pace: 16172 us at budget 8000, estimated 7216: 1 dispatch(es), matmul_iq4_xs_f32_f16acc_aligned_0, 4384 of 30720 workgroups, 7 part(s) of at most 8, run 4 time(s)
+1.02.793.236 W ggml_vulkan: pace: 20996 us at budget 8000, estimated 7438: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 2784 of 30720 workgroups, 11 part(s) of at most 16, run 31 time(s)
+1.10.608.706 W ggml_vulkan: pace: 98476 us at budget 8000, estimated 44973: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 17920 of 35840 workgroups, 2 part(s) of at most 2, run 0 time(s)
+1.10.700.927 W ggml_vulkan: pace: 92213 us at budget 8000, estimated 44973: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 17920 of 35840 workgroups, 2 part(s) of at most 2, run 0 time(s)
+1.11.610.531 W ggml_vulkan: pace: 49294 us at budget 8000, estimated 47672: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+1.11.659.979 W ggml_vulkan: pace: 49435 us at budget 8000, estimated 47672: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+1.11.709.679 W ggml_vulkan: pace: 49693 us at budget 8000, estimated 47672: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+1.11.753.345 W ggml_vulkan: pace: 43647 us at budget 8000, estimated 47672: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 8960 of 35840 workgroups, 4 part(s) of at most 4, run 1 time(s)
+1.12.330.786 W ggml_vulkan: pace: 95574 us at budget 8000, estimated 145667: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 43520 of 87040 workgroups, 2 part(s) of at most 2, run 0 time(s)
+1.12.426.190 W ggml_vulkan: pace: 95376 us at budget 8000, estimated 145667: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 43520 of 87040 workgroups, 2 part(s) of at most 2, run 0 time(s)
+1.12.673.194 W ggml_vulkan: pace: 24667 us at budget 8000, estimated 23862: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+1.12.698.240 W ggml_vulkan: pace: 25039 us at budget 8000, estimated 23862: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+1.12.723.542 W ggml_vulkan: pace: 25295 us at budget 8000, estimated 23862: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+1.12.748.659 W ggml_vulkan: pace: 25111 us at budget 8000, estimated 23862: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+1.12.773.923 W ggml_vulkan: pace: 25258 us at budget 8000, estimated 23862: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+1.12.799.356 W ggml_vulkan: pace: 25422 us at budget 8000, estimated 23862: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+1.12.824.961 W ggml_vulkan: pace: 25599 us at budget 8000, estimated 23862: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+1.12.845.164 W ggml_vulkan: pace: 20199 us at budget 8000, estimated 23862: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 4480 of 35840 workgroups, 8 part(s) of at most 8, run 2 time(s)
+1.13.258.284 W ggml_vulkan: pace: 48482 us at budget 8000, estimated 47738: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+1.13.306.253 W ggml_vulkan: pace: 47962 us at budget 8000, estimated 47738: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+1.13.354.345 W ggml_vulkan: pace: 48066 us at budget 8000, estimated 47738: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+1.13.402.592 W ggml_vulkan: pace: 48227 us at budget 8000, estimated 47738: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 21760 of 87040 workgroups, 4 part(s) of at most 4, run 1 time(s)
+1.13.434.882 W ggml_vulkan: pace: 25305 us at budget 8000, estimated 23902: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+1.13.459.401 W ggml_vulkan: pace: 24513 us at budget 8000, estimated 23902: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+1.13.483.628 W ggml_vulkan: pace: 24220 us at budget 8000, estimated 23902: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+1.13.508.355 W ggml_vulkan: pace: 24722 us at budget 8000, estimated 23902: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+1.13.532.622 W ggml_vulkan: pace: 24262 us at budget 8000, estimated 23902: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+1.13.560.748 W ggml_vulkan: pace: 28121 us at budget 8000, estimated 23902: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+1.13.585.445 W ggml_vulkan: pace: 24692 us at budget 8000, estimated 23902: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+1.13.610.273 W ggml_vulkan: pace: 24823 us at budget 8000, estimated 23902: 1 dispatch(es), matmul_quant_f32_f16acc_aligned_0, 10880 of 87040 workgroups, 8 part(s) of at most 8, run 2 time(s)
+1.17.250.781 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2044, progress = 1.00, t =  59.77 s / 34.20 tokens per second
+1.17.250.783 I slot   operator(): id  0 | task 0 | cached n_tokens = 2044, memory_seq_rm [2044, end)
+1.17.251.037 I slot init_sampler: id  0 | task 0 | init sampler, took 0.24 ms, tokens: text = 2048, total = 2048
+1.17.262.460 I slot create_check: id  0 | task 0 | created context checkpoint 1 of 32 (pos_min = 2043, pos_max = 2043, n_tokens = 2044, size = 149.626 MiB)
+1.20.724.541 I slot print_timing: id  0 | task 0 | prompt eval time =   60596.43 ms /  2048 tokens (   29.59 ms per token,    33.80 tokens per second)
+1.20.724.545 I slot print_timing: id  0 | task 0 |        eval time =    2650.82 ms /     8 tokens (  378.69 ms per token,     2.64 tokens per second)
+1.20.724.545 I slot print_timing: id  0 | task 0 |       total time =   63247.25 ms /  2056 tokens
+1.20.724.547 I slot print_timing: id  0 | task 0 |    graphs reused =          6
+1.20.724.547 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+1.20.724.628 I slot      release: id  0 | task 0 | stop processing: n_tokens = 2055, truncated = 0
+1.20.724.635 I srv  update_slots: all slots are idle
+1.24.241.380 I srv    operator(): operator(): cleaning up before exit...
+1.24.241.656 I common_memory_breakdown_print: | memory breakdown [MiB]               | total    free     self   model   context   compute    unaccounted |
+1.24.241.658 I common_memory_breakdown_print: |   - Vulkan0 (Apple M1 Max (G13C C0)) | 32077 = 32077 + ( 1840 =     0 +       0 +    1840) +       -1840 |
+1.24.241.658 I common_memory_breakdown_print: |   - Host                             |                  21578 = 16500 +    4245 +     832                |

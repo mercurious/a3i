@@ -47,6 +47,12 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   longer conversation when a short request intervenes. [Try it on port 18735](README.md#agent-preview-on-the-m1-max);
   Ctrl-C returns you to the usual service. Drafting and earlier GPU use can change answers.
 
+### Fixed
+
+- In the preview, long prompts no longer stop the Qwen3.8 worker when a wide
+  product would exceed the GPU's buffer limit. The same 5,991-token prompt
+  that stopped the previous build completed (`DOSSIER.md` §4.99).
+
 ### Measured
 
 On the M1 Max with `--short --mtp`, two Qwen3.8 file-tool returns took 24.70 s

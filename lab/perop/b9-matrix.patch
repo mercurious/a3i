@@ -1,0 +1,53 @@
+--- a/ggml/src/ggml-vulkan/ggml-vulkan-common.h
++++ b/ggml/src/ggml-vulkan/ggml-vulkan-common.h
+@@ -1,5 +1,6 @@
+ #pragma once
+ #include "ggml-vulkan-push-constants.h"
++#include <type_traits>
+ 
+ inline std::ostream & operator<<(std::ostream & os, vk::Buffer buffer) {
+     return os << static_cast<VkBuffer>(buffer);
+@@ -101,7 +102,7 @@
+ void ggml_vk_pace_begin_graph(ggml_backend_vk_context * ctx, const ggml_cgraph * cgraph);
+ vk_pace_node ggml_vk_pace_begin_node(ggml_backend_vk_context * ctx, const ggml_tensor * node, uint64_t flops);
+ bool ggml_vk_pace_dispatch(ggml_backend_vk_context * ctx, vk_context & subctx, const vk_pipeline & pipeline,
+-                           std::array<uint32_t, 3> wg, void (*bind)(void *), void * bind_arg);
++                           std::array<uint32_t, 3> wg, bool matrix, void (*bind)(void *), void * bind_arg);
+ void ggml_vk_pace_submit(ggml_backend_vk_context * ctx, vk_context & subctx);
+ void ggml_vk_pace_discard(ggml_backend_vk_context * ctx);
+ size_t ggml_vk_align_size(size_t width, size_t align);
+@@ -356,6 +357,7 @@
+         ggml_vk_debug_label dbg(subctx, pipeline->name, wg0, wg1, wg2);
+         // a paced node records the dispatch itself, over several submissions if it is a long one
+         if (!ggml_vk_pace_dispatch(ctx, subctx, pipeline, { wg0, wg1, wg2 },
++                                   std::is_same_v<T, vk_mat_mat_push_constants>,
+                                    [](void * f) { (*static_cast<decltype(bind) *>(f))(); }, &bind)) {
+             bind();
+             subctx->s->buffer->buf.dispatch(wg0, wg1, wg2);
+--- a/ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp
+@@ -515,7 +515,7 @@
+ // A dispatch estimated to outlast the budget is cut along its workgroup grid into parts that each
+ // run in a submission of their own. Returns false if the node is not paced: the caller dispatches.
+ bool ggml_vk_pace_dispatch(ggml_backend_vk_context * ctx, vk_context & subctx, const vk_pipeline & pipeline,
+-                           std::array<uint32_t, 3> wg, void (*bind)(void *), void * bind_arg) {
++                           std::array<uint32_t, 3> wg, bool matrix, void (*bind)(void *), void * bind_arg) {
+     vk_pace_state & pace = ctx->pace;
+     if (!pace.node_active) {
+         return false;
+@@ -550,6 +550,15 @@
+         return true;
+     }
+ 
++    // A new dense product can already be estimated at 200 ms. Don't cap it
++    // at two 100 ms submissions until the shape recurs. Let the existing
++    // estimate choose the first cut while keeping about 1024 workgroups per
++    // part or more (roughly 2–6 ms here). Subsequent feedback is unchanged.
++    if (matrix && cost.n == 0 && workgroups >= 4096) {
++        const uint32_t axis = std::max({wg[0], wg[1], wg[2]});
++        cost.max_parts = std::max(cost.max_parts, (uint32_t) std::min(workgroups / 1024, (float) axis));
++    }
++
+     // cut along the longest dimension the shader allows, and along a second one if that is too coarse
+     int dim[2] = { -1, -1 };
+     uint32_t parts[2] = { 1, 1 };

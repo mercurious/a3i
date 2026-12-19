@@ -1,0 +1,41 @@
+2026-12-19T05:43:45-05:00
+[{"url":"http://127.0.0.1:8088/a3i/dashboard","shown":true},{"url":"http://127.0.0.1:18737/","shown":true}]
+{"reduce_motion":"on"}
+0
+["unloaded","unloaded","unloaded","unloaded"]
+mailbox 66711355
+{"tern_ms":46291824.886229,"frames":648186}
+Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf: sha256 ok
+05:44:04 context qwen38 floor 64 loaded in 6.78 s
+rendered: {'below': 5991, 'above': 6298, 'compact': 1738, 'title': 558} shared 1534
+frames: stop 46445.861277 exit 46445.872948 status 0
+Traceback (most recent call last):
+  File "/home/dave/a3i/lab/b6_context.py", line 191, in <module>
+    main(sys.argv[1], int(sys.argv[2]), sys.argv[3:])
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/b6_context.py", line 184, in main
+    b7_profile.capture(data, 'context', 'context', lambda row: measure(data, row))
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/b7_profile.py", line 115, in capture
+    fn(row)
+    ~~^^^^^
+  File "/home/dave/a3i/lab/b6_context.py", line 184, in <lambda>
+    b7_profile.capture(data, 'context', 'context', lambda row: measure(data, row))
+                                                               ~~~~~~~^^^^^^^^^^^
+  File "/home/dave/a3i/lab/b6_context.py", line 163, in measure
+    pid = sequence(data, row, proc, pid)
+  File "/home/dave/a3i/lab/b6_context.py", line 123, in sequence
+    r = turns[name] = session.stream(body, lambda: split.append(gate1.pace_read()),
+                      ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    port=gate2.GOVERNOR_PORT, timeout=600)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/session.py", line 106, in stream
+    raise RuntimeError(f"incomplete {path} stream: {r}")
+RuntimeError: incomplete /v1/chat/completions stream: {'headers_s': 0.007656744004634675, 'admission': {'total': 5991, 'cache': 0, 'processed': 0, 'time_ms': 0}, 'queue_s': 0.00767524399998365}
+2026-12-19T05:45:21-05:00
+[{"url":"http://127.0.0.1:8088/a3i/dashboard","shown":true},{"url":"http://127.0.0.1:18737/","shown":true}]
+{"reduce_motion":"on"}
+0
+["unloaded","unloaded","unloaded","unloaded"]
+mailbox 66876891
+{"tern_ms":46387623.631998,"frames":649788}

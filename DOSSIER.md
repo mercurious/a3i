@@ -5809,6 +5809,72 @@ rebuild removed the long gaps during that read; it did not fix the
 other phases. Neither a proof of compositor receipt nor a reason to
 put fixed gaps into attention.
 
+### 4.99 Gate 4 found an out-of-range split-K buffer
+
+12-19 05:43–05:45. `lab/results/b7/gate4-prefix-1536/`, §4.89
+binaries. AC, 0.68 other cores, Tern Reduce Motion and both dashboards
+shown. **Worker aborted** on the 5,991-token opening request, after
+admission and before its first generated token. No GPU halt, timeout,
+fault, suspend or OOM. `context-router.log` has the 1,531- and
+1,895-token checkpoints and then `ggml-vulkan.cpp:7767`, “Requested
+preallocation size is too large”. No retry of that build.
+
+- This was not a proxy timeout. After 1,895 the graph had 4,092 rows
+  before the four-token tail. Of the 33 wide products in §4.59, six
+  gate/up projections are 17,408 outputs by 5,120 inputs. The paced
+  K count here is 10. Each slice writes one full f32 result into a
+  **single** temporary binding. 17,408 × 4,092 × 4 × 10 =
+  **2,849,341,440 bytes**, against a 2,147,483,647-byte limit. Even
+  unlimited free RAM would not make this fit. §4.45's output head
+  failure is the same class of error.
+- `lab/perop/b7-range.patch`: constrain the paced split count by
+  `maxStorageBufferRange` divided by the bytes in the actual output,
+  including batch planes, **before** checking 256-element K alignment
+  and the nonempty last split. One slice needs no temporary. No model
+  name, fixed prompt cap, larger allocation or disabled bounds check.
+  At width 3,084 all ten fit. At 3,085 nine would fit in bytes but
+  only seven survive alignment. At 4,092 use seven (1,994,539,008
+  bytes), at 4,096 seven (1,996,488,704). No change to attention.
+
+**The safety trace changed the next decision.** `lab/b7_range.py`,
+`range-check/` at 05:49–05:53 and `range-paced/` at 05:55–05:59.
+AC, both dashboards, 0.44 / 0.47 other cores in the numerical checks
+and 0.57 in both traces. Same model, Fedora and entry point as §4.89.
+Each build: `test-backend-ops test -o MUL_MAT -b Vulkan0 --test-file
+range.ops`, 50 µs, pace all. **30/30 against CPU each**: all six
+affected weight formats at 64, 3,084, 3,085, 4,092 and 4,096. Then a
+fresh hybrid, no warm-up, 2,048 fixed uncached ids and eight generated,
+8 ms active. `GGML_VK_PACE_TRACE_US=16000` read before going longer.
+
+The first trace had 217 waits ≥16 ms, all on dense matrix pipelines.
+**199 on the first three visits to a shape.** A new dispatch could be
+estimated at over 200 ms yet cut in just two: a ceiling of two, doubled
+only on subsequent visits. Even one part had 43,520 workgroups.
+`lab/perop/b9-matrix.patch` lets the existing estimate choose the
+first cut on large dense products, raising that ceiling to one part
+per 1,024 workgroups at most, capped at the longest grid axis. Early
+parts in the trace cost roughly 2–6 µs per workgroup. No change to
+the cost estimator, adaptive doubling, small-node policy, attention,
+routed-product grid, shader tile, idle budget or driver.
+
+| Vulkan backend | Prompt t/s | Submits | Waits ≥16 ms | Of these, first three visits | Sum of these waits | Longest | Worst read FPS |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Range only `23a831a555b5…` | 33.80 | 6,666 | 217 | 199 | 7.649 s | 98.731 ms | 73.3 |
+| Range and first cut `9d973b1a34b1…` | 33.53 | 7,678 | 58 | 35 | 1.108 s | 24.400 ms | 100.8 |
+
+- Same eight greedy ids. **99.2% of prompt speed, 75.3% off the
+  longest wait**, meeting the prior 95% / 50% screen. Host waits,
+  not shader times or a guarantee of an 8 ms deadline. One trace each;
+  no frame-pass claim. No new GPU incident or OOM. Carry the latter
+  through the failed history and requalify the product. The previous
+  candidate's timings are not release evidence for this binary.
+- **Same request that aborted** (`range-prefix-1536/`, 05:59–06:04).
+  All four fixture token lists identical to the failed run. The opening
+  call completed: all 5,991 read, 28 out, correct `cpuprobe.c` call.
+  176.28 s to visible tool output, 182.46 through finish. AC, 0.64
+  other cores, no new halt, timeout, fault or OOM. With the diagnostic
+  second surface, 76.1 FPS worst reading; still not a desktop pass.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5934,6 +6000,7 @@ decode runs unpaced (§4.9).
 | Agent saved return | **35.9 / 35.7% less wall, desktop failed** (§4.96). | Three rounds, both orders, save, reload, 407 reused and matching tool | Separate opt-in cache only. |
 | ARM alone, fixed tools | **48.8 / 46.9% less wall, desktop failed** (§4.97). | Same input, evaluated and generated counts with neither switch | Preview default only. |
 | 4. Agent continuity | **Short replay completed** (§4.98). Summary alone failed with reuse both on and off. Retaining the tool records worked. | Actual inputs, changed file, appended and fresh handoff, overlapping title, scroll and presentation feedback | No new client policy imposed by the proxy. |
+| B9. Dense scratch and first dispatch | **5,991-token worker abort**, then 30/30 CPU comparisons on each repair, 98.7 → 24.4 ms longest wait (§4.99). | Actual range and alignment limits, same greedy ids, ≥95% speed and ≥50% off longest wait | Require the real long input and cold regression again. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
