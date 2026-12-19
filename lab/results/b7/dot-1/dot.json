@@ -1,0 +1,108 @@
+{
+ "boot": {
+  "boot_s": 29772,
+  "suspended_s": 0,
+  "suspends": 0,
+  "gpu_halts": 2,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 5,
+ "power": "AC",
+ "runs": [
+  {
+   "name": "dot",
+   "started": "2026-12-19T01:07:27-0500",
+   "exact": 7168,
+   "ns": {
+    "q5_K k=5120": {
+     "stock": 8.821,
+     "neon": 7.483,
+     "ratio": 0.8483165174016551
+    },
+    "iq4_xs k=5120": {
+     "stock": 8.018,
+     "neon": 6.027,
+     "ratio": 0.7516837116487902
+    },
+    "q5_K k=6144": {
+     "stock": 8.803,
+     "neon": 7.478,
+     "ratio": 0.8494831307508802
+    },
+    "iq4_xs k=6144": {
+     "stock": 7.943,
+     "neon": 6.007,
+     "ratio": 0.7562633765579756
+    },
+    "q5_K k=17408": {
+     "stock": 8.716,
+     "neon": 7.461,
+     "ratio": 0.8560119320789354
+    },
+    "iq4_xs k=17408": {
+     "stock": 7.83,
+     "neon": 5.993,
+     "ratio": 0.765389527458493
+    }
+   },
+   "boot": {
+    "boot_s": 29773,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 0.27,
+   "power": {
+    "Total System Power": 17.2,
+    "AC Input Power": 24.97,
+    "3.8 V Rail Power": 8.36,
+    "Heatpipe Power": 15.32,
+    "Fan 1 rpm": 5798.0,
+    "Fan 2 rpm": 6254.0,
+    "NAND Flash Temperature C": 38.24,
+    "Battery Hotspot C": 32.7,
+    "Charge Regulator Temp C": 53.65,
+    "WiFi/BT Module Temp C": 60.8,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 1
+   },
+   "other_cpu_cores": 0.79,
+   "gpu_timeouts": 0
+  }
+ ],
+ "cpu": 2,
+ "build": [
+  "clang",
+  "-O3",
+  "-DNDEBUG",
+  "-std=gnu11",
+  "-fPIC",
+  "-march=armv8.2-a+dotprod+fp16",
+  "-DGGML_USE_DOTPROD",
+  "-DGGML_USE_FP16_VECTOR_ARITHMETIC",
+  "-ffunction-sections",
+  "-fdata-sections",
+  "-Dggml_vec_dot_q5_K_q8_K=probe_q5",
+  "-Dggml_vec_dot_iq4_xs_q8_K=probe_iq4",
+  "-I/home/dave/a3i/build-src/ggml/include",
+  "-I/home/dave/a3i/build-src/ggml/src",
+  "-I/home/dave/a3i/build-src/ggml/src/ggml-cpu",
+  "-I/home/dave/a3i/build-src/ggml/src/ggml-cpu/arch/arm",
+  "/home/dave/a3i/deps/b7/dot/quants.c",
+  "/home/dave/a3i/lab/b7_dot.c",
+  "-Wl,--gc-sections",
+  "-L/home/dave/a3i/lab/llama-paced/bin",
+  "-l:libggml-cpu-armv8.2_2.so",
+  "-lggml-base",
+  "-lm",
+  "-o",
+  "/home/dave/a3i/deps/b7/dot/compare"
+ ],
+ "inputs": {
+  "/home/dave/a3i/build-src/ggml/src/ggml-cpu/arch/arm/quants.c": "676ea3fcf6ba8e7890a4de6e7fd60be9c428b10d543bd242a86728d3f273a37e",
+  "/home/dave/a3i/lab/perop/b7-dot.patch": "695b8b5c9fbff11fbfa45dee1e6f58f88b9e1694d9dc81c2b2bef8572905f1f9",
+  "/home/dave/a3i/lab/b7_dot.c": "3a4d0692bf43853ec2f739f3b8af7926d1f9f462e6f67b57f8e8198ddcd61a42",
+  "/home/dave/a3i/lab/llama-paced/bin/libggml-cpu-armv8.2_2.so": "9acfbf78699635ab33dff68013bc800093344730f92bb31267fe2f49d1ffae0c"
+ }
+}

@@ -29,6 +29,7 @@ import progress
 import run
 
 DENSE = run.LAB.parent / 'deps/b7/dense'
+ARM = run.LAB.parent / 'deps/b7/arm'
 SHIPPED = run.LAB / 'llama-paced'
 PRESETS = run.LAB.parent / 'systemd/a3i-presets'
 GOV = f'http://127.0.0.1:{gate2.GOVERNOR_PORT}'
@@ -36,7 +37,7 @@ FLOOR = 'GGML_OP_OFFLOAD_MIN_BATCH'
 LIBS = ('libggml-', 'libvulkan_asahi', 'libllama', 'llama-server', 'libomp')
 
 
-def begin(label, models, count):
+def begin(label, models, count, root=DENSE):
     if label is not None:
         run.RES = run.LAB / 'results/b7' / label
         run.RES.mkdir(parents=True)
@@ -46,7 +47,7 @@ def begin(label, models, count):
     if 'A3I_DENSE_SHORT' in os.environ or 'LD_PRELOAD' in os.environ:
         sys.exit('unset lab overrides')
     data = b7_profile.conditions(count)
-    data['build'] = (DENSE / 'build.txt').read_text().splitlines()
+    data['build'] = (root / 'build.txt').read_text().splitlines() if root != SHIPPED else []
     for line in data['build'][1:]:
         digest, name = line.split('  ')
         if run.sha256(run.LAB.parent / name) != digest:

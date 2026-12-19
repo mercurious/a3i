@@ -1,0 +1,115 @@
+{
+ "boot": {
+  "boot_s": 30929,
+  "suspended_s": 0,
+  "suspends": 0,
+  "gpu_halts": 2,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 5,
+ "power": "AC",
+ "build": [
+  "b13019 7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2",
+  "7a169060524de98af2685dc4fa1f787a221de4c95aa5e76a03356f21325dd7a0  patch/ggml-vulkan-pace.patch",
+  "761a92c113c3dd52598ad94bae1c379c81fb42243e571f53c3a86befe6abf945  patch/ggml-vulkan-low-priority.patch",
+  "6e3be90bba493620d76d4eeba011bd9e52f4c21bfb82c4799d7646a684f21d12  patch/ggml-vulkan-honeykrisp-tiles.patch",
+  "e725b4a6fd4a9a910da558f65428e6927bea8d255cadb5d26308a5b405197a4a  patch/llama-server-cache.patch",
+  "1f0d8709ca43ae7d0cf9a5ebd8238c2294b1ae67b9e9c108af94cbbff9065c6a  lab/perop/b7-dense.patch",
+  "529a16adfa1b488dade2a8f4940035acdc3aaba76d302a0abe13e05246a750f8  lab/perop/b7-dot.patch",
+  "3fc1a7c054f3ddd62aeaa1d6b8e2620875e3778f36ddb56a1973eff61634bd65  lab/perop/b7-panel.patch",
+  "67ed44452a6848e42405114ec4ab989ee2140b8088cb70715bf11cc91afc69d7  deps/b7/arm/bin/llama-server",
+  "baa5ec379044e810211ba784fe23ec417401c492544abf18f2f93f5ed9baa7a2  deps/b7/arm/bin/libllama-server-impl.so",
+  "72f1024316b003e0206fd9962040f4faa356b68d9f97c70d6e714bba2e1edf83  deps/b7/arm/bin/libllama-common.so",
+  "5fbe38cf723a7943a206979c311673917993b77356a9bd8793a6f16396f569a7  deps/b7/arm/bin/libllama.so",
+  "b3bd72937626878260c246e5aa15f8fae0bc740096f38d696a885cde78f3e69e  deps/b7/arm/bin/libggml-cpu-armv8.0_1.so",
+  "c268bd4982a16b8c6a63a4e57b353dd717467a647af1c5ead305f8f44bfb7737  deps/b7/arm/bin/libggml-cpu-armv8.2_1.so",
+  "781d8d6a8ee01604a57e766fb409a0f5f71caa6800fa07fcbeed00e33b1bbfa5  deps/b7/arm/bin/libggml-cpu-armv8.2_2.so",
+  "1d1e44318fdae7d08d6b91de09f141a63359a492fe6e08bee583d46ba9876e8d  deps/b7/arm/bin/libggml-cpu-armv8.2_3.so",
+  "c5892c90326799fed6de972444808107a127b4b0e2f56ee7ae55885f0f5af684  deps/b7/arm/bin/libggml-cpu-armv8.6_1.so",
+  "ba233aefd6fe6025c06eb8ed28c8fe92cdcb7c5c783dbbcf4931986ce112971d  deps/b7/arm/bin/libggml-cpu-armv8.6_2.so",
+  "618f1441d04cc9bef68995bcc332ee80d81bb98fb89944be49eac919f8564268  deps/b7/arm/bin/libggml-cpu-armv9.2_1.so",
+  "670aede18502a61b57b0e6c5441106db0f70aed9665434d5e9dc06a00bf256d7  deps/b7/arm/bin/libggml-cpu-armv9.2_2.so",
+  "b052e5b56bb560c8268ac3b30b8227c859c0c00248bd6e24fca1428b0edf86f7  deps/b7/arm/bin/libggml-base.so",
+  "26771bf1adc64963606d2f14c1a6e1383c4db440a8dab03b16a6e07120247715  deps/b7/arm/bin/libggml-vulkan.so"
+ ],
+ "runs": [
+  {
+   "name": "record-shipped",
+   "started": "2026-12-19T01:26:43-0500",
+   "env": {
+    "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin",
+    "GGML_CPU_TILED_MM": "1"
+   },
+   "variant": "shipped",
+   "action": "record",
+   "cpu": "9acfbf78699635ab33dff68013bc800093344730f92bb31267fe2f49d1ffae0c",
+   "base": "00c67e8b35213136d48bdb4f7f60b37b0356a2e2047d5abeb571ff6d7fdf897e",
+   "error": "shipped exited 0 or loaded wrong CPU: CPU /home/dave/a3i/deps/b7/arm/panel; see /home/dave/a3i/lab/results/b7/panel-1/record-shipped.log",
+   "boot": {
+    "boot_s": 30929,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 0.07,
+   "power": {
+    "Total System Power": 19.18,
+    "AC Input Power": 19.48,
+    "3.8 V Rail Power": 7.66,
+    "Heatpipe Power": 20.62,
+    "Fan 1 rpm": 4293.0,
+    "Fan 2 rpm": 4654.0,
+    "NAND Flash Temperature C": 36.65,
+    "Battery Hotspot C": 31.0,
+    "Charge Regulator Temp C": 49.29,
+    "WiFi/BT Module Temp C": 59.25,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 1
+   },
+   "other_cpu_cores": 0.37,
+   "gpu_timeouts": 0
+  }
+ ],
+ "machine": {
+  "chrome_version": "Google Chrome 159.0.8154.112",
+  "kernel": "7.3.4-dpalt6.asahi.fc45.aarch64+16k",
+  "preemption": true,
+  "mesa": "Mesa 26.3.2",
+  "mesa_rpm": "mesa-vulkan-drivers-26.3.2-2.fc45.aarch64",
+  "boot": {
+   "boot_s": 30929,
+   "suspended_s": 0,
+   "suspends": 0,
+   "gpu_halts": 2,
+   "oom_kills": 0
+  },
+  "llama_server_stock": "version: 1.1.1-dev (build 13019, commit 2b6867fad)",
+  "llama_server_paced": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "paced_vulkan_sha256": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+  "a3i_commit": "5aee90b",
+  "governor_commit": "01873e6"
+ },
+ "governor": "483531a76cb3c8ab0b2e13a0463da28b19f9c5a09877e901d233439b82a1f9e9",
+ "presets": "4a83121ff65373e057bb0d9f82a286d9d199676b9823d0504a76fa6cacc88c82",
+ "files": {},
+ "compile": [
+  "clang",
+  "-std=gnu11",
+  "-O3",
+  "-Wall",
+  "-Wextra",
+  "-Werror",
+  "-I/home/dave/a3i/build-src/ggml/include",
+  "-I/home/dave/a3i/build-src/ggml/src",
+  "/home/dave/a3i/lab/b7_panel.c",
+  "-o",
+  "/home/dave/a3i/deps/b7/arm/panel",
+  "-L/home/dave/a3i/deps/b7/arm/bin",
+  "-l:libggml-cpu-armv8.2_2.so",
+  "-lggml-base",
+  "-ldl"
+ ],
+ "source": "b101527406cc98fc5999643d4a59ed310c3f8fc071c0ec3f3109973def70f496",
+ "exe": "ef0ecb86128dce31346b4f2b2374e64f613ad170c0c78bfd4dd988ec497f1ef2"
+}

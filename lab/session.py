@@ -45,7 +45,7 @@ PROMPTS = ["Write a long C tutorial on sorting arrays with examples.\n\n",
            "Write a long Python tutorial on searching trees with examples.\n\n"]
 
 
-def stream(body, started=None):
+def stream(body, started=None, *, port=run.PORT):
     """b13019 sends progress at SLOT_STATE_STARTED, then a role-only delta on the first
     sampled token, possibly well before the chat parser can emit a tool name. Time both."""
     chat = "messages" in body
@@ -53,7 +53,7 @@ def stream(body, started=None):
     data = json.dumps(body).encode()
     r = {}
     message = {"role": "assistant", "content": ""}
-    with contextlib.closing(http.client.HTTPConnection("127.0.0.1", run.PORT, timeout=180)) as conn:
+    with contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=180)) as conn:
         t0 = time.monotonic()
         conn.request("POST", path, data, {"Content-Type": "application/json"})
         resp = conn.getresponse()

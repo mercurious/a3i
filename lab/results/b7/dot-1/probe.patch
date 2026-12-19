@@ -1,0 +1,111 @@
+--- a/ggml/src/ggml-cpu/arch/arm/quants.c
++++ b/ggml/src/ggml-cpu/arch/arm/quants.c
+@@ -3096,6 +3096,21 @@
+ #endif
+ }
+ 
++#if defined(__aarch64__) && defined(__ARM_FEATURE_DOTPROD)
++// Two adjacent 32-element dot products per vector, each in two halves.
++// Finish the eight sums in NEON before the one scalar reduction per block.
++static inline int32_t a3i_scale_dots(const int32x4_t pairs[4], int16x8_t scales) {
++    const int32x4_t lo = vpaddq_s32(pairs[0], pairs[1]);
++    const int32x4_t hi = vpaddq_s32(pairs[2], pairs[3]);
++    return vaddvq_s32(vmlaq_s32(vmulq_s32(lo, vmovl_s16(vget_low_s16(scales))),
++                                 hi, vmovl_high_s16(scales)));
++}
++
++static inline int32x4_t a3i_dot32(int8x16_t a, int8x16_t b, const int8_t * y) {
++    return vdotq_s32(vdotq_s32(vdupq_n_s32(0), a, vld1q_s8(y)), b, vld1q_s8(y + 16));
++}
++#endif
++
+ void ggml_vec_dot_q5_K_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy,  size_t by, int nrc) {
+     assert(n % QK_K == 0);
+     assert(nrc == 1);
+@@ -3109,6 +3124,43 @@
+ 
+     const int nb = n / QK_K;
+ 
++#if defined(__aarch64__) && defined(__ARM_FEATURE_DOTPROD)
++    float sumf = 0;
++    for (int i = 0; i < nb; ++i) {
++        const float d = y[i].d * GGML_CPU_FP16_TO_FP32(x[i].d);
++        const float dmin = y[i].d * GGML_CPU_FP16_TO_FP32(x[i].dmin);
++        uint32_t a, b, c;
++        memcpy(&a, x[i].scales, 4);
++        memcpy(&b, x[i].scales + 4, 4);
++        memcpy(&c, x[i].scales + 8, 4);
++        const uint32x2_t sc = {a & 0x3f3f3f3f, ((a >> 2) & 0x30303030) | (c & 0x0f0f0f0f)};
++        const uint32x2_t mn = {b & 0x3f3f3f3f, ((b >> 2) & 0x30303030) | ((c >> 4) & 0x0f0f0f0f)};
++        const int16x8_t mins = vmovl_s8(vreinterpret_s8_u32(mn));
++        const int16x8_t ys = vpaddq_s16(vld1q_s16(y[i].bsums), vld1q_s16(y[i].bsums + 8));
++        const int32_t sumi_mins = vaddvq_s32(vmlal_high_s16(vmull_s16(vget_low_s16(ys), vget_low_s16(mins)), ys, mins));
++
++        uint8x16_t h0 = vld1q_u8(x[i].qh);
++        uint8x16_t h1 = vld1q_u8(x[i].qh + 16);
++        int32x4_t pairs[4];
++        for (int j = 0; j < 4; ++j) {
++            const uint8x16_t q0 = vld1q_u8(x[i].qs + j*32);
++            const uint8x16_t q1 = vld1q_u8(x[i].qs + j*32 + 16);
++            const uint8x16_t l0 = vandq_u8(vsliq_n_u8(q0, h0, 4), vdupq_n_u8(31));
++            const uint8x16_t l1 = vandq_u8(vsliq_n_u8(q1, h1, 4), vdupq_n_u8(31));
++            const uint8x16_t u0 = vbslq_u8(vdupq_n_u8(16), vshlq_n_u8(h0, 3), vshrq_n_u8(q0, 4));
++            const uint8x16_t u1 = vbslq_u8(vdupq_n_u8(16), vshlq_n_u8(h1, 3), vshrq_n_u8(q1, 4));
++            const int8_t * q8 = y[i].qs + j*64;
++            pairs[j] = vpaddq_s32(a3i_dot32(vreinterpretq_s8_u8(l0), vreinterpretq_s8_u8(l1), q8),
++                                  a3i_dot32(vreinterpretq_s8_u8(u0), vreinterpretq_s8_u8(u1), q8 + 32));
++            h0 = vshrq_n_u8(h0, 2);
++            h1 = vshrq_n_u8(h1, 2);
++        }
++        const int32_t sumi = a3i_scale_dots(pairs, vmovl_s8(vreinterpret_s8_u32(sc)));
++        sumf += d * sumi - dmin * sumi_mins;
++    }
++    *s = sumf;
++#else
++
+     static const uint32_t kmask1 = 0x3f3f3f3f;
+     static const uint32_t kmask2 = 0x0f0f0f0f;
+     static const uint32_t kmask3 = 0x03030303;
+@@ -3194,6 +3246,7 @@
+     UNUSED(utmp);
+     ggml_vec_dot_q5_K_q8_K_generic(n, s, bs, vx, bx, vy, by, nrc);
+ #endif
++#endif
+ }
+ 
+ void ggml_vec_dot_q6_K_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc) {
+@@ -4499,8 +4552,33 @@
+ 
+     const int nb = n / QK_K;
+ 
+-#if defined __ARM_NEON
++#if defined(__aarch64__) && defined(__ARM_FEATURE_DOTPROD)
+     const int8x16_t values = vld1q_s8(kvalues_iq4nl);
++    const int16x8_t shifts = {4, 2, 0, -2, -4, -6, -8, -10};
++    float sumf = 0;
++    for (int i = 0; i < nb; ++i) {
++        // Header: d, scales_h, four bytes containing the low nibbles in pairs.
++        const uint8x8_t header = vld1_u8((const uint8_t *) &x[i]);
++        const uint8x8_t low = vzip2_u8(vand_u8(header, vdup_n_u8(15)), vshr_n_u8(header, 4));
++        const uint16x8_t high = vandq_u16(vshlq_u16(vdupq_n_u16(x[i].scales_h), shifts), vdupq_n_u16(48));
++        const int16x8_t scales = vsubq_s16(vreinterpretq_s16_u16(vorrq_u16(high, vmovl_u8(low))), vdupq_n_s16(32));
++
++        int32x4_t pairs[4];
++        for (int j = 0; j < 4; ++j) {
++            const uint8x16_t a = vld1q_u8(x[i].qs + 32*j);
++            const uint8x16_t b = vld1q_u8(x[i].qs + 32*j + 16);
++            const int8_t * q8 = y[i].qs + 64*j;
++            const int32x4_t p = a3i_dot32(vqtbl1q_s8(values, vandq_u8(a, vdupq_n_u8(15))),
++                                          vqtbl1q_s8(values, vshrq_n_u8(a, 4)), q8);
++            const int32x4_t q = a3i_dot32(vqtbl1q_s8(values, vandq_u8(b, vdupq_n_u8(15))),
++                                          vqtbl1q_s8(values, vshrq_n_u8(b, 4)), q8 + 32);
++            pairs[j] = vpaddq_s32(p, q);
++        }
++        sumf += GGML_CPU_FP16_TO_FP32(x[i].d) * y[i].d * a3i_scale_dots(pairs, scales);
++    }
++    *s = sumf;
++#elif defined __ARM_NEON
++    const int8x16_t values = vld1q_s8(kvalues_iq4nl);
+     const uint8x16_t m4b = vdupq_n_u8(0x0f);
+     ggml_uint8x16x2_t q4bits;
+     ggml_int8x16x4_t q4b;

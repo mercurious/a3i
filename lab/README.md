@@ -447,6 +447,27 @@ worker inherits the parent threshold. No change to the three shipped
 models. The `build.txt` in `../deps/b7/dense/` identifies this candidate;
 the `server` and `trace` builds are not this one.
 
+`b7_agent.py` freezes the calls, two source file results and question.
+Each sequence loads an empty private worker and sends the same three
+streamed requests. `shipped` runs `llama-paced/bin`, `dense` the new
+router with the option on. `agent.json`: `inputs`, `workers` (actual
+arguments, environment and libraries), client and governor times in
+`turns`, `resumed_s` for the two returns excluding lab bookkeeping,
+`elapsed_s` including it, and raw frame windows and Chrome reports.
+Check `correct`, rendered hashes, prompt and cache counts before speed.
+No global driver or model override, and no generated program is run.
+
+**B7 ARM** (`../DOSSIER.md` §4.75). `./b7-server --arm` adds
+`perop/b7-dot.patch` and `perop/b7-panel.patch` to `--dense`, not to a
+private driver build. `b7_dot.py` builds `b7_dot.c` against the installed
+`armv8.2_2` library, adding only the two renamed functions from the patched
+translation unit for comparison. `b7_panel.py` builds `b7_panel.c` against
+the ggml ABI, runs the installed and candidate libraries in separate
+processes, and checks every output before timing any graph. No model
+loads. `dot` disables the panel via b13019's `GGML_CPU_TILED_MM=0`.
+Use `b7_agent.py` with `arm` for the 512 floor or `combined` with
+`A3I_DENSE_SHORT=1` on the private router.
+
 For `routes.py` (A3) use Fedora's **installed** driver. No Mesa build or ICD override.
 Start from `build-stock-src` with `export-counts`, `tiles-env` and `export-test` as
 above, and `build-src` with just the shipped patches. Patches below are relative to
@@ -762,6 +783,10 @@ python3 b7_cpu.py <new-label> --floor <check-label>  # 64 instead of 512 in a hy
 python3 b7_router.py <new-label>    # after ./b7-server --dense: six loads, selection and fallback only
 python3 b7_widths.py <check-label> --dense 64 71 233 276 305 511 512  # actual candidate, tool widths and edges
 python3 b7_boundary.py <new-label> <check-label>  # check the two sides of 64 and 512 at the worker
+python3 b7_agent.py <new-label> shipped clean  # shipped|dense|arm|combined, clean|scroll, optional rounds (1–3)
+python3 b7_dot.py <new-label>       # isolated CPU dot comparison
+python3 b7_panel.py <check-label>   # after ./b7-server --arm: CPU graphs, bitwise then timing
+python3 b7_cpu.py <new-label> --arm <check-label>  # require §4.70's 64 greedy ids
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
@@ -940,6 +965,8 @@ says where.
 | `results/b7/qwen38-short-check/`, `results/b7/qwen38-floor/` | 12-19 00:43–00:47 | B7 (`../DOSSIER.md` §4.71). AC, 0.27 other cores on 132 CPU checks, 0.71 / 0.63 on 96 uncached in, 64 out. Hybrid offloading from 64: 20.09 / 20.47 s, 40.6 / 39.8% sooner, worst 114.8 FPS. `widths.json`, `check.ops`, `cpu.json` and logs |
 | `results/b7/dense-select/` | 12-19 00:53–00:55 | B7 (`../DOSSIER.md` §4.72). AC, 0.31–1.55 other cores. Actual private router workers: 64 for the opted-in Qwen3.8 hybrid, 512 for all three shipped models and with the option off, 256 with a custom threshold. `selection.json` and logs. No speed comparison |
 | `results/b7/dense-tool-check/`, `results/b7/dense-edges/` | 12-19 01:00–01:05 | B7 (`../DOSSIER.md` §4.73). AC, 0.34 / 0.39 other cores. 231 CPU matches on the new binary including all four wide tool batches. Checkpoint and pace counts for 63, 64, 511 and 512 in the selected worker. `widths.json`, `boundary.json`, test inputs and logs |
+| `results/b7/agent-{base,dense}[-scroll]{1,2}/` | 12-19 00:55–01:24 | B7 (`../DOSSIER.md` §4.74). `agent.json`, router, governor and run logs. AC, 0.51–1.42 other cores. Identical rendered histories, 24 correct replies. Faster returns with short offload, neither path passed desktop. Two rounds per condition |
+| `results/b7/dot-1/`, `results/b7/panel-1/`, `results/b7/panel-symbol/` | 12-19 01:07, 01:26–01:27 | B7 (`../DOSSIER.md` §4.75). AC, 0.79 / 0.20–0.52 other cores. `dot.json`, `probe.patch`, `panel.json`, the initial library lookup failure and logs. 7,168 bitwise matches on the two vector reductions and 448,713 on the complete CPU graphs with the panel off and on |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

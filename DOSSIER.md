@@ -4853,6 +4853,116 @@ of kernel, shader or dispatch cut. 0.34 other cores checking products,
 A light graph can contain copies and other GPU work. Zero paced submits
 does not certify zero Vulkan calls. No speed comparison or frame gate.
 
+### 4.74 B7: two file results in 28–31 s instead of 117–119 s
+
+2026-12-19 00:55–01:24. First look, two rounds in each condition,
+`lab/b7_agent.py`, `lab/results/b7/agent-{base,dense}[-scroll]{1,2}/`.
+A different workload from §4.71. **Primary: sum of client send-to-end
+times on the two returns**, from the first tool result through another
+call and the final answer. No cost assigned to the file reads. Count
+their intervening lab bookkeeping too in `elapsed_s`; it added 0.05–0.09 s.
+Warm weights, empty worker for each sequence. All requests over the
+OpenAI streaming API, thinking off, temperature zero, one slot. Fixed
+messages including the tool calls and the two file excerpts, not today's
+model output as input to the next turn.
+
+- **Same work.** 24/24 correct, no truncation: `read_source` of
+  `cpuprobe.c`, `read_source` of `wlvsync.c`, `16 MiB; 96x96`. The three
+  rendered token hashes repeat in all eight sequences. Inputs 380, 687,
+  951, generated 28, 28, 12. Server matched and reused 0, 407, 714:
+  **no lost matching tokens**, still 280 and 237 to read on the returns.
+  Both profiles use the same active budget (8 ms), checkpointer, threads
+  and 65,536 context. No paced submissions generating.
+- Shipped binaries in a private router (`base`), §4.72 candidate with
+  opt-in (`dense`), same governor. Not the live service. In the first
+  control archives `build` identifies the candidate under test; read
+  `workers[].mapped` for what actually ran. No private driver. AC, both
+  dashboards open and shown by Tern at arm boundaries, Reduce Motion on,
+  0.51–1.42 other cores including the first request, at least 29.16 GiB
+  available at request ends. No halt, timeout, fault, OOM kill or suspend.
+
+| Desktop | Worker | First call s (apart) | Both returns s | Worst FPS on returns | Chrome late % reading each return, by round |
+|---|---|---|---|---|---|
+| No Chrome workload | 512 | 92.62 / 85.60 | 116.82 / 117.01 | 113.6 / 112.8 | – |
+| No Chrome workload | 64 | 20.78 / 20.27 | 29.25 / 28.46 | 110.4 / 112.0 | – |
+| Scrolling | 512 | 85.98 / 86.01 | 118.77 / 117.37 | 115.3 / 115.6 | 2.7, 6.5 / 2.8, 2.7 |
+| Scrolling | 64 | 19.99 / 20.43 | 30.19 / 31.17 | 113.7 / 112.7 | 3.4, 3.5 / 5.5, 4.7 |
+
+The order without Chrome was 512 then 64 both times; with Chrome it was
+64 then 512, then 512 then 64. First useful delta on the final answer:
+49.66 / 49.73 s to 9.09 / 8.36 s without Chrome, 51.72 / 49.92 to
+8.89 / 9.20 s scrolling. A tool name arrives **after** the first token;
+the recorder keeps both. FPS uses the bench's 80% overlap with both
+returns; whole windows alone still fall to 110.4 on the candidate.
+
+**Decision.** Speed and tool answers passed, **neither worker passed
+desktop**. This is not a reason to replace the installed setting. Try
+making short reads faster **without additional GPU work**. A CPU panel
+must keep the weight layout usable by Vulkan for the long read; §4.70
+cannot be applied to a hybrid just by choosing the repacked buffer.
+This is the short-turn workload of §12.5, not all of Gate 4.
+
+### 4.75 B7: four CPU tokens per activation panel, weights untouched
+
+2026-12-19 01:07 and 01:26–01:27. Two CPU checks on AC, both Tern
+dashboards shown, Reduce Motion on. No GPU inference. The hybrid stores
+the weights in Vulkan_Host in GGUF order, not CPU_REPACK (§4.70). The
+x86 tiled kernel in b13019's `ggml-cpu/tiled` does not run on ARM.
+Qwen3.8's 497 single-token products in §4.59 use 25.62 billion weights
+by shape and count, 47.8% q5_K, 28.6% IQ4_XS and 7.8% q4_K. **Not** time
+shares.
+
+1. **One column.** In q5_K and IQ4_XS, reduce each pair of SDOT sums
+   into adjacent lanes, multiply all eight group sums by their scales
+   in NEON and do one horizontal add, not eight scalar reductions and
+   multiplies per block. Same 32-bit integer sums, same float expression.
+   `lab/b7_dot.py dot-1`: 7,168 bitwise matches against the installed
+   ARMv8.2 dot-product library, cached rows on one performance core,
+   0.79 other cores. Across inner dimensions 5,120, 6,144, 17,408,
+   medians of three, ns per 256 weights: q5_K 8.72–8.82 to 7.46–7.48;
+   IQ4_XS 7.83–8.02 to 5.99–6.03. `probe.patch` is the first version;
+   the integrated build also excludes big endian and I8MM variants.
+2. **Four or more columns.** Quantize four activation rows with the
+   CPU's own Q8_K converter. Interleave four consecutive bytes from
+   each into one vector; one lane follows one token. Unpack the weight
+   once for all four tokens. Keep sums of 32 for the minimum terms and
+   preserve each format's rounding order. The panel fits inside the
+   existing workspace; no second weight copy. Up to three leftover
+   columns go through the single-column kernel. Only contiguous dense
+   q5_K, IQ4_XS and q4_K by f32, at least 32 weight rows, little-endian
+   AArch64 dot product without I8MM. No new path for routed matrices,
+   batched planes, repacked weights or reference mode. All-zero Q8_K
+   blocks also need zero group sums; b13019 left them unwritten.
+
+`lab/b7-server --arm` and `lab/b7_panel.py panel-symbol`. Full CPU graph,
+including activation conversion, installed `9acfbf786996…` against
+`781d8d6a8ee0…` twice, `GGML_CPU_TILED_MM=0` (dot alone) then enabled.
+**448,713 floats matched bit for bit on each**, including zeros, tail
+columns, 31/32/33-row boundary, padded view, broadcast planes, one and
+four threads. The first attempt stopped after recording the reference:
+`dladdr` identified the executable's linkage stub, not the loaded CPU
+library. Resolve the function in the next library. Keep `panel-1/`
+and `panel-symbol/` under `lab/results/b7/` with `dot-1/`.
+
+2,048 output rows, inner dimension 5,120; six threads on a token and
+four on more. Median µs of three rounds, 0.20–0.52 other cores.
+
+| Product | Columns | Shipped | Dot alone | With panels |
+|---|---:|---:|---:|---:|
+| q5_K | 1 | 80.8 | 71.0 | 69.2 |
+| q5_K | 4 | 381.6 | 332.8 | 193.9 |
+| q5_K | 64 | 5,946.9 | 5,147.1 | 2,991.0 |
+| IQ4_XS | 1 | 72.7 | 58.3 | 58.5 |
+| IQ4_XS | 4 | 343.6 | 275.8 | 134.3 |
+| IQ4_XS | 64 | 5,342.5 | 4,195.1 | 1,985.4 |
+| q4_K | 1 | 59.7 | 59.9 | 60.8 |
+| q4_K | 4 | 278.4 | 278.8 | 170.2 |
+| q4_K | 64 | 4,283.1 | 4,299.5 | 2,587.3 |
+
+No panel runs at one column, and q4_K's dot is unchanged. This justifies
+the server, not a release or a draft. No new halt, fault, timeout,
+suspend or OOM kill.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -4953,6 +5063,8 @@ decode runs unpaced (§4.9).
 | B7. Short dense read | **132 CPU checks passed, time passed, frames did not** (§4.71). 96 in / 64 out, about 40% sooner. | ≥5% on the request, 118 FPS | Test real tools through the router; no global change. |
 | B7. Dense router | **Selection passed** (§4.72), six worker environments including switch, off and custom threshold. | Change only the opted-in dense hybrid | Do not select by filename. |
 | B7. Worker boundary | **231 CPU checks and both edges passed** (§4.73). | No paced submits at 63; paced at 64, 511 and 512 | Check the four-token tail and actual worker. |
+| B7. Cached tools | **Time and answers passed; frames failed** (§4.74). Two returns in 28–31 s, worst 110.4 FPS; both arms under the bar. | ≥5% to finish, correct arguments, 118 FPS and ≤1.1% Chrome late reading | Test short CPU work with no extra GPU load. |
+| B7. ARM products | **Bitwise and local cost checks passed** (§4.75). Four-column panels in the activation workspace, ordinary weight order. | 448,713 graph outputs equal; verify turns separately | Keep the installed CPU library. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,

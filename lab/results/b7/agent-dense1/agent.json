@@ -1,0 +1,972 @@
+{
+ "boot": {
+  "boot_s": 29670,
+  "suspended_s": 0,
+  "suspends": 0,
+  "gpu_halts": 2,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 5,
+ "power": "AC",
+ "build": [
+  "b13019 7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2",
+  "7a169060524de98af2685dc4fa1f787a221de4c95aa5e76a03356f21325dd7a0  patch/ggml-vulkan-pace.patch",
+  "761a92c113c3dd52598ad94bae1c379c81fb42243e571f53c3a86befe6abf945  patch/ggml-vulkan-low-priority.patch",
+  "6e3be90bba493620d76d4eeba011bd9e52f4c21bfb82c4799d7646a684f21d12  patch/ggml-vulkan-honeykrisp-tiles.patch",
+  "e725b4a6fd4a9a910da558f65428e6927bea8d255cadb5d26308a5b405197a4a  patch/llama-server-cache.patch",
+  "1f0d8709ca43ae7d0cf9a5ebd8238c2294b1ae67b9e9c108af94cbbff9065c6a  lab/perop/b7-dense.patch",
+  "3a42aedc8d16ea079688d09aa66124a0fece5201a7e206843e66f30556d49b7c  deps/b7/dense/bin/llama-server",
+  "6565a93155828201c7287775c8c7ab0e70ed5ad19422a5a394b97623d79141f6  deps/b7/dense/bin/libllama-server-impl.so",
+  "bdfdf53727a5e9914fc8cbff1b619a83f6c8a7eac3599ba243c1b82de24465fc  deps/b7/dense/bin/libllama-common.so",
+  "aaa6ed56f11905c0dd2cc0398de62f204e2018c3b9e43c0e7aa11eae8da94942  deps/b7/dense/bin/libllama.so",
+  "bd6461fdd545fc37b50151cfc51a0f8c0957edfa25f2f48d34ae675b174e7a6b  deps/b7/dense/bin/libggml-cpu-armv8.0_1.so",
+  "78654efe34a81a3eb14399b4477f92d020f64f999fd3bf13ad47f5271aef18c3  deps/b7/dense/bin/libggml-cpu-armv8.2_1.so",
+  "a793286018fae2568d56b5b7eae7e40a0f44ae5ba6238dd9dbe2a9fa29eb6aea  deps/b7/dense/bin/libggml-cpu-armv8.2_2.so",
+  "b8465c51448c06687fcecab8c2d979f3202567147e5fefa6404ed0d4ed2f166a  deps/b7/dense/bin/libggml-cpu-armv8.2_3.so",
+  "a02dc52ecab5c6ad5c3b84688ba82df6938dfd19c5127fa865c35f6d9a03ae86  deps/b7/dense/bin/libggml-cpu-armv8.6_1.so",
+  "7536dc0158615a7b8a9f3966177b57415cc876643be0b90c183c105cda9bfe18  deps/b7/dense/bin/libggml-cpu-armv8.6_2.so",
+  "e65e06da0f4372ca59dab5540517ae7e23035dda71b89017db36255cc1a16d53  deps/b7/dense/bin/libggml-cpu-armv9.2_1.so",
+  "95f341e281b9ce7fa6ae20b9a3d28a3727f9addc882e98be879a096acb789a35  deps/b7/dense/bin/libggml-cpu-armv9.2_2.so",
+  "1482100555900a758301fd6c54f7ec78396a026cd712e2465844cfd62d278d03  deps/b7/dense/bin/libggml-base.so",
+  "7d062f2dfcdaa44efba7f049e1a5035db05febb749a023d2ae57d9fbf0b2f17c  deps/b7/dense/bin/libggml-vulkan.so"
+ ],
+ "runs": [
+  {
+   "name": "dense-clean-1",
+   "started": "2026-12-19T01:05:56-0500",
+   "turns": [
+    {
+     "name": "first call",
+     "input_n": 380,
+     "prompt_sha256": "958cbc349fa4556533d6d3821e53ada251ccbcea7aacd892ff5a0429047bca89",
+     "headers_s": 0.0021983510014251806,
+     "admission": {
+      "total": 380,
+      "cache": 0,
+      "processed": 0,
+      "time_ms": 0
+     },
+     "timings": {
+      "cache_n": 0,
+      "prompt_n": 380,
+      "prompt_ms": 14153.575,
+      "prompt_per_token_ms": 37.24625,
+      "prompt_per_second": 26.84834043695674,
+      "predicted_n": 28,
+      "predicted_ms": 6621.332,
+      "predicted_per_token_ms": 245.23451851851854,
+      "predicted_per_second": 4.0777293752979
+     },
+     "first_token_s": 14.15567277900118,
+     "first_delta_s": 15.620641217999946,
+     "stop": "tool_calls",
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+       {
+        "type": "function",
+        "function": {
+         "name": "read_source",
+         "arguments": "{\"file\":\"cpuprobe.c\"}"
+        },
+        "id": "zKQb0oUatfujx9G1zvi3Uyrci7er7qKe"
+       }
+      ]
+     },
+     "span": [
+      29704.387879626,
+      29725.165279958
+     ],
+     "wall_s": 20.77740033200098,
+     "cpu": {
+      "server_cpu_cores": 4.08,
+      "other_cpu_cores": 0.64
+     },
+     "prefill": {
+      "light_graphs": 1312,
+      "submits": 2462,
+      "busy_us": 10506593,
+      "idle_us": 0,
+      "span": [
+       29704.389977405,
+       29718.543552405
+      ],
+      "gears_fps_windows": [
+       110.378,
+       109.912,
+       116.6
+      ],
+      "power": {
+       "Total System Power": 71.15,
+       "AC Input Power": 60.96,
+       "3.8 V Rail Power": 12.89,
+       "Heatpipe Power": 61.41,
+       "Fan 1 rpm": 5010.79,
+       "Fan 2 rpm": 5416.16,
+       "NAND Flash Temperature C": 38.93,
+       "Battery Hotspot C": 32.8,
+       "Charge Regulator Temp C": 55.09,
+       "WiFi/BT Module Temp C": 60.64,
+       "Backlight apple-panel-bl %": 6.2,
+       "samples": 56
+      }
+     },
+     "decode": {
+      "light_graphs": 0,
+      "submits": 0,
+      "busy_us": 0,
+      "idle_us": 0,
+      "span": [
+       29718.543552405,
+       29725.165279958
+      ],
+      "gears_fps_windows": [
+       117.612
+      ],
+      "power": {
+       "Total System Power": 62.3,
+       "AC Input Power": 58.58,
+       "3.8 V Rail Power": 16.7,
+       "Heatpipe Power": 47.39,
+       "Fan 1 rpm": 5133.19,
+       "Fan 2 rpm": 5541.92,
+       "NAND Flash Temperature C": 38.84,
+       "Battery Hotspot C": 32.83,
+       "Charge Regulator Temp C": 55.41,
+       "WiFi/BT Module Temp C": 61.35,
+       "Backlight apple-panel-bl %": 6.2,
+       "samples": 26
+      }
+     },
+     "server_rss_gb": 4.64,
+     "mem_available_gb": 30.47,
+     "boot": {
+      "boot_s": 29725,
+      "suspended_s": 0,
+      "suspends": 0,
+      "gpu_halts": 2,
+      "oom_kills": 0
+     },
+     "before_processing_s": 0.002215143002104014,
+     "observed": {
+      "capacity": 65536,
+      "checkpoint_bytes": 313788728,
+      "checkpoints": [
+       305,
+       376
+      ],
+      "first_ms": 15620.421133,
+      "generated": 28,
+      "id": 1,
+      "input": 380,
+      "matched": 0,
+      "model": "Qwen3.8-27B-GGUF",
+      "path": "/v1/chat/completions",
+      "queue_ms": 0.045,
+      "ram_bytes": 0,
+      "ram_entries": 0,
+      "ram_evicted": 0,
+      "ram_limit": 8589934592,
+      "ram_restored": 0,
+      "ram_saved": 0,
+      "ram_tokens": 0,
+      "read": 380,
+      "read_ms": 14153.575,
+      "reason": "empty",
+      "request": 1,
+      "reused": 0,
+      "session": 1,
+      "source": "cold",
+      "started": 1797660379.4779172,
+      "t": 1797660400.255189,
+      "timings": {
+       "cache_n": 0,
+       "predicted_ms": 6621.332,
+       "predicted_n": 28,
+       "predicted_per_second": 4.0777293752979,
+       "predicted_per_token_ms": 245.23451851851857,
+       "prompt_ms": 14153.575,
+       "prompt_n": 380,
+       "prompt_per_second": 26.84834043695674,
+       "prompt_per_token_ms": 37.24625
+      },
+      "wall_ms": 20777.272163999998
+     },
+     "correct": true
+    },
+    {
+     "name": "second call",
+     "input_n": 687,
+     "prompt_sha256": "d60e1e92c0e5674a4fe0095266164e03eccda6fe563e9148c32e4990c1785c6a",
+     "headers_s": 0.005007083000236889,
+     "admission": {
+      "total": 687,
+      "cache": 407,
+      "processed": 407,
+      "time_ms": 0
+     },
+     "timings": {
+      "cache_n": 407,
+      "prompt_n": 280,
+      "prompt_ms": 9989.361,
+      "prompt_per_token_ms": 35.67628928571429,
+      "prompt_per_second": 28.029820926483684,
+      "predicted_n": 28,
+      "predicted_ms": 7051.057,
+      "predicted_per_token_ms": 261.15025925925926,
+      "predicted_per_second": 3.8292131236494047
+     },
+     "first_token_s": 9.994340656001441,
+     "first_delta_s": 11.587598662001255,
+     "stop": "tool_calls",
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+       {
+        "type": "function",
+        "function": {
+         "name": "read_source",
+         "arguments": "{\"file\":\"wlvsync.c\"}"
+        },
+        "id": "g5aKj0hTwWZnjaZ00w9BiGE9jTx1PdYw"
+       }
+      ]
+     },
+     "span": [
+      29725.251747927,
+      29742.297562336
+     ],
+     "wall_s": 17.04581440900074,
+     "cpu": {
+      "server_cpu_cores": 4.34,
+      "other_cpu_cores": 0.66
+     },
+     "prefill": {
+      "light_graphs": 608,
+      "submits": 1738,
+      "busy_us": 7731917,
+      "idle_us": 0,
+      "span": [
+       29725.256727583,
+       29735.246088583
+      ],
+      "gears_fps_windows": [
+       114.708,
+       115.085
+      ],
+      "power": {
+       "Total System Power": 75.71,
+       "AC Input Power": 62.91,
+       "3.8 V Rail Power": 12.89,
+       "Heatpipe Power": 62.82,
+       "Fan 1 rpm": 5612.33,
+       "Fan 2 rpm": 6063.9,
+       "NAND Flash Temperature C": 38.75,
+       "Battery Hotspot C": 32.81,
+       "Charge Regulator Temp C": 55.98,
+       "WiFi/BT Module Temp C": 62.28,
+       "Backlight apple-panel-bl %": 6.2,
+       "samples": 39
+      }
+     },
+     "decode": {
+      "light_graphs": 0,
+      "submits": 0,
+      "busy_us": 0,
+      "idle_us": 0,
+      "span": [
+       29735.246088583,
+       29742.297562336
+      ],
+      "gears_fps_windows": [
+       117.8
+      ],
+      "power": {
+       "Total System Power": 59.46,
+       "AC Input Power": 57.46,
+       "3.8 V Rail Power": 16.4,
+       "Heatpipe Power": 46.49,
+       "Fan 1 rpm": 5775.14,
+       "Fan 2 rpm": 6242.89,
+       "NAND Flash Temperature C": 38.66,
+       "Battery Hotspot C": 32.8,
+       "Charge Regulator Temp C": 56.67,
+       "WiFi/BT Module Temp C": 62.5,
+       "Backlight apple-panel-bl %": 6.2,
+       "samples": 28
+      }
+     },
+     "server_rss_gb": 4.93,
+     "mem_available_gb": 30.37,
+     "boot": {
+      "boot_s": 29742,
+      "suspended_s": 0,
+      "suspends": 0,
+      "gpu_halts": 2,
+      "oom_kills": 0
+     },
+     "before_processing_s": 0.005023333000281127,
+     "observed": {
+      "capacity": 65536,
+      "checkpoint_bytes": 627577456,
+      "checkpoints": [
+       305,
+       376,
+       407,
+       683
+      ],
+      "first_ms": 11587.430744000001,
+      "generated": 28,
+      "id": 2,
+      "input": 687,
+      "matched": 407,
+      "model": "Qwen3.8-27B-GGUF",
+      "path": "/v1/chat/completions",
+      "queue_ms": 0.052,
+      "ram_bytes": 0,
+      "ram_entries": 0,
+      "ram_evicted": 0,
+      "ram_limit": 8589934592,
+      "ram_restored": 0,
+      "ram_saved": 0,
+      "ram_tokens": 0,
+      "read": 280,
+      "read_ms": 9989.361,
+      "reason": "append",
+      "request": 2,
+      "reused": 407,
+      "session": 1,
+      "source": "live",
+      "started": 1797660400.3417575,
+      "t": 1797660417.3874855,
+      "timings": {
+       "cache_n": 407,
+       "predicted_ms": 7051.057,
+       "predicted_n": 28,
+       "predicted_per_second": 3.8292131236494047,
+       "predicted_per_token_ms": 261.15025925925926,
+       "prompt_ms": 9989.361,
+       "prompt_n": 280,
+       "prompt_per_second": 28.029820926483684,
+       "prompt_per_token_ms": 35.67628928571429
+      },
+      "wall_ms": 17045.728617
+     },
+     "correct": true
+    },
+    {
+     "name": "answer",
+     "input_n": 951,
+     "prompt_sha256": "14300a2adb6bcff86959737778d55ad46f7614ea2be001ee7f109bb41501719a",
+     "headers_s": 0.0035378209977352526,
+     "admission": {
+      "total": 951,
+      "cache": 714,
+      "processed": 714,
+      "time_ms": 0
+     },
+     "timings": {
+      "cache_n": 714,
+      "prompt_n": 237,
+      "prompt_ms": 9087.455,
+      "prompt_per_token_ms": 38.34369198312236,
+      "prompt_per_second": 26.079909061447896,
+      "predicted_n": 12,
+      "predicted_ms": 3109.184,
+      "predicted_per_token_ms": 282.6530909090909,
+      "predicted_per_second": 3.5379057656285378
+     },
+     "first_token_s": 9.090727595998032,
+     "first_delta_s": 9.090727595998032,
+     "stop": "stop",
+     "message": {
+      "role": "assistant",
+      "content": "16 MiB; 96x96"
+     },
+     "span": [
+      29742.361260491,
+      29754.561591584
+     ],
+     "wall_s": 12.200331092997658,
+     "cpu": {
+      "server_cpu_cores": 3.93,
+      "other_cpu_cores": 0.84
+     },
+     "prefill": {
+      "light_graphs": 608,
+      "submits": 1628,
+      "busy_us": 6695837,
+      "idle_us": 0,
+      "span": [
+       29742.364533087,
+       29751.451988087
+      ],
+      "gears_fps_windows": [
+       110.445
+      ],
+      "power": {
+       "Total System Power": 76.92,
+       "AC Input Power": 63.01,
+       "3.8 V Rail Power": 14.06,
+       "Heatpipe Power": 61.72,
+       "Fan 1 rpm": 5783.19,
+       "Fan 2 rpm": 6239.72,
+       "NAND Flash Temperature C": 38.57,
+       "Battery Hotspot C": 32.8,
+       "Charge Regulator Temp C": 56.28,
+       "WiFi/BT Module Temp C": 63.07,
+       "Backlight apple-panel-bl %": 6.2,
+       "samples": 36
+      }
+     },
+     "decode": {
+      "light_graphs": 0,
+      "submits": 0,
+      "busy_us": 0,
+      "idle_us": 0,
+      "span": [
+       29751.451988087,
+       29754.561591584
+      ],
+      "gears_fps_windows": [],
+      "power": {
+       "Total System Power": 63.92,
+       "AC Input Power": 56.61,
+       "3.8 V Rail Power": 16.27,
+       "Heatpipe Power": 49.37,
+       "Fan 1 rpm": 5776.38,
+       "Fan 2 rpm": 6237.92,
+       "NAND Flash Temperature C": 38.49,
+       "Battery Hotspot C": 32.8,
+       "Charge Regulator Temp C": 56.1,
+       "WiFi/BT Module Temp C": 63.19,
+       "Backlight apple-panel-bl %": 6.2,
+       "samples": 13
+      }
+     },
+     "server_rss_gb": 5.23,
+     "mem_available_gb": 30.08,
+     "boot": {
+      "boot_s": 29755,
+      "suspended_s": 0,
+      "suspends": 0,
+      "gpu_halts": 2,
+      "oom_kills": 0
+     },
+     "before_processing_s": 0.0035588629980338737,
+     "observed": {
+      "capacity": 65536,
+      "checkpoint_bytes": 941366184,
+      "checkpoints": [
+       305,
+       376,
+       407,
+       683,
+       714,
+       947
+      ],
+      "first_ms": 9090.640304,
+      "generated": 12,
+      "id": 3,
+      "input": 951,
+      "matched": 714,
+      "model": "Qwen3.8-27B-GGUF",
+      "path": "/v1/chat/completions",
+      "queue_ms": 0.041,
+      "ram_bytes": 0,
+      "ram_entries": 0,
+      "ram_evicted": 0,
+      "ram_limit": 8589934592,
+      "ram_restored": 0,
+      "ram_saved": 0,
+      "ram_tokens": 0,
+      "read": 237,
+      "read_ms": 9087.455,
+      "reason": "append",
+      "request": 3,
+      "reused": 714,
+      "session": 1,
+      "source": "live",
+      "started": 1797660417.4512732,
+      "t": 1797660429.6515057,
+      "timings": {
+       "cache_n": 714,
+       "predicted_ms": 3109.184,
+       "predicted_n": 12,
+       "predicted_per_second": 3.5379057656285378,
+       "predicted_per_token_ms": 282.6530909090909,
+       "prompt_ms": 9087.455,
+       "prompt_n": 237,
+       "prompt_per_second": 26.079909061447896,
+       "prompt_per_token_ms": 38.34369198312236
+      },
+      "wall_ms": 12200.232968
+     },
+     "correct": true
+    }
+   ],
+   "block": "clean",
+   "router": [
+    "/home/dave/a3i/deps/b7/dense/bin/llama-server",
+    "--models-dir",
+    "/home/dave/models",
+    "--models-preset",
+    "/run/user/1000/a3i-b7-95253ulv/models.ini",
+    "--models-max",
+    "1",
+    "-c",
+    "65536",
+    "--parallel",
+    "1",
+    "--flash-attn",
+    "on",
+    "--fit",
+    "off",
+    "--slot-save-path",
+    "/run/user/1000/a3i-b7-95253ulv/slots",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18733",
+    "-lv",
+    "4"
+   ],
+   "proxy": [
+    "/home/dave/a3i/governor/target/release/a3i-governor",
+    "--listen",
+    "127.0.0.1:18735",
+    "--upstream",
+    "http://127.0.0.1:18733",
+    "--ctl",
+    "/run/user/1000/a3i-gate1-pace",
+    "--slot-dir",
+    "/run/user/1000/a3i-b7-95253ulv/slots",
+    "--slot-cache-gb",
+    "0",
+    "--budget-us",
+    "8000",
+    "--idle-s",
+    "0"
+   ],
+   "env": {
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+    "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/dense/bin",
+    "A3I_DENSE_SHORT": "1"
+   },
+   "preset": "; Written by a3i-presets at every start of a3i-llama: edits here are lost.\nversion = 1\n\n[*]\nngl = -1\n\n[Inkling-2-Mini-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen3.8-27B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen4-35B-A3B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n",
+   "workers": [
+    {
+     "model": "Qwen3.8-27B-GGUF",
+     "load_s": 7.030146617002174,
+     "args": [
+      "/home/dave/a3i/deps/b7/dense/bin/llama-server",
+      "--host",
+      "127.0.0.1",
+      "--log-colors",
+      "off",
+      "--port",
+      "33065",
+      "--slot-save-path",
+      "/run/user/1000/a3i-b7-95253ulv/slots",
+      "--alias",
+      "Qwen3.8-27B-GGUF",
+      "--batch-size",
+      "4096",
+      "--ctx-size",
+      "65536",
+      "--flash-attn",
+      "on",
+      "--fit",
+      "off",
+      "--log-verbosity",
+      "4",
+      "--model",
+      "/home/dave/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf",
+      "--n-gpu-layers",
+      "0",
+      "--parallel",
+      "1",
+      "--threads",
+      "6",
+      "--threads-batch",
+      "4",
+      "--ubatch-size",
+      "4096"
+     ],
+     "env": {
+      "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+      "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+      "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/dense/bin",
+      "A3I_DENSE_SHORT": "1",
+      "GGML_OP_OFFLOAD_MIN_BATCH": "64"
+     },
+     "mapped": {
+      "/home/dave/a3i/deps/b7/dense/bin/llama-server": "3a42aedc8d16ea079688d09aa66124a0fece5201a7e206843e66f30556d49b7c",
+      "/home/dave/a3i/deps/b7/dense/bin/libggml-cpu-armv8.2_2.so": "a793286018fae2568d56b5b7eae7e40a0f44ae5ba6238dd9dbe2a9fa29eb6aea",
+      "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+      "/home/dave/a3i/deps/b7/dense/bin/libggml-vulkan.so": "7d062f2dfcdaa44efba7f049e1a5035db05febb749a023d2ae57d9fbf0b2f17c",
+      "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+      "/home/dave/a3i/deps/b7/dense/bin/libggml-base.so.1.2.0": "1482100555900a758301fd6c54f7ec78396a026cd712e2465844cfd62d278d03",
+      "/home/dave/a3i/deps/b7/dense/bin/libllama.so.1.1.1": "aaa6ed56f11905c0dd2cc0398de62f204e2018c3b9e43c0e7aa11eae8da94942",
+      "/home/dave/a3i/deps/b7/dense/bin/libllama-common.so.1.1.1": "bdfdf53727a5e9914fc8cbff1b619a83f6c8a7eac3599ba243c1b82de24465fc",
+      "/home/dave/a3i/deps/b7/dense/bin/libllama-server-impl.so": "6565a93155828201c7287775c8c7ab0e70ed5ad19422a5a394b97623d79141f6"
+     },
+     "mem_available_gb": 31.08
+    }
+   ],
+   "gears": [
+    [
+     29694.439364602,
+     5.0,
+     119.233
+    ],
+    [
+     29699.451827598,
+     5.0,
+     115.124
+    ],
+    [
+     29704.455983567,
+     5.0,
+     114.708
+    ],
+    [
+     29709.456297505,
+     5.0,
+     110.378
+    ],
+    [
+     29714.460188972,
+     5.0,
+     109.912
+    ],
+    [
+     29719.460918954,
+     5.0,
+     116.6
+    ],
+    [
+     29724.468306409,
+     5.0,
+     117.612
+    ],
+    [
+     29729.472633754,
+     5.0,
+     114.708
+    ],
+    [
+     29734.477448437,
+     5.0,
+     115.085
+    ],
+    [
+     29739.478169211,
+     5.0,
+     117.8
+    ],
+    [
+     29744.478758359,
+     5.0,
+     113.977
+    ],
+    [
+     29749.485194264,
+     5.0,
+     110.445
+    ],
+    [
+     29754.497327216,
+     5.0,
+     110.535
+    ]
+   ],
+   "idle_power": {
+    "Total System Power": 26.66,
+    "AC Input Power": 27.26,
+    "3.8 V Rail Power": 9.68,
+    "Heatpipe Power": 19.31,
+    "Fan 1 rpm": 5299.43,
+    "Fan 2 rpm": 5721.15,
+    "NAND Flash Temperature C": 39.2,
+    "Battery Hotspot C": 32.8,
+    "Charge Regulator Temp C": 54.83,
+    "WiFi/BT Module Temp C": 62.56,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 40,
+    "system_cpu_cores": 0.51
+   },
+   "resumed_s": 29.2461455019984,
+   "elapsed_s": 29.309843656999874,
+   "worst_fps": 110.445,
+   "whole_fps": [
+    115.085,
+    117.8,
+    113.977,
+    110.445,
+    110.535
+   ],
+   "reports": [],
+   "boot": {
+    "boot_s": 29759,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 77.08,
+   "power": {
+    "Total System Power": 55.82,
+    "AC Input Power": 49.36,
+    "3.8 V Rail Power": 12.82,
+    "Heatpipe Power": 43.76,
+    "Fan 1 rpm": 5402.69,
+    "Fan 2 rpm": 5835.29,
+    "NAND Flash Temperature C": 38.91,
+    "Battery Hotspot C": 32.8,
+    "Charge Regulator Temp C": 55.87,
+    "WiFi/BT Module Temp C": 62.58,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 306
+   },
+   "other_cpu_cores": 0.61,
+   "gpu_timeouts": 0
+  }
+ ],
+ "machine": {
+  "chrome_version": "Google Chrome 159.0.8154.112",
+  "kernel": "7.3.4-dpalt6.asahi.fc45.aarch64+16k",
+  "preemption": true,
+  "mesa": "Mesa 26.3.2",
+  "mesa_rpm": "mesa-vulkan-drivers-26.3.2-2.fc45.aarch64",
+  "boot": {
+   "boot_s": 29670,
+   "suspended_s": 0,
+   "suspends": 0,
+   "gpu_halts": 2,
+   "oom_kills": 0
+  },
+  "llama_server_stock": "version: 1.1.1-dev (build 13019, commit 2b6867fad)",
+  "llama_server_paced": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "paced_vulkan_sha256": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+  "a3i_commit": "aa39679",
+  "governor_commit": "01873e6"
+ },
+ "governor": "483531a76cb3c8ab0b2e13a0463da28b19f9c5a09877e901d233439b82a1f9e9",
+ "presets": "4a83121ff65373e057bb0d9f82a286d9d199676b9823d0504a76fa6cacc88c82",
+ "files": {
+  "qwen38": {
+   "Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf": "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211"
+  }
+ },
+ "variant": "dense",
+ "inputs": [
+  {
+   "stream": true,
+   "return_progress": true,
+   "timings_per_token": true,
+   "temperature": 0,
+   "seed": 42,
+   "model": "Qwen3.8-27B-GGUF",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Use read_source once per file. Do not guess the contents of a file."
+    },
+    {
+     "role": "user",
+     "content": "Read cpuprobe.c first, then wlvsync.c. What is the memcpy size and what are the width and height of the Wayland window? After both calls, answer in exactly this format: N MiB; WxH. Replace N, W and H with the three integers. No explanation."
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "read_source",
+      "description": "Return the opening lines of one source file in the lab.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "file": {
+         "type": "string",
+         "enum": [
+          "cpuprobe.c",
+          "wlvsync.c",
+          "vkprobe.c"
+         ]
+        }
+       },
+       "required": [
+        "file"
+       ],
+       "additionalProperties": false
+      }
+     }
+    }
+   ],
+   "parallel_tool_calls": false,
+   "reasoning_effort": "none",
+   "cache_prompt": true,
+   "max_tokens": 96
+  },
+  {
+   "stream": true,
+   "return_progress": true,
+   "timings_per_token": true,
+   "temperature": 0,
+   "seed": 42,
+   "model": "Qwen3.8-27B-GGUF",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Use read_source once per file. Do not guess the contents of a file."
+    },
+    {
+     "role": "user",
+     "content": "Read cpuprobe.c first, then wlvsync.c. What is the memcpy size and what are the width and height of the Wayland window? After both calls, answer in exactly this format: N MiB; WxH. Replace N, W and H with the three integers. No explanation."
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "tool_calls": [
+      {
+       "id": "call_0",
+       "type": "function",
+       "function": {
+        "name": "read_source",
+        "arguments": "{\"file\":\"cpuprobe.c\"}"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "call_0",
+     "content": "// cpuprobe: stand-in for a UI thread (a3i lab).\n//\n//   cpuprobe calib <target_ms>     print loop count that takes target_ms on this (idle) core\n//   cpuprobe run <hz> <loops>      every period: measure wake latency, time a fixed\n//                                  register-only work quantum of <loops>, then time a\n//                                  16 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n//                                  JSON line.\n//\n// wake    = how late the scheduler runs an interactive thread.\n// quantum = how long a fixed slice of pure-CPU UI work takes once running (grows when\n//           the thread is pushed to an E-core, a slow frequency, or preempted).\n// memcpy  = how long a DRAM-bound slice takes (grows when inference threads saturate\n//           the shared memory bus).\n#define _GNU_SOURCE\n#include <signal.h>\n#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <time.h>\n\n#define MAX_SAMPLES (1u << 20)\n#define MEM_BYTES (16u << 20)"
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "read_source",
+      "description": "Return the opening lines of one source file in the lab.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "file": {
+         "type": "string",
+         "enum": [
+          "cpuprobe.c",
+          "wlvsync.c",
+          "vkprobe.c"
+         ]
+        }
+       },
+       "required": [
+        "file"
+       ],
+       "additionalProperties": false
+      }
+     }
+    }
+   ],
+   "parallel_tool_calls": false,
+   "reasoning_effort": "none",
+   "cache_prompt": true,
+   "max_tokens": 96
+  },
+  {
+   "stream": true,
+   "return_progress": true,
+   "timings_per_token": true,
+   "temperature": 0,
+   "seed": 42,
+   "model": "Qwen3.8-27B-GGUF",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Use read_source once per file. Do not guess the contents of a file."
+    },
+    {
+     "role": "user",
+     "content": "Read cpuprobe.c first, then wlvsync.c. What is the memcpy size and what are the width and height of the Wayland window? After both calls, answer in exactly this format: N MiB; WxH. Replace N, W and H with the three integers. No explanation."
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "tool_calls": [
+      {
+       "id": "call_0",
+       "type": "function",
+       "function": {
+        "name": "read_source",
+        "arguments": "{\"file\":\"cpuprobe.c\"}"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "call_0",
+     "content": "// cpuprobe: stand-in for a UI thread (a3i lab).\n//\n//   cpuprobe calib <target_ms>     print loop count that takes target_ms on this (idle) core\n//   cpuprobe run <hz> <loops>      every period: measure wake latency, time a fixed\n//                                  register-only work quantum of <loops>, then time a\n//                                  16 MiB memcpy. Runs until SIGINT/SIGTERM, prints one\n//                                  JSON line.\n//\n// wake    = how late the scheduler runs an interactive thread.\n// quantum = how long a fixed slice of pure-CPU UI work takes once running (grows when\n//           the thread is pushed to an E-core, a slow frequency, or preempted).\n// memcpy  = how long a DRAM-bound slice takes (grows when inference threads saturate\n//           the shared memory bus).\n#define _GNU_SOURCE\n#include <signal.h>\n#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <time.h>\n\n#define MAX_SAMPLES (1u << 20)\n#define MEM_BYTES (16u << 20)"
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "tool_calls": [
+      {
+       "id": "call_1",
+       "type": "function",
+       "function": {
+        "name": "read_source",
+        "arguments": "{\"file\":\"wlvsync.c\"}"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "call_1",
+     "content": "// wlvsync: vblank clock for the a3i lab, taken from the compositor.\n//\n// apple-drm does not implement DRM_IOCTL_WAIT_VBLANK (EOPNOTSUPP), so the only\n// unprivileged source of display timing is wp_presentation feedback. This maps a\n// small window, recommits it every frame, and publishes the timestamp and period\n// of the latest presentation.\n// With -DWLV_TRACE: print one row per presentation until EOF on stdin.\n#define _GNU_SOURCE\n#include \"wlvsync.h\"\n\n#include <pthread.h>\n#include <stdatomic.h>\n#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <sys/mman.h>\n#include <time.h>\n#include <unistd.h>\n#include <wayland-client.h>\n\n#include \"presentation-time-client-protocol.h\"\n#include \"xdg-shell-client-protocol.h\"\n\nenum { W = 96, H = 96 };"
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "read_source",
+      "description": "Return the opening lines of one source file in the lab.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "file": {
+         "type": "string",
+         "enum": [
+          "cpuprobe.c",
+          "wlvsync.c",
+          "vkprobe.c"
+         ]
+        }
+       },
+       "required": [
+        "file"
+       ],
+       "additionalProperties": false
+      }
+     }
+    }
+   ],
+   "parallel_tool_calls": false,
+   "reasoning_effort": "none",
+   "cache_prompt": true,
+   "max_tokens": 96
+  }
+ ]
+}
