@@ -5333,13 +5333,13 @@ of §11.5 is separate.
 
 ### 13.2 B7. Dense products and the driver
 
-**Fresh-session handoff, 2026-12-18, through `5fa224e7b1`.** On “Continue B7”,
-start in `lab/`. **Build a diagnostic that joins Qwen3.8's unpaced generation
-submissions and existing waits to actual Wayland presentations.** Establish
-where the lost frames occur before changing scheduling, shaders or Mesa.
-No need to rerun the build experiments, profile or server comparison. Read
+**Fresh-session handoff, 2026-12-18.** On “Continue B7”, start in `lab/`.
+The queue and presentation diagnostic is built, **not run on Qwen**.
+Next, with the owner's go, one Fedora smoke below. Establish where the
+lost frames occur before changing scheduling, shaders or Mesa. No need
+to rerun the build experiments, profile or server comparison. Read
 §4.59–§4.61 for the evidence and §4.41–§4.42 for the method and its limits.
-`lab/README.md` “Build” has the recipes. The rest of the dossier is reference.
+`lab/README.md` “B7 queue and presentations” has the recipe and trace format.
 
 #### Why this is next
 
@@ -5366,62 +5366,45 @@ The PR's faster prompt is real in these rows; neither the product gain nor
 the slower token explains the frame loss. §4.61 did not capture queue or
 presentation timestamps. Do not infer GPU occupancy from FPS or host time.
 
-#### First change: see the stock path
+#### See the stock path
 
-1. **Keep the control.** `lab/b7-server` builds b13019 `7f6ead1` in a
-   disposable `ovnfs` checkout with the three Vulkan patches,
-   `patch/llama-server-cache.patch` **and** `lab/perop/{b7,export-test,export-counts,profile}.patch`.
-   Add a separate lab trace overlay and output under `deps/b7/`, not over
-   `deps/b7/server/bin`. Regenerate against that stack. Leave `build-src`,
-   `lab/llama-paced/bin`, the 176-byte pace ABI and B6's independent
-   `A3I_EVENTS` channel alone. Do not use the pre-B6 A2 or A3 server.
-2. **Instrument actual submits, not estimates.** Start with
-   `lab/perop/waits.patch`. Its `S` excludes `graph_stock`, `F` records
-   only FINE dispatches and `P` is paced. In `ggml-vulkan-pace.cpp`,
-   `ggml_vk_pace_begin_graph` sets `graph_stock` and increments `light_graphs`
-   when `HEAVY_GRAPHS` finds no heavy node. That is not a token boundary.
-   In `ggml-vulkan.cpp` follow `ggml_backend_vk_graph_compute` →
-   `ggml_vk_compute_forward` → `ggml_vk_submit`. Include the pre-node
-   flush, almost-ready submission and tail. `ggml_vk_synchronize` can
-   submit a fence **directly** on the queue and `ggml_vk_wait_for_fence`
-   can sleep then spin. The graph can return before synchronization.
-   Record graph/submit IDs, path, dispatch groups and actual queue-call
-   and wait boundaries on `CLOCK_MONOTONIC`. Separate compute, transfers
-   and empty fence submits. No new fences, GPU queries or per-dispatch
-   printing on the hot path. Opt in only; no change to submission policy.
-3. **Know which work is generation.** Record actual microbatch widths
-   (`llama_context::process_ubatch`) and the first sample/next decode
-   boundary (`server-context.cpp`, `report_sample`). Do not classify a
-   short prompt tail, warm-up, graph reservation or every light graph as
-   generation. The first sample uses prompt logits. `A3I_PLACEMENT` in
-   `lab/perop/profile.patch` gives actual scheduler splits, not dispatches.
-   Keep host enqueue time, time waiting for already-issued work and
-   observations of completion distinct. **None is per-shader GPU time.**
-4. **Join to the display.** Extend `lab/waits.py` and `lab/waitstats.py`
-   or reuse their helpers in the B7 runner. As shipped, `waits.py record`
-   is Gemma at 32k with `deps/a3/waits-server`, not the command to run.
-   `waitstats.queue()` currently drops graphs without `P` and reconciles
-   only `P` with the pace file. Keep that check; count stock submits
-   separately and reconcile light graphs with the control delta.
-   Use `lab/wlvsync.c` built with `-DWLV_TRACE` per `lab/README.md`:
-   `wp_presentation` timestamps and periods are **ns**, queue trace **µs**.
-   Keep the 96 × 96 probe and es2gears visible. The probe is not KWin's
-   render trace. Require increasing feedback covering idle and both phases.
-   Reuse §4.41's one expected refresh per interval, late >1.5 periods,
-   long >2.75, and lead-time sensitivity check. Report denominators and
-   intervals outside the trace; correlation is not proof of preemption.
+`lab/b7-server --trace` builds the control stack plus `perop/b7-queue.patch`
+in a disposable checkout. The server and `wlvsync.c` probe are in
+`deps/b7/trace/`, apart from `deps/b7/server/`. `A3I_B7_QUEUE` is opt-in,
+independent of B6's event socket and the 176-byte control. No new waits,
+GPU queries, per-dispatch printing or change of cut. `waits.py` and
+`waitstats.py` remain the Gemma instruments, not the B7 commands.
+Replaying both `lab/results/waits/eight` passes in a temporary directory
+reproduced all 81,734 bytes of `eight-stats.json`. The new trace backend
+built here is `448021fc2db7…`, not §4.61's control.
 
-**First stopping point:** preserve the old analyzer on the archived
-`lab/results/waits/eight.{json,queue.gz,frames.gz}` (compare against
-`eight-stats.json` without overwriting it). Build the new probe. For a
-short authorised smoke, use Fedora first, one slot, `setup=gpu,c=8192`,
-LOW, 8 ms, zero gap, heavy graphs only. Use a short uncached prompt and
-enough generated tokens for multiple whole five-second windows. Keep
-idle, prompt and decode separate. Show nonempty stock dispatch/submit
-and synchronization records, the count checks, presentation coverage and
-the late/long rates during and outside the observed intervals. Reject a
-missing phase rather than reporting zero. Save raw logs, counts and the
-finding before proposing a fix. No need for a depth ladder.
+- A light graph is not a token. `process_ubatch` marks real widths,
+  `report_sample` marks each sample. The first uses prompt logits. The
+  next microbatch starts generation. Do not count the short prompt tail
+  or startup as decode.
+- Each queue call carries the dispatch counts recorded into its buffers,
+  including stock pre-node flushes, the almost-ready submission and tail.
+  Follow its fence ID past graph return. `ggml_vk_synchronize` can enqueue
+  a transfer and an empty fence; `ggml_vk_wait_for_fence` can block on
+  almost-ready, then spin on the final fence. The host intervals in
+  `stats.json` separate these waits from the calls and the time between.
+  None is per-shader GPU time.
+- Join `wp_presentation` feedback (ns) to those intervals (µs), both
+  `CLOCK_MONOTONIC`. One expected refresh per pair; late >1.5 periods,
+  long >2.75. Compare the rates inside each kind of interval and outside
+  with denominators, including the earlier samples (§4.41). This is the
+  96 × 96 surface, not KWin's render trace or proof of preemption.
+
+**Next stopping point, only with approval:** `python3 b7_queue.py <new-label>`.
+One uncached Qwen3.8 request, 512 in / 96 out. Fedora, one slot, all GPU
+at 8,192, LOW, 8 ms, zero gap, heavy graphs only. Keep the probe and
+es2gears visible. Require idle, prompt and generation coverage, multiple
+whole five-second generation windows, verified shader paths, paced waits
+and light graphs matching the control deltas and stock dispatches, submits
+and synchronization in decode. Keep `results/b7/<label>/` even on failure.
+`python3 b7_stats.py <label>` reanalyzes without a server. Record the counts,
+late and long rates and conditions in the next §4 entry before proposing
+a fix. No depth ladder or driver comparison.
 
 #### Follow the evidence
 
@@ -5450,9 +5433,10 @@ finding before proposing a fix. No need for a depth ladder.
 - Work locally. Do not run `install.sh` (it follows release tags), change
   the installed driver, kernel, units, hybrid presets or governor, push
   or tag. Local ignored inputs at handoff: `deps/b7/drivers.json`,
-  `deps/b7/server/build.txt`, `deps/b7/server/bin/`. If missing see
-  `lab/README.md` “B7”: `python3 honeykrisp.py` and `./b7-server` from
-  `lab/`. Reuse verified inputs. Measured Mesa base `7cda7850ed`, PR
+  `deps/b7/{server,trace}/{build.txt,bin/}`, `deps/b7/trace/frames`.
+  If missing see `lab/README.md` “B7”: `python3 honeykrisp.py`,
+  `./b7-server` and `./b7-server --trace` from `lab/`. Reuse verified
+  inputs. Measured Mesa base `7cda7850ed`, PR
   `f852e0958e`; never follow a moving branch.
 - `parity.register("qwen38")` first. `bench.py tune qwen38` defaults to
   **hybrid**. Reuse `b7_turn.py`'s `arms()` and `b7_profile.py`'s guards,
@@ -5468,9 +5452,9 @@ finding before proposing a fix. No need for a depth ladder.
   open `http://127.0.0.1:18737/` before running; 8088 cannot see lab
   requests. Tell the owner. Check for active requests. Unload an idle
   router model through the governor first and restore it on exit, including
-  failure. Inkling was loaded again at handoff. Never interrupt live work.
-- This handoff authorises no new benchmark. Start with code and archived
-  evidence. Get the owner's go before a watched run or long comparison.
+  failure. Never interrupt live work.
+- This handoff authorises no new benchmark. Get the owner's go before
+  a watched run or long comparison.
   Use fresh labels, keep failures, record AC/battery, concurrent work,
   driver hashes and boot counters. No repeats to remove confounds. Halt,
   GPU fault, timeout or OOM ends the arm. For a runaway write budget zero

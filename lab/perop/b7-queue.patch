@@ -1,0 +1,453 @@
+--- a/ggml/include/ggml.h
++++ b/ggml/include/ggml.h
+@@ -578,6 +578,7 @@
+     GGML_API void    ggml_time_init(void); // call this once at the beginning of the program
+     GGML_API int64_t ggml_time_ms(void);
+     GGML_API int64_t ggml_time_us(void);
++    GGML_API FILE *  ggml_b7_queue(void);
+     GGML_API int64_t ggml_cycles(void);
+     GGML_API int64_t ggml_cycles_per_ms(void);
+ 
+--- a/ggml/src/ggml-backend.cpp
++++ b/ggml/src/ggml-backend.cpp
+@@ -30,6 +30,21 @@
+ #endif
+ 
+ 
++// B7: one stream shared by the server, libllama and the dynamically loaded backend.
++// ggml_time_us() is CLOCK_MONOTONIC on Linux. One device, one inference slot.
++FILE * ggml_b7_queue(void) {
++    static FILE * const out = []() -> FILE * {
++        const char * path = getenv("A3I_B7_QUEUE");
++        if (!path) {
++            return nullptr;
++        }
++        FILE * f = fopen(path, "wx");
++        GGML_ASSERT(f);
++        return f;
++    }();
++    return out;
++}
++
+ // backend buffer type
+ 
+ const char * ggml_backend_buft_name(ggml_backend_buffer_type_t buft) {
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -342,6 +342,31 @@
+ 
+ vk_instance_t vk_instance;
+ 
++FILE * const vk_b7_log = ggml_b7_queue();
++static thread_local unsigned vk_b7_graph;
++
++void vk_b7_batch::submit(vk::Queue queue, vk::ArrayProxy<const vk::SubmitInfo> submits, vk::Fence fence) const {
++    // Inside either queue lock. The call returning is not a completion observation.
++    const int64_t start = vk_b7_log ? ggml_time_us() : 0;
++    queue.submit(submits, fence);
++    if (vk_b7_log) {
++        const int64_t end = ggml_time_us();
++        static std::atomic<unsigned> serial {0};
++        const unsigned id = ++serial;
++        unsigned buffers = 0;
++        for (const auto & s : submits) {
++            buffers += s.commandBufferCount;
++        }
++        if (signal) {
++            signal->id = id;
++        }
++        fprintf(vk_b7_log, "Q %lld %lld %u %u %s %s %s %u %u %llu %u %u %u %u\n",
++                (long long) start, (long long) end, id, vk_b7_graph, buffers ? path : "empty", reason,
++                signal ? signal->kind : "none", buffers, dispatches, (unsigned long long) workgroups,
++                vector, matrix, attention, cooperative);
++    }
++}
++
+ static VkDeviceSize ggml_vk_get_max_buffer_range(const ggml_backend_vk_context * ctx, const vk_buffer &buf, const VkDeviceSize offset) {
+     const VkDeviceSize range = std::min(VkDeviceSize{buf->size - offset},
+                                         VkDeviceSize{ctx->device->properties.limits.maxStorageBufferRange});
+@@ -352,12 +377,15 @@
+     // Use waitForFences while most of the graph executes. Hopefully the CPU can sleep
+     // during this wait.
+     if (ctx->almost_ready_fence_pending) {
++        const int64_t wait = vk_b7_log ? ggml_time_us() : 0;
+         VK_CHECK(ctx->device->device.waitForFences({ ctx->almost_ready_fence }, true, UINT64_MAX), "almost_ready_fence", ctx->device);
++        ctx->b7_almost.observed(wait);
+         ctx->device->device.resetFences({ ctx->almost_ready_fence });
+         ctx->almost_ready_fence_pending = false;
+     }
+ 
+     // Spin (w/pause) waiting for the graph to finish executing.
++    const int64_t spin = vk_b7_log ? ggml_time_us() : 0;
+     vk::Result result;
+     for (;;) {
+         try {
+@@ -387,6 +415,7 @@
+             YIELD();
+         }
+     }
++    ctx->b7_final.observed(spin);
+     ctx->device->device.resetFences({ ctx->fence });
+ }
+ 
+@@ -755,7 +784,10 @@
+ #if VK_HEADER_VERSION >= 287
+     // The scalar and KHR shaders share names. Inspect the final module, not
+     // the device feature bits, and report only when this pipeline is dispatched.
+-    if (device->driver_id == vk::DriverId::eMesaHoneykrisp && getenv("GGML_VK_B7_TRACE") &&
++    if (vk_b7_log) {
++        pipeline->b7_vector = pipeline->name.rfind("mul_mat_vec", 0) == 0;
++    }
++    if (device->driver_id == vk::DriverId::eMesaHoneykrisp && (vk_b7_log || getenv("GGML_VK_B7_TRACE")) &&
+             (pipeline->name.rfind("matmul_", 0) == 0 || pipeline->name.rfind("flash_attn_f32_", 0) == 0)) {
+         const uint32_t * code = shader_module_create_info.pCode;
+         bool matrix = false;
+@@ -768,8 +800,13 @@
+             }
+             pos += wc;
+         }
++        pipeline->b7_matrix = pipeline->name.rfind("matmul_", 0) == 0;
++        pipeline->b7_attention = !pipeline->b7_matrix;
++        pipeline->b7_cooperative = matrix;
++    }
++    if ((pipeline->b7_matrix || pipeline->b7_attention) && getenv("GGML_VK_B7_TRACE")) {
+         std::ostringstream trace;
+-        trace << "path=" << (matrix ? "coopmat" : "scalar");
++        trace << "path=" << (pipeline->b7_cooperative ? "coopmat" : "scalar");
+         const auto & s = specialization_constants;
+         if (pipeline->name.rfind("matmul_", 0) == 0 && s.size() >= 11) {
+             trace << " threads=" << s[0] << " block=" << s[1] << 'x' << s[2] << 'x' << s[3]
+@@ -1029,7 +1066,8 @@
+ void ggml_vk_submit(vk_context& ctx, vk::Fence fence) {
+     if (ctx->seqs.empty()) {
+         if (fence) {
+-            ctx->p->q->handle->submit({}, fence);
++            ctx->p->q->handle->submit({}, fence, ctx->b7);
++            ctx->b7 = {};
+         }
+         return;
+     }
+@@ -1103,7 +1141,8 @@
+         }
+     }
+ 
+-    ctx->p->q->handle->submit(submit_infos, fence);
++    ctx->p->q->handle->submit(submit_infos, fence, ctx->b7);
++    ctx->b7 = {};
+ 
+     ctx->seqs.clear();
+ }
+@@ -7037,6 +7076,7 @@
+     ctx->transfer_semaphore.value++;
+     cpy_ctx->seqs.back().back().signal_semaphores.push_back(ctx->transfer_semaphore);
+ 
++    cpy_ctx->b7.reason = "async";
+     ggml_vk_submit(cpy_ctx, {});
+     ctx->transfer_ctx.reset();
+     return true;
+@@ -14414,6 +14454,8 @@
+         // Submit and wait for any pending work before reallocating the buffers
+         ggml_vk_pace_discard(ctx);
+         ggml_vk_ctx_end(subctx);
++        subctx->b7.path = ctx->pace.graph_stock ? "stock" : "fine";
++        subctx->b7.reason = "flush";
+         ggml_vk_submit(subctx, {});
+         ctx->submit_pending = true;
+         ggml_vk_synchronize(ctx);
+@@ -15036,6 +15078,7 @@
+ 
+         ctx->compute_ctx.reset();
+ 
++        compute_ctx->b7.reason = last_node ? "tail" : "batch";
+         ggml_vk_compute_forward(ctx, cgraph, node_begin, node_idx_begin, almost_ready);
+     }
+     return true;
+@@ -15064,12 +15107,14 @@
+             memset(mset.dst, mset.val, mset.n);
+         }
+ 
++        subctx->b7.path = ctx->pace.graph_stock ? "stock" : "fine";
+         if (ctx->pace.node_active) {
+             // paced: it has run to completion when this returns, nothing is left pending
+             ggml_vk_pace_submit(ctx, subctx);
+         } else if (ctx->device->serialize_submissions) {
+             ggml_vk_submit(subctx, ctx->fence);
+         } else if (almost_ready && !ctx->almost_ready_fence_pending) {
++            subctx->b7.signal = &ctx->b7_almost;
+             ggml_vk_submit(subctx, ctx->almost_ready_fence);
+             ctx->almost_ready_fence_pending = true;
+         } else {
+@@ -15749,10 +15794,10 @@
+                 0, nullptr,
+             };
+             si.setPNext(&tl_info);
+-            ctx->device->compute_queue->handle->submit({ si }, ctx->fence);
++            ctx->device->compute_queue->handle->submit({ si }, ctx->fence, {"empty", "sync", &ctx->b7_final});
+             ctx->transfer_semaphore_last_submitted = ctx->transfer_semaphore.value;
+         } else {
+-            ctx->device->compute_queue->handle->submit({}, ctx->fence);
++            ctx->device->compute_queue->handle->submit({}, ctx->fence, {"empty", "sync", &ctx->b7_final});
+         }
+         if (!ctx->device->serialize_submissions) {
+             ggml_vk_wait_for_fence(ctx);
+@@ -16701,6 +16746,12 @@
+     };
+ 
+     ggml_vk_pace_begin_graph(ctx, cgraph);
++    if (vk_b7_log) {
++        GGML_ASSERT(!ctx->device->serialize_submissions && !vk_perf_logger_enabled);
++        static std::atomic<unsigned> serial {0};
++        vk_b7_graph = ++serial;
++        fprintf(vk_b7_log, "G %lld %u %d\n", (long long) ggml_time_us(), vk_b7_graph, (int) ctx->pace.graph_stock);
++    }
+ 
+     for (int i = 0; i < cgraph->n_nodes; i++) {
+         if (first_node_in_batch) {
+@@ -16720,6 +16771,7 @@
+                 vk_context flush_ctx = ggml_vk_get_compute_ctx(ctx);
+                 ggml_vk_ctx_end(flush_ctx);
+                 flush_ctx->exit_tensor_idx = -1;
++                flush_ctx->b7.reason = "flush";
+                 ctx->compute_ctx.reset();
+                 ggml_vk_compute_forward(ctx, cgraph, cgraph->nodes[submit_node_idx], submit_node_idx, false);
+                 submit_after(submit_node_idx, i - 1);
+@@ -17089,6 +17141,10 @@
+     if (!ctx->device->support_async) {
+         ggml_vk_synchronize(ctx);
+     }
++    if (vk_b7_log) {
++        fprintf(vk_b7_log, "E %lld %u\n", (long long) ggml_time_us(), vk_b7_graph);
++        vk_b7_graph = 0;
++    }
+ 
+     return GGML_STATUS_SUCCESS;
+ 
+@@ -17513,6 +17569,8 @@
+     compute_ctx->s->signal_semaphores.push_back(vkev->tl_semaphore);
+     ggml_vk_ctx_end(compute_ctx);
+ 
++    compute_ctx->b7.path = "event";
++    compute_ctx->b7.reason = "event";
+     ggml_vk_submit(compute_ctx, {});
+     ctx->submit_pending = true;
+     vkev->cmd_buffer = cmd_buf;
+@@ -18864,7 +18922,7 @@
+ 
+ // out-of-lined header method definitions
+ 
+-void vk_queue_handle_synchronized::submit(vk::ArrayProxy<const vk::SubmitInfo> submits, vk::Fence fence) {
++void vk_queue_handle_synchronized::submit(vk::ArrayProxy<const vk::SubmitInfo> submits, vk::Fence fence, const vk_b7_batch & batch) {
+     // Workaround for NVIDIA driver bug
+     std::unique_lock<std::mutex> device_guard;
+     if (device_submit_mutex) {
+@@ -18872,7 +18930,7 @@
+     }
+     std::lock_guard<std::mutex> guard(mutex);
+     try {
+-        queue.submit(submits, fence);
++        batch.submit(queue, submits, fence);
+     } catch (vk::DeviceLostError &) {
+         if (auto dev = device.lock()) {
+             ggml_vk_print_device_lost_info(dev);
+@@ -18881,14 +18939,14 @@
+     }
+ }
+ 
+-void vk_queue_handle_unsynchronized::submit(vk::ArrayProxy<const vk::SubmitInfo> submits, vk::Fence fence) {
++void vk_queue_handle_unsynchronized::submit(vk::ArrayProxy<const vk::SubmitInfo> submits, vk::Fence fence, const vk_b7_batch & batch) {
+     // Workaround for NVIDIA driver bug
+     std::unique_lock<std::mutex> device_guard;
+     if (device_submit_mutex) {
+         device_guard = std::unique_lock<std::mutex>(*device_submit_mutex);
+     }
+     try {
+-        queue.submit(submits, fence);
++        batch.submit(queue, submits, fence);
+     } catch (vk::DeviceLostError &) {
+         if (auto dev = device.lock()) {
+             ggml_vk_print_device_lost_info(dev);
+--- a/ggml/src/ggml-vulkan/ggml-vulkan-types.h
++++ b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
+@@ -256,6 +256,7 @@
+ struct vk_pipeline_struct {
+     std::string name;
+     std::string b7_trace;  // Opt-in description of the module and constants actually compiled.
++    bool b7_vector = false, b7_matrix = false, b7_attention = false, b7_cooperative = false;
+     vk::ShaderModule shader_module;
+     vk::PipelineLayout layout;
+     vk::Pipeline pipeline;
+@@ -361,11 +362,48 @@
+     }
+ };
+ 
++extern FILE * const vk_b7_log;
++
++// The submit ID lives with the fence, not the graph: the wait can follow graph return.
++struct vk_b7_fence {
++    const char * kind;
++    unsigned id = 0;
++
++    void observed(int64_t start) const {
++        if (vk_b7_log) {
++            fprintf(vk_b7_log, "W %lld %lld %u %s\n", (long long) start, (long long) ggml_time_us(), id, kind);
++        }
++    }
++};
++
++// One group per actual queue call, across every command buffer of the context.
++// Count the grids recorded, including repeated probes, not the original node grid.
++struct vk_b7_batch {
++    const char * path = "transfer";
++    const char * reason = "sync";
++    vk_b7_fence * signal = nullptr;
++    unsigned dispatches = 0, vector = 0, matrix = 0, attention = 0, cooperative = 0;
++    uint64_t workgroups = 0;
++
++    void dispatch(const vk_pipeline & p, uint32_t x, uint32_t y, uint32_t z) {
++        if (vk_b7_log) {
++            ++dispatches;
++            workgroups += (uint64_t) x * y * z;
++            vector += p->b7_vector;
++            matrix += p->b7_matrix;
++            attention += p->b7_attention;
++            cooperative += p->b7_cooperative;
++        }
++    }
++
++    void submit(vk::Queue queue, vk::ArrayProxy<const vk::SubmitInfo> submits, vk::Fence fence) const;
++};
++
+ struct vk_queue_handle {
+     vk::Queue queue;
+     vk_device_ref device;
+     std::mutex * device_submit_mutex = nullptr;
+-    virtual void submit(vk::ArrayProxy<const vk::SubmitInfo> submits, vk::Fence fence) = 0;
++    virtual void submit(vk::ArrayProxy<const vk::SubmitInfo> submits, vk::Fence fence, const vk_b7_batch & batch = {}) = 0;
+     virtual void lock()   {}   // no-op by default (internally synchronized case)
+     virtual void unlock() {}
+     virtual ~vk_queue_handle() = default;
+@@ -373,14 +411,14 @@
+ 
+ struct vk_queue_handle_synchronized : vk_queue_handle {
+     std::mutex mutex;
+-    void submit(vk::ArrayProxy<const vk::SubmitInfo> submits, vk::Fence fence) override;
++    void submit(vk::ArrayProxy<const vk::SubmitInfo> submits, vk::Fence fence, const vk_b7_batch & batch) override;
+ 
+     void lock()   override { mutex.lock(); }
+     void unlock() override { mutex.unlock(); }
+ };
+ 
+ struct vk_queue_handle_unsynchronized : vk_queue_handle {
+-    void submit(vk::ArrayProxy<const vk::SubmitInfo> submits, vk::Fence fence) override;
++    void submit(vk::ArrayProxy<const vk::SubmitInfo> submits, vk::Fence fence, const vk_b7_batch & batch) override;
+ 
+     // lock()/unlock() inherited no-ops
+ };
+@@ -1241,6 +1279,7 @@
+ };
+ 
+ struct vk_context_struct {
++    vk_b7_batch b7;
+     vk_submission * s;
+     std::vector<vk_sequence> seqs;
+ 
+@@ -1455,6 +1494,7 @@
+     size_t prealloc_size_x, prealloc_size_y, prealloc_size_split_k, prealloc_size_add_rms_partials, prealloc_size_add_rms_partials_offset;
+     vk_buffer prealloc_x, prealloc_y, prealloc_split_k, prealloc_add_rms_partials, sync_staging;
+     vk::Fence fence, almost_ready_fence;
++    vk_b7_fence b7_final {"final"}, b7_almost {"almost"};
+     bool submit_pending {};
+     bool almost_ready_fence_pending {};
+     // Set before op_add and unset after op_rms_norm to indicate that the add should
+--- a/ggml/src/ggml-vulkan/ggml-vulkan-common.h
++++ b/ggml/src/ggml-vulkan/ggml-vulkan-common.h
+@@ -363,6 +363,7 @@
+                                    [](void * f) { (*static_cast<decltype(bind) *>(f))(); }, &bind)) {
+             bind();
+             subctx->s->buffer->buf.dispatch(wg0, wg1, wg2);
++            subctx->b7.dispatch(pipeline, wg0, wg1, wg2);
+         }
+     }
+ }
+--- a/ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp
+@@ -209,8 +209,13 @@
+         t0 = woke;
+     }
+ 
++    vk_b7_fence paced {"pace"};
++    subctx->b7.path = "paced";
++    subctx->b7.signal = &paced;
+     ggml_vk_submit(subctx, ctx->fence);
++    const int64_t wait = vk_b7_log ? ggml_time_us() : 0;
+     VK_CHECK(ctx->device->device.waitForFences({ ctx->fence }, true, UINT64_MAX), "paced submission", ctx->device);
++    paced.observed(wait);
+     ctx->device->device.resetFences({ ctx->fence });
+ 
+     const auto t1 = std::chrono::steady_clock::now();
+@@ -313,6 +318,7 @@
+     }
+     subctx->in_memcpys.clear();
+     subctx->memsets.clear();
++    subctx->b7.reason = "part";
+     ggml_vk_pace_submit(ctx, subctx);
+     ggml_vk_ctx_begin(ctx->device, subctx);
+ }
+@@ -356,6 +362,7 @@
+         bind(bind_arg);
+         ctx->pace.items.push_back({ key, pipeline.get(), est * frac, frac, workgroups, 0, last });
+         subctx->s->buffer->buf.dispatchBase(base[0], base[1], base[2], count[0], count[1], count[2]);
++        subctx->b7.dispatch(pipeline, count[0], count[1], count[2]);
+         ggml_vk_pace_flush(ctx, subctx);
+         return ctx->pace.last_us;
+     }
+@@ -603,6 +610,7 @@
+             } else {
+                 subctx->s->buffer->buf.dispatchBase(base[0], base[1], base[2], count[0], count[1], count[2]);
+             }
++            subctx->b7.dispatch(pipeline, count[0], count[1], count[2]);
+         }
+     }
+     if (n_parts > 1) {
+--- a/ggml/src/ggml-vulkan/ggml-vulkan-buffers.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan-buffers.cpp
+@@ -421,8 +421,13 @@
+         memset(mset.dst, mset.val, mset.n);
+     }
+ 
++    vk_b7_fence buffer {"buffer"};
++    subctx->b7.reason = "buffer";
++    subctx->b7.signal = &buffer;
+     ggml_vk_submit(subctx, device->fence);
++    const int64_t wait = vk_b7_log ? ggml_time_us() : 0;
+     VK_CHECK(device->device.waitForFences({ device->fence }, true, UINT64_MAX), "vk_submit_sync waitForFences", device);
++    buffer.observed(wait);
+     device->device.resetFences({ device->fence });
+     ggml_vk_queue_command_pools_cleanup(device);
+ 
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -1820,6 +1820,9 @@
+ }
+ 
+ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, llm_graph_type gtype, llama_memory_context_i * mctx, ggml_status & ret) {
++    if (FILE * f = ggml_b7_queue()) {
++        fprintf(f, "B %" PRId64 " %u\n", ggml_time_us(), (unsigned) ubatch.n_tokens);
++    }
+     if (mctx && !mctx->apply()) {
+         LLAMA_LOG_ERROR("%s: failed to apply memory context\n", __func__);
+         ret = GGML_STATUS_FAILED;
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -2469,6 +2469,11 @@
+     }
+ 
+     void report_sample(server_slot & slot) const {
++        // Independent of A3I_EVENTS. Sample 1 used the prompt's logits.
++        if (FILE * f = ggml_b7_queue()) {
++            fprintf(f, "T %" PRId64 " %d\n", ggml_time_us(), (int) slot.stats.n_gen);
++            fflush(f);
++        }
+         if (!slot.task->a3i_request) {
+             return;
+         }

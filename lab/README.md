@@ -229,6 +229,47 @@ and 3,046-in / 192-out request as `bench.py tune qwen38 gpu8k:setup=gpu,c=8192`.
 Two rounds each without and with scrolling Chrome. Read `turn.json` for the
 timings, frame windows, Chrome reports, other CPU work, power and hashes.
 
+**B7 queue and presentations** (`../DOSSIER.md` §13.2). `./b7-server --trace`
+adds `perop/b7-queue.patch` last on the B7 stack. It builds a separate
+`../deps/b7/trace/{bin/llama-server,frames,build.txt}`. `frames` is the
+`-DWLV_TRACE` build below. Keep the B7 control and its manifest: the runner
+checks that stack and the product comparison's Fedora hash, but checks the
+mapped Vulkan backend against the **trace** manifest.
+
+Only with the owner's go: keep the governor dashboard and `console.py` open
+in Tern with Reduce Motion. Check active requests, unload the idle router
+model through the governor, restore it on exit even on failure. The script
+checks for an empty router; it never unloads a model. Keep es2gears and the
+96 × 96 probe visible. `python3 b7_queue.py <new-label>` runs **one**
+uncached Qwen3.8 request, the first 512 tokens of `macos/corpus-long.txt`,
+96 out, no warm-up, normal checkpoints. Fedora, LOW queue, all GPU, one
+8,192-token slot, 8 ms on heavy graphs, no gap. No speed comparison.
+
+`results/b7/<label>/smoke.json` keeps the manifests, conditions, control
+deltas and original es2gears windows. `frames.gz` is presentation time and
+period in ns, sequence and flags. `queue.gz` is `A3I_B7_QUEUE`, a fresh
+file shared by the server and its libraries, **µs** on the same monotonic
+clock. Leave `GGML_VK_B7_TRACE` off. One line per event:
+
+| Record | Meaning |
+|---|---|
+| `B time width` / `T time n_gen` | Actual microbatch entry / sample after synchronization. Everything from first `B` through `T … 1` is prompt, including a short tail. Decode starts at the next `B`. |
+| `G time graph stock` / `E time graph` | Graph after the pace decision / graph return. `stock=1` increments `light_graphs`. Graph 0 on a queue call means outside these boundaries. |
+| `Q start end id graph path reason fence buffers dispatches workgroups vector matrix attention cooperative` | Actual `queue.submit`, not command recording. Stock, FINE, paced, transfer, event or empty (including a semaphore-only fence). `flush`, `batch`, `tail` distinguish the pre-node flush, normal batch and tail. Counts include cut parts and repeated probes. The last four are vector products, matrix products, attention, and dispatches of the latter two with a cooperative multiply-add in the final module. |
+| `W start end id kind` | Wait on the fence of that submit, possibly after graph return. `almost` is a blocking wait, `final` the status spin, `pace` and `buffer` blocking waits. End is when the host observed completion. |
+
+`python3 b7_stats.py <label>` remakes `stats.json` offline. The runner does
+this once itself. Require paced waits and light graphs to match both control
+deltas, stock vector work and a final wait per decode step, scalar shader
+paths, increasing presentations spanning idle, prompt and decode, and at
+least two **whole** five-second es2gears windows generating. Use the windows
+in `stats.json`, not `bench.request`'s 80% overlap. `by_lead_us` counts one
+expected refresh per complete presentation interval (§4.41), sampled 0,
+4,000, 8,333 and 50,000 µs early. `inside_by_kind` splits queue calls, waits
+and intervening time with unobserved work. `outside` stays in the denominator.
+The probe does not time KWin. Neither queue-to-observation nor wait duration
+is GPU execution time.
+
 For `routes.py` (A3) use Fedora's **installed** driver. No Mesa build or ICD override.
 Start from `build-stock-src` with `export-counts`, `tiles-env` and `export-test` as
 above, and `build-src` with just the shipped patches. Patches below are relative to
@@ -529,6 +570,8 @@ python3 b7.py <new-label> [--server]  # private build, CPU matches and shader pa
 python3 perop.py qwen38             # B7, after export; placement and table separately, see Build
 python3 b7_products.py <new-label>  # B7, after profiling: 19 Qwen3.8 prompt shapes, four settings
 python3 b7_turn.py <new-label>      # B7, after the product gate: greedy check, then throughput and desktop
+python3 b7_queue.py <new-label>     # B7, only with approval: one Fedora queue/presentation trace
+python3 b7_stats.py <label>         # offline analysis of that trace
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
