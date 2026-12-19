@@ -294,18 +294,26 @@ if [ "$AUTO" = 1 ] && [ -z "${A3I_REEXEC:-}" ]; then
     if [ -z "$REF" ]; then
         auto_skip "$REPO has no release yet"
     fi
+    # A checkout moved to the release by hand (a pull, or the commit tagged here) has its
+    # source but not its build: the binaries are those of the release last installed.
+    installed=$(sed -n 's/^ref=//p' "$STATE" 2>/dev/null || true)
     if [ "$REF" = "$UPDATE_FROM" ]; then
-        say "$REF is the newest release"
-        update_state current
-        exit 0
-    fi
-    # A clone that is shallow knows no history to compare against: the newer commit wins.
-    fetch_a3i "+refs/tags/$REF:refs/tags/$REF"
-    if [ "$(git -C "$DIR" log -1 --format=%ct "refs/tags/$REF")" -le "$(git -C "$DIR" log -1 --format=%ct HEAD)" ]; then
-        auto_skip "$UPDATE_FROM is newer than the newest release $REF"
+        if [ -z "$installed" ] || [ "$installed" = "$REF" ]; then
+            say "$REF is the newest release"
+            update_state current
+            exit 0
+        fi
+        UPDATE_FROM=$installed
+        say "$REF is checked out but $installed is installed: installing $REF"
+    else
+        # A clone that is shallow knows no history to compare against: the newer commit wins.
+        fetch_a3i "+refs/tags/$REF:refs/tags/$REF"
+        if [ "$(git -C "$DIR" log -1 --format=%ct "refs/tags/$REF")" -le "$(git -C "$DIR" log -1 --format=%ct HEAD)" ]; then
+            auto_skip "$UPDATE_FROM is newer than the newest release $REF"
+        fi
+        say "updating from $UPDATE_FROM to $REF"
     fi
     REF_IS_TAG=1
-    say "updating from $UPDATE_FROM to $REF"
     update_state applying
     trap on_exit EXIT
 elif [ -z "$REF" ]; then
