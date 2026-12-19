@@ -3,8 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 rev=7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2
-shipped=(patch/ggml-vulkan-{pace,low-priority,honeykrisp-tiles}.patch patch/llama-server-cache.patch)
-patches=("${shipped[@]}" lab/perop/b7.patch lab/perop/export-test.patch lab/perop/export-counts.patch lab/perop/profile.patch)
+base=(patch/ggml-vulkan-{pace,low-priority,honeykrisp-tiles}.patch patch/llama-server-cache.patch)
+# Restore the pre-release baseline only for the historical experiments.
+# Their original overlays reverse the changes now in pace and server-cache.
+undo=(lab/perop/{b9-matrix,b7-range,b8-frontier,b6-branch,b8-pool}.patch)
+patches=(lab/perop/{b7,export-test,export-counts,profile}.patch)
 case "$*" in
     '')      variant=server; targets=(llama-server test-backend-ops test-export-graph-ops) ;;
     --trace) variant=trace; targets=(llama-server); patches+=(lab/perop/b7-queue.patch) ;;
@@ -18,32 +21,44 @@ case "$*" in
     --route)
         variant=route
         targets=(llama-server test-backend-ops)
-        patches=("${shipped[@]}" lab/perop/{narrow-route,export-test,replay-routes}.patch)
+        patches=(lab/perop/{narrow-route,export-test,replay-routes}.patch)
         ;;
-    --dense) variant=dense; targets=(llama-server); patches=("${shipped[@]}" lab/perop/b7-dense.patch) ;;
-    --arm|--arm6|--preview|--mtp|--agent)
+    --agent)
+        variant=agent
+        targets=(llama-server test-backend-ops)
+        undo=()
+        patches=(patch/ggml-cpu-arm.patch lab/perop/export-test.patch)
+        ;;
+    --dense) variant=dense; targets=(llama-server); patches=() ;;
+    --arm|--arm6|--preview|--mtp)
         variant=${1#--}
         targets=(llama-server)
-        patches=("${shipped[@]}" lab/perop/b7-{dense,dot,panel}.patch)
+        patches=(lab/perop/b7-{dot,panel}.patch)
         if [[ $variant != arm ]]; then
             patches+=(lab/perop/b7-arm6.patch)
         fi
-        if [[ $variant == preview || $variant == mtp || $variant == agent ]]; then
+        if [[ $variant == preview || $variant == mtp ]]; then
             patches+=(lab/perop/b7-unroll.patch)
         fi
         if [[ $variant == mtp ]]; then
             patches+=(lab/spec/{timing,b8-passes}.patch)
-        elif [[ $variant == agent ]]; then
-            patches+=(lab/perop/{b8-pool,b6-branch,b8-frontier,b7-range,b9-matrix,export-test}.patch)
-            targets+=(test-backend-ops)
         fi
         ;;
     *)       echo "usage: $0 [--trace|--vectors|--q5|--qualify|--route|--dense|--arm|--arm6|--preview|--mtp|--agent]" >&2; exit 2 ;;
+esac
+case $variant in
+    server|trace|vectors|q5|qualify|route) undo+=(lab/perop/b7-dense.patch) ;;
 esac
 dir=deps/b7/$variant
 out=$PWD/$dir
 src=$(ovnfs new build-src --rev "$rev" --name "a3i-b7-$variant")
 trap 'ovnfs rm "a3i-b7-$variant"' EXIT
+for p in "${base[@]}"; do
+    patch -d "$src" -p1 --batch --forward --fuzz=0 < "$p"
+done
+for p in "${undo[@]}"; do
+    patch -d "$src" -p1 --batch --reverse --fuzz=0 < "$p"
+done
 for p in "${patches[@]}"; do
     patch -d "$src" -p1 --batch --forward --fuzz=0 < "$p"
 done
@@ -73,5 +88,5 @@ if [[ $variant == q5 || $variant == qualify ]]; then
 fi
 {
     echo "b13019 $rev"
-    sha256sum "${patches[@]}" "${files[@]}" "$dir"/bin/{libggml-base.so,libggml-vulkan.so}
+    sha256sum "${base[@]}" "${undo[@]}" "${patches[@]}" "${files[@]}" "$dir"/bin/{libggml-base.so,libggml-vulkan.so}
 } > "$out/build.txt"

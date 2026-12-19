@@ -5,7 +5,7 @@
 a3i runs local LLMs on the GPU of an Apple Silicon Mac under Asahi Linux without freezing the desktop. The Asahi GPU runs each submission to completion before drawing a frame, so a3i makes llama.cpp's Vulkan backend submit work in time-bounded slices: a few ms while someone is at the machine, ~16 ms when idle. Target machine: M1 Max 64 GB, Fedora Asahi Remix 45, KDE Plasma Wayland, kernel `7.3.4-dpalt6` (16K pages), aarch64 only.
 
 Three parts plus a record:
-- `patch/` — three patches to llama.cpp's ggml-vulkan backend (paced submission; low-priority queue; matmul tile shape for Honeykrisp).
+- `patch/` — three Vulkan patches (paced submission, low priority, Honeykrisp tiles), server cache and selection, and ARM CPU products.
 - `governor/` — `a3i-governor`, a single-file Rust HTTP proxy in front of `llama-server` that sets the pace.
 - `systemd/` — user units running both with the desktop session.
 - `lab/` + `DOSSIER.md` — measurement instruments, raw results, and the rationale for every decision.
@@ -31,9 +31,9 @@ Wayland ext-idle-notify-v1 ──▶ governor (idle / in use)
 | Path | Purpose |
 |---|---|
 | `governor/` | Rust crate `a3i-governor` (edition 2024, `Cargo.lock` committed). One file: `src/main.rs`, plus `src/dashboard.html` (served at `/a3i/dashboard`, and by `lab/console.py` for lab runs) and `src/chat.html` built in with `include_str!` and served at `/a3i/chat`. |
-| `patch/` | `ggml-vulkan-pace.patch` (apply first), `ggml-vulkan-low-priority.patch`, `ggml-vulkan-honeykrisp-tiles.patch` (last). Target llama.cpp `b13019`. |
+|`patch/`|`ggml-vulkan-pace.patch` (first), `ggml-vulkan-low-priority.patch`, `ggml-vulkan-honeykrisp-tiles.patch`, `llama-server-cache.patch`, `ggml-cpu-arm.patch` (last). Target llama.cpp `b13019`.|
 |`systemd/`|`a3i-llama.service`, `a3i-governor.service`, `a3i-update.timer` + `a3i-update.service` (`install.sh --auto`); hardcode `%h/a3i`.|
-|`lab/pace/`|Changes to the pace patch that have not shipped, as patches on top of the three in `patch/`; none at present. Built from `build-src` in `build-a3i-clang` into `lab/llama-pace-dev/bin/` (both gitignored), which `bench.py tune` takes with `lib=llama-pace-dev`; `build-src` goes back to the shipped patches after a build (`lab/README.md` "Build").|
+|`lab/pace/`|Changes to the pace patch that have not shipped, as patches on top of the release stack in `patch/`; none at present. Built from `build-src` in `build-a3i-clang` into `lab/llama-pace-dev/bin/` (both gitignored), which `bench.py tune` takes with `lib=llama-pace-dev`; `build-src` goes back to the shipped patches after a build (`lab/README.md` "Build").|
 |`lab/`|Python gate scripts, C/Vulkan probes, `macos/` (`frames.swift`, the macOS frame counter; `burn.swift` and `gpufreq.swift`, the Metal twin of `vkprobe load` and the GPU's clock from IOReport; `corpus.txt`, gate 2's frozen prompt corpus, and `corpus-long.txt` for the context ladder), `results/` (JSON + logs; subdirs are superseded runs, except `air/`: the MacBook Air's, from `air.py`, `parity/`: the M1 Max under Asahi and macOS, from `parity.py`, `metal/`: its second macOS boot, from `metal.py`, and `voxel/`: the engine's request log of the macOS agent runs, DOSSIER §4.54).|
 | Gitignored build dirs | `build-src/` (llama.cpp source), `build-a3i/` (cmake), `deps/prefix` (SPIRV-Headers), `lab/llama-paced/bin/` (patched `llama-server`), `governor/target/`, `build-metal/`, `build-mvk-src/` and `build-mvk/` (macOS: b13019 on Metal, and its Vulkan backend with `tiles-env.patch`), `src/` (personal Ollama experiments — not part of the project). |
 
@@ -50,7 +50,7 @@ cd governor && cargo build --release        # → governor/target/release/a3i-go
 
 # Patched llama-server (what install.sh does)
 git clone --depth 1 --branch b13019 https://github.com/ggml-org/llama.cpp build-src
-(cd build-src && for p in pace low-priority honeykrisp-tiles; do patch -p1 -N < ../patch/ggml-vulkan-$p.patch; done)
+(cd build-src && for p in ggml-vulkan-{pace,low-priority,honeykrisp-tiles} llama-server-cache ggml-cpu-arm; do patch -p1 -N < ../patch/$p.patch; done)
 cmake -S build-src -B build-a3i -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
   -DGGML_VULKAN=ON -DGGML_OPENMP=ON -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON \
   -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF
@@ -104,7 +104,8 @@ Note: README "Build" mirrors `install.sh`; change both together. `patch/README.m
 
 ## Important Files
 
-- **“Continue B7” / “Full steam ahead”:** start at `DOSSIER.md` §13.2. The owner's one-session run approval of 2026-12-19 is **spent**. The local M1 Max preview (`lab/b7-server --agent`, `lab/a3i-preview`) is not a release: matched Qwen3.8 turns improved, desktop gates failed (§4.101–4.108). No standing approval for more runs, installation changes, pushes or tags. Completed benchmarks are evidence, not startup commands.
+- **Next sprint: desktop responsiveness.** Start at `DOSSIER.md` §13.2, §13.4. The owner approved shipping `v2026.12.19` despite the desktop miss (§4.101–4.108), not lowering the bars. The one-session run approval is **spent**. No standing approval for more runs, installation changes, pushes or tags. Completed benchmarks are evidence, not startup commands.
+- **Short turns**: `A3I_DENSE_SHORT=1` lowers the default 512 floor to 64 only on the matching dense hybrid worker. `A3I_MTP=1` selects three embedded proposals in the preset only for the verified Qwen3.8 file on M1 Max with 64 GB. `A3I_SLOT_BRANCH=1` can include one earlier longer conversation when saving a text slot; disk storage remains opt-in. Keep `install.sh`'s `qwen38`, `systemd/a3i-presets` and `lab/parity.py` on the same GGUF.
 
 - `governor/src/main.rs` — the whole governor (`Config`, `pattern()`, `ctl_*`, `Governor`, `idle_watch`, `forward`, `run`).
 - `patch/README.md` — env knobs (`GGML_VK_PACE_CTL`, `_BUDGET_US`, `_GAP_US`, `_ALL`, `_HEAVY_GRAPHS`, `_TRACE_US`, `_ROUND_WGS`, `_PROBE_MIN_US`, `GGML_VK_QUEUE_PRIORITY_LOW`) and control-block table.

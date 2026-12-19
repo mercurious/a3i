@@ -2,17 +2,18 @@
 
 What changed for someone running a3i, newest first. Measurements and their rationale are in
 `DOSSIER.md`; `./install.sh` (or the install line in `README.md`) brings an installation up to
-the newest release. A preview marked unreleased is not part of that update.
+the newest release.
 
 ## Speed by entry
 
 The M1 Max (64 GB) on a clean 120 Hz desktop, one long prompt and its answer through the
-installed setup (`lab/bench.py run`, `DOSSIER.md` §4.18). Tokens a second for the prompt /
-for the answer; in brackets the prompt against the row below. The desktop held 118–120 FPS in
-every a3i row.
+release build (`lab/bench.py run`). Tokens a second for the prompt / for the answer;
+in brackets the prompt against the row below. The 12-19 entry uses 65,536 tokens of
+context rather than 8,192. It missed the desktop target; earlier entries held 118–120 FPS.
 
 | Entry | Gemma-4-E4B, 5.2 GB | Inkling-2-Mini, 17.6 GB | Qwen4-35B-A3B, 36.2 GB |
 |---|---|---|---|
+| 2026-12-19 | 316.6 (96%) / 19.7 | 106.6 (96%) / 7.0 | 201.3 (94%) / 15.9 |
 | 2026-12-14 | 329.8 (100%) / 20.1 | 111.1 (101%) / 7.6 | 214.4 (100%) / 15.6 |
 | 2026-12-12 | 331.2 (141%) / 20.2 | 110.3 (128%) / 7.6 | 213.9 (135%) / 16.0 |
 | 2026-12-11 | 234.2 (113%) / 20.2 | 86.0 (159%) / 7.5 | 158.7 (152%) / 16.3 |
@@ -22,9 +23,9 @@ every a3i row.
 ```mermaid
 xychart-beta
     title "M1 Max: reading a prompt, tokens per second, by entry"
-    x-axis ["gemma before", "gemma 12-11", "gemma 12-12", "gemma 12-14", "Inkling before", "Inkling 12-11", "Inkling 12-12", "Inkling 12-14", "Qwen4 before", "Qwen4 12-11", "Qwen4 12-12", "Qwen4 12-14"]
+    x-axis ["gemma before", "gemma 12-11", "gemma 12-12", "gemma 12-14", "gemma 12-19", "Inkling before", "Inkling 12-11", "Inkling 12-12", "Inkling 12-14", "Inkling 12-19", "Qwen4 before", "Qwen4 12-11", "Qwen4 12-12", "Qwen4 12-14", "Qwen4 12-19"]
     y-axis "tokens per second" 0 --> 350
-    bar [207.3, 234.2, 331.2, 329.8, 54.2, 86.0, 110.3, 111.1, 104.1, 158.7, 213.9, 214.4]
+    bar [207.3, 234.2, 331.2, 329.8, 316.6, 54.2, 86.0, 110.3, 111.1, 106.6, 104.1, 158.7, 213.9, 214.4, 201.3]
 ```
 
 "Before" and the stock row are `DOSSIER.md` §4.15's `governor` and `stock` rows, taken with the
@@ -42,31 +43,44 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Added
 
-- **Unreleased preview**, separate from the installation. Faster short Qwen3.8 turns,
-  optional built-in drafting and a separate opt-in cache that can keep the previous
-  longer conversation when a short request intervenes. [Try it on port 18735](README.md#agent-preview-on-the-m1-max);
-  Ctrl-C returns you to the usual service. Drafting and earlier GPU use can change answers.
+- `install.sh --models qwen38` offers the measured Qwen3.8 27B text model on
+  64 GB Macs. Updates do not download it.
+- With disk caching enabled, a saved model can retain the previous longer text
+  conversation when a short request such as a title intervenes. The cache is
+  still off by default. Files contain recoverable conversation data.
+
+### Changed
+
+- Faster short reads on ARM. Eligible dense Qwen 27B workers start GPU work
+  earlier, and the measured Qwen3.8 file uses its built-in draft head on the
+  64 GB M1 Max. Both can change even greedy answers. [Settings and opt-out](README.md#short-agent-turns).
+- **Known limitation:** desktop responsiveness missed the target. This release
+  accepts that tradeoff for the shorter turns. Desktop responsiveness is the
+  next sprint's priority.
 
 ### Fixed
 
-- In the preview, long prompts no longer stop the Qwen3.8 worker when a wide
+- Long prompts no longer stop the Qwen3.8 worker when a wide
   product would exceed the GPU's buffer limit. The same 5,991-token prompt
   that stopped the previous build completed (`DOSSIER.md` §4.99).
 
 ### Measured
 
-On the M1 Max with `--short --mtp`, two Qwen3.8 file-tool returns took 24.08 s
+On the M1 Max with early offload and drafting, two Qwen3.8 file-tool returns took 24.08 s
 instead of 116.82 s; a complete file edit took 20.24 s instead of 62.83 s.
 Medians of three, AC, after load, no scripted scrolling, 0.58–1.00 other CPU
 cores. The scrolling control for the file tools had two GPU halts after its
 last answer (`DOSSIER.md` §4.88, §4.93–4.94, §4.103).
+After a title and an eject, saving the longer thread cut the next tool call
+from 31.38 to 20.81 s including reload, against saving just the title
+(`DOSSIER.md` §4.104, AC, three rounds, 0.67–0.75 other cores).
 
 M1 Max 64 GB on AC, no scripted foreground load, 0.55–0.85 CPU cores busy alongside
-the worker. Three cold requests per model through the corrected preview at 65,536
-tokens, compared with the last speed entry (12-14 at 8,192). `DOSSIER.md` §4.101
-includes the scrolling and installed blocks and the earlier 65,536 comparison.
-**Not a release:** the desktop missed 118 FPS and Chrome was 6.5–11.8% late
-reading, above 1.1%. The installed defaults and charts have not changed.
+the worker. Three cold requests per model through the candidate on private
+ports at 65,536 tokens, compared with 12-14 at 8,192. `DOSSIER.md` §4.101
+includes the scrolling and unchanged installed-service controls and the earlier
+65,536 comparison. The desktop missed 118 FPS; Chrome was 6.5–11.8% late
+reading, above 1.1%.
 
 | Model | Prompt t/s | Of 12-14 | Generation t/s | Of 12-14 | Worst FPS prompt / generation |
 |---|---:|---:|---:|---:|---:|

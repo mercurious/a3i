@@ -145,7 +145,9 @@ def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=F
         if slots.is_symlink() or st.st_uid != os.getuid() or st.st_mode & 0o077:
             raise RuntimeError(f'need a private slot directory owned by this user: {slots}')
         preset = Path(tmp) / 'models.ini'
-        subprocess.run([PRESETS, parity.MODELS_DIR, preset], env=dict(os.environ, A3I_HYBRID_MIN_GB='12'), check=True)
+        # The lab controls the draft per arm after checking the full weights in begin().
+        subprocess.run([PRESETS, parity.MODELS_DIR, preset],
+                       env=dict(os.environ, A3I_HYBRID_MIN_GB='12', A3I_MTP='0'), check=True)
         if mtp:
             native_head(preset)
         shared = dict(os.environ, A3I_EVENTS=str(Path(tmp) / 'events'))

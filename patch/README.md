@@ -18,8 +18,9 @@ has no switch.
 
 ## Server observations and cache continuity
 
-`llama-server-cache.patch` applies to `tools/server` in b13019 after the Vulkan patches. The
-installed build and order are in `../README.md`, Build. It does not change the layout below.
+`llama-server-cache.patch` applies to `tools/server`, `common` and `src` in b13019 after the
+Vulkan patches. `ggml-cpu-arm.patch` goes last. The installed build and order are in
+`../README.md`, Build. Neither changes the control block layout below.
 
 The governor tags a completion and any slot restore it triggers with `X-A3i-Request`. The
 router and its model worker send observations for that number to `A3I_EVENTS`, the path of a
@@ -41,6 +42,25 @@ it keeps the stable boundary or a reusable block. Protect the incoming entry whi
 outgoing one; when borrowing less than half of a conversation keep its original state in RAM
 subject to the usual limits. `cache_prompt: false` forces a fresh read, not a permanent ban
 on a later request using the new state.
+
+## Short reads and generation
+
+- On little-endian ARM with dot product but not i8mm, `ggml-cpu-arm.patch` uses NEON
+  reductions and four-column activation panels for eligible q4_K, q5_K, q6_K and IQ4_XS
+  matrix products. It does not repack the host weights that the GPU also needs. Reference
+  execution and incompatible layouts retain their existing paths (`../DOSSIER.md` §4.75–4.80).
+- `A3I_DENSE_SHORT=1` in the router lowers `GGML_OP_OFFLOAD_MIN_BATCH` from 512
+  to 64 only for host-weighted dense `qwen35` with embedding width 5,120, feed-forward
+  width 17,408 and Q4_K_M file type. Requires the control file and LOW queue. No change
+  to a custom threshold or routed Qwen4. Offload is per operation, not per request.
+- `A3I_MTP=1` in `a3i-presets` selects three built-in draft positions on the verified
+  27B GGUF on the 64 GB M1 Max. Short target verification uses the generation threads.
+  A full pending recurrent window can back up within its bound after restore (§4.89).
+  Earlier GPU work and multi-token verification can both change greedy output.
+- `A3I_SLOT_BRANCH=1` lets an explicit save append one previous, longer text state
+  from RAM. One slot only, no projector or adapter. A damaged appendix does not
+  invalidate the primary state. The governor still decides whether to save anything
+  and limits the disk cache. The service sets all three switches; 0 disables each.
 
 ## Paced submission for ggml-vulkan
 
@@ -127,8 +147,9 @@ Control block (`vk_pace_control` in `ggml-vulkan-types.h`), native byte order:
 - `MUL_MAT_ID` has no `split_k`, so its parts stay as long as one workgroup takes.
 - Nodes are sorted into heavy and small by flops, not by measured time. A node with few flops and
   a long run time (the 17.6 GB model has some of 3.6–5.5 ms) goes unpaced.
-- The first few runs of a new node shape are not cut finely yet: the part count doubles per run.
-  Attention is cut in rounds from its first run.
+- A new shape has no measured cost. Large dense products can start with more than two parts,
+  bounded by the grid. Split-K scratch must fit one storage binding including all batch planes
+  (`../DOSSIER.md` §4.99). Attention is cut in rounds from its first run.
 - A part of attention cannot be shorter than a round. On the 5 GB model a round outlasts a budget
   of 8 ms past about 20,000 tokens of context, 25–39 ms at 60,000: the cache is split in 16 pieces
   a workgroup whatever its length (`../DOSSIER.md` §4.29).

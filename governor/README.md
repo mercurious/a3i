@@ -69,7 +69,9 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   says which. A file added under `~/models` takes `systemctl --user restart a3i-llama` to show.
 - Every model gets the arguments of `ExecStart`: one slot, `A3I_CTX` tokens of context (65,536;
   less on a Mac with less than 28 GB of RAM, from the drop-in `install.sh` writes: root README
-  "Configure"), all layers on the GPU. The same drop-in raises the GPU heap from half of RAM to
+  "Configure"). Models under 12 GiB use the GPU; larger models under `~/models` use
+  hybrid presets by default. See [Short agent turns](../README.md#short-agent-turns)
+  for Qwen3.8 drafting and offload. The small-memory drop-in raises the GPU heap from half of RAM to
   ¾ (`HK_SYSMEM`), without which no 4B model loads on 8 GB. After a change there,
   `systemctl --user daemon-reload` and `restart a3i-llama`.
 - It carries the 8 ms budget and `GGML_VK_PACE_HEAVY_GRAPHS` in its environment, so the prompt
@@ -212,7 +214,10 @@ on the server (`../patch/README.md`).
 - The queue priority is the server's (`GGML_VK_QUEUE_PRIORITY_LOW`), not the governor's.
 - HTTP/1.1 without TLS, no authentication of its own. It listens on localhost unless told
   otherwise.
-- The slot cache keeps one conversation a model, the last; the server's prompt cache in RAM
-  holds the others only while the model stays loaded and they fit (`../DOSSIER.md` §4.53).
-- Not here yet: a closed loop on frame pacing, Ollama endpoints, CPU routing for generation
+- The slot cache keeps one file per model. With `A3I_SLOT_BRANCH=1` in `a3i-llama`,
+  the last slot can bring along one preceding longer text conversation from RAM when
+  it fits. This can save a reread after a title request (`../DOSSIER.md` §4.104).
+  Both contain recoverable text. Set it to 0 to save the live slot alone; switching
+  it off does not erase existing files.
+- Not here yet: a closed loop on frame pacing or Ollama endpoints
   (`../DOSSIER.md` §7, §8).

@@ -1,7 +1,8 @@
 diff --git a/ggml/src/ggml-vulkan/CMakeLists.txt b/ggml/src/ggml-vulkan/CMakeLists.txt
+index d8fa6ef..3891d43 100644
 --- a/ggml/src/ggml-vulkan/CMakeLists.txt
 +++ b/ggml/src/ggml-vulkan/CMakeLists.txt
-@@ -73,6 +73,7 @@
+@@ -73,6 +73,7 @@ if (Vulkan_FOUND)
                               ggml-vulkan-buffers.cpp
                               ggml-vulkan-comm.cpp
                               ggml-vulkan-debug.cpp
@@ -10,9 +11,17 @@ diff --git a/ggml/src/ggml-vulkan/CMakeLists.txt b/ggml/src/ggml-vulkan/CMakeLis
  
      # hide symbols, so dlclosed duplicate copies cannot interpose them
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-common.h b/ggml/src/ggml-vulkan/ggml-vulkan-common.h
+index a3908b2..89fd04d 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan-common.h
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan-common.h
-@@ -95,6 +95,15 @@
+@@ -1,5 +1,6 @@
+ #pragma once
+ #include "ggml-vulkan-push-constants.h"
++#include <type_traits>
+ 
+ inline std::ostream & operator<<(std::ostream & os, vk::Buffer buffer) {
+     return os << static_cast<VkBuffer>(buffer);
+@@ -95,6 +96,15 @@ vk_context ggml_vk_get_compute_ctx(ggml_backend_vk_context * ctx);
  vk::Semaphore ggml_vk_create_binary_semaphore(ggml_backend_vk_context * ctx);
  vk_context ggml_vk_get_transfer_ctx(ggml_backend_vk_context * ctx);
  bool ggml_vk_submit_transfer_ctx(ggml_backend_vk_context * ctx);
@@ -22,13 +31,13 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-common.h b/ggml/src/ggml-vulkan/gg
 +void ggml_vk_pace_begin_graph(ggml_backend_vk_context * ctx, const ggml_cgraph * cgraph);
 +vk_pace_node ggml_vk_pace_begin_node(ggml_backend_vk_context * ctx, const ggml_tensor * node, uint64_t flops);
 +bool ggml_vk_pace_dispatch(ggml_backend_vk_context * ctx, vk_context & subctx, const vk_pipeline & pipeline,
-+                           std::array<uint32_t, 3> wg, void (*bind)(void *), void * bind_arg);
++                           std::array<uint32_t, 3> wg, bool matrix, void (*bind)(void *), void * bind_arg);
 +void ggml_vk_pace_submit(ggml_backend_vk_context * ctx, vk_context & subctx);
 +void ggml_vk_pace_discard(ggml_backend_vk_context * ctx);
  size_t ggml_vk_align_size(size_t width, size_t align);
  void deferred_memcpy(void * dst, const void * src, size_t size, std::vector<vk_staging_memcpy>* memcpys = nullptr);
  void deferred_memset(void * dst, uint32_t val, size_t size, std::vector<vk_staging_memset>* memsets = nullptr);
-@@ -334,16 +343,23 @@
+@@ -334,16 +344,24 @@ inline void ggml_vk_dispatch_pipeline(ggml_backend_vk_context* ctx, vk_context&
          bindings.assign(descriptor_buffer_infos.begin(), descriptor_buffer_infos.end());
      }
  
@@ -53,6 +62,7 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-common.h b/ggml/src/ggml-vulkan/gg
 -        subctx->s->buffer->buf.dispatch(wg0, wg1, wg2);
 +        // a paced node records the dispatch itself, over several submissions if it is a long one
 +        if (!ggml_vk_pace_dispatch(ctx, subctx, pipeline, { wg0, wg1, wg2 },
++                                   std::is_same_v<T, vk_mat_mat_push_constants>,
 +                                   [](void * f) { (*static_cast<decltype(bind) *>(f))(); }, &bind)) {
 +            bind();
 +            subctx->s->buffer->buf.dispatch(wg0, wg1, wg2);
@@ -60,11 +70,362 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-common.h b/ggml/src/ggml-vulkan/gg
      }
  }
  
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
+index 4887152..eb6506c 100644
+--- a/ggml/src/ggml-vulkan/ggml-vulkan-types.h
++++ b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
+@@ -271,6 +271,10 @@ struct vk_pipeline_struct {
+     std::atomic<bool> compiled {};
+     // number of registers used, extracted from pipeline executable properties
+     uint32_t register_count {};
++    // workgroup dimensions (bit i = dimension i) a dispatch may be cut along without changing what
++    // the shader computes; split_dims_z1 holds those that are only safe while the z count is 1
++    uint8_t split_dims {};
++    uint8_t split_dims_z1 {};
+ 
+ #if defined(VK_EXT_shader_64bit_indexing)
+     bool is_64b_indexing {};
+@@ -1342,6 +1346,100 @@ class vk_perf_logger {
+     uint32_t print_count {};
+ };
+ 
++// Paced submission. A GPU that cannot preempt compute runs every queue submission to the end before
++// another client gets its turn. Pacing bounds each submission in time, waits for it, and leaves the
++// GPU idle for a gap before the next one. Budget and gap can be changed while a graph is running.
++#define VK_PACE_HIST_BUCKETS 16
++
++// Without it only the heavy nodes are paced, the ones that take about the budget or more. The others
++// are submitted VK_PACE_FINE_NODES at a time and not waited for: a queue of jobs that short lets
++// other clients in between them, and costs little time.
++#define VK_PACE_ALL 1u
++#define VK_PACE_FINE_NODES 2
++
++// Pacing applies only to a graph that has a heavy node; any other graph runs on the stock path, as
++// with pacing off. With compute preemption in the kernel that is the split between a prompt batch,
++// which needs pacing, and token generation, which does not and loses speed to it.
++#define VK_PACE_HEAVY_GRAPHS 2u
++
++// Shared with a governor process when GGML_VK_PACE_CTL names a file: it writes the first three fields.
++struct vk_pace_control {
++    std::atomic<uint32_t> budget_us;  // wall time one submission may take, 0 = pacing off
++    std::atomic<uint32_t> gap_us;     // idle time after each submission
++    std::atomic<uint32_t> flags;      // VK_PACE_ALL, VK_PACE_HEAVY_GRAPHS
++    std::atomic<uint32_t> light_graphs;  // graphs VK_PACE_HEAVY_GRAPHS left on the stock path
++    std::atomic<uint64_t> submits;
++    std::atomic<uint64_t> busy_us;    // submit to completion, summed
++    std::atomic<uint64_t> idle_us;    // slept in gaps
++    std::atomic<uint64_t> max_us;     // longest submission
++    std::atomic<uint64_t> hist[VK_PACE_HIST_BUCKETS];  // submissions by wall time, see vk_pace_hist_edges_us
++};
++
++enum vk_pace_node {
++    VK_PACE_NODE_STOCK,  // pacing is off, or VK_PACE_HEAVY_GRAPHS left the graph alone
++    VK_PACE_NODE_PACED,  // recorded through ggml_vk_pace_dispatch: bounded, waited for, followed by the gap
++    VK_PACE_NODE_FINE,   // submitted VK_PACE_FINE_NODES at a time, not waited for
++};
++
++struct vk_pace_cost {
++    float us {};
++    uint32_t n {};
++};
++
++// A dispatch runs its workgroups in parallel, so a part of it cannot get shorter than one workgroup
++// takes: cutting finer than that only wastes the GPU. The number of parts is therefore doubled one
++// step at a time, and only as long as the parts keep getting shorter.
++struct vk_pace_dispatch_cost {
++    float us {};             // the whole dispatch, run as it was last cut
++    uint32_t n {};
++    uint32_t max_parts {2};
++    uint32_t prev_parts {};  // the step before max_parts and what a part took then
++    float prev_mean_us {};
++    float parts_us {};       // sum over the parts run so far of the dispatch being recorded
++    float frozen_budget {};  // nonzero once cutting finer stopped helping, at this budget
++};
++
++// one dispatch, or one part of a cut dispatch, recorded in the open command buffer
++struct vk_pace_item {
++    uint64_t key;
++    const vk_pipeline_struct * pipeline;
++    float est_us;      // of this part
++    float frac;        // share of the whole dispatch
++    float workgroups;  // of the whole dispatch
++    uint32_t parts;    // 0 for a part of attention cut in rounds, see vk_pace_state::round_wgs
++    bool last;
++};
++
++struct vk_pace_state {
++    bool node_active {};  // dispatches belong to a graph node that is being paced
++    bool unwaited {};     // something was submitted since the last paced submission finished
++    bool graph_stock {};  // VK_PACE_HEAVY_GRAPHS found no heavy node in the graph being computed
++    uint64_t node_key {};
++    uint64_t node_flops {};
++    // A workgroup that runs the whole inner (k) dimension of a heavy node is one long job, however the
++    // dispatch is cut. The ops that can split k (matrix product, flash attention) split it in up to
++    // this many pieces, which makes the workgroups short.
++    uint32_t node_ksplit {1};
++    bool node_attn {};    // the node is attention: its long dispatches are cut in rounds
++    float last_us {};     // what the last paced submission took
++    // The GPU runs a number of a pipeline's workgroups at a time, a round: a part of a dispatch with
++    // fewer takes as long as a whole round, and one with a round and a half as long as two. How many
++    // depends on the shader, by the shared memory a workgroup has: on an M1 Max a round of attention
++    // is 64 workgroups at two head sizes, and a shader with 24 KiB to a workgroup has rounds of 36 and
++    // 60. Measured once for a pipeline of attention, by ggml_vk_pace_probe_round; 0 while a round of
++    // it is too short to measure.
++    std::unordered_map<const vk_pipeline_struct *, uint32_t> round_wgs;
++    uint32_t dispatch_ord {};
++    float open_us {};     // estimated cost of the open command buffer
++    std::vector<vk_pace_item> items;
++    std::vector<vk_command_buffer *> cmd_buffers;
++    // measured cost of a dispatch, by node shape and position in the node
++    std::unordered_map<uint64_t, vk_pace_dispatch_cost> dispatch_cost;
++    // measured cost per workgroup, used for a shape that has not run yet
++    std::unordered_map<const vk_pipeline_struct *, vk_pace_cost> pipeline_cost;
++    std::chrono::steady_clock::time_point next_submit {};
++};
++
+ struct ggml_backend_vk_context {
+     std::string name;
+ 
+@@ -1421,6 +1519,8 @@ struct ggml_backend_vk_context {
+     std::vector<int> query_node_idx;
+     int32_t num_queries {};
+     int32_t query_idx {};
++
++    vk_pace_state pace;
+ };
+ 
+ struct ggml_backend_vk_buffer_context {
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+index bab6faa..b887555 100644
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -620,6 +620,23 @@ static void ggml_vk_init_iq_grids(vk_device & device) {
+     ggml_vk_buffer_write(device->iq_grid_buf, 0, grids.get(), sizeof(vk_iq_grids));
+ }
+ 
++// True if the module reads gl_NumWorkGroups. Such a shader sees the size of the dispatch it runs in,
++// so cutting its dispatch in parts changes what it computes.
++static bool ggml_vk_spirv_uses_num_workgroups(const uint32_t * code, size_t n) {
++    for (size_t pos = 5; pos < n;) {
++        const uint32_t wc = code[pos] >> spv::WordCountShift;
++        const uint32_t op = code[pos] & spv::OpCodeMask;
++        if (wc == 0 || op == spv::OpFunction) {
++            break;
++        }
++        if (op == spv::OpDecorate && wc >= 4 && code[pos + 2] == spv::DecorationBuiltIn && code[pos + 3] == spv::BuiltInNumWorkgroups) {
++            return true;
++        }
++        pos += wc;
++    }
++    return false;
++}
++
+ static void ggml_vk_create_pipeline_func(vk_device& device, vk_pipeline& pipeline, size_t spv_size, const void* spv_data, const std::string entrypoint,
+                                          uint32_t parameter_count, std::array<uint32_t, 3> wg_denoms, std::vector<uint32_t> specialization_constants,
+                                          bool disable_robustness, bool require_full_subgroups, uint32_t required_subgroup_size) {
+@@ -791,10 +808,29 @@ static void ggml_vk_create_pipeline_func(vk_device& device, vk_pipeline& pipelin
+         pipeline_shader_create_info.setPNext(&pipeline_shader_stage_required_subgroup_size_create_info);
+     }
+ 
++    // Paced submission cuts long dispatches along the workgroup grid (vkCmdDispatchBase).
++    if (!ggml_vk_spirv_uses_num_workgroups(reinterpret_cast<const uint32_t *>(spv_data), spv_size / sizeof(uint32_t))) {
++        pipeline->split_dims = 0b111;
++    } else if (pipeline->name.rfind("matmul_id", 0) == 0) {
++        // tile_idx = gl_WorkGroupID.y + gl_WorkGroupID.z * gl_NumWorkGroups.y
++        pipeline->split_dims = 0b101;
++        pipeline->split_dims_z1 = 0b010;
++    } else if (pipeline->name.rfind("mul_mat_vec", 0) == 0) {
++        // first_row = NUM_ROWS * (gl_WorkGroupID.x + gl_NumWorkGroups.x * gl_WorkGroupID.z)
++        pipeline->split_dims = 0b110;
++        pipeline->split_dims_z1 = 0b001;
++    }
++    const bool dispatch_base = (pipeline->split_dims | pipeline->split_dims_z1) != 0;
++
++    vk::PipelineCreateFlags pipeline_create_flags {};
++    if (device->pipeline_executable_properties_support) {
++        pipeline_create_flags |= vk::PipelineCreateFlagBits::eCaptureStatisticsKHR;
++    }
++    if (dispatch_base) {
++        pipeline_create_flags |= vk::PipelineCreateFlagBits::eDispatchBase;
++    }
+     vk::ComputePipelineCreateInfo compute_pipeline_create_info(
+-        device->pipeline_executable_properties_support ?
+-            vk::PipelineCreateFlagBits::eCaptureStatisticsKHR :
+-            vk::PipelineCreateFlags{},
++        pipeline_create_flags,
+         pipeline_shader_create_info,
+         pipeline->layout);
+ 
+@@ -814,6 +850,9 @@ static void ggml_vk_create_pipeline_func(vk_device& device, vk_pipeline& pipelin
+         if (device->pipeline_executable_properties_support) {
+             pipelineFlags2CreateInfo.flags |= vk::PipelineCreateFlagBits2::eCaptureStatisticsKHR;
+         }
++        if (dispatch_base) {
++            pipelineFlags2CreateInfo.flags |= vk::PipelineCreateFlagBits2::eDispatchBase;
++        }
+         pipelineFlags2CreateInfo.setPNext(compute_pipeline_create_info.pNext);
+         compute_pipeline_create_info.setPNext(&pipelineFlags2CreateInfo);
+     }
+@@ -6310,6 +6349,7 @@ void ggml_vk_instance_init() {
+     vk_enable_sync_logger = getenv("GGML_VK_SYNC_LOGGER") != nullptr;
+     vk_memory_logger_enabled = getenv("GGML_VK_MEMORY_LOGGER") != nullptr;
+     vk_instance.allreduce_disabled = getenv("GGML_VK_DISABLE_ALLREDUCE") != nullptr;
++    ggml_vk_pace_init();
+     const char* GGML_VK_PIPELINE_STATS = getenv("GGML_VK_PIPELINE_STATS");
+     if (GGML_VK_PIPELINE_STATS != nullptr) {
+         vk_pipeline_stats_filter = GGML_VK_PIPELINE_STATS;
+@@ -6940,7 +6980,7 @@ void deferred_memset(void * dst, uint32_t val, size_t size, std::vector<vk_stagi
+     }
+ }
+ 
+-static uint32_t ggml_vk_guess_split_k(ggml_backend_vk_context * ctx, uint32_t m, uint32_t n, uint32_t k, bool disable_split_k, const vk_pipeline& pipeline, bool narrow_n) {
++static uint32_t ggml_vk_guess_split_k(ggml_backend_vk_context * ctx, uint32_t m, uint32_t n, uint32_t k, bool disable_split_k, const vk_pipeline& pipeline, bool narrow_n, uint64_t output_bytes) {
+     VK_LOG_DEBUG("ggml_vk_guess_split_k(" << m << ", " << n << ", " << k << ", " << disable_split_k << ")");
+ 
+     if (disable_split_k) {
+@@ -6979,6 +7019,19 @@ static uint32_t ggml_vk_guess_split_k(ggml_backend_vk_context * ctx, uint32_t m,
+         }
+     }
+ 
++    // paced: see vk_pace_state::node_ksplit
++    if (ctx->pace.node_active) {
++        split_k = std::max(split_k, std::min(ctx->pace.node_ksplit, k / 512));
++
++        // Every K slice needs the whole fp32 output, including batch planes,
++        // in one storage-buffer binding. A single slice writes directly.
++        // Bound the count before rounding K so the last slice is still valid.
++        const uint64_t limit = ctx->device->properties.limits.maxStorageBufferRange;
++        if (split_k > 1 && output_bytes > limit / split_k) {
++            split_k = std::max<uint32_t>(1, limit / output_bytes);
++        }
++    }
++
+     // Each split starts on a 256-value boundary; keep the last split nonempty.
+     while (split_k > 1 && ROUNDUP_POW2(CEIL_DIV(uint64_t(k), split_k), 256) * (split_k - 1) >= k) {
+         --split_k;
+@@ -7640,7 +7693,8 @@ static void ggml_vk_mul_mat_q_f16(ggml_backend_vk_context * ctx, vk_context& sub
+     vk_pipeline pipeline = ggml_vk_guess_matmul_pipeline_map(ctx, *mmp_map, ne01, ne11, aligned, false, aligned_k_tail);
+ 
+     const bool narrow_n = mmp_map->back().narrow_n_max != 0 && ne11 <= mmp_map->back().narrow_n_max;
+-    const uint32_t split_k = ggml_vk_guess_split_k(ctx, ne01, ne11, ne10, disable_split_k, pipeline, narrow_n);
++    const uint64_t d_sz = sizeof(float) * uint64_t(ggml_nelements(dst));
++    const uint32_t split_k = ggml_vk_guess_split_k(ctx, ne01, ne11, ne10, disable_split_k, pipeline, narrow_n, d_sz);
+     const uint32_t stream_k_groups = use_stream_k ? ggml_vk_guess_stream_k_groups(ctx, pipeline, ne01, ne11, ne10, stride_d, ne12 * ne13, split_k, disable_split_k) : 0;
+     if (use_stream_k && stream_k_groups == 0) {
+         pipeline = ggml_vk_guess_matmul_pipeline_map(ctx, *regular_mmp_map, ne01, ne11, aligned, false);
+@@ -7655,13 +7709,11 @@ static void ggml_vk_mul_mat_q_f16(ggml_backend_vk_context * ctx, vk_context& sub
+     const uint64_t x_ne = ggml_nelements(src0);
+     // 128 elements per Q8_1 x4 block
+     const uint64_t y_ne = padded_n * ne10 * ne12 * ne13;
+-    const uint64_t d_ne = ggml_nelements(dst);
+ 
+     const uint64_t qx_sz = ggml_type_size(src0->type) * x_ne / ggml_blck_size(src0->type);
+     const uint64_t qy_sz = ggml_type_size(src1->type) * y_ne / ggml_blck_size(src1->type);
+     const uint64_t x_sz = !qx_needs_dequant ? qx_sz : sizeof(ggml_fp16_t) * x_ne;
+     const uint64_t y_sz = quantize_y ? (ggml_vk_align_size(y_ne, 128) * ggml_type_size(GGML_TYPE_Q8_1) / ggml_blck_size(GGML_TYPE_Q8_1)) : (y_f32_kernel ? sizeof(float) * y_ne : sizeof(ggml_fp16_t) * y_ne);
+-    const uint64_t d_sz = sizeof(float) * d_ne;
+ 
+     vk_pipeline to_fp16_vk_0 = nullptr;
+     vk_pipeline to_fp16_vk_1 = nullptr;
+@@ -9871,6 +9923,10 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
+             split_k = shader_core_count * 2 / total_wgs_no_split;
+         }
+     }
++    if (!use_sparse && ctx->pace.node_active) {
++        // paced: see vk_pace_state::node_ksplit
++        split_k = std::max(split_k, std::min(ctx->pace.node_ksplit, KV / 256));
++    }
+ 
+     if (!use_sparse && split_k > 1) {
+         // Try to evenly split KV into split_k chunks, but it needs to be a multiple
+@@ -14280,6 +14336,7 @@ void ggml_vk_preallocate_buffers(ggml_backend_vk_context * ctx, vk_context subct
+ 
+     if (subctx) {
+         // Submit and wait for any pending work before reallocating the buffers
++        ggml_vk_pace_discard(ctx);
+         ggml_vk_ctx_end(subctx);
+         ggml_vk_submit(subctx, {});
+         ctx->submit_pending = true;
+@@ -14931,7 +14988,10 @@ void ggml_vk_compute_forward(ggml_backend_vk_context * ctx, ggml_cgraph * cgraph
+             memset(mset.dst, mset.val, mset.n);
+         }
+ 
+-        if (ctx->device->serialize_submissions) {
++        if (ctx->pace.node_active) {
++            // paced: it has run to completion when this returns, nothing is left pending
++            ggml_vk_pace_submit(ctx, subctx);
++        } else if (ctx->device->serialize_submissions) {
+             ggml_vk_submit(subctx, ctx->fence);
+         } else if (almost_ready && !ctx->almost_ready_fence_pending) {
+             ggml_vk_submit(subctx, ctx->almost_ready_fence);
+@@ -14939,7 +14999,9 @@ void ggml_vk_compute_forward(ggml_backend_vk_context * ctx, ggml_cgraph * cgraph
+         } else {
+             ggml_vk_submit(subctx, {});
+         }
+-        ctx->submit_pending = true;
++        if (!ctx->pace.node_active) {
++            ctx->submit_pending = true;
++        }
+ 
+ #ifdef GGML_VULKAN_CHECK_RESULTS
+         ggml_vk_synchronize(ctx);
+@@ -16562,17 +16624,23 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
+         submit_count++;
+     };
+ 
++    ggml_vk_pace_begin_graph(ctx, cgraph);
++
+     for (int i = 0; i < cgraph->n_nodes; i++) {
+         if (first_node_in_batch) {
+             submit_node_idx = i;
+         }
+ 
++        const uint64_t node_flops = ggml_vk_get_node_flops(cgraph->nodes[i]);
++        // a paced node is submitted by time, from ggml_vk_pace_dispatch, not by flops and node count
++        const vk_pace_node pace_node = ggml_vk_pace_begin_node(ctx, cgraph->nodes[i], node_flops);
++        const bool paced = pace_node == VK_PACE_NODE_PACED;
++
+         {
+-            auto node_flops = ggml_vk_get_node_flops(cgraph->nodes[i]);
+             total_flops += node_flops;
+ 
+             // Flush the current batch before recording a node that would push it over the flop threshold
+-            if (flops_per_submit != 0 && submitted_nodes > 0 && batch_flops + node_flops >= flops_per_submit) {
++            if (!paced && flops_per_submit != 0 && submitted_nodes > 0 && batch_flops + node_flops >= flops_per_submit) {
+                 vk_context flush_ctx = ggml_vk_get_compute_ctx(ctx);
+                 ggml_vk_ctx_end(flush_ctx);
+                 flush_ctx->exit_tensor_idx = -1;
+@@ -16844,10 +16912,12 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
+ 
+         // Signal the almost_ready fence when the graph is mostly complete (< 20% remaining)
+         bool almost_ready = (cgraph->n_nodes - i) < cgraph->n_nodes / 5;
+-        bool submit = (submitted_nodes >= ctx->device->max_nodes_per_submit) ||
+-                      (flops_per_submit != 0 && batch_flops >= flops_per_submit) ||
+-                      (i + ctx->num_additional_fused_ops >= last_node) ||
+-                      (almost_ready && !ctx->almost_ready_fence_pending);
++        bool submit = paced ? (i + ctx->num_additional_fused_ops >= last_node) :
++                      ((pace_node == VK_PACE_NODE_FINE && submitted_nodes + 1 >= VK_PACE_FINE_NODES) ||
++                       (submitted_nodes >= ctx->device->max_nodes_per_submit) ||
++                       (flops_per_submit != 0 && batch_flops >= flops_per_submit) ||
++                       (i + ctx->num_additional_fused_ops >= last_node) ||
++                       (almost_ready && !ctx->almost_ready_fence_pending));
+ 
+         bool enqueued = ggml_vk_build_graph(ctx, cgraph, i, cgraph->nodes[submit_node_idx], submit_node_idx, i + ctx->num_additional_fused_ops >= last_node, almost_ready, submit);
+ 
+@@ -16893,6 +16963,7 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
+         ctx->num_additional_fused_ops = 0;
+         ctx->fused_ops_write_mask = 0;
+     }
++    ctx->pace.node_active = false;
+ 
+     ctx->last_total_flops = total_flops;
+ 
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp b/ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp
 new file mode 100644
+index 0000000..49261ea
 --- /dev/null
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp
-@@ -0,0 +1,612 @@
+@@ -0,0 +1,621 @@
 +#include "ggml-vulkan-common.h"
 +
 +#if !defined(_WIN32)
@@ -582,7 +943,7 @@ new file mode 100644
 +// A dispatch estimated to outlast the budget is cut along its workgroup grid into parts that each
 +// run in a submission of their own. Returns false if the node is not paced: the caller dispatches.
 +bool ggml_vk_pace_dispatch(ggml_backend_vk_context * ctx, vk_context & subctx, const vk_pipeline & pipeline,
-+                           std::array<uint32_t, 3> wg, void (*bind)(void *), void * bind_arg) {
++                           std::array<uint32_t, 3> wg, bool matrix, void (*bind)(void *), void * bind_arg) {
 +    vk_pace_state & pace = ctx->pace;
 +    if (!pace.node_active) {
 +        return false;
@@ -615,6 +976,15 @@ new file mode 100644
 +
 +    if (pace.node_attn && est > budget && ggml_vk_pace_dispatch_rounds(ctx, subctx, pipeline, wg, key, est, bind, bind_arg)) {
 +        return true;
++    }
++
++    // A new dense product can already be estimated at 200 ms. Don't cap it
++    // at two 100 ms submissions until the shape recurs. Let the existing
++    // estimate choose the first cut while keeping about 1024 workgroups per
++    // part or more (roughly 2–6 ms here). Subsequent feedback is unchanged.
++    if (matrix && cost.n == 0 && workgroups >= 4096) {
++        const uint32_t axis = std::max({wg[0], wg[1], wg[2]});
++        cost.max_parts = std::max(cost.max_parts, (uint32_t) std::min(workgroups / 1024, (float) axis));
 +    }
 +
 +    // cut along the longest dimension the shader allows, and along a second one if that is too coarse
@@ -677,310 +1047,3 @@ new file mode 100644
 +    }
 +    return true;
 +}
-diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
---- a/ggml/src/ggml-vulkan/ggml-vulkan-types.h
-+++ b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
-@@ -271,6 +271,10 @@
-     std::atomic<bool> compiled {};
-     // number of registers used, extracted from pipeline executable properties
-     uint32_t register_count {};
-+    // workgroup dimensions (bit i = dimension i) a dispatch may be cut along without changing what
-+    // the shader computes; split_dims_z1 holds those that are only safe while the z count is 1
-+    uint8_t split_dims {};
-+    uint8_t split_dims_z1 {};
- 
- #if defined(VK_EXT_shader_64bit_indexing)
-     bool is_64b_indexing {};
-@@ -1342,6 +1346,100 @@
-     uint32_t print_count {};
- };
- 
-+// Paced submission. A GPU that cannot preempt compute runs every queue submission to the end before
-+// another client gets its turn. Pacing bounds each submission in time, waits for it, and leaves the
-+// GPU idle for a gap before the next one. Budget and gap can be changed while a graph is running.
-+#define VK_PACE_HIST_BUCKETS 16
-+
-+// Without it only the heavy nodes are paced, the ones that take about the budget or more. The others
-+// are submitted VK_PACE_FINE_NODES at a time and not waited for: a queue of jobs that short lets
-+// other clients in between them, and costs little time.
-+#define VK_PACE_ALL 1u
-+#define VK_PACE_FINE_NODES 2
-+
-+// Pacing applies only to a graph that has a heavy node; any other graph runs on the stock path, as
-+// with pacing off. With compute preemption in the kernel that is the split between a prompt batch,
-+// which needs pacing, and token generation, which does not and loses speed to it.
-+#define VK_PACE_HEAVY_GRAPHS 2u
-+
-+// Shared with a governor process when GGML_VK_PACE_CTL names a file: it writes the first three fields.
-+struct vk_pace_control {
-+    std::atomic<uint32_t> budget_us;  // wall time one submission may take, 0 = pacing off
-+    std::atomic<uint32_t> gap_us;     // idle time after each submission
-+    std::atomic<uint32_t> flags;      // VK_PACE_ALL, VK_PACE_HEAVY_GRAPHS
-+    std::atomic<uint32_t> light_graphs;  // graphs VK_PACE_HEAVY_GRAPHS left on the stock path
-+    std::atomic<uint64_t> submits;
-+    std::atomic<uint64_t> busy_us;    // submit to completion, summed
-+    std::atomic<uint64_t> idle_us;    // slept in gaps
-+    std::atomic<uint64_t> max_us;     // longest submission
-+    std::atomic<uint64_t> hist[VK_PACE_HIST_BUCKETS];  // submissions by wall time, see vk_pace_hist_edges_us
-+};
-+
-+enum vk_pace_node {
-+    VK_PACE_NODE_STOCK,  // pacing is off, or VK_PACE_HEAVY_GRAPHS left the graph alone
-+    VK_PACE_NODE_PACED,  // recorded through ggml_vk_pace_dispatch: bounded, waited for, followed by the gap
-+    VK_PACE_NODE_FINE,   // submitted VK_PACE_FINE_NODES at a time, not waited for
-+};
-+
-+struct vk_pace_cost {
-+    float us {};
-+    uint32_t n {};
-+};
-+
-+// A dispatch runs its workgroups in parallel, so a part of it cannot get shorter than one workgroup
-+// takes: cutting finer than that only wastes the GPU. The number of parts is therefore doubled one
-+// step at a time, and only as long as the parts keep getting shorter.
-+struct vk_pace_dispatch_cost {
-+    float us {};             // the whole dispatch, run as it was last cut
-+    uint32_t n {};
-+    uint32_t max_parts {2};
-+    uint32_t prev_parts {};  // the step before max_parts and what a part took then
-+    float prev_mean_us {};
-+    float parts_us {};       // sum over the parts run so far of the dispatch being recorded
-+    float frozen_budget {};  // nonzero once cutting finer stopped helping, at this budget
-+};
-+
-+// one dispatch, or one part of a cut dispatch, recorded in the open command buffer
-+struct vk_pace_item {
-+    uint64_t key;
-+    const vk_pipeline_struct * pipeline;
-+    float est_us;      // of this part
-+    float frac;        // share of the whole dispatch
-+    float workgroups;  // of the whole dispatch
-+    uint32_t parts;    // 0 for a part of attention cut in rounds, see vk_pace_state::round_wgs
-+    bool last;
-+};
-+
-+struct vk_pace_state {
-+    bool node_active {};  // dispatches belong to a graph node that is being paced
-+    bool unwaited {};     // something was submitted since the last paced submission finished
-+    bool graph_stock {};  // VK_PACE_HEAVY_GRAPHS found no heavy node in the graph being computed
-+    uint64_t node_key {};
-+    uint64_t node_flops {};
-+    // A workgroup that runs the whole inner (k) dimension of a heavy node is one long job, however the
-+    // dispatch is cut. The ops that can split k (matrix product, flash attention) split it in up to
-+    // this many pieces, which makes the workgroups short.
-+    uint32_t node_ksplit {1};
-+    bool node_attn {};    // the node is attention: its long dispatches are cut in rounds
-+    float last_us {};     // what the last paced submission took
-+    // The GPU runs a number of a pipeline's workgroups at a time, a round: a part of a dispatch with
-+    // fewer takes as long as a whole round, and one with a round and a half as long as two. How many
-+    // depends on the shader, by the shared memory a workgroup has: on an M1 Max a round of attention
-+    // is 64 workgroups at two head sizes, and a shader with 24 KiB to a workgroup has rounds of 36 and
-+    // 60. Measured once for a pipeline of attention, by ggml_vk_pace_probe_round; 0 while a round of
-+    // it is too short to measure.
-+    std::unordered_map<const vk_pipeline_struct *, uint32_t> round_wgs;
-+    uint32_t dispatch_ord {};
-+    float open_us {};     // estimated cost of the open command buffer
-+    std::vector<vk_pace_item> items;
-+    std::vector<vk_command_buffer *> cmd_buffers;
-+    // measured cost of a dispatch, by node shape and position in the node
-+    std::unordered_map<uint64_t, vk_pace_dispatch_cost> dispatch_cost;
-+    // measured cost per workgroup, used for a shape that has not run yet
-+    std::unordered_map<const vk_pipeline_struct *, vk_pace_cost> pipeline_cost;
-+    std::chrono::steady_clock::time_point next_submit {};
-+};
-+
- struct ggml_backend_vk_context {
-     std::string name;
- 
-@@ -1421,6 +1519,8 @@
-     std::vector<int> query_node_idx;
-     int32_t num_queries {};
-     int32_t query_idx {};
-+
-+    vk_pace_state pace;
- };
- 
- struct ggml_backend_vk_buffer_context {
-diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
---- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-+++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -620,6 +620,23 @@
-     ggml_vk_buffer_write(device->iq_grid_buf, 0, grids.get(), sizeof(vk_iq_grids));
- }
- 
-+// True if the module reads gl_NumWorkGroups. Such a shader sees the size of the dispatch it runs in,
-+// so cutting its dispatch in parts changes what it computes.
-+static bool ggml_vk_spirv_uses_num_workgroups(const uint32_t * code, size_t n) {
-+    for (size_t pos = 5; pos < n;) {
-+        const uint32_t wc = code[pos] >> spv::WordCountShift;
-+        const uint32_t op = code[pos] & spv::OpCodeMask;
-+        if (wc == 0 || op == spv::OpFunction) {
-+            break;
-+        }
-+        if (op == spv::OpDecorate && wc >= 4 && code[pos + 2] == spv::DecorationBuiltIn && code[pos + 3] == spv::BuiltInNumWorkgroups) {
-+            return true;
-+        }
-+        pos += wc;
-+    }
-+    return false;
-+}
-+
- static void ggml_vk_create_pipeline_func(vk_device& device, vk_pipeline& pipeline, size_t spv_size, const void* spv_data, const std::string entrypoint,
-                                          uint32_t parameter_count, std::array<uint32_t, 3> wg_denoms, std::vector<uint32_t> specialization_constants,
-                                          bool disable_robustness, bool require_full_subgroups, uint32_t required_subgroup_size) {
-@@ -791,10 +808,29 @@
-         pipeline_shader_create_info.setPNext(&pipeline_shader_stage_required_subgroup_size_create_info);
-     }
- 
-+    // Paced submission cuts long dispatches along the workgroup grid (vkCmdDispatchBase).
-+    if (!ggml_vk_spirv_uses_num_workgroups(reinterpret_cast<const uint32_t *>(spv_data), spv_size / sizeof(uint32_t))) {
-+        pipeline->split_dims = 0b111;
-+    } else if (pipeline->name.rfind("matmul_id", 0) == 0) {
-+        // tile_idx = gl_WorkGroupID.y + gl_WorkGroupID.z * gl_NumWorkGroups.y
-+        pipeline->split_dims = 0b101;
-+        pipeline->split_dims_z1 = 0b010;
-+    } else if (pipeline->name.rfind("mul_mat_vec", 0) == 0) {
-+        // first_row = NUM_ROWS * (gl_WorkGroupID.x + gl_NumWorkGroups.x * gl_WorkGroupID.z)
-+        pipeline->split_dims = 0b110;
-+        pipeline->split_dims_z1 = 0b001;
-+    }
-+    const bool dispatch_base = (pipeline->split_dims | pipeline->split_dims_z1) != 0;
-+
-+    vk::PipelineCreateFlags pipeline_create_flags {};
-+    if (device->pipeline_executable_properties_support) {
-+        pipeline_create_flags |= vk::PipelineCreateFlagBits::eCaptureStatisticsKHR;
-+    }
-+    if (dispatch_base) {
-+        pipeline_create_flags |= vk::PipelineCreateFlagBits::eDispatchBase;
-+    }
-     vk::ComputePipelineCreateInfo compute_pipeline_create_info(
--        device->pipeline_executable_properties_support ?
--            vk::PipelineCreateFlagBits::eCaptureStatisticsKHR :
--            vk::PipelineCreateFlags{},
-+        pipeline_create_flags,
-         pipeline_shader_create_info,
-         pipeline->layout);
- 
-@@ -814,6 +850,9 @@
-         if (device->pipeline_executable_properties_support) {
-             pipelineFlags2CreateInfo.flags |= vk::PipelineCreateFlagBits2::eCaptureStatisticsKHR;
-         }
-+        if (dispatch_base) {
-+            pipelineFlags2CreateInfo.flags |= vk::PipelineCreateFlagBits2::eDispatchBase;
-+        }
-         pipelineFlags2CreateInfo.setPNext(compute_pipeline_create_info.pNext);
-         compute_pipeline_create_info.setPNext(&pipelineFlags2CreateInfo);
-     }
-@@ -6310,6 +6349,7 @@
-     vk_enable_sync_logger = getenv("GGML_VK_SYNC_LOGGER") != nullptr;
-     vk_memory_logger_enabled = getenv("GGML_VK_MEMORY_LOGGER") != nullptr;
-     vk_instance.allreduce_disabled = getenv("GGML_VK_DISABLE_ALLREDUCE") != nullptr;
-+    ggml_vk_pace_init();
-     const char* GGML_VK_PIPELINE_STATS = getenv("GGML_VK_PIPELINE_STATS");
-     if (GGML_VK_PIPELINE_STATS != nullptr) {
-         vk_pipeline_stats_filter = GGML_VK_PIPELINE_STATS;
-@@ -6979,6 +7019,11 @@
-         }
-     }
- 
-+    // paced: see vk_pace_state::node_ksplit
-+    if (ctx->pace.node_active) {
-+        split_k = std::max(split_k, std::min(ctx->pace.node_ksplit, k / 512));
-+    }
-+
-     // Each split starts on a 256-value boundary; keep the last split nonempty.
-     while (split_k > 1 && ROUNDUP_POW2(CEIL_DIV(uint64_t(k), split_k), 256) * (split_k - 1) >= k) {
-         --split_k;
-@@ -9874,6 +9919,10 @@
-             split_k = shader_core_count * 2 / total_wgs_no_split;
-         }
-     }
-+    if (!use_sparse && ctx->pace.node_active) {
-+        // paced: see vk_pace_state::node_ksplit
-+        split_k = std::max(split_k, std::min(ctx->pace.node_ksplit, KV / 256));
-+    }
- 
-     if (!use_sparse && split_k > 1) {
-         // Try to evenly split KV into split_k chunks, but it needs to be a multiple
-@@ -14307,6 +14356,7 @@
- 
-     if (subctx) {
-         // Submit and wait for any pending work before reallocating the buffers
-+        ggml_vk_pace_discard(ctx);
-         ggml_vk_ctx_end(subctx);
-         ggml_vk_submit(subctx, {});
-         ctx->submit_pending = true;
-@@ -14958,7 +15008,10 @@
-             memset(mset.dst, mset.val, mset.n);
-         }
- 
--        if (ctx->device->serialize_submissions) {
-+        if (ctx->pace.node_active) {
-+            // paced: it has run to completion when this returns, nothing is left pending
-+            ggml_vk_pace_submit(ctx, subctx);
-+        } else if (ctx->device->serialize_submissions) {
-             ggml_vk_submit(subctx, ctx->fence);
-         } else if (almost_ready && !ctx->almost_ready_fence_pending) {
-             ggml_vk_submit(subctx, ctx->almost_ready_fence);
-@@ -14966,7 +15019,9 @@
-         } else {
-             ggml_vk_submit(subctx, {});
-         }
--        ctx->submit_pending = true;
-+        if (!ctx->pace.node_active) {
-+            ctx->submit_pending = true;
-+        }
- 
- #ifdef GGML_VULKAN_CHECK_RESULTS
-         ggml_vk_synchronize(ctx);
-@@ -16589,17 +16644,23 @@
-         submit_count++;
-     };
- 
-+    ggml_vk_pace_begin_graph(ctx, cgraph);
-+
-     for (int i = 0; i < cgraph->n_nodes; i++) {
-         if (first_node_in_batch) {
-             submit_node_idx = i;
-         }
- 
-+        const uint64_t node_flops = ggml_vk_get_node_flops(cgraph->nodes[i]);
-+        // a paced node is submitted by time, from ggml_vk_pace_dispatch, not by flops and node count
-+        const vk_pace_node pace_node = ggml_vk_pace_begin_node(ctx, cgraph->nodes[i], node_flops);
-+        const bool paced = pace_node == VK_PACE_NODE_PACED;
-+
-         {
--            auto node_flops = ggml_vk_get_node_flops(cgraph->nodes[i]);
-             total_flops += node_flops;
- 
-             // Flush the current batch before recording a node that would push it over the flop threshold
--            if (flops_per_submit != 0 && submitted_nodes > 0 && batch_flops + node_flops >= flops_per_submit) {
-+            if (!paced && flops_per_submit != 0 && submitted_nodes > 0 && batch_flops + node_flops >= flops_per_submit) {
-                 vk_context flush_ctx = ggml_vk_get_compute_ctx(ctx);
-                 ggml_vk_ctx_end(flush_ctx);
-                 flush_ctx->exit_tensor_idx = -1;
-@@ -16871,10 +16932,12 @@
- 
-         // Signal the almost_ready fence when the graph is mostly complete (< 20% remaining)
-         bool almost_ready = (cgraph->n_nodes - i) < cgraph->n_nodes / 5;
--        bool submit = (submitted_nodes >= ctx->device->max_nodes_per_submit) ||
--                      (flops_per_submit != 0 && batch_flops >= flops_per_submit) ||
--                      (i + ctx->num_additional_fused_ops >= last_node) ||
--                      (almost_ready && !ctx->almost_ready_fence_pending);
-+        bool submit = paced ? (i + ctx->num_additional_fused_ops >= last_node) :
-+                      ((pace_node == VK_PACE_NODE_FINE && submitted_nodes + 1 >= VK_PACE_FINE_NODES) ||
-+                       (submitted_nodes >= ctx->device->max_nodes_per_submit) ||
-+                       (flops_per_submit != 0 && batch_flops >= flops_per_submit) ||
-+                       (i + ctx->num_additional_fused_ops >= last_node) ||
-+                       (almost_ready && !ctx->almost_ready_fence_pending));
- 
-         bool enqueued = ggml_vk_build_graph(ctx, cgraph, i, cgraph->nodes[submit_node_idx], submit_node_idx, i + ctx->num_additional_fused_ops >= last_node, almost_ready, submit);
- 
-@@ -16920,6 +16983,7 @@
-         ctx->num_additional_fused_ops = 0;
-         ctx->fused_ops_write_mask = 0;
-     }
-+    ctx->pace.node_active = false;
- 
-     ctx->last_total_flops = total_flops;
- 

@@ -19,10 +19,18 @@ Environment=GGML_VK_PACE_HEAVY_GRAPHS=1
 # 3/4 (HK_SYSMEM); with no such file this holds.
 Environment=A3I_CTX=65536
 # A model of this many GiB or more keeps its weights in RAM: the GPU reads its prompt, in
-# batches of 512 tokens or more, and the CPU writes the answer (DOSSIER.md 4.16). 0: no model
+# batches of 512 tokens or more by default, and the CPU writes the answer. 0: no model
 # does. a3i-presets sorts the models under ~/models by it into the router's preset file.
 Environment=A3I_HYBRID_MIN_GB=12
 Environment=GGML_OP_OFFLOAD_MIN_BATCH=512
+# Only the matching dense hybrid worker drops to 64. The preset also checks
+# the model digest and machine before enabling its built-in draft head.
+Environment=A3I_DENSE_SHORT=1
+Environment=A3I_MTP=1
+# When saving a slot, keep the previous longer text thread if it fits.
+# The governor still has to opt in to disk storage.
+Environment=A3I_SLOT_BRANCH=1
+UMask=0077
 ExecStartPre=%h/a3i/systemd/a3i-presets %h/models %t/a3i-models.ini
 # Where the governor's slot cache keeps a model's saved slot (--slot-save-path). The server writes
 # there only when the governor asks it to, which it does only with A3I_SLOT_CACHE_GB above 0.

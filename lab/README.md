@@ -4,8 +4,8 @@ Instruments and raw data behind `../DOSSIER.md`. Unprivileged; nothing here inst
 
 The owner's 2026-12-19 full-steam-ahead run approval is **spent**.
 See [`../DOSSIER.md` §13.2](../DOSSIER.md#132-b7-dense-products-and-the-driver)
-for the local preview and why it did not ship. The commands below record
-the method, not permission to start another run.
+for the 12-19 release exception and the remaining desktop work. The
+commands below record the method, not permission to start another run.
 
 ## Build
 
@@ -147,6 +147,13 @@ can be supplied in a venv.
 python3 honeykrisp.py  # ../deps/b7/drivers.json: revisions, flags, compiler, ICDs and library hashes
 ./b7-server            # ../deps/b7/server/bin/{llama-server,test-backend-ops}, server/build.txt
 ```
+
+`./b7-server --agent` builds the five installed patches plus the test-only
+export harness change. The other modes reproduce their earlier baselines:
+the builder reverses the relevant overlays now folded into the production
+patches, in the disposable source only. Rebuild a lab variant before using
+it with the new patch manifests. Archived measurements use **shipped** for
+the binaries installed at the time, not the 12-19 release.
 
 The driver recipe selects a private pair of prefixes; a second call verifies
 the installed files there. The server builds in a disposable b13019 checkout
@@ -442,9 +449,9 @@ safety stops as above. No system changes. `b7_router.py` generates
 the normal model presets in a private directory, starts the router on
 18733 and the governor on 18735 with private slots, events and lab pace
 control, and checks selection by reading the actual child environment.
-`A3I_DENSE_SHORT=1` belongs on the lab router only. Without it the
-worker inherits the parent threshold. No change to the three shipped
-models. The `build.txt` in `../deps/b7/dense/` identifies this candidate;
+`A3I_DENSE_SHORT=1` is now set by the service. Without it the worker
+inherits the parent threshold. No change to the three cold control
+models. The `build.txt` in `../deps/b7/dense/` identifies the historical candidate;
 the `server` and `trace` builds are not this one.
 
 `b7_agent.py` freezes the calls, two source file results and question.

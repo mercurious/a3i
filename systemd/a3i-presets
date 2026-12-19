@@ -44,6 +44,20 @@ model_bytes() {   # the GGUF files of one model, without a projector
     fi | awk '{ sum += $1 } END { printf "%d\n", sum }'
 }
 
+# An MTP preset is a promise that this exact file has the tested head.
+# A different quant, a second GGUF or an unsupported machine stays draft-free.
+native_head() (
+    local file=$1/Qwen3.8-27B-UD-Q4_K_XL.gguf digest
+    [[ ${A3I_MTP:-0} == 1 && ${GGML_OP_OFFLOAD_MIN_BATCH:-512} == 512 && -f $file ]] || return 1
+    grep -zFxq 'apple,t6001' /sys/firmware/devicetree/base/compatible || return 1
+    awk '/^MemTotal:/ { exit !($2 >= 56 * 1048576) }' /proc/meminfo || return 1
+    shopt -s nullglob dotglob nocaseglob
+    local files=("$1"/*.gguf)
+    [[ ${#files[@]} == 1 && $(stat -Lc %s "$file") == 17659407264 ]] || return 1
+    digest=$(sha256sum <"$file") || return 1
+    [[ ${digest%% *} == 2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211 ]]
+)
+
 tmp=$out.$$
 {
     printf '; Written by a3i-presets at every start of a3i-llama: edits here are lost.\n'
@@ -60,6 +74,9 @@ tmp=$out.$$
             fi
             if [ "$(model_bytes "$path")" -ge $(( min_gib * 1073741824 )) ]; then
                 printf '\n[%s]\nngl = 0\nb = 4096\nub = 4096\nt = %s\ntb = %s\n' "$name" "$threads" "$batch_threads"
+                if [[ $name == Qwen3.8-27B-GGUF ]] && native_head "$path"; then
+                    printf 'spec-type = draft-mtp\nspec-draft-n-max = 3\n'
+                fi
             fi
         done
     fi

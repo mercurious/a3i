@@ -7444,16 +7444,32 @@ of §11.5 is separate.
 
 ### 13.2 B7. Dense products and the driver
 
+**Release decision, 2026-12-19.** After the handback the owner approved
+`v2026.12.19` for the short-turn gains **despite** the desktop misses.
+This is an exception for this release, not a change to §11.4's bars or
+permission for another benchmark session. The normal installer carries
+the measured runtime on b13019, not the private Mesa, profiling or test
+harness changes. See [Short agent turns](README.md#short-agent-turns).
+
+**Next sprint: desktop responsiveness.** Keep the 118 FPS worst-window
+and 1.1% late-reading limits. Distinguish §4.108's loss with no paced
+submits from §4.100's long-read stalls. Join the client timestamps to
+compositor deadlines, rendering and scanout before another pacing
+change (§13.4). Keep the same completed tasks, foreground work and
+cold regression. Track §4.88's two halts separately; no client was
+identified.
+
+#### Original qualification decision
+
 **Handback, 2026-12-19. The one-session run approval is spent.**
-**Local preview, not a release.** No permission carries over to another
-run, deployment, push or tag. The implementation through `c6dcd73b31`
+At handback the build was a local preview. The implementation through `c6dcd73b31`
 is built locally. The rest of the evidence follows it. No live unit,
 kernel, preset or driver change. §4.108 records exit and live state.
 The original work order below is historical.
 
-#### What to try
+#### Reproducing the private measurements
 
-[Agent preview on the M1 Max](README.md#agent-preview-on-the-m1-max).
+The following describes the isolated lab setup, not the installed service.
 Leave the installed router empty. `./lab/a3i-preview` for the ARM
 path. `./lab/a3i-preview --short --mtp` for the fastest measured
 turns on the pinned Qwen3.8 27B. Use `http://127.0.0.1:18735/v1`;
@@ -7475,8 +7491,8 @@ candidate and unchanged live controls (§4.101), matched short turns,
 disk return and even drafting without a paced submit missed §11.4.
 Two GPU halts after the last answer of one shipped scrolling control
 stopped the lab (§4.88). No client identified. The lab now drains
-its frame clients; no further halts observed. Do not promote the
-preview or lower the bar. The next useful distinction is time spent
+its frame clients; no further halts observed. This was the reason
+for holding the preview at handback. The next useful distinction is time spent
 after the update leaves the client (§13.4), not another blind sweep
 of gaps or an assumed speed ratio to Splash.
 

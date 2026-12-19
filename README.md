@@ -13,7 +13,8 @@ slices of a few milliseconds while somebody is using the machine for light-to-me
 - **Onboard Tech Support**: After a macOS software update, Asahi Linux loses its default boot. Once booted back into Asahi Linux, Qwen4 on a3i in Pi figured out how to use ASKPASS to get `sudo` after it found the `asahi-bless` package to restore the desired default boot, all in about 15 minutes. The user only had to enter the prompt for help in `pi` and their `sudo` password at the prompt.
 
 ## Benchmarks
-a3i is faster than stock llama.cpp on Vulkan in Asahi Linux but macOS on Metal remains faster.
+The 12-19 release speeds up [short Qwen3.8 agent turns](#short-agent-turns).
+**Desktop responsiveness is still below target.** Expect dropped frames under load.
 
 **M1 Max, 64 GB.** How fast a long prompt is read, with stock llama.cpp on Vulkan under Asahi,
 with a3i, and with stock llama.cpp on Metal under macOS on the same machine:
@@ -21,27 +22,21 @@ with a3i, and with stock llama.cpp on Metal under macOS on the same machine:
 | Model | Setup | Prompt t/s | Generation t/s | Worst FPS while the prompt is read |
 |---|---|---|---|---|
 | Gemma-4-E4B q4_0, 5.2 GB | Asahi, stock llama.cpp Vulkan | 268.3 | 19.4 | 110 |
-| | **Asahi, a3i** | **329.8** | **20.1** | **120** |
+| | **Asahi, a3i** | **316.6** | **19.7** | **113.6** |
 | | macOS, stock llama.cpp Metal | 875.0 | 56.2 | 119 |
 | Inkling-2-Mini UD-Q4_K_XL, 17.6 GB | Asahi, stock llama.cpp Vulkan | 72.6 | 7.3 | 72 |
-| | **Asahi, a3i** | **111.1** | **7.6** | **119** |
+| | **Asahi, a3i** | **106.6** | **7.0** | **93.4** |
 | | macOS, stock llama.cpp Metal | 156.1 | 6.2 | 120 |
 | Qwen4-35B-A3B UD-Q4_K_XL, 36.2 GB | Asahi, stock llama.cpp Vulkan | 132.0 | 17.1 | 64 |
-| | **Asahi, a3i** | **214.4** | **15.6** | **118** |
+| | **Asahi, a3i** | **201.3** | **15.9** | **101.9** |
 | | macOS, stock llama.cpp Metal | 495.2 | 39.0 | 120 |
 
-- **The desktop keeps its frames.** Stock Vulkan drops a 120 Hz desktop to 64–110 FPS while it
-  reads a prompt. a3i holds 118–120, beside a scrolling Chrome too.
-- **The prompt is read faster than stock reads it**: 123%, 153% and 162% of stock Vulkan.
-  Generation is at 91–104% of it.
-- **Metal is still ahead**: a3i reads at 38%, 71% and 43% of its speed, and generates at 36–40%
-  on Gemma and Qwen4. Inkling generates faster under a3i than on Metal.
-
-One request each, a prompt of 3,000 to 6,400 tokens and then the answer, on a clean desktop,
-median of three rounds; FPS is the lowest 5 s of es2gears. The a3i rows are the installed setup
-of 2026-12-14 (`DOSSIER.md` §4.28), the others were taken on 12-11 (§4.15, where the same request
-is also run beside Chrome, and against [Splash](https://github.com/paperniuk/splash) on macOS).
-[`CHANGELOG.md`](CHANGELOG.md) has what each release gained.
+One prompt of 3,000 to 6,400 tokens and then the answer, median of three rounds;
+FPS is the lowest eligible 5 s es2gears window. The 12-19 a3i candidate ran at
+65,536 context on AC with 0.55–0.85 other CPU cores busy and no scripted scrolling.
+Alongside scrolling, Chrome was 6.5–11.8% late during reads, above the 1.1% limit
+(`DOSSIER.md` §4.101). Stock rows are earlier 8,192-context measurements (§4.15),
+not a same-day comparison. See [`CHANGELOG.md`](CHANGELOG.md) for the release history.
 
 **M1 MacBook Air (2020), 8 GB.** The same on the 60 Hz Air, with the two models that fit it:
 
@@ -65,7 +60,7 @@ Air's RAM stays available and about 4 GiB of the rest of the desktop goes to swa
 
 | Path | What | Details |
 |---|---|---|
-| `patch/` | Three Vulkan patches (paced submission, LOW queue and matrix-product tile) and one server patch for prompt reuse and the dashboard | `patch/README.md` |
+| `patch/` | Vulkan pacing, priority and tiles; ARM products; server selection, cache and dashboard observations | `patch/README.md` |
 | `governor/` | `a3i-governor`, a small Rust proxy in front of `llama-server` that sets the pace | `governor/README.md` |
 | `systemd/` | User units that run the server and the governor with the desktop session | `governor/README.md`, "As services" |
 | `plasmoid/` | A Plasma 6 panel widget: a3i's state, the models, load and eject, the services | `plasmoid/README.md` |
@@ -150,10 +145,11 @@ The router loads one model at a time, so the downloads add up on disk, not in RA
 | `gemma` | [Gemma-4-E4B q4_0](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf) | 5.2 GB | 8 GB+ | `gemma-4-E4B_q4_0-it` |
 | `inkling` | [Inkling-2-Mini UD-Q4_K_XL](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF) | 17.6 GB | 32 GB+ | `Inkling-2-Mini-GGUF` |
 | `qwen4` | [Qwen4-35B-A3B UD-Q4_K_XL](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-Q4_K_XL) | 36.2 GB, two shards | 64 GB+ | `Qwen4-35B-A3B-GGUF` |
+| `qwen38` | [Qwen3.8-27B UD-Q4_K_XL](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/blob/4af51b3542f775b0a8e4b310bfb3f17e01c306c9/Qwen3.8-27B-UD-Q4_K_XL.gguf) | 17.7 GB | 64 GB+ | `Qwen3.8-27B-GGUF` |
 
-The cutoffs use Linux's visible RAM (7, 28 and 56 GiB respectively), not current free memory.
-They are selection limits, not guarantees: the 8 GB Air used swap with Gemma, and the two
-larger models were measured on a 64 GB M1 Max. **Inkling on 32 GB:** at the default context
+The cutoffs use Linux's visible RAM (7 GiB for Gemma, 28 for Inkling, 56 for both Qwens),
+not current free memory. They are selection limits, not guarantees: the 8 GB Air used swap
+with Gemma. The larger models were measured on a 64 GB M1 Max. **Inkling on 32 GB:** at the default context
 its projected buffers alone take about 31 GiB, before the desktop and other applications
 (`DOSSIER.md` §4.46). These are the benchmark weights only, without vision projectors or
 separate drafts.
@@ -191,23 +187,23 @@ curl -s http://127.0.0.1:8088/v1/chat/completions -H 'content-type: application/
 
 What to expect:
 
-- While you are at the desktop the prompt is processed at 96–99% of the unpaced speed and the
-  desktop keeps its frame rate (`DOSSIER.md` §4.18). After 10 s without input the slices get
-  longer still, and are back at the desktop's pace within about 0.1 s of the next input. Token
-  generation is not paced.
+- The governor targets 8 ms slices while you are at the desktop. After 10 s without input
+  it allows 16 ms, switching back within about 0.1 s of the next input. These are budgets,
+  not frame guarantees. Token generation is not paced.
 - A model of 12 GiB or more keeps its weights in RAM: the GPU reads the prompt and the CPU
   writes the answer. On the 17.6 GB model that measured 106–110 tokens a second for the prompt
-  and 7.1–7.6 for the answer, at 8,192 tokens of context (`DOSSIER.md` §4.16, §4.18); a prompt
-  under 512 tokens is read by the CPU. Smaller models are all on the GPU. A long first prompt,
-  such as an agent's system prompt, takes minutes; later turns reuse it.
-- A long context keeps the desktop's frames too: 112–120 FPS in the worst 5 s at 16,000 to
-  60,000 tokens, read at 88–95% of the speed it had before 2026-12-14, when the two large models
-  dropped the desktop to 82–100 FPS there (`DOSSIER.md` §4.30).
+  and 7.1–7.6 for the answer, at 8,192 tokens of context (`DOSSIER.md` §4.16, §4.18).
+  Most large matrix products move to the GPU at 512 new positions, or 64 on eligible
+  dense Qwen 27B workers. Smaller models are all on the GPU.
+- A long first prompt can take minutes. A 25,433-token Qwen3.8 read on the M1 Max
+  fell to 78.3 FPS, but the following compacted conversation reused 6,393 of
+  6,396 matching tokens (`DOSSIER.md` §4.100). Later turns need not reread everything.
 - Asking for another model unloads the loaded one, and its prompt cache with it. With the
   slot cache on (the panel widget's "Keep conversations on disk", or
   `install.sh --slot-cache 32`), the governor saves the model's last
-  conversation to `~/.cache/a3i/slots` first, and when you come back to it, or after a restart,
-  only what is new is read. A 60,000-token conversation answered its next turn after 4.4 s on
+  conversation to `~/.cache/a3i/slots` first. A shorter side request can leave room in
+  that file for the preceding longer text conversation too. The files contain recoverable
+  text. A 60,000-token conversation answered its next turn after 4.4 s on
   Gemma, 19.4 s on Inkling and 15.3 s on Qwen4, load included, against 9 to 18 minutes without
   the cache, and the desktop kept 115–117 FPS where reading it cold dropped Gemma's to 28
   (`DOSSIER.md` §4.53). A saved conversation takes 0.3–3 GB of disk. An edit can reuse only
@@ -236,83 +232,68 @@ this history in memory only. `--no-texts` hides the texts without turning off th
 
 ![The a3i panel widget's popup with a model loaded, the Chat and Dashboard buttons first, conversations kept on disk](plasmoid/screenshots/popup-dark.png)
 
-### Agent preview on the M1 Max
+### Short agent turns
 
-**Experimental, not installed by `install.sh`.** The preview speeds up short Qwen3.8
-turns but has not met the desktop frame requirements. It uses a separate router,
-governor and cache. It does not change the panel widget or the service at `:8088`.
-
-On the 64 GB machine, start from an existing a3i build with `build-src` at
-`b13019`, the release governor, Python 3 and `ovnfs`. From this checkout:
+Use the normal governor on **port 8088**. If you already have the measured GGUF,
+the update picks it up at the next server start. Otherwise, on a 64 GB Mac:
 
 ```sh
-./lab/b7-server --agent       # once; private build under deps/b7/agent
-./lab/a3i-preview             # ARM CPU products, usual 512-token offload threshold
+curl -fsSL https://raw.githubusercontent.com/mercurious/a3i/main/install.sh | bash -s -- --models qwen38
 ```
 
-Finish active work and eject the installed model first. Use **one service at a time**.
-Open [chat](http://127.0.0.1:18735/a3i/chat) or the
-[preview dashboard](http://127.0.0.1:18735/a3i/dashboard). The OpenAI base URL
-is `http://127.0.0.1:18735/v1`. To return to the installation, press **Ctrl-C**
-in the preview terminal and use `http://127.0.0.1:8088` again.
+Choose `Qwen3.8-27B-GGUF` in [chat](http://127.0.0.1:8088/a3i/chat) or your
+agent. No separate draft download. The router uses earlier GPU offload for
+compatible dense hybrid Qwen 27B models. On a 64 GB M1 Max it also uses the
+built-in draft head for up to three proposals at a time after checking the
+full SHA-256 at service start. The measured `Qwen3.8-27B-UD-Q4_K_XL.gguf`
+must be the only GGUF in `~/models/Qwen3.8-27B-GGUF/`. Other weights, a
+projector or a custom offload threshold keep the ordinary generation path.
 
-For the fastest measured Qwen3.8 turns, start `./lab/a3i-preview --short --mtp` instead.
-The options are independent and off by default:
+M1 Max 64 GB, Qwen3.8 27B, AC, 65,536-token context, three rounds each
+after model load. Median seconds through the same completed work, previous
+installed binaries versus the new engine, both on private ports. The desktop
+was in use (0.58–1.00 other CPU cores); “clean” means no scripted scrolling.
 
-| Option | Effect |
-|---|---|
-| `--short` | Send eligible dense Qwen 27B batches to the GPU from 64 tokens. The CPU still generates. This can cost desktop frames. |
-| `--mtp` | Use the model's built-in head to propose up to three tokens at a time. Checks the whole file at startup. Requires `~/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf` from [Unsloth](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF) as the only GGUF in that directory. No separate draft download. |
-| `--remember` | Keep up to 8 GiB of conversation state across model changes and restarts, **including recoverable text**, under `$XDG_CACHE_HOME/a3i-preview/slots` (normally `~/.cache/a3i-preview/slots`). This is separate from the installed slot cache. |
-
-On the M1 Max 64 GB, Qwen3.8 27B, AC, 65,536-token context, three rounds each
-after model load. Median seconds through the same completed work, installed
-binaries versus `--short --mtp` on private ports. The desktop was in use
-(0.58–1.00 other CPU cores); “clean” means no scripted scrolling.
-
-| Work | Installed, clean | Preview, clean | Installed, scrolling | Preview, scrolling |
+| Work | Previous, clean | New, clean | Previous, scrolling | New, scrolling |
 |---|---:|---:|---:|---:|
 | Two returns after file reads, through the correct answer | 116.82 | **24.08** | 117.39 | **24.70** |
 | Edit one timeout and return the full file | 62.83 | **20.24** | 65.30 | **21.30** |
 
-Start without either option for less GPU work. In a separate comparison before
-the long-prompt fix, the same ARM code took 59.83 s clean and 62.34 s scrolling
-on the two returns. It matched the installed token counts and submitted no
-paced GPU work (AC, 0.70–0.97 other cores, `DOSSIER.md` §4.97).
+**Tradeoff:** the new worker fell to 113.2 FPS on the scrolling tool returns.
+Chrome was 3.4–5.3% late reading them. A previous-binary control finished
+correctly but the GPU halted twice during lab teardown (`DOSSIER.md` §4.88,
+§4.93–4.94 and §4.103). These are specific short tasks, not a speedup for long
+prompts or all models. Both earlier offload and drafting can change greedy answers.
 
-For file edits while working, `./lab/a3i-preview --mtp` kept the usual offload
-threshold. The same edit took 30.09 s clean and 29.25 s scrolling. Chrome was
-1.3–1.8% late reading, down from 4.9–7.3% with both options but still over the
-limit (AC, three rounds, 0.66–1.02 other cores, `DOSSIER.md` §4.108).
+For less GPU work, set `A3I_DENSE_SHORT=0` and keep drafting. The same edit took
+30.09 s clean and 29.25 s scrolling. Chrome was 1.3–1.8% late reading it, down
+from 4.9–7.3% with both options, still above target (AC, three rounds,
+0.66–1.02 other cores, `DOSSIER.md` §4.108).
 
-With both options on, the preview fell to 113.2 FPS on the scrolling tool returns.
-Chrome was 3.4–5.3% late reading them, above the 1.1% limit. One installed-binary
-control finished correctly but the GPU halted twice during lab teardown.
-See `DOSSIER.md` §4.88, §4.93–4.94 and §4.103. These are specific short tasks,
-not a speedup for long prompts or all models.
+To switch off both, run `systemctl --user edit a3i-llama.service` and add:
 
-Short offload and multi-token verification can change even greedy answers. For a
-comparison with the original generation path, omit both options. With `--remember`,
-the saved slot can also keep the previous, longer text conversation if it is still
-in RAM and fits. To resume, the client must send the same history plus new input.
-This is not a chat archive. Running without the option does not read or erase the files.
+```ini
+[Service]
+Environment=A3I_DENSE_SHORT=0
+Environment=A3I_MTP=0
+```
+
+Then `systemctl --user restart a3i-llama`. To go back to the defaults remove
+those two lines and restart. This does not disable the ARM speedup.
 
 If your agent shortens a conversation, keep the tool call IDs, names, arguments
 and the result lines the next turn needs. In the fixed file task a summary alone
 made the model ask to read a file again, with or without cache reuse. Keeping
 those records let it answer directly (`DOSSIER.md` §4.98).
 
+With disk caching enabled, send the same history plus new input to resume.
 After a title request and an eject, keeping the earlier conversation took the next
 tool call from 31.38 to 20.81 seconds including reload, versus saving just the title.
 The extra state cost 190 MiB for that conversation (same setup, AC, three clean rounds,
 0.67–0.75 other cores, `DOSSIER.md` §4.104).
 
-To stop saving and erase **only the preview cache** while running with `--remember`:
-
-```sh
-curl -fsS -H 'content-type: application/json' -d '{"gb":0}' http://127.0.0.1:18735/a3i/slots/limit
-curl -fsS -X DELETE http://127.0.0.1:18735/a3i/slots
-```
+The optional lab launcher and its cache under `$XDG_CACHE_HOME/a3i-preview`
+are separate. The installation never imports those files.
 
 ### omp and Pi
 
@@ -339,6 +320,8 @@ If you already have a config, or install the harness later:
 | Context size per model (65,536; on a Mac with less than 28 GB of RAM, 32,768, and under 12 GB 16,384) | `A3I_CTX` in `systemd/a3i-llama.service`; `install.sh` writes the smaller sizes to `~/.config/systemd/user/a3i-llama.service.d/a3i-context.conf`, which overrides it |
 | GPU memory one model may use (Honeykrisp's default, half of RAM; on a Mac with less than 28 GB of RAM, ¾) | `HK_SYSMEM` (bytes) in that same `a3i-context.conf` |
 | Which models keep their weights in RAM (12 GiB and more; 0 for none, 1 for all) | `A3I_HYBRID_MIN_GB` in `systemd/a3i-llama.service`; `systemd/a3i-presets` writes the router's preset file from it at every start |
+| Earlier dense offload and embedded drafting | `A3I_DENSE_SHORT` and `A3I_MTP` in `a3i-llama.service` (1; set either to 0 to disable it). See [Short agent turns](#short-agent-turns) |
+| Retain a longer text conversation behind a short request when saving to disk | `A3I_SLOT_BRANCH` in `a3i-llama.service` (1; 0 saves only the live slot). Does not turn on disk caching |
 | Slots (1), models loaded at once (1) | `ExecStart` of `systemd/a3i-llama.service` |
 | Budget while the desktop is in use (8 ms; 3 ms was the default until 2026-12-12) | `--budget-us` on the `ExecStart` of `systemd/a3i-governor.service`; `GGML_VK_PACE_BUDGET_US` in `a3i-llama.service` is what holds with the governor stopped |
 | When the desktop counts as idle (10 s), and the budget then (16 ms; 0 is full speed) | `--idle-s` and `--idle-budget-us`, same place |
@@ -374,6 +357,7 @@ patch -p1 -N -d build-src -i patch/ggml-vulkan-pace.patch
 patch -p1 -N -d build-src -i patch/ggml-vulkan-low-priority.patch
 patch -p1 -N -d build-src -i patch/ggml-vulkan-honeykrisp-tiles.patch
 patch -p1 -N -d build-src -i patch/llama-server-cache.patch
+patch -p1 -N -d build-src -i patch/ggml-cpu-arm.patch
 
 # the patched llama-server, into lab/llama-paced/bin; a build-a3i configured another way has to go first
 cmake -S build-src -B build-a3i -G Ninja -DCMAKE_BUILD_TYPE=Release \

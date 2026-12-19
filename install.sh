@@ -68,7 +68,7 @@ usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
   --token TOKEN    GitHub token, for a private repository, or $A3I_TOKEN
   --llama-ref TAG  llama.cpp to patch                    (default b13019)
   --llama-src DIR  build from this llama.cpp tree instead of fetching one
-  --models LIST    download gemma,inkling,qwen4 (one or more, comma-separated;
+  --models LIST    download gemma,inkling,qwen4,qwen38 (comma-separated;
                    also A3I_MODELS). Only models offered for this RAM.
   --no-models      skip model selection and downloads (also A3I_MODELS=none)
   --no-deps        do not install packages with dnf
@@ -451,7 +451,14 @@ model_info() {
                 '24719106144 df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6 Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf'
                 '11520258240 419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4 Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf'
             ) ;;
-        *) die "unknown model '$1': use gemma, inkling, qwen4 or none" ;;
+        qwen38)
+            model_min=56
+            model_label='Qwen3.8-27B UD-Q4_K_XL'
+            model_base=unsloth/Qwen3.8-27B-GGUF/resolve/4af51b3542f775b0a8e4b310bfb3f17e01c306c9
+            model_files=(
+                '17659407264 2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211 Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf'
+            ) ;;
+        *) die "unknown model '$1': use gemma, inkling, qwen4, qwen38 or none" ;;
     esac
 }
 
@@ -460,7 +467,7 @@ gb() { LC_ALL=C awk -v bytes="$1" 'BEGIN { printf "%.1f GB", bytes / 1e9 }'; }
 choose_models() {
     local id file total offered=0
     step "Optional text models from Hugging Face for this Mac"
-    for id in gemma inkling qwen4; do
+    for id in gemma inkling qwen4 qwen38; do
         model_info "$id"
         if (( mem_kib >= model_min * 1048576 )); then
             total=0
@@ -531,7 +538,7 @@ plan_models() {
     local id file size rel dest part have_bytes dir dev avail reserve build_dev=''
     local -a ids
     local -A need=() dirs=() seen=()
-    [[ "$MODELS" =~ ^[a-z0-9]+(,[a-z0-9]+)*$ ]] || die "use --models gemma,inkling,qwen4 or --no-models"
+    [[ "$MODELS" =~ ^[a-z0-9]+(,[a-z0-9]+)*$ ]] || die "use --models gemma,inkling,qwen4,qwen38 or --no-models"
     IFS=, read -ra ids <<<"$MODELS"
     for id in "${ids[@]}"; do
         model_info "$id"
@@ -934,7 +941,8 @@ fi
 apply_patches() {
     local p name
     for p in "$DIR/patch/ggml-vulkan-pace.patch" "$DIR/patch/ggml-vulkan-low-priority.patch" \
-        "$DIR/patch/ggml-vulkan-honeykrisp-tiles.patch" "$DIR/patch/llama-server-cache.patch"; do
+        "$DIR/patch/ggml-vulkan-honeykrisp-tiles.patch" "$DIR/patch/llama-server-cache.patch" \
+        "$DIR/patch/ggml-cpu-arm.patch"; do
         if [ ! -f "$p" ]; then
             die "missing $p"
         fi
