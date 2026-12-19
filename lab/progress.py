@@ -258,18 +258,23 @@ def alive(pid):
 
 def watched():
     """The state a run left, or with none in flight the newest server log that is still being written."""
-    dead = None  # the log of a run that left a state and is gone
+    dead = None
+    finished = 0
     try:
         s = json.loads(STATE.read_text())
         if "ended" not in s and alive(s["pid"]):
             return s
         dead = s.get("log")
+        # A plan can start several servers in a minute. Its previous logs
+        # aren't a second, unplanned run when the last one closes.
+        finished = s["ended"] if "ended" in s else STATE.stat().st_mtime
     except (OSError, ValueError):
         pass
-    logs = [(p.stat().st_mtime, p) for p in RES.rglob("gate1-*.log") if str(p) != dead]
+    logs = ((p.stat().st_mtime, p) for p in RES.rglob("gate1-*.log") if str(p) != dead)
     mtime, log = max(logs, default=(0, None))
-    return {"log": str(log), "started": log.stat().st_birthtime if hasattr(log.stat(), "st_birthtime") else mtime,
-            "script": "a run without a plan"} if time.time() - mtime < 60 else None
+    if mtime <= finished or time.time() - mtime >= 60:
+        return None
+    return {"log": str(log), "started": getattr(log.stat(), "st_birthtime", mtime), "script": "a run without a plan"}
 
 
 def texts(full):

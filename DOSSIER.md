@@ -4963,6 +4963,30 @@ No panel runs at one column, and q4_K's dot is unchanged. This justifies
 the server, not a release or a draft. No new halt, fault, timeout,
 suspend or OOM kill.
 
+### 4.76 B7: shorter CPU reads with the original greedy ids
+
+2026-12-19 01:27–01:29, `lab/b7_cpu.py host-arm --arm panel-symbol`.
+Repeat §4.70's **hybrid** input on the §4.75 CPU build, unchanged
+512-token floor. AC, 0.74 / 0.71 other cores, both Tern panes shown,
+Reduce Motion on. 30.88 GiB or more available afterwards. No additional
+halt, fault, timeout, suspend or OOM kill. `lab/results/b7/host-arm/`.
+
+| 96 in, 64 sampled | Read s | Generate t/s | End s | Worst FPS read / generation |
+|---|---|---|---|---|
+| Shipped hybrid | 20.06 / 20.05 | 4.58 / 4.52 | 33.83 / 34.00 | 114.8 / 114.6 |
+| ARM hybrid | 11.52 / 12.21 | 4.57 / 4.56 | 25.30 / 26.02 | 114.4 / 113.7 |
+
+- Both new servers matched all **64/64 greedy ids**, no paced submissions.
+  25.2 / 23.5% off time to finish. Unlike the isolated dots, no material
+  difference in generation. The second round held 118.0 FPS or more;
+  the first missed. Not a scrolling or release result.
+- `lab/results/b7/agent-arm1/run.log`: the next preflight found the
+  console busy, no server started. The finished plan's earlier log
+  was only 53 s old. `progress.watched` excluded the last server log
+  but still reported that earlier one as an unplanned run for a minute.
+  A log older than the finished plan is not a new run. The existing
+  console stayed open; the change applies at its next start.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5065,6 +5089,7 @@ decode runs unpaced (§4.9).
 | B7. Worker boundary | **231 CPU checks and both edges passed** (§4.73). | No paced submits at 63; paced at 64, 511 and 512 | Check the four-token tail and actual worker. |
 | B7. Cached tools | **Time and answers passed; frames failed** (§4.74). Two returns in 28–31 s, worst 110.4 FPS; both arms under the bar. | ≥5% to finish, correct arguments, 118 FPS and ≤1.1% Chrome late reading | Test short CPU work with no extra GPU load. |
 | B7. ARM products | **Bitwise and local cost checks passed** (§4.75). Four-column panels in the activation workspace, ordinary weight order. | 448,713 graph outputs equal; verify turns separately | Keep the installed CPU library. |
+| B7. ARM hybrid | **64/64 greedy ids twice**, 23–25% off the 96-in request; no material generation gain (§4.76). | Same work, ≥5% and frames | One of two missed frames; check cached tasks. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,

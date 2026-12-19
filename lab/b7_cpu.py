@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 b7_cpu.py LABEL [--floor CHECK]   Qwen3.8, b13019, 65,536, 96 in / 64 sampled.
+"""python3 b7_cpu.py LABEL [--floor CHECK | --arm CHECK]   Qwen3.8, 65,536, 96 in / 64 sampled.
 
 Below 512 new tokens both phases run on CPU. Compare the shipped hybrid to
 CPU with and without repack on the same greedy work. Two opposite orders,
@@ -8,6 +8,7 @@ release gate. Require the lab console, empty router and governor dashboard.
 
 --floor: after b7_widths.py CHECK, change only the hybrid threshold to 64
 for two more requests. Same control, same 92-token batch and four-token tail.
+--arm: after b7_panel.py CHECK, require the same greedy ids as §4.70.
 """
 import json
 import re
@@ -17,6 +18,7 @@ import time
 
 import b7_profile
 import b7_queue
+import b7_router
 import bench
 import gate1
 import metal
@@ -69,26 +71,39 @@ def arm(data, row, spec):
             prompt = metal.long_tokens(MODEL, 96)
             body = dict(prompt=prompt, temperature=0, seed=42, ignore_eos=True, n_predict=64,
                         cache_prompt=False, return_tokens=True)
-            data.setdefault('request', body)
+            if body != data.setdefault('request', body):
+                raise RuntimeError('prompt or sampler changed from the reference')
+            if 'cpu_sha256' in data and data['cpu_sha256'] not in row['mapped'].values():
+                raise RuntimeError('CPU backend differs from the checked graph library')
             with gate1.desktop(None):
                 row['gears'] = run.GEARS.windows
                 row['idle_power'] = bench.idle_power(6)
                 request(data, row, srv.pid, body)
+                if 'greedy' in data and row['tokens'] != data['greedy']:
+                    raise RuntimeError('greedy ids differ from the shipped hybrid')
         finally:
             if gate1.CTL.exists():
                 gate1.pace_set(0, 0, 0)
 
 
-def main(label, check):
+def main(label, mode=None, check=None):
     run.RES = run.LAB / 'results/b7' / label
     run.RES.mkdir(parents=True)
     parity.register(MODEL)
     b7_profile.watched()
-    arms = {'floor': 'min_batch=64'} if check else ARMS
+    arms = {None: ARMS, '--floor': {'floor': 'min_batch=64'}, '--arm': {'arm': f'lib={b7_router.ARM}'}}[mode]
     order = [*arms, *reversed(arms)]
     data = b7_profile.conditions(len(order))
     del data['build']  # not the lab overlay: record the actual mapped libraries instead
-    if check:
+    if mode == '--arm':
+        prior = json.loads((run.RES.parent / check / 'panel.json').read_text())
+        row, = [r for r in prior['runs'] if r['name'] == 'check-panel']
+        control = json.loads((run.RES.parent / 'qwen38-host/cpu.json').read_text())
+        if not row.get('values') or 'error' in row:
+            raise RuntimeError('ARM panel not qualified')
+        data.update(checked=check, cpu_sha256=row['cpu'], request=control['request'], greedy=control['runs'][0]['tokens'])
+        progress.note('Qwen3.8: test all 64 greedy ids against the shipped hybrid. Same 512-token floor.')
+    elif mode == '--floor':
         prior = json.loads((run.RES.parent / check / 'widths.json').read_text())
         row, = prior['runs']
         if (not {64, 92}.issubset(prior['widths']) or row.get('passed') != 33 * len(prior['widths'])
@@ -106,9 +121,9 @@ def main(label, check):
 
 
 if __name__ == '__main__':
-    if not ((len(sys.argv) == 2 or (len(sys.argv) == 4 and sys.argv[2] == '--floor'))
+    if not ((len(sys.argv) == 2 or (len(sys.argv) == 4 and sys.argv[2] in ('--floor', '--arm')))
             and all(re.fullmatch(r'\w[\w-]*', value) for value in sys.argv[1::2])):
         sys.exit(__doc__)
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, b7_queue.interrupt)
-    main(sys.argv[1], sys.argv[3] if len(sys.argv) == 4 else None)
+    main(*sys.argv[1:])
