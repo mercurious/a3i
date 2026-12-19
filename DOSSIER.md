@@ -6095,6 +6095,65 @@ Within the lab's observed variation; not a general quality test. The
 Keep f16. No Gemma change, 32 GB inference claim or hidden per-session
 format switch.
 
+### 4.106 B3: where a narrow routed tile pays on a cached tool call
+
+12-19 07:48–08:05. Qwen4, §4.39's 128 × 32 quantised `MUL_MAT_ID`
+tile only. **Primary:** wall to the correct streamed tool call on the
+*return*. Not throughput of all requests including the seed. `lab/b3_route.py`,
+`lab/results/b7/{route-crossover,route-router,route-batches}/`.
+AC, both dashboards shown, 0.69–1.03 other cores during measured
+calls, ≥15.69 GiB available after them. No further GPU halt, fault,
+timeout, suspend or OOM. No Chrome workload.
+
+- `route-crossover`: **16/16** CPU matches using §4.37's captured
+  expert ids at four widths. The direct shipped worker loaded the right
+  Vulkan library and driver but did not log LOW. Stopped before any
+  request. The comparisons below use the real router on private ports,
+  verifying both the worker's environment and its libraries. All six
+  workers also logged LOW. Same hybrid preset, threshold 512, 65,536,
+  active 8 ms, no draft. Fedora `9db58d81fd7d…` throughout. Shipped
+  Vulkan `342d569400c5…`, narrow `eb57f21df140…`. Separate b13019
+  builds; CPU binaries `9acfbf786996…` and `9f3a08efea31…`, **not**
+  a swap of a single shared object.
+- `route-router`: identical **40 greedy ids** at 512 on the two
+  servers. Completed the first shipped arm. At 511 the narrow worker
+  correctly called `read_file` with `src/main.rs` but the instrument
+  stopped: **267 paced submits**, not the expected zero. 2,249 reused,
+  511 + 4 evaluated as verified in the log, 40 generated. 18.16 s.
+- `route-batches`: kept those product, greedy and shipped controls
+  after checking inputs and hashes. Completed both orders. Separately
+  enabled `GGML_SCHED_DEBUG=2` on a direct narrow worker with the
+  same ids and prefixes, ending after one sample. On 511, **all
+  1,032 dense and 240 routed assignments on CPU** across the request,
+  but Vulkan had 142 RMS normalisations, 224 multiplies, 10 attention
+  nodes and other work. At 512 it had **506 dense and 117 routed
+  products**. `ggml_vk_get_op_batch_size` tests the third dimension
+  for `MUL_MAT_ID`, the second for `MUL_MAT`, but the row count for
+  many other operations. A submit alone does not identify placement.
+  Do not use the debug run for speed.
+
+Each rendered request was 2,764 tokens. Vary the cached prefix, not
+the total length. Prime anew before each call; the four-token tail
+is in the rate. All **16/16** timed calls correct, 40 tokens out at
+the first three widths and 35 on the last, no paced generation submits.
+First order shipped then narrow, increasing widths; reverse both for
+the second. Worst eligible 5 s FPS over the request, not the seed.
+
+| New before tail | Reused | Shipped read t/s | Narrow read t/s | Shipped wall s | Narrow wall s | Wall saved | Worst FPS shipped / narrow |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 512 | 2,248 | 111.7 / 116.8 | 130.0 / 131.6 | 7.790 / 7.048 | 6.477 / 6.601 | **16.8 / 6.3%** | 114.3 / 113.4 |
+| 1,024 | 1,736 | 128.2 / 157.4 | 165.0 / 163.4 | 11.297 / 9.003 | 9.143 / 8.990 | 19.1 / 0.1% | 97.5 / 113.6 |
+| 1,536 | 1,224 | 135.5 / 173.9 | 163.6 / 178.7 | 14.615 / 11.371 | 12.640 / 11.288 | 13.5 / 0.7% | 93.9 / 102.0 |
+| 2,048 | 712 | 177.1 / 187.8 | 170.2 / 188.5 | 14.402 / 13.078 | 14.928 / 13.083 | −3.65 / −0.03% | 99.3 / 101.5 |
+
+Only 512 cleared 5% in both orders. The second narrow 512 request
+had **no** eligible frame window. The first shipped worker generated
+at 11.9–12.3 t/s, the second at 14.9–15.8; §4.101's different cold
+request was 15.9. Do not attribute all that drift to a routed prompt
+tile. The sign changed by 2,048 for wall; these data do not give a
+stable crossover for automatic selection. No desktop pass. Retain the
+shipped tile in the preview; the narrow build stays separate.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6227,6 +6286,7 @@ decode runs unpaced (§4.9).
 | Corrected short turns | **67.4–79.4% less wall, all correct; frames failed** (§4.103). | Complete work after load, three rounds clean and scrolling | Keep earlier offload and drafting opt-in. |
 | Corrected saved return | **33.7 / 35.0% less wall, frames failed** (§4.104). | Same call including persistence and reload, after a title | No default disk storage. |
 | B3 Inkling warm edit | **All eight replies correct; marginal speed pass, frames failed** (§4.105). | Both orders, same edit after 7,999 tokens and a recalled path | Keep f16. |
+| B3 Qwen4 tool call | **512 only in both orders, frames failed** (§4.106). | CPU, greedy, actual 511/512 assignments, up to 2,048 new positions before the tail | No routed switch. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
@@ -7022,7 +7082,8 @@ attributed yet. In the next session, in this order:
 
 **12-19 update.** The Inkling screen below is complete (§4.105):
 correct recall and file, just over 5% less wall, below the frame bar.
-The following are the original hypotheses, not launch instructions.
+The routed screen (§4.106) gained at 512, not reliably above it,
+also below the frame bar. The original hypotheses follow.
 
 **Select by the work the model actually runs.** Keep the two experiments
 independent, with the shipped setting as the control.

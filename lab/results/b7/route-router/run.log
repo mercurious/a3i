@@ -1,0 +1,48 @@
+2026-12-19T07:52:00-05:00
+[{"url":"http://127.0.0.1:8088/a3i/dashboard","shown":true},{"url":"http://127.0.0.1:18737/","shown":true}]
+{"reduce_motion":"on"}
+0
+["unloaded","unloaded","unloaded","unloaded"]
+mailbox 79525939
+{"tern_ms":53986524.81564333,"frames":737294}
+Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf: sha256 ok
+Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf: sha256 ok
+07:52:38 greedy-stock qwen4 floor 512 loaded in 12.31 s
+07:52:56 greedy-stock 512 reused 2248 read 516 out 40 submits 676 wall 0 correct True
+07:53:12 greedy-narrow qwen4 floor 512 loaded in 14.32 s
+07:53:29 greedy-narrow 512 reused 2248 read 516 out 40 submits 677 wall 0 correct True
+07:53:46 stock-1 qwen4 floor 512 loaded in 14.56 s
+07:54:18 stock-1 512 reused 2248 read 516 out 40 submits 689 wall 7.79 correct True
+07:54:39 stock-1 1024 reused 1736 read 1028 out 40 submits 977 wall 11.297 correct True
+07:55:02 stock-1 1536 reused 1224 read 1540 out 40 submits 1135 wall 14.615 correct True
+07:55:22 stock-1 2048 reused 712 read 2052 out 35 submits 1505 wall 14.402 correct True
+frames: stop 54248.989528 exit 54248.993620 status 0
+07:55:41 narrow-1 qwen4 floor 512 loaded in 14.07 s
+07:56:24 narrow-1 511 reused 2249 read 515 out 40 submits 267 wall 18.156 correct True
+frames: stop 54309.270999 exit 54309.287699 status 0
+Traceback (most recent call last):
+  File "/home/dave/a3i/lab/b3_route.py", line 198, in <module>
+    main(*sys.argv[1:])
+    ~~~~^^^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/b3_route.py", line 192, in main
+    b7_profile.capture(data, name, 'route', lambda row: worker(data, row, narrow, order, not order))
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/b7_profile.py", line 115, in capture
+    fn(row)
+    ~~^^^^^
+  File "/home/dave/a3i/lab/b3_route.py", line 192, in <lambda>
+    b7_profile.capture(data, name, 'route', lambda row: worker(data, row, narrow, order, not order))
+                                                        ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/b3_route.py", line 171, in worker
+    one(data, row, pid, n, False)
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/b3_route.py", line 141, in one
+    raise RuntimeError(f'{key}: wrong answer, effective width or placement')
+RuntimeError: 511: wrong answer, effective width or placement
+2026-12-19T07:56:25-05:00
+[{"url":"http://127.0.0.1:8088/a3i/dashboard","shown":true},{"url":"http://127.0.0.1:18737/","shown":true}]
+{"reduce_motion":"on"}
+0
+["unloaded","unloaded","unloaded","unloaded"]
+mailbox 79903486
+{"tern_ms":54251524.884458,"frames":741093}

@@ -1,0 +1,535 @@
+{
+ "boot": {
+  "boot_s": 53806,
+  "suspended_s": 0,
+  "suspends": 0,
+  "gpu_halts": 4,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 10,
+ "power": "AC",
+ "build": [
+  "b13019 7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2",
+  "7a169060524de98af2685dc4fa1f787a221de4c95aa5e76a03356f21325dd7a0  patch/ggml-vulkan-pace.patch",
+  "761a92c113c3dd52598ad94bae1c379c81fb42243e571f53c3a86befe6abf945  patch/ggml-vulkan-low-priority.patch",
+  "6e3be90bba493620d76d4eeba011bd9e52f4c21bfb82c4799d7646a684f21d12  patch/ggml-vulkan-honeykrisp-tiles.patch",
+  "e725b4a6fd4a9a910da558f65428e6927bea8d255cadb5d26308a5b405197a4a  patch/llama-server-cache.patch",
+  "0a4a8ef1fef63119ebb9a5959466ac2bade1339b95c89ebd45947f19982fae33  lab/perop/narrow-route.patch",
+  "75568bbc6d1a66343ba442383a48f5bf42c6495196d1dd2a0360245f7e352b21  lab/perop/export-test.patch",
+  "9160951774b3ee971f0468d1a3621062ec7e822a833840ce106b6f369d5edce6  lab/perop/replay-routes.patch",
+  "7104aac75a122f6169f2bd1b07ea53ca88b78591717e85eb145a3739b17eddb2  deps/b7/route/bin/llama-server",
+  "5a98cddeb0098b680e9eb9b0b7a1c26cd3df2093afa92ee6dfad5a6fdd5a3e2b  deps/b7/route/bin/libllama-server-impl.so",
+  "6c33602adda30ea2db95e2a430cbc8886875d1bdf683728f819430037a29c9b1  deps/b7/route/bin/libllama-common.so",
+  "d0a96d5c64842d3c25427ebadb5c125500dc6c1a28dfdb7fe7530267f8055070  deps/b7/route/bin/libllama.so",
+  "f17d288edb2c756309f35fd59ec07cc3269ee7352a51d7d226ca4cfdb582b7d7  deps/b7/route/bin/libggml-cpu-armv8.0_1.so",
+  "d268c250a0bb524aa9f19e17eb30a25460cab0db564811ade7b51a6adaba3430  deps/b7/route/bin/libggml-cpu-armv8.2_1.so",
+  "9f3a08efea31617470bc53ebecb4b948d945c03d67a139760ec58e6496ac7627  deps/b7/route/bin/libggml-cpu-armv8.2_2.so",
+  "5dc9793f5da8d0a2f70fc68258cee62c93389e106b656e786411e63c059dff04  deps/b7/route/bin/libggml-cpu-armv8.2_3.so",
+  "7ff306a133daf871dc7a79bcea7f3daefe38de001faea79652fd275f6adbfbcc  deps/b7/route/bin/libggml-cpu-armv8.6_1.so",
+  "e534e71f432f5eb10d949cc63049193cdb10f80be1e0294232302bce381e9fb2  deps/b7/route/bin/libggml-cpu-armv8.6_2.so",
+  "b051d8e670fb03e53ee68da5d2353b29a2b3ffc925fa1e7597faac6bb438bc53  deps/b7/route/bin/libggml-cpu-armv9.2_1.so",
+  "34c23bebbb8233c4f3fc77521b7e18e9a72dea9c3e070e022e3285121cb6dfff  deps/b7/route/bin/libggml-cpu-armv9.2_2.so",
+  "cee9f3436ee43e84cc8a0fd40fd9d2a4c2be56d2e91112074bcffd9447364f21  deps/b7/route/bin/test-backend-ops",
+  "42d48f8715eb632270cdeaebe3c6ecbd5e618d704c11a4d77a27c155424a625a  deps/b7/route/bin/libggml-base.so",
+  "eb57f21df140f776f2832de781d6e1033629b2d812c841be91517fab8690b3f6  deps/b7/route/bin/libggml-vulkan.so"
+ ],
+ "runs": [
+  {
+   "name": "products",
+   "started": "2026-12-19T07:48:26-0500",
+   "capture": "89724cb83a5172a66bd6c534211ebd7a3fa4c98eff9279d3d0bb3c88f2f1d93c",
+   "selected": {
+    "512": {
+     "ffn_moe_gate-0#71": {
+      "layer": 10,
+      "nodes": 48,
+      "active": 167,
+      "hottest": 274,
+      "tiles": {
+       "16": 358,
+       "32": 246,
+       "64": 196
+      }
+     },
+     "ffn_moe_gate-24#72": {
+      "layer": 34,
+      "nodes": 30,
+      "active": 157,
+      "hottest": 457,
+      "tiles": {
+       "16": 353,
+       "32": 241,
+       "64": 187
+      }
+     },
+     "ffn_moe_down-0#74": {
+      "layer": 1,
+      "nodes": 16,
+      "active": 189,
+      "hottest": 201,
+      "tiles": {
+       "16": 358,
+       "32": 245,
+       "64": 199
+      }
+     },
+     "ffn_moe_down-16#75": {
+      "layer": 27,
+      "nodes": 23,
+      "active": 157,
+      "hottest": 284,
+      "tiles": {
+       "16": 351,
+       "32": 239,
+       "64": 189
+      }
+     }
+    },
+    "1024": {
+     "ffn_moe_gate-0#71": {
+      "layer": 9,
+      "nodes": 48,
+      "active": 209,
+      "hottest": 303,
+      "tiles": {
+       "16": 636,
+       "32": 391,
+       "64": 270
+      }
+     },
+     "ffn_moe_gate-24#72": {
+      "layer": 31,
+      "nodes": 30,
+      "active": 177,
+      "hottest": 782,
+      "tiles": {
+       "16": 614,
+       "32": 375,
+       "64": 265
+      }
+     },
+     "ffn_moe_down-0#74": {
+      "layer": 1,
+      "nodes": 16,
+      "active": 212,
+      "hottest": 360,
+      "tiles": {
+       "16": 623,
+       "32": 386,
+       "64": 271
+      }
+     },
+     "ffn_moe_down-16#75": {
+      "layer": 29,
+      "nodes": 23,
+      "active": 186,
+      "hottest": 577,
+      "tiles": {
+       "16": 617,
+       "32": 375,
+       "64": 264
+      }
+     }
+    },
+    "1536": {
+     "ffn_moe_gate-0#71": {
+      "layer": 6,
+      "nodes": 48,
+      "active": 208,
+      "hottest": 1209,
+      "tiles": {
+       "16": 887,
+       "32": 521,
+       "64": 338
+      }
+     },
+     "ffn_moe_gate-24#72": {
+      "layer": 30,
+      "nodes": 30,
+      "active": 203,
+      "hottest": 992,
+      "tiles": {
+       "16": 893,
+       "32": 515,
+       "64": 335
+      }
+     },
+     "ffn_moe_down-0#74": {
+      "layer": 3,
+      "nodes": 16,
+      "active": 207,
+      "hottest": 802,
+      "tiles": {
+       "16": 891,
+       "32": 519,
+       "64": 339
+      }
+     },
+     "ffn_moe_down-16#75": {
+      "layer": 17,
+      "nodes": 23,
+      "active": 211,
+      "hottest": 687,
+      "tiles": {
+       "16": 880,
+       "32": 512,
+       "64": 335
+      }
+     }
+    },
+    "2048": {
+     "ffn_moe_gate-0#71": {
+      "layer": 5,
+      "nodes": 48,
+      "active": 236,
+      "hottest": 1048,
+      "tiles": {
+       "16": 1154,
+       "32": 652,
+       "64": 403
+      }
+     },
+     "ffn_moe_gate-24#72": {
+      "layer": 34,
+      "nodes": 30,
+      "active": 221,
+      "hottest": 1586,
+      "tiles": {
+       "16": 1145,
+       "32": 648,
+       "64": 402
+      }
+     },
+     "ffn_moe_down-0#74": {
+      "layer": 1,
+      "nodes": 16,
+      "active": 243,
+      "hottest": 614,
+      "tiles": {
+       "16": 1157,
+       "32": 651,
+       "64": 406
+      }
+     },
+     "ffn_moe_down-16#75": {
+      "layer": 22,
+      "nodes": 23,
+      "active": 234,
+      "hottest": 843,
+      "tiles": {
+       "16": 1143,
+       "32": 639,
+       "64": 399
+      }
+     }
+    }
+   },
+   "env": {
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/route/bin",
+    "A3I_ROUTE_DIR": "/home/dave/a3i/deps/b7/route/tmpgk2jpsbj",
+    "TEST_ARG_PARALLEL_WORKERS": "1"
+   },
+   "mapped": {
+    "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+    "/home/dave/a3i/deps/b7/route/bin/libggml-vulkan.so": "eb57f21df140f776f2832de781d6e1033629b2d812c841be91517fab8690b3f6"
+   },
+   "cpu": {
+    "/home/dave/a3i/deps/b7/route/bin/libggml-cpu-armv8.2_2.so": "9f3a08efea31617470bc53ebecb4b948d945c03d67a139760ec58e6496ac7627"
+   },
+   "exit": 0,
+   "shapes": 16,
+   "passed": 16,
+   "boot": {
+    "boot_s": 53896,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 64.75,
+   "power": {
+    "Total System Power": 30.47,
+    "AC Input Power": 30.57,
+    "3.8 V Rail Power": 8.39,
+    "Heatpipe Power": 23.78,
+    "Fan 1 rpm": 4461.0,
+    "Fan 2 rpm": 4818.62,
+    "NAND Flash Temperature C": 36.09,
+    "Battery Hotspot C": 30.6,
+    "Charge Regulator Temp C": 46.21,
+    "WiFi/BT Module Temp C": 51.16,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 256
+   },
+   "other_cpu_cores": 0.52,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "greedy-stock",
+   "started": "2026-12-19T07:49:31-0500",
+   "narrow": false,
+   "spec": {
+    "ngl": "0",
+    "b": "4096",
+    "ub": "4096",
+    "t": "6",
+    "tb": "4",
+    "min_batch": "512",
+    "c": "65536",
+    "lib": "/home/dave/a3i/lab/llama-paced",
+    "args": "--no-warmup+-lv+4"
+   },
+   "greedy": true,
+   "cases": {},
+   "mapped": {
+    "/home/dave/a3i/lab/llama-paced/bin/llama-server": "4ebaedd1b05e728c0f9fbc25f236eee7b9582013d3847c7b72cd4e2a06da4487",
+    "/home/dave/a3i/lab/llama-paced/bin/libggml-cpu-armv8.2_2.so": "9acfbf78699635ab33dff68013bc800093344730f92bb31267fe2f49d1ffae0c",
+    "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+    "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+    "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+    "/home/dave/a3i/lab/llama-paced/bin/libggml-base.so.1.2.0": "00c67e8b35213136d48bdb4f7f60b37b0356a2e2047d5abeb571ff6d7fdf897e",
+    "/home/dave/a3i/lab/llama-paced/bin/libllama.so.1.1.1": "d0db12283c03d59de40a35ab84a517c1673baf806daf372724dd808e10cccb58",
+    "/home/dave/a3i/lab/llama-paced/bin/libllama-common.so.1.1.1": "2212ee2374fa39f6437d6002a186587cff5b9a122e9c1fcf4bc7bf365ef4415e",
+    "/home/dave/a3i/lab/llama-paced/bin/libllama-server-impl.so": "16747c3f5ecff1ad4ff4e4f136d4eaf5a1a745e9683865d9afe2cfbc7b82f844"
+   },
+   "error": "unexpected driver, worker or priority",
+   "boot": {
+    "boot_s": 53916,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 19.45,
+   "power": {
+    "Total System Power": 26.73,
+    "AC Input Power": 26.06,
+    "3.8 V Rail Power": 9.76,
+    "Heatpipe Power": 19.68,
+    "Fan 1 rpm": 2797.75,
+    "Fan 2 rpm": 3020.84,
+    "NAND Flash Temperature C": 37.69,
+    "Battery Hotspot C": 30.61,
+    "Charge Regulator Temp C": 46.36,
+    "WiFi/BT Module Temp C": 51.87,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 77
+   },
+   "other_cpu_cores": 0.68,
+   "gpu_timeouts": 0
+  }
+ ],
+ "machine": {
+  "chrome_version": "Google Chrome 159.0.8154.112",
+  "kernel": "7.3.4-dpalt6.asahi.fc45.aarch64+16k",
+  "preemption": true,
+  "mesa": "Mesa 26.3.2",
+  "mesa_rpm": "mesa-vulkan-drivers-26.3.2-2.fc45.aarch64",
+  "boot": {
+   "boot_s": 53806,
+   "suspended_s": 0,
+   "suspends": 0,
+   "gpu_halts": 4,
+   "oom_kills": 0
+  },
+  "llama_server_stock": "version: 1.1.1-dev (build 13019, commit 2b6867fad)",
+  "llama_server_paced": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "paced_vulkan_sha256": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+  "a3i_commit": "2a6b17a",
+  "governor_commit": "01873e6"
+ },
+ "governor": "483531a76cb3c8ab0b2e13a0463da28b19f9c5a09877e901d233439b82a1f9e9",
+ "presets": "4a83121ff65373e057bb0d9f82a286d9d199676b9823d0504a76fa6cacc88c82",
+ "files": {
+  "qwen4": {
+   "Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
+   "Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+  }
+ },
+ "inputs": {
+  "511": {
+   "stream": true,
+   "return_progress": true,
+   "timings_per_token": true,
+   "temperature": 0,
+   "seed": 42,
+   "messages": [
+    {
+     "role": "user",
+     "content": "Issue 0511. The following is reference text only.\n# Contributors\n\nThe project differentiates between 3 levels of contributors:\n\n- Contributors: people who have contributed before (no special privileges)\n- Collaborators (Triage): people with significant contributions, who may be responsible for some parts of the code, and are expected to maintain and review contributions for the code they own\n- Maintainers: responsible for reviewing and merging PRs, after approval from the code owners\n\n# AI Usage\n\nIf you use AI tools, see [AGENTS.md](AGENTS.md).\n\n# Pull requests (for contributors & collaborators)\n\n### Before you start\n\n- Search for existing discussions and PRs first\n- Bug-fix PRs must include a reproducible issue and usually a regression test that fails before the change\n- Prefer simple and small PRs when possible\n- If you are a new contributor\n  - Limit your open PRs to 1\n  - Do not submit trivial fixes (e.g. typos, formatting changes)\n\n### Preparing your PR\n\n- llama.cpp uses the ggml tensor library for model evaluation. If you are unfamiliar with ggml, consider taking a look at the [examples in the ggml repository](https://github.com/ggml-org/ggml/tree/master/examples/). [simple](https://github.com/ggml-org/ggml/tree/master/examples/simple) shows the bare minimum for using ggml. [gpt-2](https://github.com/ggml-org/ggml/tree/master/examples/gpt-2) has minimal implementations for language model inference using GPT-2. [mnist](https://github.com/ggml-org/ggml/tree/master/examples/mnist) demonstrates how to train and evaluate a simple image classifier\n- Test your changes:\n  - Execute [the full CI locally on your machine](ci/README.md) before publishing\n  - Verify that the perplexity and the performance are not affected negatively by your changes (use `llama-perplexity` and `llama-bench`)\n  - If you modified the `ggml` source, run the `test-backend-ops` tool to check whether different backend implementations of the `ggml` operators produce consistent results (this requires access to at least two different `ggml` backends)\n  - If you modified a `ggml` operator or added a new one, add the corresponding test cases to `test-backend-ops`\n- Create separate PRs for each feature or fix:\n  - Avoid combining unrelated changes in a single PR\n  - When adding support for a new model or feature, focus on **CPU support only** in the initial PR unless you have a good reason not to. Add support for other backends like CUDA in follow-up PRs\n  - In particular, adding new data types (extension of the `ggml_type` enum) carries with it a disproportionate maintenance burden. As such, to add a new quantization type you will need to meet the following *additional* criteria *at minimum*:\n    - convert a small model to GGUF using the new type and upload it to HuggingFace\n    - provide [perplexity](https://github.com/ggml-org/llama.cpp/tree/master/tools/perplexity) comparisons to FP16/BF16 (whichever is the native precision) as well as to types of similar size\n    - provide KL divergence data calculated vs. the FP16/BF16 (whichever is the native precision) version for both the new type as well as types of similar size\n    - provide [performance data](https://github.com/ggml-org/llama.cpp/tree/master/tools/llama-bench) for the new type in comparison to types of similar size on pure CPU\n- Consider allowing write access to your branch for faster reviews, as reviewers can push commits directly\n\n### After submitting your PR\n\n- Expect requests for modifications to ensure the code meets llama.cpp's standards for quality and long-term maintainability\n- Maintainers will rely on your insights and approval when making a final decision to approve and merge a PR\n- If your PR becomes stale, rebase it on top of latest `master` to get maintainers attention\n- Consider adding yourself to [CODEOWNERS](CODEOWNERS) to indicate your availability for fixing related issues and reviewing related PRs\n\n# Pull requests (for maintainers)\n\n- Squash-merge PRs\n- Use the following format for the squashed commit title: `<module> : <commit title> (#<issue_number>)`. For example: `utils : fix typo in utils.py (#1234)`\n- Optionally pick a `<module>` from here: https://github.com/ggml-org/llama.cpp/wiki/Modules\n- Let other maintainers merge their own PRs\n- When merging a PR, make sure you have a good understanding of the changes\n- If a PR does not warrant a new release, add `[no release]` in the squashed commit to spare CI resources\n- Be mindful of maintenance: most of the work going into a feature happens after the PR is merged. If the PR author is not committed to contribute long-term, someone else needs to take responsibility (you)\n- Add the [\"merge ready\"](https://github.com/ggml-org/llama.cpp/pulls?q=is%3Apr+is%3Aopen+draft%3Ano+sort%3Aupdated-desc+label%3A%22merge+ready%22+) label to a PR to indicate when a PR can be fast-merged without waiting for 2 independent reviews. [(more info)](https://github.com/ggml-org/llama.cpp/pull/26178)\n- Wait for CI results before merging\n\nMaintainers reserve the right to decline review or close pull requests for any reason, without any questions, particularly under any of the following conditions:\n- The proposed change is already mentioned in the roadmap or an existing issue, and it has been assigned to someone.\n- The pull request duplicates an existing one.\n- The contributor fails to adhere to this contributing guide or the AI policy.\n- The change doesn't fit the existing architecture, or is too complex to justify its benefit.\n\n# Coding guidelines\n\n- Avoid adding third-party dependencies, extra files, extra headers, etc.\n- Always consider cross-compatibility with other operating systems and architectures\n- Avoid fancy-looking modern STL constructs, use basic `for` loops, avoid templates, keep it simple\n- Vertical alignment makes things more readable and easier to batch edit\n- Clean-up any trailing whitespaces, use 4 spaces for indentation, brackets on the same line, `void * ptr`, `int & a`\n- Use sized integer types such as `int32_t` in the public API, e.g. `size_t` may also be appropriate for allocation sizes or byte offsets\n- Declare structs with `struct foo {}` instead of `typedef struct foo {} foo`\n    - In C++ code omit optional `struct` and `enum` keyword whenever they are not necessary\n    ```cpp\n    // OK\n    llama_context * ctx;\n    const llama_rope_type rope_type;\n\n    // not OK\n    struct llama_context * ctx;\n    const enum llama_rope_type rope_type;\n    ```\n\n    _(NOTE: this guideline is yet to be applied to the `llama.cpp` codebase. New code should follow this guideline.)_\n\n- Try to follow the existing patterns in the code (indentation, spaces, etc.). In case of doubt use `clang-format` (from clang-tools v15+) to format the added code\n- For anything not covered in the current guidelines, refer to the [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)\n- Tensors store data in row-major order. We refer to dimension 0 as columns, 1 as rows, 2 as matrices\n- Matrix multiplication is unconventional: [`C = ggml_mul_mat(ctx, A, B)`](https://github.com/ggml-org/llama.cpp/blob/880e352277fc017df4d5794f0c21c44e1eae2b84/ggml.h#L1058-L1064) means $C^T = A B^T \\Leftrightarrow C = B A^T.$\n\n![matmul](media/matmul.png)\n\n# Naming guidelines\n\n- Use `snake_case` for function, variable and type names\n- Naming usually optimizes for longest common prefix (see https://github.com/ggml-org/ggml/pull/302#discussion_r1243240963)\n\n    ```cpp\n    // not OK\n    int small_number;\n    int big_number;\n\n    // OK\n    int number_small;\n    int number_big;\n    ```\n\n- Enum values are always in upper case and prefixed with the enum name\n\n    ```cpp\n    enum llama_vocab_type {\n        LLAMA_VOCAB_TYPE_NONE = 0,\n        LLAMA_VOCAB_TYPE_SPM  = 1,\n        LLAMA_VOCAB_TYPE_BPE  = 2,\n        LLAMA_VOCAB_TYPE_WPM  = 3,\n        LLAMA_VOCAB_TYPE_UGM  = 4,\n        LLAMA_VOCAB_TYPE_RWKV = 5,\n    };\n    ```\n\n- The general naming pattern is `<class>_<method>`, with `<method>` being `<action>_<noun>`\n\n    ```cpp\n    llama_model_init();           // class: \"llama_model\",         method: \"init\"\n    llama_sampler_chain_remove(); // class: \"llama_sampler_chain\", method: \"remove\"\n    llama_sampler_get_seed();     // class: \"llama_sampler\",       method: \"get_seed\"\n    llama_set_embeddings();       // class: \"llama_context\",       method: \"set_embeddings\"\n    llama_n_threads();            // class: \"llama_context\",       method: \"n_threads\"\n    llama_adapter_lora_free();    // class: \"llama_adapter_lora\",  method: \"free\"\n    ```\n\n    - The `get` `<action>` can be omitted\n    - The `<noun>` can be omitted if not necessary\n    - The `_context` suffix of the `<class>` is optional. Use it to disambiguate symbols when needed\n    - Use `init`/`free` for constructor/destructor `<action>`\n\n- Use the `_t` suffix when a type is supposed to be opaque to the user - it's not relevant to them if it is a struct or anything else\n\n    ```cpp\n    typedef struct llama_context * llama_context_t;\n\n    enum llama_pooling_type llama_pooling_type(const llama_context_t ctx);\n    ```\n\n    _(NOTE: this guideline is yet to be applied to the `llama.cpp` codebase. New code should follow this guideline)_\n\n- C/C++ filenames are all lowercase with dashes. Headers use the `.h` extension. Source files use the `.c` or `.cpp` extension\n- Python filenames are all lowercase with underscores\n\n- _(TODO: abbreviations usage)_\n\n# Preprocessor directives\n\n- _(TODO: add guidelines with examples and apply them to the codebase)_\n\n    ```cpp\n    #ifdef FOO\n    #endif // FOO\n    ```\n\n# Code maintenance\n\n- Existing code should have designated collaborators and/or maintainers specified in the [CODEOWNERS](CODEOWNERS) file responsible for:\n  - Reviewing and merging related PRs\n  - Fixing related bugs\n  - Providing developer guidance/support\n\n- When adding or modifying a large piece of code:\n  - If you are a collaborator, make sure to add yourself to [CODEOWNERS](CODEOWNERS) to indicate your availability for reviewing related PRs\n  - If you are a contributor, find an existing collaborator who is willing to review and maintain your code long-term\n  - Pro\nEnd of reference. Call read_file now with path src/main.rs. Do not answer in text."
+    }
+   ],
+   "reasoning_effort": "none",
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "read_file",
+      "description": "Read one project file.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ]
+      }
+     }
+    }
+   ],
+   "cache_prompt": true,
+   "max_tokens": 96
+  },
+  "512": {
+   "stream": true,
+   "return_progress": true,
+   "timings_per_token": true,
+   "temperature": 0,
+   "seed": 42,
+   "messages": [
+    {
+     "role": "user",
+     "content": "Issue 0512. The following is reference text only.\n# Contributors\n\nThe project differentiates between 3 levels of contributors:\n\n- Contributors: people who have contributed before (no special privileges)\n- Collaborators (Triage): people with significant contributions, who may be responsible for some parts of the code, and are expected to maintain and review contributions for the code they own\n- Maintainers: responsible for reviewing and merging PRs, after approval from the code owners\n\n# AI Usage\n\nIf you use AI tools, see [AGENTS.md](AGENTS.md).\n\n# Pull requests (for contributors & collaborators)\n\n### Before you start\n\n- Search for existing discussions and PRs first\n- Bug-fix PRs must include a reproducible issue and usually a regression test that fails before the change\n- Prefer simple and small PRs when possible\n- If you are a new contributor\n  - Limit your open PRs to 1\n  - Do not submit trivial fixes (e.g. typos, formatting changes)\n\n### Preparing your PR\n\n- llama.cpp uses the ggml tensor library for model evaluation. If you are unfamiliar with ggml, consider taking a look at the [examples in the ggml repository](https://github.com/ggml-org/ggml/tree/master/examples/). [simple](https://github.com/ggml-org/ggml/tree/master/examples/simple) shows the bare minimum for using ggml. [gpt-2](https://github.com/ggml-org/ggml/tree/master/examples/gpt-2) has minimal implementations for language model inference using GPT-2. [mnist](https://github.com/ggml-org/ggml/tree/master/examples/mnist) demonstrates how to train and evaluate a simple image classifier\n- Test your changes:\n  - Execute [the full CI locally on your machine](ci/README.md) before publishing\n  - Verify that the perplexity and the performance are not affected negatively by your changes (use `llama-perplexity` and `llama-bench`)\n  - If you modified the `ggml` source, run the `test-backend-ops` tool to check whether different backend implementations of the `ggml` operators produce consistent results (this requires access to at least two different `ggml` backends)\n  - If you modified a `ggml` operator or added a new one, add the corresponding test cases to `test-backend-ops`\n- Create separate PRs for each feature or fix:\n  - Avoid combining unrelated changes in a single PR\n  - When adding support for a new model or feature, focus on **CPU support only** in the initial PR unless you have a good reason not to. Add support for other backends like CUDA in follow-up PRs\n  - In particular, adding new data types (extension of the `ggml_type` enum) carries with it a disproportionate maintenance burden. As such, to add a new quantization type you will need to meet the following *additional* criteria *at minimum*:\n    - convert a small model to GGUF using the new type and upload it to HuggingFace\n    - provide [perplexity](https://github.com/ggml-org/llama.cpp/tree/master/tools/perplexity) comparisons to FP16/BF16 (whichever is the native precision) as well as to types of similar size\n    - provide KL divergence data calculated vs. the FP16/BF16 (whichever is the native precision) version for both the new type as well as types of similar size\n    - provide [performance data](https://github.com/ggml-org/llama.cpp/tree/master/tools/llama-bench) for the new type in comparison to types of similar size on pure CPU\n- Consider allowing write access to your branch for faster reviews, as reviewers can push commits directly\n\n### After submitting your PR\n\n- Expect requests for modifications to ensure the code meets llama.cpp's standards for quality and long-term maintainability\n- Maintainers will rely on your insights and approval when making a final decision to approve and merge a PR\n- If your PR becomes stale, rebase it on top of latest `master` to get maintainers attention\n- Consider adding yourself to [CODEOWNERS](CODEOWNERS) to indicate your availability for fixing related issues and reviewing related PRs\n\n# Pull requests (for maintainers)\n\n- Squash-merge PRs\n- Use the following format for the squashed commit title: `<module> : <commit title> (#<issue_number>)`. For example: `utils : fix typo in utils.py (#1234)`\n- Optionally pick a `<module>` from here: https://github.com/ggml-org/llama.cpp/wiki/Modules\n- Let other maintainers merge their own PRs\n- When merging a PR, make sure you have a good understanding of the changes\n- If a PR does not warrant a new release, add `[no release]` in the squashed commit to spare CI resources\n- Be mindful of maintenance: most of the work going into a feature happens after the PR is merged. If the PR author is not committed to contribute long-term, someone else needs to take responsibility (you)\n- Add the [\"merge ready\"](https://github.com/ggml-org/llama.cpp/pulls?q=is%3Apr+is%3Aopen+draft%3Ano+sort%3Aupdated-desc+label%3A%22merge+ready%22+) label to a PR to indicate when a PR can be fast-merged without waiting for 2 independent reviews. [(more info)](https://github.com/ggml-org/llama.cpp/pull/26178)\n- Wait for CI results before merging\n\nMaintainers reserve the right to decline review or close pull requests for any reason, without any questions, particularly under any of the following conditions:\n- The proposed change is already mentioned in the roadmap or an existing issue, and it has been assigned to someone.\n- The pull request duplicates an existing one.\n- The contributor fails to adhere to this contributing guide or the AI policy.\n- The change doesn't fit the existing architecture, or is too complex to justify its benefit.\n\n# Coding guidelines\n\n- Avoid adding third-party dependencies, extra files, extra headers, etc.\n- Always consider cross-compatibility with other operating systems and architectures\n- Avoid fancy-looking modern STL constructs, use basic `for` loops, avoid templates, keep it simple\n- Vertical alignment makes things more readable and easier to batch edit\n- Clean-up any trailing whitespaces, use 4 spaces for indentation, brackets on the same line, `void * ptr`, `int & a`\n- Use sized integer types such as `int32_t` in the public API, e.g. `size_t` may also be appropriate for allocation sizes or byte offsets\n- Declare structs with `struct foo {}` instead of `typedef struct foo {} foo`\n    - In C++ code omit optional `struct` and `enum` keyword whenever they are not necessary\n    ```cpp\n    // OK\n    llama_context * ctx;\n    const llama_rope_type rope_type;\n\n    // not OK\n    struct llama_context * ctx;\n    const enum llama_rope_type rope_type;\n    ```\n\n    _(NOTE: this guideline is yet to be applied to the `llama.cpp` codebase. New code should follow this guideline.)_\n\n- Try to follow the existing patterns in the code (indentation, spaces, etc.). In case of doubt use `clang-format` (from clang-tools v15+) to format the added code\n- For anything not covered in the current guidelines, refer to the [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)\n- Tensors store data in row-major order. We refer to dimension 0 as columns, 1 as rows, 2 as matrices\n- Matrix multiplication is unconventional: [`C = ggml_mul_mat(ctx, A, B)`](https://github.com/ggml-org/llama.cpp/blob/880e352277fc017df4d5794f0c21c44e1eae2b84/ggml.h#L1058-L1064) means $C^T = A B^T \\Leftrightarrow C = B A^T.$\n\n![matmul](media/matmul.png)\n\n# Naming guidelines\n\n- Use `snake_case` for function, variable and type names\n- Naming usually optimizes for longest common prefix (see https://github.com/ggml-org/ggml/pull/302#discussion_r1243240963)\n\n    ```cpp\n    // not OK\n    int small_number;\n    int big_number;\n\n    // OK\n    int number_small;\n    int number_big;\n    ```\n\n- Enum values are always in upper case and prefixed with the enum name\n\n    ```cpp\n    enum llama_vocab_type {\n        LLAMA_VOCAB_TYPE_NONE = 0,\n        LLAMA_VOCAB_TYPE_SPM  = 1,\n        LLAMA_VOCAB_TYPE_BPE  = 2,\n        LLAMA_VOCAB_TYPE_WPM  = 3,\n        LLAMA_VOCAB_TYPE_UGM  = 4,\n        LLAMA_VOCAB_TYPE_RWKV = 5,\n    };\n    ```\n\n- The general naming pattern is `<class>_<method>`, with `<method>` being `<action>_<noun>`\n\n    ```cpp\n    llama_model_init();           // class: \"llama_model\",         method: \"init\"\n    llama_sampler_chain_remove(); // class: \"llama_sampler_chain\", method: \"remove\"\n    llama_sampler_get_seed();     // class: \"llama_sampler\",       method: \"get_seed\"\n    llama_set_embeddings();       // class: \"llama_context\",       method: \"set_embeddings\"\n    llama_n_threads();            // class: \"llama_context\",       method: \"n_threads\"\n    llama_adapter_lora_free();    // class: \"llama_adapter_lora\",  method: \"free\"\n    ```\n\n    - The `get` `<action>` can be omitted\n    - The `<noun>` can be omitted if not necessary\n    - The `_context` suffix of the `<class>` is optional. Use it to disambiguate symbols when needed\n    - Use `init`/`free` for constructor/destructor `<action>`\n\n- Use the `_t` suffix when a type is supposed to be opaque to the user - it's not relevant to them if it is a struct or anything else\n\n    ```cpp\n    typedef struct llama_context * llama_context_t;\n\n    enum llama_pooling_type llama_pooling_type(const llama_context_t ctx);\n    ```\n\n    _(NOTE: this guideline is yet to be applied to the `llama.cpp` codebase. New code should follow this guideline)_\n\n- C/C++ filenames are all lowercase with dashes. Headers use the `.h` extension. Source files use the `.c` or `.cpp` extension\n- Python filenames are all lowercase with underscores\n\n- _(TODO: abbreviations usage)_\n\n# Preprocessor directives\n\n- _(TODO: add guidelines with examples and apply them to the codebase)_\n\n    ```cpp\n    #ifdef FOO\n    #endif // FOO\n    ```\n\n# Code maintenance\n\n- Existing code should have designated collaborators and/or maintainers specified in the [CODEOWNERS](CODEOWNERS) file responsible for:\n  - Reviewing and merging related PRs\n  - Fixing related bugs\n  - Providing developer guidance/support\n\n- When adding or modifying a large piece of code:\n  - If you are a collaborator, make sure to add yourself to [CODEOWNERS](CODEOWNERS) to indicate your availability for reviewing related PRs\n  - If you are a contributor, find an existing collaborator who is willing to review and maintain your code long-term\n  - Pro\nEnd of reference. Call read_file now with path src/main.rs. Do not answer in text."
+    }
+   ],
+   "reasoning_effort": "none",
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "read_file",
+      "description": "Read one project file.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ]
+      }
+     }
+    }
+   ],
+   "cache_prompt": true,
+   "max_tokens": 96
+  },
+  "1024": {
+   "stream": true,
+   "return_progress": true,
+   "timings_per_token": true,
+   "temperature": 0,
+   "seed": 42,
+   "messages": [
+    {
+     "role": "user",
+     "content": "Issue 1024. The following is reference text only.\n# Contributors\n\nThe project differentiates between 3 levels of contributors:\n\n- Contributors: people who have contributed before (no special privileges)\n- Collaborators (Triage): people with significant contributions, who may be responsible for some parts of the code, and are expected to maintain and review contributions for the code they own\n- Maintainers: responsible for reviewing and merging PRs, after approval from the code owners\n\n# AI Usage\n\nIf you use AI tools, see [AGENTS.md](AGENTS.md).\n\n# Pull requests (for contributors & collaborators)\n\n### Before you start\n\n- Search for existing discussions and PRs first\n- Bug-fix PRs must include a reproducible issue and usually a regression test that fails before the change\n- Prefer simple and small PRs when possible\n- If you are a new contributor\n  - Limit your open PRs to 1\n  - Do not submit trivial fixes (e.g. typos, formatting changes)\n\n### Preparing your PR\n\n- llama.cpp uses the ggml tensor library for model evaluation. If you are unfamiliar with ggml, consider taking a look at the [examples in the ggml repository](https://github.com/ggml-org/ggml/tree/master/examples/). [simple](https://github.com/ggml-org/ggml/tree/master/examples/simple) shows the bare minimum for using ggml. [gpt-2](https://github.com/ggml-org/ggml/tree/master/examples/gpt-2) has minimal implementations for language model inference using GPT-2. [mnist](https://github.com/ggml-org/ggml/tree/master/examples/mnist) demonstrates how to train and evaluate a simple image classifier\n- Test your changes:\n  - Execute [the full CI locally on your machine](ci/README.md) before publishing\n  - Verify that the perplexity and the performance are not affected negatively by your changes (use `llama-perplexity` and `llama-bench`)\n  - If you modified the `ggml` source, run the `test-backend-ops` tool to check whether different backend implementations of the `ggml` operators produce consistent results (this requires access to at least two different `ggml` backends)\n  - If you modified a `ggml` operator or added a new one, add the corresponding test cases to `test-backend-ops`\n- Create separate PRs for each feature or fix:\n  - Avoid combining unrelated changes in a single PR\n  - When adding support for a new model or feature, focus on **CPU support only** in the initial PR unless you have a good reason not to. Add support for other backends like CUDA in follow-up PRs\n  - In particular, adding new data types (extension of the `ggml_type` enum) carries with it a disproportionate maintenance burden. As such, to add a new quantization type you will need to meet the following *additional* criteria *at minimum*:\n    - convert a small model to GGUF using the new type and upload it to HuggingFace\n    - provide [perplexity](https://github.com/ggml-org/llama.cpp/tree/master/tools/perplexity) comparisons to FP16/BF16 (whichever is the native precision) as well as to types of similar size\n    - provide KL divergence data calculated vs. the FP16/BF16 (whichever is the native precision) version for both the new type as well as types of similar size\n    - provide [performance data](https://github.com/ggml-org/llama.cpp/tree/master/tools/llama-bench) for the new type in comparison to types of similar size on pure CPU\n- Consider allowing write access to your branch for faster reviews, as reviewers can push commits directly\n\n### After submitting your PR\n\n- Expect requests for modifications to ensure the code meets llama.cpp's standards for quality and long-term maintainability\n- Maintainers will rely on your insights and approval when making a final decision to approve and merge a PR\n- If your PR becomes stale, rebase it on top of latest `master` to get maintainers attention\n- Consider adding yourself to [CODEOWNERS](CODEOWNERS) to indicate your availability for fixing related issues and reviewing related PRs\n\n# Pull requests (for maintainers)\n\n- Squash-merge PRs\n- Use the following format for the squashed commit title: `<module> : <commit title> (#<issue_number>)`. For example: `utils : fix typo in utils.py (#1234)`\n- Optionally pick a `<module>` from here: https://github.com/ggml-org/llama.cpp/wiki/Modules\n- Let other maintainers merge their own PRs\n- When merging a PR, make sure you have a good understanding of the changes\n- If a PR does not warrant a new release, add `[no release]` in the squashed commit to spare CI resources\n- Be mindful of maintenance: most of the work going into a feature happens after the PR is merged. If the PR author is not committed to contribute long-term, someone else needs to take responsibility (you)\n- Add the [\"merge ready\"](https://github.com/ggml-org/llama.cpp/pulls?q=is%3Apr+is%3Aopen+draft%3Ano+sort%3Aupdated-desc+label%3A%22merge+ready%22+) label to a PR to indicate when a PR can be fast-merged without waiting for 2 independent reviews. [(more info)](https://github.com/ggml-org/llama.cpp/pull/26178)\n- Wait for CI results before merging\n\nMaintainers reserve the right to decline review or close pull requests for any reason, without any questions, particularly under any of the following conditions:\n- The proposed change is already mentioned in the roadmap or an existing issue, and it has been assigned to someone.\n- The pull request duplicates an existing one.\n- The contributor fails to adhere to this contributing guide or the AI policy.\n- The change doesn't fit the existing architecture, or is too complex to justify its benefit.\n\n# Coding guidelines\n\n- Avoid adding third-party dependencies, extra files, extra headers, etc.\n- Always consider cross-compatibility with other operating systems and architectures\n- Avoid fancy-looking modern STL constructs, use basic `for` loops, avoid templates, keep it simple\n- Vertical alignment makes things more readable and easier to batch edit\n- Clean-up any trailing whitespaces, use 4 spaces for indentation, brackets on the same line, `void * ptr`, `int & a`\n- Use sized integer types such as `int32_t` in the public API, e.g. `size_t` may also be appropriate for allocation sizes or byte offsets\n- Declare structs with `struct foo {}` instead of `typedef struct foo {} foo`\n    - In C++ code omit optional `struct` and `enum` keyword whenever they are not necessary\n    ```cpp\n    // OK\n    llama_context * ctx;\n    const llama_rope_type rope_type;\n\n    // not OK\n    struct llama_context * ctx;\n    const enum llama_rope_type rope_type;\n    ```\n\n    _(NOTE: this guideline is yet to be applied to the `llama.cpp` codebase. New code should follow this guideline.)_\n\n- Try to follow the existing patterns in the code (indentation, spaces, etc.). In case of doubt use `clang-format` (from clang-tools v15+) to format the added code\n- For anything not covered in the current guidelines, refer to the [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)\n- Tensors store data in row-major order. We refer to dimension 0 as columns, 1 as rows, 2 as matrices\n- Matrix multiplication is unconventional: [`C = ggml_mul_mat(ctx, A, B)`](https://github.com/ggml-org/llama.cpp/blob/880e352277fc017df4d5794f0c21c44e1eae2b84/ggml.h#L1058-L1064) means $C^T = A B^T \\Leftrightarrow C = B A^T.$\n\n![matmul](media/matmul.png)\n\n# Naming guidelines\n\n- Use `snake_case` for function, variable and type names\n- Naming usually optimizes for longest common prefix (see https://github.com/ggml-org/ggml/pull/302#discussion_r1243240963)\n\n    ```cpp\n    // not OK\n    int small_number;\n    int big_number;\n\n    // OK\n    int number_small;\n    int number_big;\n    ```\n\n- Enum values are always in upper case and prefixed with the enum name\n\n    ```cpp\n    enum llama_vocab_type {\n        LLAMA_VOCAB_TYPE_NONE = 0,\n        LLAMA_VOCAB_TYPE_SPM  = 1,\n        LLAMA_VOCAB_TYPE_BPE  = 2,\n        LLAMA_VOCAB_TYPE_WPM  = 3,\n        LLAMA_VOCAB_TYPE_UGM  = 4,\n        LLAMA_VOCAB_TYPE_RWKV = 5,\n    };\n    ```\n\n- The general naming pattern is `<class>_<method>`, with `<method>` being `<action>_<noun>`\n\n    ```cpp\n    llama_model_init();           // class: \"llama_model\",         method: \"init\"\n    llama_sampler_chain_remove(); // class: \"llama_sampler_chain\", method: \"remove\"\n    llama_sampler_get_seed();     // class: \"llama_sampler\",       method: \"get_seed\"\n    llama_set_embeddings();       // class: \"llama_context\",       method: \"set_embeddings\"\n    llama_n_threads();            // class: \"llama_context\",       method: \"n_threads\"\n    llama_adapter_lora_free();    // class: \"llama_adapter_lora\",  method: \"free\"\n    ```\n\n    - The `get` `<action>` can be omitted\n    - The `<noun>` can be omitted if not necessary\n    - The `_context` suffix of the `<class>` is optional. Use it to disambiguate symbols when needed\n    - Use `init`/`free` for constructor/destructor `<action>`\n\n- Use the `_t` suffix when a type is supposed to be opaque to the user - it's not relevant to them if it is a struct or anything else\n\n    ```cpp\n    typedef struct llama_context * llama_context_t;\n\n    enum llama_pooling_type llama_pooling_type(const llama_context_t ctx);\n    ```\n\n    _(NOTE: this guideline is yet to be applied to the `llama.cpp` codebase. New code should follow this guideline)_\n\n- C/C++ filenames are all lowercase with dashes. Headers use the `.h` extension. Source files use the `.c` or `.cpp` extension\n- Python filenames are all lowercase with underscores\n\n- _(TODO: abbreviations usage)_\n\n# Preprocessor directives\n\n- _(TODO: add guidelines with examples and apply them to the codebase)_\n\n    ```cpp\n    #ifdef FOO\n    #endif // FOO\n    ```\n\n# Code maintenance\n\n- Existing code should have designated collaborators and/or maintainers specified in the [CODEOWNERS](CODEOWNERS) file responsible for:\n  - Reviewing and merging related PRs\n  - Fixing related bugs\n  - Providing developer guidance/support\n\n- When adding or modifying a large piece of code:\n  - If you are a collaborator, make sure to add yourself to [CODEOWNERS](CODEOWNERS) to indicate your availability for reviewing related PRs\n  - If you are a contributor, find an existing collaborator who is willing to review and maintain your code long-term\n  - Pro\nEnd of reference. Call read_file now with path src/main.rs. Do not answer in text."
+    }
+   ],
+   "reasoning_effort": "none",
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "read_file",
+      "description": "Read one project file.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ]
+      }
+     }
+    }
+   ],
+   "cache_prompt": true,
+   "max_tokens": 96
+  },
+  "1536": {
+   "stream": true,
+   "return_progress": true,
+   "timings_per_token": true,
+   "temperature": 0,
+   "seed": 42,
+   "messages": [
+    {
+     "role": "user",
+     "content": "Issue 1536. The following is reference text only.\n# Contributors\n\nThe project differentiates between 3 levels of contributors:\n\n- Contributors: people who have contributed before (no special privileges)\n- Collaborators (Triage): people with significant contributions, who may be responsible for some parts of the code, and are expected to maintain and review contributions for the code they own\n- Maintainers: responsible for reviewing and merging PRs, after approval from the code owners\n\n# AI Usage\n\nIf you use AI tools, see [AGENTS.md](AGENTS.md).\n\n# Pull requests (for contributors & collaborators)\n\n### Before you start\n\n- Search for existing discussions and PRs first\n- Bug-fix PRs must include a reproducible issue and usually a regression test that fails before the change\n- Prefer simple and small PRs when possible\n- If you are a new contributor\n  - Limit your open PRs to 1\n  - Do not submit trivial fixes (e.g. typos, formatting changes)\n\n### Preparing your PR\n\n- llama.cpp uses the ggml tensor library for model evaluation. If you are unfamiliar with ggml, consider taking a look at the [examples in the ggml repository](https://github.com/ggml-org/ggml/tree/master/examples/). [simple](https://github.com/ggml-org/ggml/tree/master/examples/simple) shows the bare minimum for using ggml. [gpt-2](https://github.com/ggml-org/ggml/tree/master/examples/gpt-2) has minimal implementations for language model inference using GPT-2. [mnist](https://github.com/ggml-org/ggml/tree/master/examples/mnist) demonstrates how to train and evaluate a simple image classifier\n- Test your changes:\n  - Execute [the full CI locally on your machine](ci/README.md) before publishing\n  - Verify that the perplexity and the performance are not affected negatively by your changes (use `llama-perplexity` and `llama-bench`)\n  - If you modified the `ggml` source, run the `test-backend-ops` tool to check whether different backend implementations of the `ggml` operators produce consistent results (this requires access to at least two different `ggml` backends)\n  - If you modified a `ggml` operator or added a new one, add the corresponding test cases to `test-backend-ops`\n- Create separate PRs for each feature or fix:\n  - Avoid combining unrelated changes in a single PR\n  - When adding support for a new model or feature, focus on **CPU support only** in the initial PR unless you have a good reason not to. Add support for other backends like CUDA in follow-up PRs\n  - In particular, adding new data types (extension of the `ggml_type` enum) carries with it a disproportionate maintenance burden. As such, to add a new quantization type you will need to meet the following *additional* criteria *at minimum*:\n    - convert a small model to GGUF using the new type and upload it to HuggingFace\n    - provide [perplexity](https://github.com/ggml-org/llama.cpp/tree/master/tools/perplexity) comparisons to FP16/BF16 (whichever is the native precision) as well as to types of similar size\n    - provide KL divergence data calculated vs. the FP16/BF16 (whichever is the native precision) version for both the new type as well as types of similar size\n    - provide [performance data](https://github.com/ggml-org/llama.cpp/tree/master/tools/llama-bench) for the new type in comparison to types of similar size on pure CPU\n- Consider allowing write access to your branch for faster reviews, as reviewers can push commits directly\n\n### After submitting your PR\n\n- Expect requests for modifications to ensure the code meets llama.cpp's standards for quality and long-term maintainability\n- Maintainers will rely on your insights and approval when making a final decision to approve and merge a PR\n- If your PR becomes stale, rebase it on top of latest `master` to get maintainers attention\n- Consider adding yourself to [CODEOWNERS](CODEOWNERS) to indicate your availability for fixing related issues and reviewing related PRs\n\n# Pull requests (for maintainers)\n\n- Squash-merge PRs\n- Use the following format for the squashed commit title: `<module> : <commit title> (#<issue_number>)`. For example: `utils : fix typo in utils.py (#1234)`\n- Optionally pick a `<module>` from here: https://github.com/ggml-org/llama.cpp/wiki/Modules\n- Let other maintainers merge their own PRs\n- When merging a PR, make sure you have a good understanding of the changes\n- If a PR does not warrant a new release, add `[no release]` in the squashed commit to spare CI resources\n- Be mindful of maintenance: most of the work going into a feature happens after the PR is merged. If the PR author is not committed to contribute long-term, someone else needs to take responsibility (you)\n- Add the [\"merge ready\"](https://github.com/ggml-org/llama.cpp/pulls?q=is%3Apr+is%3Aopen+draft%3Ano+sort%3Aupdated-desc+label%3A%22merge+ready%22+) label to a PR to indicate when a PR can be fast-merged without waiting for 2 independent reviews. [(more info)](https://github.com/ggml-org/llama.cpp/pull/26178)\n- Wait for CI results before merging\n\nMaintainers reserve the right to decline review or close pull requests for any reason, without any questions, particularly under any of the following conditions:\n- The proposed change is already mentioned in the roadmap or an existing issue, and it has been assigned to someone.\n- The pull request duplicates an existing one.\n- The contributor fails to adhere to this contributing guide or the AI policy.\n- The change doesn't fit the existing architecture, or is too complex to justify its benefit.\n\n# Coding guidelines\n\n- Avoid adding third-party dependencies, extra files, extra headers, etc.\n- Always consider cross-compatibility with other operating systems and architectures\n- Avoid fancy-looking modern STL constructs, use basic `for` loops, avoid templates, keep it simple\n- Vertical alignment makes things more readable and easier to batch edit\n- Clean-up any trailing whitespaces, use 4 spaces for indentation, brackets on the same line, `void * ptr`, `int & a`\n- Use sized integer types such as `int32_t` in the public API, e.g. `size_t` may also be appropriate for allocation sizes or byte offsets\n- Declare structs with `struct foo {}` instead of `typedef struct foo {} foo`\n    - In C++ code omit optional `struct` and `enum` keyword whenever they are not necessary\n    ```cpp\n    // OK\n    llama_context * ctx;\n    const llama_rope_type rope_type;\n\n    // not OK\n    struct llama_context * ctx;\n    const enum llama_rope_type rope_type;\n    ```\n\n    _(NOTE: this guideline is yet to be applied to the `llama.cpp` codebase. New code should follow this guideline.)_\n\n- Try to follow the existing patterns in the code (indentation, spaces, etc.). In case of doubt use `clang-format` (from clang-tools v15+) to format the added code\n- For anything not covered in the current guidelines, refer to the [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)\n- Tensors store data in row-major order. We refer to dimension 0 as columns, 1 as rows, 2 as matrices\n- Matrix multiplication is unconventional: [`C = ggml_mul_mat(ctx, A, B)`](https://github.com/ggml-org/llama.cpp/blob/880e352277fc017df4d5794f0c21c44e1eae2b84/ggml.h#L1058-L1064) means $C^T = A B^T \\Leftrightarrow C = B A^T.$\n\n![matmul](media/matmul.png)\n\n# Naming guidelines\n\n- Use `snake_case` for function, variable and type names\n- Naming usually optimizes for longest common prefix (see https://github.com/ggml-org/ggml/pull/302#discussion_r1243240963)\n\n    ```cpp\n    // not OK\n    int small_number;\n    int big_number;\n\n    // OK\n    int number_small;\n    int number_big;\n    ```\n\n- Enum values are always in upper case and prefixed with the enum name\n\n    ```cpp\n    enum llama_vocab_type {\n        LLAMA_VOCAB_TYPE_NONE = 0,\n        LLAMA_VOCAB_TYPE_SPM  = 1,\n        LLAMA_VOCAB_TYPE_BPE  = 2,\n        LLAMA_VOCAB_TYPE_WPM  = 3,\n        LLAMA_VOCAB_TYPE_UGM  = 4,\n        LLAMA_VOCAB_TYPE_RWKV = 5,\n    };\n    ```\n\n- The general naming pattern is `<class>_<method>`, with `<method>` being `<action>_<noun>`\n\n    ```cpp\n    llama_model_init();           // class: \"llama_model\",         method: \"init\"\n    llama_sampler_chain_remove(); // class: \"llama_sampler_chain\", method: \"remove\"\n    llama_sampler_get_seed();     // class: \"llama_sampler\",       method: \"get_seed\"\n    llama_set_embeddings();       // class: \"llama_context\",       method: \"set_embeddings\"\n    llama_n_threads();            // class: \"llama_context\",       method: \"n_threads\"\n    llama_adapter_lora_free();    // class: \"llama_adapter_lora\",  method: \"free\"\n    ```\n\n    - The `get` `<action>` can be omitted\n    - The `<noun>` can be omitted if not necessary\n    - The `_context` suffix of the `<class>` is optional. Use it to disambiguate symbols when needed\n    - Use `init`/`free` for constructor/destructor `<action>`\n\n- Use the `_t` suffix when a type is supposed to be opaque to the user - it's not relevant to them if it is a struct or anything else\n\n    ```cpp\n    typedef struct llama_context * llama_context_t;\n\n    enum llama_pooling_type llama_pooling_type(const llama_context_t ctx);\n    ```\n\n    _(NOTE: this guideline is yet to be applied to the `llama.cpp` codebase. New code should follow this guideline)_\n\n- C/C++ filenames are all lowercase with dashes. Headers use the `.h` extension. Source files use the `.c` or `.cpp` extension\n- Python filenames are all lowercase with underscores\n\n- _(TODO: abbreviations usage)_\n\n# Preprocessor directives\n\n- _(TODO: add guidelines with examples and apply them to the codebase)_\n\n    ```cpp\n    #ifdef FOO\n    #endif // FOO\n    ```\n\n# Code maintenance\n\n- Existing code should have designated collaborators and/or maintainers specified in the [CODEOWNERS](CODEOWNERS) file responsible for:\n  - Reviewing and merging related PRs\n  - Fixing related bugs\n  - Providing developer guidance/support\n\n- When adding or modifying a large piece of code:\n  - If you are a collaborator, make sure to add yourself to [CODEOWNERS](CODEOWNERS) to indicate your availability for reviewing related PRs\n  - If you are a contributor, find an existing collaborator who is willing to review and maintain your code long-term\n  - Pro\nEnd of reference. Call read_file now with path src/main.rs. Do not answer in text."
+    }
+   ],
+   "reasoning_effort": "none",
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "read_file",
+      "description": "Read one project file.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ]
+      }
+     }
+    }
+   ],
+   "cache_prompt": true,
+   "max_tokens": 96
+  },
+  "2048": {
+   "stream": true,
+   "return_progress": true,
+   "timings_per_token": true,
+   "temperature": 0,
+   "seed": 42,
+   "messages": [
+    {
+     "role": "user",
+     "content": "Issue 2048. The following is reference text only.\n# Contributors\n\nThe project differentiates between 3 levels of contributors:\n\n- Contributors: people who have contributed before (no special privileges)\n- Collaborators (Triage): people with significant contributions, who may be responsible for some parts of the code, and are expected to maintain and review contributions for the code they own\n- Maintainers: responsible for reviewing and merging PRs, after approval from the code owners\n\n# AI Usage\n\nIf you use AI tools, see [AGENTS.md](AGENTS.md).\n\n# Pull requests (for contributors & collaborators)\n\n### Before you start\n\n- Search for existing discussions and PRs first\n- Bug-fix PRs must include a reproducible issue and usually a regression test that fails before the change\n- Prefer simple and small PRs when possible\n- If you are a new contributor\n  - Limit your open PRs to 1\n  - Do not submit trivial fixes (e.g. typos, formatting changes)\n\n### Preparing your PR\n\n- llama.cpp uses the ggml tensor library for model evaluation. If you are unfamiliar with ggml, consider taking a look at the [examples in the ggml repository](https://github.com/ggml-org/ggml/tree/master/examples/). [simple](https://github.com/ggml-org/ggml/tree/master/examples/simple) shows the bare minimum for using ggml. [gpt-2](https://github.com/ggml-org/ggml/tree/master/examples/gpt-2) has minimal implementations for language model inference using GPT-2. [mnist](https://github.com/ggml-org/ggml/tree/master/examples/mnist) demonstrates how to train and evaluate a simple image classifier\n- Test your changes:\n  - Execute [the full CI locally on your machine](ci/README.md) before publishing\n  - Verify that the perplexity and the performance are not affected negatively by your changes (use `llama-perplexity` and `llama-bench`)\n  - If you modified the `ggml` source, run the `test-backend-ops` tool to check whether different backend implementations of the `ggml` operators produce consistent results (this requires access to at least two different `ggml` backends)\n  - If you modified a `ggml` operator or added a new one, add the corresponding test cases to `test-backend-ops`\n- Create separate PRs for each feature or fix:\n  - Avoid combining unrelated changes in a single PR\n  - When adding support for a new model or feature, focus on **CPU support only** in the initial PR unless you have a good reason not to. Add support for other backends like CUDA in follow-up PRs\n  - In particular, adding new data types (extension of the `ggml_type` enum) carries with it a disproportionate maintenance burden. As such, to add a new quantization type you will need to meet the following *additional* criteria *at minimum*:\n    - convert a small model to GGUF using the new type and upload it to HuggingFace\n    - provide [perplexity](https://github.com/ggml-org/llama.cpp/tree/master/tools/perplexity) comparisons to FP16/BF16 (whichever is the native precision) as well as to types of similar size\n    - provide KL divergence data calculated vs. the FP16/BF16 (whichever is the native precision) version for both the new type as well as types of similar size\n    - provide [performance data](https://github.com/ggml-org/llama.cpp/tree/master/tools/llama-bench) for the new type in comparison to types of similar size on pure CPU\n- Consider allowing write access to your branch for faster reviews, as reviewers can push commits directly\n\n### After submitting your PR\n\n- Expect requests for modifications to ensure the code meets llama.cpp's standards for quality and long-term maintainability\n- Maintainers will rely on your insights and approval when making a final decision to approve and merge a PR\n- If your PR becomes stale, rebase it on top of latest `master` to get maintainers attention\n- Consider adding yourself to [CODEOWNERS](CODEOWNERS) to indicate your availability for fixing related issues and reviewing related PRs\n\n# Pull requests (for maintainers)\n\n- Squash-merge PRs\n- Use the following format for the squashed commit title: `<module> : <commit title> (#<issue_number>)`. For example: `utils : fix typo in utils.py (#1234)`\n- Optionally pick a `<module>` from here: https://github.com/ggml-org/llama.cpp/wiki/Modules\n- Let other maintainers merge their own PRs\n- When merging a PR, make sure you have a good understanding of the changes\n- If a PR does not warrant a new release, add `[no release]` in the squashed commit to spare CI resources\n- Be mindful of maintenance: most of the work going into a feature happens after the PR is merged. If the PR author is not committed to contribute long-term, someone else needs to take responsibility (you)\n- Add the [\"merge ready\"](https://github.com/ggml-org/llama.cpp/pulls?q=is%3Apr+is%3Aopen+draft%3Ano+sort%3Aupdated-desc+label%3A%22merge+ready%22+) label to a PR to indicate when a PR can be fast-merged without waiting for 2 independent reviews. [(more info)](https://github.com/ggml-org/llama.cpp/pull/26178)\n- Wait for CI results before merging\n\nMaintainers reserve the right to decline review or close pull requests for any reason, without any questions, particularly under any of the following conditions:\n- The proposed change is already mentioned in the roadmap or an existing issue, and it has been assigned to someone.\n- The pull request duplicates an existing one.\n- The contributor fails to adhere to this contributing guide or the AI policy.\n- The change doesn't fit the existing architecture, or is too complex to justify its benefit.\n\n# Coding guidelines\n\n- Avoid adding third-party dependencies, extra files, extra headers, etc.\n- Always consider cross-compatibility with other operating systems and architectures\n- Avoid fancy-looking modern STL constructs, use basic `for` loops, avoid templates, keep it simple\n- Vertical alignment makes things more readable and easier to batch edit\n- Clean-up any trailing whitespaces, use 4 spaces for indentation, brackets on the same line, `void * ptr`, `int & a`\n- Use sized integer types such as `int32_t` in the public API, e.g. `size_t` may also be appropriate for allocation sizes or byte offsets\n- Declare structs with `struct foo {}` instead of `typedef struct foo {} foo`\n    - In C++ code omit optional `struct` and `enum` keyword whenever they are not necessary\n    ```cpp\n    // OK\n    llama_context * ctx;\n    const llama_rope_type rope_type;\n\n    // not OK\n    struct llama_context * ctx;\n    const enum llama_rope_type rope_type;\n    ```\n\n    _(NOTE: this guideline is yet to be applied to the `llama.cpp` codebase. New code should follow this guideline.)_\n\n- Try to follow the existing patterns in the code (indentation, spaces, etc.). In case of doubt use `clang-format` (from clang-tools v15+) to format the added code\n- For anything not covered in the current guidelines, refer to the [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)\n- Tensors store data in row-major order. We refer to dimension 0 as columns, 1 as rows, 2 as matrices\n- Matrix multiplication is unconventional: [`C = ggml_mul_mat(ctx, A, B)`](https://github.com/ggml-org/llama.cpp/blob/880e352277fc017df4d5794f0c21c44e1eae2b84/ggml.h#L1058-L1064) means $C^T = A B^T \\Leftrightarrow C = B A^T.$\n\n![matmul](media/matmul.png)\n\n# Naming guidelines\n\n- Use `snake_case` for function, variable and type names\n- Naming usually optimizes for longest common prefix (see https://github.com/ggml-org/ggml/pull/302#discussion_r1243240963)\n\n    ```cpp\n    // not OK\n    int small_number;\n    int big_number;\n\n    // OK\n    int number_small;\n    int number_big;\n    ```\n\n- Enum values are always in upper case and prefixed with the enum name\n\n    ```cpp\n    enum llama_vocab_type {\n        LLAMA_VOCAB_TYPE_NONE = 0,\n        LLAMA_VOCAB_TYPE_SPM  = 1,\n        LLAMA_VOCAB_TYPE_BPE  = 2,\n        LLAMA_VOCAB_TYPE_WPM  = 3,\n        LLAMA_VOCAB_TYPE_UGM  = 4,\n        LLAMA_VOCAB_TYPE_RWKV = 5,\n    };\n    ```\n\n- The general naming pattern is `<class>_<method>`, with `<method>` being `<action>_<noun>`\n\n    ```cpp\n    llama_model_init();           // class: \"llama_model\",         method: \"init\"\n    llama_sampler_chain_remove(); // class: \"llama_sampler_chain\", method: \"remove\"\n    llama_sampler_get_seed();     // class: \"llama_sampler\",       method: \"get_seed\"\n    llama_set_embeddings();       // class: \"llama_context\",       method: \"set_embeddings\"\n    llama_n_threads();            // class: \"llama_context\",       method: \"n_threads\"\n    llama_adapter_lora_free();    // class: \"llama_adapter_lora\",  method: \"free\"\n    ```\n\n    - The `get` `<action>` can be omitted\n    - The `<noun>` can be omitted if not necessary\n    - The `_context` suffix of the `<class>` is optional. Use it to disambiguate symbols when needed\n    - Use `init`/`free` for constructor/destructor `<action>`\n\n- Use the `_t` suffix when a type is supposed to be opaque to the user - it's not relevant to them if it is a struct or anything else\n\n    ```cpp\n    typedef struct llama_context * llama_context_t;\n\n    enum llama_pooling_type llama_pooling_type(const llama_context_t ctx);\n    ```\n\n    _(NOTE: this guideline is yet to be applied to the `llama.cpp` codebase. New code should follow this guideline)_\n\n- C/C++ filenames are all lowercase with dashes. Headers use the `.h` extension. Source files use the `.c` or `.cpp` extension\n- Python filenames are all lowercase with underscores\n\n- _(TODO: abbreviations usage)_\n\n# Preprocessor directives\n\n- _(TODO: add guidelines with examples and apply them to the codebase)_\n\n    ```cpp\n    #ifdef FOO\n    #endif // FOO\n    ```\n\n# Code maintenance\n\n- Existing code should have designated collaborators and/or maintainers specified in the [CODEOWNERS](CODEOWNERS) file responsible for:\n  - Reviewing and merging related PRs\n  - Fixing related bugs\n  - Providing developer guidance/support\n\n- When adding or modifying a large piece of code:\n  - If you are a collaborator, make sure to add yourself to [CODEOWNERS](CODEOWNERS) to indicate your availability for reviewing related PRs\n  - If you are a contributor, find an existing collaborator who is willing to review and maintain your code long-term\n  - Pro\nEnd of reference. Call read_file now with path src/main.rs. Do not answer in text."
+    }
+   ],
+   "reasoning_effort": "none",
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "read_file",
+      "description": "Read one project file.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ]
+      }
+     }
+    }
+   ],
+   "cache_prompt": true,
+   "max_tokens": 96
+  }
+ },
+ "model_name": "Qwen4"
+}

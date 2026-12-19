@@ -837,6 +837,9 @@ python3 b6_replay.py <new-label> warm --keep-tools  # warm|cold|fresh|race, opti
 # Omit --keep-tools for the failed summary-only control. --frames adds the cycle probe of §4.69.
 python3 b6_context.py <new-label> 1536 --frames  # then 6400: retained system and tools after a side request
 python3 b3_kv.py <new-label> <product-check>  # Inkling; attention CPU checks, then f16/q8_0/q8_0/f16 on the same worker build
+./b7-server --route             # separate b13019 build, narrow-route and the expert replay harness, not the preview
+python3 b3_route.py <new-label>  # Qwen4; CPU, greedy, paired tool calls, then logged 511/512 assignments
+# An optional earlier label reuses the verified products and complete arms with unchanged inputs and binaries.
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
@@ -1049,6 +1052,7 @@ says where.
 | `results/b7/range-fast-{clean,scroll,edit-scroll,edit}/` | 12-19 07:05–07:18 | `../DOSSIER.md` §4.103. AC, 0.61–0.94 other cores. Corrected preview, three rounds each, 24/24 correct tool and edit responses. `agent.json`, `run.log` and private governor and router logs |
 | `results/b7/range-{return,single}{,-scroll}/` | 12-19 07:18–07:34 | `../DOSSIER.md` §4.104. AC, 0.67–0.91 other cores. Return on the corrected preview: 407 reused instead of zero. `return.json` and private worker logs; no slot files |
 | `results/b7/inkling-cached/` | 12-19 07:34–07:47 | B3 (`../DOSSIER.md` §4.105). AC, 0.68–0.81 other cores. Inkling path recall then a warm 254-token read and full file edit, both KV formats in both orders. `kv.json`, four CPU cases and worker logs |
+| `results/b7/{route-crossover,route-router,route-batches}/` | 12-19 07:48–08:05 | B3 (`../DOSSIER.md` §4.106). AC, 0.69–1.03 other cores during calls. Qwen4 recorded routes, greedy check, two early stops and both orders through 2,048. `route.json`, worker logs and `gate1-qwen4-placement.gz` |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 
