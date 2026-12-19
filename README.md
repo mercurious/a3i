@@ -324,4 +324,4 @@ built as `lab/README.md` says; the services do not need them.
 - More in `governor/README.md` and `patch/README.md` under "Limits", and in `DOSSIER.md` §10.
 
 ## AI Attribution
-Coded with Fable 5.2
+Coded with Fable 5.2, Opus 5.5, Astra 6.3
