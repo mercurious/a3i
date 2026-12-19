@@ -5718,6 +5718,30 @@ end times and worst FPS.
   3.2 / 3.8 / 3.6% with the earlier thread. Speed and correctness pass;
   **desktop still fails**. Keep persistence opt-in and the cache private.
 
+### 4.97 Isolate the ARM worker on the same returns
+
+12-19 04:59–05:14. §4.93 fixture and controls. Same §4.89 candidate
+without short offload, MTP or persistence. AC, 0.70–0.78 other cores
+clean and 0.94–0.97 scrolling, both dashboards shown. ≥29.47 GiB
+available after requests; no new GPU event, suspend or OOM. Three
+rounds each in `lab/results/b7/agent-panel-{clean,scroll}{1,2,3}/`.
+
+- **Exactly the control's counts**, not just visible work. 380 + 280 +
+  237 evaluated, 0 / 407 / 714 reused, 28 + 28 + 12 generated. No
+  paced submit in any phase. Both correct calls and the same final
+  answer in all six sequences. §4.89 and §4.95 separately check CPU
+  outputs and greedy ids.
+- Clean: 59.83 / 60.20 / 58.85 s on both returns, median **59.83**
+  against 116.82 (48.8% less). Scrolling: 60.44 / 62.34 / 63.22 s,
+  median **62.34** against 117.39 (46.9% less). Median time reading
+  51.72 / 53.96 s, generating 8.13 / 8.37 s. The CPU change alone
+  pays in reading; neither a new GPU kernel nor a draft is needed for
+  this gain.
+- Worst 115.1 / 116.5 FPS. Chrome late 2.6 / 2.6%, 2.7 / 3.6% and
+  3.4 / 4.0% on the returns, 1.5 / 3.2 / 1.1% at loaded idle.
+  Less scrolling loss than §4.93's fast path here, still **not a pass**.
+  Keep the stock threshold and no draft as the preview's default.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5841,6 +5865,7 @@ decode runs unpaced (§4.9).
 | Agent edit | **All 12 correct, speed passed, desktop failed** (§4.94). | Time through the complete file, not tokens per second | Keep optional. |
 | Agent recovery | **Passed** (§4.95). | Corrupt and truncated extra data ignored, latest thread unaffected, cold fallback on changed prompt, exact 64 ids without options | No claim beyond a matching prefix with usable state. |
 | Agent saved return | **35.9 / 35.7% less wall, desktop failed** (§4.96). | Three rounds, both orders, save, reload, 407 reused and matching tool | Separate opt-in cache only. |
+| ARM alone, fixed tools | **48.8 / 46.9% less wall, desktop failed** (§4.97). | Same input, evaluated and generated counts with neither switch | Preview default only. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,

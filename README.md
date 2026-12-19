@@ -275,8 +275,12 @@ binaries versus `--short --mtp` on private ports. The desktop was in use
 | Two returns after file reads, through the correct answer | 116.82 | **24.70** | 117.39 | **26.18** |
 | Edit one timeout and return the full file | 62.83 | **19.84** | 65.30 | **20.39** |
 
-The preview fell to 111.5 FPS scrolling and Chrome was 3.8–6.9% late on the
-return reads. One installed-binary control finished correctly but the GPU halted
+Without either option, the preview took 59.83 s clean and 62.34 s scrolling on
+the two file returns, with the same token counts as the installed worker (AC,
+0.70–0.97 other cores, `DOSSIER.md` §4.97). Start there for less GPU work.
+
+With both options on, the preview fell to 111.5 FPS scrolling and Chrome was
+3.8–6.9% late on the return reads. One control finished correctly but the GPU halted
 twice during lab teardown. See `DOSSIER.md` §4.88, §4.93–4.94. These are specific
 short tasks, not a speedup for long prompts or all models.
 
