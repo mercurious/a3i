@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""python3 b7_agent.py LABEL shipped|dense|arm|combined clean|scroll [ROUNDS]
+"""python3 b7_agent.py LABEL shipped|dense|arm|preview|short|mtp|fast clean|scroll|edit|edit-scroll [ROUNDS] [--agent]
 
 Qwen3.8, two consecutive file results after a first tool call. Fixed history,
 not the last generated reply. Primary: client wall for both resumed requests,
 through the same completed answer. Require both correct calls and sizes,
 >=5% saved, 118 FPS worst and <=1.1% late Chrome frames reading. One fresh
 worker per sequence. Private router and governor; see b7_router.py.
+
+edit and edit-scroll: one cold file edit, wall through the last streamed
+delta, same bars and exact file (only the timeout changed). mtp enables
+the embedded head on the CPU preview; fast adds short offload as well.
+--agent: use the integrated host verification and continuity build.
 """
 import hashlib
 import json
@@ -22,10 +27,12 @@ import gate2
 import progress
 import run
 import session
+import spec
 
 MODEL = 'qwen38'
 ARMS = {'shipped': (svc.SHIPPED, False), 'dense': (svc.DENSE, True),
-        'arm': (svc.ARM, False), 'combined': (svc.ARM, True)}
+        'arm': (svc.ARM, False), 'preview': (svc.PREVIEW, False), 'short': (svc.PREVIEW, True),
+        'mtp': (svc.PREVIEW, False), 'fast': (svc.PREVIEW, True)}
 FILES = ['cpuprobe.c', 'wlvsync.c']
 TOOL = {'type': 'function', 'function': {
     'name': 'read_source', 'description': 'Return the opening lines of one source file in the lab.',
@@ -79,24 +86,36 @@ def pace(before, after):
 def turn(data, row, pid, i, body, tokens):
     b7_profile.watched()
     b7_profile.check(data)
-    name = ['first call', 'second call', 'answer'][i]
+    name = 'edit' if 'expected' in data else ['first call', 'second call', 'answer'][i]
     progress.note(f"{row['name']} · {name}, {len(tokens)} input tokens including history")
     progress.asked(body)
     last = run.http_json(svc.GOV + '/a3i/requests', timeout=5)['last']
     before, sampled = gate1.pace_read(), []
     cpu = session.cpu_start(pid)
+
+    def first_token():
+        sampled.append((gate1.pace_read(), run.cpu_seconds(pid), time.monotonic()))
+
     r = dict(name=name, input_n=len(tokens), prompt_sha256=hashlib.sha256(json.dumps(tokens).encode()).hexdigest())
     row['turns'].append(r)
-    r.update(session.stream(body, lambda: sampled.append(gate1.pace_read()), port=gate2.GOVERNOR_PORT))
-    r.update(cpu=session.cpu_end(pid, cpu), prefill=pace(before, sampled[0]), decode=pace(sampled[0], gate1.pace_read()),
+    r.update(session.stream(body, first_token, port=gate2.GOVERNOR_PORT))
+    (at_first, cpu_first, first), = sampled
+    r.update(cpu=session.cpu_end(pid, cpu), prefill=pace(before, at_first), decode=pace(at_first, gate1.pace_read()),
              server_rss_gb=run.rss_gb(pid), mem_available_gb=bench.mem_available_gb(), boot=run.boot_state())
+    r['prefill']['cores'] = round((cpu_first - cpu[1]) / (first - cpu[2]), 2)
+    r['decode']['cores'] = round((run.cpu_seconds(pid) - cpu_first) / (time.monotonic() - first), 2)
     r['before_processing_s'] = r.pop('queue_s')  # admission includes transport; use the governor for server queue time
     progress.said(json.dumps(r['message'].get('tool_calls')) if 'tool_calls' in r['message'] else r['message']['content'])
     t = r['timings']
     progress.timed(t)
     progress.step()
     event, = run.http_json(f'{svc.GOV}/a3i/requests?since={last}', timeout=5)['requests']
-    r.update(observed=event, correct=correct(i, r))
+    if 'expected' in data:
+        valid = (r['stop'] == 'stop' and not r['message'].get('tool_calls')
+                 and r['message']['content'].strip() == data['expected'])
+    else:
+        valid = correct(i, r)
+    r.update(observed=event, correct=valid)
     print(time.strftime('%T'), row['name'], name, 'input', len(tokens), 'matched', event.get('matched'),
           'reused', t['cache_n'], 'read', t['prompt_n'], 'out', t['predicted_n'],
           'submits', r['prefill']['submits'], 'first', round(r.get('first_delta_s', -1), 3),
@@ -107,6 +126,8 @@ def turn(data, row, pid, i, body, tokens):
             or event.get('reused') != t['cache_n'] or event.get('read') != t['prompt_n']
             or bool(t['cache_n']) != bool(i) or r['decode']['submits']):
         raise RuntimeError(f'{name}: wrong tool, answer, cache accounting or placement')
+    if row.get('mtp') and not t.get('draft_n'):
+        raise RuntimeError(f'{name}: no proposals from the embedded head')
     b7_profile.check(data)
 
 
@@ -125,43 +146,63 @@ def frames(r, scroll):
 
 def replay(data, row, root, enabled, block):
     row.update(turns=[], block=block)
-    with svc.router(data, row, root, enabled) as proc:
+    with svc.router(data, row, root, enabled, mtp=data['variant'] in ('mtp', 'fast')) as proc:
         pid = svc.load(data, row, proc.pid, MODEL, 64 if enabled else 512)
         rendered = [render(body) for body in data['inputs']]
-        scroll = block == 'scroll'
+        scroll = block.endswith('scroll')
         with gate1.desktop('scroll' if scroll else None):
             row['gears'] = run.GEARS.windows
+            idle = time.monotonic()
             row['idle_power'] = bench.idle_power(10)
+            before = time.monotonic()
+            row['idle_frames'] = dict(span=[idle, before], gears_fps_windows=run.GEARS.within(idle, before),
+                                      **gate0.window_stats(idle, before))
             for i, (body, tokens) in enumerate(zip(data['inputs'], rendered, strict=True)):
                 turn(data, row, pid, i, body, tokens)
             time.sleep(1.5)  # include the last completed Chrome report and es2gears window
             for r in row['turns']:
                 frames(r, scroll)
-            _, a, b = row['turns']
-            start, end = a['span'][0], b['span'][1]
+            key = 'edit' if 'expected' in data else 'resumed'
+            measured = row['turns'] if key == 'edit' else row['turns'][1:]
+            start, end = measured[0]['span'][0], measured[-1]['span'][1]
             windows = run.GEARS.within(start, end)
             if not windows:
-                raise RuntimeError('no frame windows through the two returns')
-            row.update(resumed_s=a['wall_s'] + b['wall_s'], elapsed_s=end - start, worst_fps=min(windows),
+                raise RuntimeError('no frame windows during the measured work')
+            row[key + '_s'] = sum(r['wall_s'] for r in measured)
+            row.update(elapsed_s=end - start, worst_fps=min(windows),
                        whole_fps=[v for at, secs, v in row['gears'] if secs >= 5 and start + secs <= at <= end],
                        reports=[(at, q) for at, q in gate0.reports if row['turns'][0]['span'][0] <= at <= end])
-            print(row['name'], f"resumed {row['resumed_s']:.3f} s, {row['worst_fps']:.1f} FPS worst", flush=True)
+            print(row['name'], f"{key} {row[key + '_s']:.3f} s, {row['worst_fps']:.1f} FPS worst", flush=True)
         svc.unload(data, MODEL, pid)
 
 
-def main(label, variant, block, rounds):
+def main(label, variant, block, rounds, agent):
     root, enabled = ARMS[variant]
-    data = svc.begin(label, [MODEL], 3 * rounds, root)
-    data.update(variant=variant, inputs=conversation())
-    if block == 'scroll':
+    if agent:
+        if root != svc.PREVIEW:
+            sys.exit('--agent needs preview, short, mtp or fast')
+        root = svc.AGENT
+    editing = block.startswith('edit')
+    data = svc.begin(label, [MODEL], rounds if editing else 3 * rounds, root)
+    data['variant'] = variant
+    if editing:
+        data['expected'] = spec.EDIT.split('\n\n', 1)[1].strip().replace('timeout=5', 'timeout=10')
+        data['inputs'] = [dict(session.STREAM, **spec.chat(spec.EDIT), model=bench.router_name(MODEL),
+                               cache_prompt=False, max_tokens=192)]
+    else:
+        data['inputs'] = conversation()
+    if block.endswith('scroll'):
         gate0.serve()
     for i in range(rounds):
         b7_profile.capture(data, f'{variant}-{block}-{i+1}', 'agent', lambda row: replay(data, row, root, enabled, block))
 
 
 if __name__ == '__main__':
+    agent = sys.argv[-1] == '--agent'
+    if agent:
+        sys.argv.pop()
     if (len(sys.argv) not in (4, 5) or not re.fullmatch(r'\w[\w-]*', sys.argv[1])
-            or sys.argv[2] not in ARMS or sys.argv[3] not in ('clean', 'scroll')
+            or sys.argv[2] not in ARMS or sys.argv[3] not in ('clean', 'scroll', 'edit', 'edit-scroll')
             or (len(sys.argv) == 5 and sys.argv[4] not in ('1', '2', '3'))):
         sys.exit(__doc__)
-    main(*sys.argv[1:4], int(sys.argv[4]) if len(sys.argv) == 5 else 1)
+    main(*sys.argv[1:4], int(sys.argv[4]) if len(sys.argv) == 5 else 1, agent)

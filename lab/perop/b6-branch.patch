@@ -1,0 +1,224 @@
+--- a/tools/server/server-slot-sched.h
++++ b/tools/server/server-slot-sched.h
+@@ -66,6 +66,7 @@
+     server_prompt prompt;
+     server_prompt_data data;
+     llama_pos pos_min; // live memory bound at the time of the save
++    bool from_disk = false; // secondary state: no rewind checkpoints
+ 
+     size_t size() const {
+         size_t res = data.size();
+--- a/tools/server/server-slot-sched.cpp
++++ b/tools/server/server-slot-sched.cpp
+@@ -203,6 +203,10 @@
+             continue;
+         }
+         const int prefix = it->prompt.tokens.get_common_prefix(tokens_new);
++        // The optional second state only pays for an exact continuation.
++        if (it->from_disk && (prefix != it->prompt.n_tokens() || task.n_tokens() <= prefix)) {
++            continue;
++        }
+         if (prefix <= best) {
+             continue;
+         }
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -14,6 +14,7 @@
+ #include "server-stream.h"
+ 
+ #include "build-info.h"
++#include "hash/xxhash/xxhash.h"
+ #include "common.h"
+ #include "fit.h"
+ #include "llama.h"
+@@ -1897,13 +1898,14 @@
+                 a3i_event(*task.a3i_request, "restoring", {{"source", "ram"}});
+             }
+             const int64_t restore_start = ggml_time_us();
++            const bool from_disk = match->from_disk; // load can erase the entry
+             if (!prompt_cache->load(slot.prompt, match, lcp, ctx_tgt, ctx_dft, slot.id)) {
+                 SLT_WRN(slot, "%s", "failed to load prompt from cache\n");
+                 slot.prompt_clear();
+                 slot.a3i.reason = "restore_failed";
+                 return false;
+             }
+-            slot.disk_restored = false;
++            slot.disk_restored = from_disk;
+             slot.a3i.ram_restored = 1;
+             slot.a3i.ram_restore_ms = (ggml_time_us() - restore_start)/1000.0;
+             slot.a3i.reason = nullptr;
+@@ -3087,6 +3089,126 @@
+         return n_read;
+     }
+ 
++    // An intervening short task can leave the conversation in the RAM cache
++    // and just the short task in the live slot. Optionally carry one such
++    // continuation through eject. The live slot and its appendices stay first.
++    // Reuse the RAM cache's native sequence blobs directly, not another copy
++    // of its checkpoints. The normal prefix and position checks still apply.
++    struct branch_header {
++        uint32_t magic;
++        uint32_t version;
++        uint32_t tokens;
++        llama_pos pos_min;
++        uint64_t main_bytes;
++        uint64_t draft_bytes;
++    };
++    static_assert(sizeof(branch_header) == 32);
++    static constexpr uint32_t BRANCH_MAGIC = 0x42493341; // A3IB
++
++    bool branches_enabled() const {
++        return slots.size() == 1 && !mctx && prompt_cache && prompt_cache->limit_size &&
++               common_get_env("A3I_SLOT_BRANCH") == "1";
++    }
++
++    static uint64_t branch_checksum(const branch_header & h, const server_prompt_cache_state & state) {
++        const auto & tokens = state.prompt.tokens.get_tokens();
++        uint64_t sum = XXH64(&h, sizeof(h), 0);
++        sum = XXH64(tokens.data(), tokens.size() * sizeof(llama_token), sum);
++        sum = XXH64(state.data.main.data(), state.data.main.size(), sum);
++        if (!state.data.drft.empty()) {
++            sum = XXH64(state.data.drft.data(), state.data.drft.size(), sum);
++        }
++        return sum;
++    }
++
++    bool save_branch(const std::string & path, const server_slot & slot, size_t & bytes) const {
++        if (!branches_enabled() || prompt_cache->states.empty() || slot.prompt.tokens.empty() ||
++                !slot.prompt.lora.empty()) {
++            return true;
++        }
++        const auto & state = prompt_cache->states.back();
++        const auto & p = state.prompt;
++        if (p.n_tokens() <= slot.prompt.n_tokens() || p.tokens.has_mtmd || !p.lora.empty() ||
++                state.pos_min < 0 || state.pos_min >= p.n_tokens() || state.data.main.empty()) {
++            return true;
++        }
++        const auto & tokens = p.tokens.get_tokens();
++        const size_t n = tokens.size() * sizeof(llama_token);
++        const size_t extra = sizeof(branch_header) + n + state.data.size() + sizeof(uint64_t);
++        if (bytes + extra > prompt_cache->limit_size) {
++            return true;
++        }
++
++        const branch_header h = { BRANCH_MAGIC, 1, (uint32_t) tokens.size(), state.pos_min,
++                                  state.data.main.size(), state.data.drft.size() };
++        const uint64_t sum = branch_checksum(h, state);
++        std::ofstream out(path, std::ios::binary | std::ios::app);
++        ckpt_write(out, &h, sizeof(h), bytes);
++        ckpt_write(out, tokens.data(), n, bytes);
++        ckpt_write(out, state.data.main.data(), h.main_bytes, bytes);
++        if (h.draft_bytes) {
++            ckpt_write(out, state.data.drft.data(), h.draft_bytes, bytes);
++        }
++        ckpt_write(out, &sum, sizeof(sum), bytes);
++        out.close();
++        if (!out) {
++            return false;
++        }
++        SLT_INF(slot, "saved secondary branch: %u tokens, %zu bytes\n", h.tokens, extra);
++        return true;
++    }
++
++    size_t load_branch(const std::string & path, const server_slot & slot, size_t offset) {
++        // Never evict an in-memory conversation to make space on an explicit restore.
++        if (!branches_enabled() || !prompt_cache->states.empty() || !slot.prompt.lora.empty()) {
++            return 0;
++        }
++        std::ifstream in(path, std::ios::binary | std::ios::ate);
++        const size_t size = in ? (size_t) in.tellg() : 0;
++        if (size <= offset || size > prompt_cache->limit_size || !in.seekg(offset)) {
++            return 0;
++        }
++        branch_header h;
++        size_t bytes = 0;
++        if (!ckpt_read(in, &h, sizeof(h), bytes) || h.magic != BRANCH_MAGIC || h.version != 1 ||
++                !h.tokens || h.tokens > (uint32_t) slot.n_ctx || h.pos_min < 0 || (uint32_t) h.pos_min >= h.tokens ||
++                !h.main_bytes || bool(h.draft_bytes) != bool(ctx_dft)) {
++            return 0;
++        }
++        const size_t n = size_t(h.tokens) * sizeof(llama_token);
++        const size_t fixed = sizeof(h) + n + sizeof(uint64_t);
++        if (size - offset < fixed || h.main_bytes > size - offset - fixed ||
++                h.draft_bytes != size - offset - fixed - h.main_bytes) {
++            return 0;
++        }
++        llama_tokens tokens(h.tokens);
++        if (!ckpt_read(in, tokens.data(), n, bytes)) {
++            return 0;
++        }
++        server_prompt p;
++        p.tokens = server_tokens(tokens, false);
++        if (!p.tokens.validate(ctx_tgt)) {
++            return 0;
++        }
++        auto * state = prompt_cache->alloc(p, h.main_bytes, h.draft_bytes, h.pos_min, nullptr);
++        if (!state) {
++            return 0;
++        }
++        uint64_t sum;
++        if (!ckpt_read(in, state->data.main.data(), h.main_bytes, bytes) ||
++                (h.draft_bytes && !ckpt_read(in, state->data.drft.data(), h.draft_bytes, bytes)) ||
++                !ckpt_read(in, &sum, sizeof(sum), bytes) || sum != branch_checksum(h, *state)) {
++            prompt_cache->states.pop_back();
++            SLT_WRN(slot, "%s", "damaged secondary branch ignored\n");
++            return 0;
++        }
++        state->from_disk = true;
++        ++prompt_cache->n_saved;
++        prompt_cache->update();
++        SLT_INF(slot, "restored secondary branch: %u tokens, %zu bytes\n", h.tokens, bytes);
++        return bytes;
++    }
++
+     // returns false to decline the task, it is offered again after the decode is done
+     bool process_single_task(server_task && task, bool is_yielding) {
+         // while yielding, an encode / decode is running and only reading the server state is safe
+@@ -3356,6 +3478,12 @@
+                         break;
+                     }
+ 
++                    size_t bytes = nwrite + nwrite_ckpt + nwrite_dft;
++                    if (!save_branch(filepath, *slot, bytes)) {
++                        send_error(task, "Unable to save slot: incomplete secondary branch", ERROR_TYPE_SERVER);
++                        break;
++                    }
++
+                     const int64_t t_end = ggml_time_us();
+                     const double t_save_ms = (t_end - t_start) / 1000.0;
+ 
+@@ -3365,7 +3493,7 @@
+                     res->filename = filename;
+                     res->is_save  = true;
+                     res->n_tokens = slot->prompt.tokens.size();
+-                    res->n_bytes  = nwrite + nwrite_ckpt + nwrite_dft;
++                    res->n_bytes  = bytes;
+                     res->t_ms     = t_save_ms;
+                     queue_results.send(std::move(res));
+                 } break;
+@@ -3428,6 +3556,7 @@
+                     // nread is the end offset of the llama state payload within the file
+                     const size_t nread_ckpt = load_slot_checkpoints(filepath, nread, *slot);
+                     const size_t nread_dft  = load_slot_draft(filepath, nread + nread_ckpt, *slot);
++                    const size_t nread_branch = load_branch(filepath, *slot, nread + nread_ckpt + nread_dft);
+ 
+                     const int64_t t_end = ggml_time_us();
+                     const double t_restore_ms = (t_end - t_start) / 1000.0;
+@@ -3438,7 +3567,7 @@
+                     res->filename = filename;
+                     res->is_save  = false;
+                     res->n_tokens = slot->prompt.tokens.size();
+-                    res->n_bytes  = nread + nread_ckpt + nread_dft;
++                    res->n_bytes  = nread + nread_ckpt + nread_dft + nread_branch;
+                     res->t_ms     = t_restore_ms;
+                     queue_results.send(std::move(res));
+                 } break;
+@@ -4217,7 +4346,7 @@
+                                         slot.a3i.reason = "empty";
+                                     }
+                                 } else {
+-                                    slot.a3i.source = slot.a3i.ram_restored ? "ram" : (slot.disk_restored ? "disk" : "live");
++                                    slot.a3i.source = slot.disk_restored ? "disk" : (slot.a3i.ram_restored ? "ram" : "live");
+                                     slot.a3i.reason = n_past == slot.prompt.n_tokens() ? "append" : "diverged";
+                                 }
+ 

@@ -803,7 +803,7 @@ python3 b7_router.py <new-label>    # after ./b7-server --dense: six loads, sele
 python3 b7_widths.py <check-label> --preview 64 71 92 233 276 305 511 512
 python3 b7_widths.py <check-label> --dense 64 71 233 276 305 511 512  # actual candidate, tool widths and edges
 python3 b7_boundary.py <new-label> <check-label>  # check the two sides of 64 and 512 at the worker
-python3 b7_agent.py <new-label> shipped clean  # shipped|dense|arm|preview|short, clean|scroll, optional rounds (1–3)
+python3 b7_agent.py <new-label> shipped clean  # shipped|dense|arm|preview|short|mtp|fast, clean|scroll|edit|edit-scroll, 1–3 rounds
 python3 b7_dot.py <new-label>       # isolated CPU dot comparison
 python3 b7_panel.py <check-label>   # after ./b7-server --arm: CPU graphs, bitwise then timing
 python3 b7_cpu.py <new-label> --arm <check-label>  # require §4.70's 64 greedy ids
@@ -814,6 +814,17 @@ python3 b8_mtp.py <new-label> <width-label>  # after ./b7-server --mtp: same tar
 # With §4.82's exact Qwen3.8-27B-DFlash2-Q4_K_M.gguf under ../deps/dflash2/, not ~/models:
 python3 b8_mtp.py <new-label> <width-label> --dflash <mtp-label>  # two arms against those controls
 python3 b8.py <new-label> --threads <width-label>  # four-wide native CPU verification only: four and six threads
+python3 b6_return.py <new-label>    # title, eject, then both; one fresh temporary slot directory per case
+# Integrated delivery build. --agent after the optional round count selects that build for b7_agent.
+./b7-server --agent
+python3 b7_panel.py <panel-check> --agent
+python3 b7_widths.py <product-check> --agent 64 71 92 159 233 276 305 378 511 512
+python3 b7_boundary.py <new-label> <product-check>
+python3 b7_router.py <new-label> --agent  # with both options and without, includes model switches
+python3 b7_cpu.py <new-label> --arm <panel-check>
+python3 b7_agent.py <new-label> fast edit --agent   # preview = host panel; short = +64; mtp = +head; fast = both
+python3 b6_return.py <new-label> title --agent --branch   # compare without --branch, also with --short --mtp
+python3 b6_return.py <new-label> latest damaged truncated changed --agent --branch --short
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
@@ -1003,6 +1014,10 @@ says where.
 | `results/b7/native-mtp/` | 12-19 02:08–02:18 | B8 (`../DOSSIER.md` §4.81). AC, 0.53–0.84 other cores. Qwen3.8 embedded head vs off; identical edit and code ids, tool call correct, prose parted at token index 5. `mtp.json`, driver and worker logs |
 | `results/b7/matched-dflash/` | 12-19 02:18–02:23 | B8 (`../DOSSIER.md` §4.82). AC, 0.61–0.89 other cores. Same target by hash, Inco DFlash2 on CPU. Two rounds, no gain over MTP across matched work. `mtp.json` and logs |
 | `results/b7/{verify-threads,edit-products,edit-check}/` | 12-19 02:23–02:24 | B8 (`../DOSSIER.md` §4.83). AC, 0.34–0.49 other cores. Six threads on the four-wide verifier, same recorded logits summaries, 79.5% of four threads' time. Console preflight stop and 33 CPU matches at 159. `widths.json` and logs |
+| `results/b7/title-control/` | 12-19 02:24–02:31 | B6 (`../DOSSIER.md` §4.84). AC, 0.59–0.67 other cores. Title followed by eject lost a 407-token conversation that either alone kept. One diagnostic each. `return.json`, router, governor and run logs |
+| `results/b7/edit-{shipped1,preview1,mtp1,fast1,fast2}/` | 12-19 02:31–02:37 | B8 (`../DOSSIER.md` §4.85). AC, 0.49–0.58 other cores. Streamed 163-token edit on fresh private workers, 133 out, exact file every time. `agent.json`, router, governor and run logs |
+| `results/b7/final-{panel,products,edges,select,greedy}/`, `agent-edit-{fast1,fast2,mtp1,fast-scroll1}/` | 12-19 02:39–02:54 | Integrated agent build (`../DOSSIER.md` §4.86). AC, 0–1.67 other cores. CPU, Vulkan, boundaries, preset changes, fallback and greedy checks. Same 133-token file through the generation pool. Per-arm JSON, inputs and logs |
+| `results/b7/branch-{plain1,title1,max1,safety}/`, `mtp-tool-frontier/` | 12-19 02:54–03:06 | B6 (`../DOSSIER.md` §4.87). AC, 0.48–0.62 other cores. Recovered 407 tokens after title then eject; latest, changed and two damage cases. Failed combined MTP return and the live checkpoint that explains it. `return.json` or `agent.json`, logs |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

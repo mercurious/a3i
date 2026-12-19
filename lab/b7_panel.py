@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 b7_panel.py LABEL [--arm6|--preview]   after the matching b7-server build
+"""python3 b7_panel.py LABEL [--arm6|--preview|--agent]   after the matching b7-server build
 
 Compare graph outputs bit for bit before timing. Shipped vs the ARM
 build with its four-column panel off and on. Same direct GGUF weights,
@@ -75,6 +75,6 @@ def main(label, root):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2 or sys.argv[2:] not in ([], ['--arm6'], ['--preview']) or not re.fullmatch(r'\w[\w-]*', sys.argv[1]):
+    if len(sys.argv) < 2 or sys.argv[2:] not in ([], ['--arm6'], ['--preview'], ['--agent']) or not re.fullmatch(r'\w[\w-]*', sys.argv[1]):
         sys.exit(__doc__)
     main(sys.argv[1], svc.BUILDS[sys.argv[2][2:]] if sys.argv[2:] else svc.ARM)

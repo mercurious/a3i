@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""python3 b7_widths.py LABEL [--dense|--preview] WIDTH...  (Qwen3.8 host-weighted products)
+"""python3 b7_widths.py LABEL [--dense|--preview|--agent] WIDTH...  (Qwen3.8 host-weighted products)
 
 For each new width, test all 33 distinct wide products from §4.59 against
 CPU, with the same quantization and strides. Require every match before
 server timing. No new tile, no speed comparison. Fedora, the shipped Vulkan
-backend (or --dense/--preview: the private router's backend) and the §4.59 harness
+backend (or the selected private router's backend) and the §4.59 harness
 with initialized sentinels. Router empty.
 """
 import json
@@ -94,7 +94,7 @@ def main(label, widths, variant):
 
 
 if __name__ == '__main__':
-    variant = sys.argv[2][2:] if len(sys.argv) >= 3 and sys.argv[2] in ('--dense', '--preview') else 'host'
+    variant = sys.argv[2][2:] if len(sys.argv) >= 3 and sys.argv[2] in ('--dense', '--preview', '--agent') else 'host'
     values = sys.argv[2:] if variant == 'host' else sys.argv[3:]
     if not values or not re.fullmatch(r'\w[\w-]*', sys.argv[1]) or not all(s.isdigit() and 1 <= int(s) <= 512 for s in values):
         sys.exit(__doc__)

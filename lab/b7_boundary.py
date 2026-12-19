@@ -23,7 +23,7 @@ WIDTHS = (63, 64, 511, 512)
 
 def main(label, checked):
     prior = json.loads((run.LAB / 'results/b7' / checked / 'widths.json').read_text())
-    root = svc.PREVIEW if 'preview' in prior else svc.DENSE
+    root, = (svc.BUILDS[k] for k in ('dense', 'preview', 'agent') if k in prior)
     data = svc.begin(label, [MODEL], len(WIDTHS), root)
     check, = prior['runs']
     if ('error' in check or not check.get('cpu') or check.get('passed') != 33 * len(prior['widths']) or

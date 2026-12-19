@@ -5251,6 +5251,157 @@ ended, `edit-check/`: all 33 preview CPU matches on Vulkan at 159
 columns (the edit's 163 less the checkpoint tail). 0.34 other cores.
 No new halt, fault, timeout, OOM kill or suspend in these checks.
 
+### 4.84 B6: saving the wrong conversation
+
+12-19 02:24–02:31. `lab/b6_return.py title-control`, one diagnostic
+per case in `lab/results/b7/title-control/`. §4.80 preview, original
+512 floor, no draft. Private 8 GiB disk cache on the SSD, separate
+temporary directory per case. Neither installed cache nor services
+used for these requests. AC, 0.59–0.67 other cores, both dashboards
+shown, at least 29.97 GiB available afterwards, no new halt, fault,
+timeout, OOM kill or suspend. No Chrome load.
+
+Through §4.74's second correct tool call. Send the same 380-token
+request and, on return, the same 687 tokens. In two cases ask for a
+title in between (21 in, 4 out). For the return count from **before**
+eject, including save, worker exit, next load and restore; the first
+time is to visible tool output, not the role delta. Fixed history.
+
+| After the initial call | Source | Matched / reused / read | Bytes saved and restored | Save / restore ms | First / finish s | Worst FPS |
+|---|---|---:|---:|---:|---:|---:|
+| Title only | RAM | 407 / 407 / 280 | – | – | 31.70 / 36.10 | 115.0 |
+| Eject only | Disk | 407 / 407 / 280 | 497,368,160 | 255 / 83 | 37.06 / 41.42 | 116.2 |
+| Title and eject | Disk | 1 / 0 / 687 | 315,362,744 | 172 / 46 | 74.80 / 79.14 | 114.5 |
+
+- Model loads 6.72 / 6.71 s. Both disk restores **succeeded**. In the
+  last case the title displaced the 407-token conversation into RAM,
+  the governor saved the live 24-token slot, and eject discarded the
+  RAM copy. This lost 407 reusable tokens, not 407 matching tokens
+  rolled back on the selected state. The exact history still existed
+  when the server saved the title.
+- This is a reason to try **one extra continuation**, not a new cache
+  service or a session-id match. Preserve the primary and its checkpoints,
+  bound the extra data, verify exact tokens at admission and keep it
+  opt-in. Measure the same return including the additional I/O. The
+  controls say nothing about arbitrary compaction or a partial branch.
+
+### 4.85 B8: the file edit through the normal model path
+
+12-19 02:31–02:37. `lab/b7_agent.py`, `lab/results/b7/edit-{shipped1,
+preview1,mtp1,fast1,fast2}/`. Same §4.81 task through a private router
+and governor at 65,536, 8 ms, streamed `/v1/chat/completions`.
+One cold edit per fresh worker, after load, with es2gears. Primary:
+wall to the end of the correct file with the one requested change.
+All five passed: same input ids (`844c72ba0e…`), 163 read, 133 out,
+`stop`. The table separates the first useful delta from finish. **One
+request per diagnostic**, two for the combination to compare §4.83's
+pool change with. No claim about every edit or general chat.
+
+| Worker | Offload from | Draft | First s | Finish s | Worst FPS |
+|---|---:|---|---:|---:|---:|
+| Installed binaries, private ports | 512 | None | 34.01 | 65.32 | 116.3 |
+| §4.80 preview | 512 | None | 15.41 | 42.77 | 117.2 |
+| Same | 512 | MTP | 16.08 | 32.47 | 114.2 |
+| Same | 64 | MTP | 6.06 / 5.87 | 23.51 / 23.86 | 113.7 / 115.3 |
+
+- The temporary preset enables MTP for the one verified GGUF, never a
+  guessed sidecar or model name alone. Accepted 99/99 each time. On
+  the last row the worker used 3.17 / 3.17 CPU cores through first
+  token, 4.87 / 4.85 from then on; that includes the draft, not just
+  target work. The tool and edit workloads need not have the same
+  winner.
+- AC, 0.49–0.58 cores beside the workers, both dashboards shown, ≥27.54
+  GiB available afterwards. No scrolling workload. No new halt, fault,
+  timeout, OOM kill or suspend. Desktop bar missed in every cell.
+
+### 4.86 Agent build: integrated checks and the verification pool
+
+12-19 02:39–02:54. `lab/b7-server --agent` in isolation, **no timing
+patches**. §4.80 plus the verification pool and the opt-in secondary
+state below. Same build manifest on the checks and streamed edits.
+Server `371c5b010f47…`, implementation `d55da4fed09e…`, libllama
+`8972fc0ed167…`, CPU `6136c4d3909b…`, Vulkan `765e6114ba2d…`,
+Fedora `9db58d81fd7d…`, governor `483531a76cb3…`. AC, Tern Reduce
+Motion and both dashboards shown. No new halt, fault, timeout, OOM
+kill or suspend. `lab/results/b7/`:
+
+- `final-panel/`: 598,284 identical CPU outputs with the panels on and
+  off, each against the installed library. 0–1.67 other cores across
+  the subsecond cases. `final-products/`: **330/330** Vulkan comparisons
+  to CPU, §4.80 plus 159 and 378. `final-edges/`: 0 / 230 / 2,185 /
+  2,285 paced submits at 63 / 64 / 511 / 512 before the four-token tail.
+  0.36 / 0.38 cores beside the work.
+- `final-select/`: both options on, the router started Qwen3.8 at
+  64 with three proposals; Gemma, Inkling and Qwen4 at 512 with **no**
+  draft. Off and custom Qwen3.8 workers at 512 and 256 without drafts.
+  ≥17.65 GiB available after load, 0.24–0.57 other cores. `final-greedy/`,
+  the two §4.70 requests without either switch: all **64 ids** matched
+  each time, 21.70 / 22.32 s, worst 116.1 / 114.4 FPS, 0.75 / 0.66
+  other cores.
+- `agent-edit-{fast1,fast2,mtp1,fast-scroll1}/`: for the host-weighted
+  dense target with three rollback positions, run the verification of
+  up to four output rows on the generation pool. The draft and wide
+  prompt retain their old pools. Same input digest and exact file as
+  §4.85, 99/99 accepted each time. No slot persistence here. With short
+  offload, 5.90 / 5.90 CPU cores from first sample, 14.87 / 14.89 s
+  generating, **20.89 / 20.74 s total** (11.2 / 13.1% less than §4.85
+  with short offload and MTP on the original pool). 0.51–0.79 other
+  cores, ≥27.53 GiB available after the requests. Without short offload,
+  16.91 s reading and 14.79 generating; no 5% end-to-end claim there.
+  First scroll 21.86 s; Chrome late 3.2% at loaded idle and 5.2% reading.
+  The desktop still fails. Count the two fast rows and the scroll row
+  towards the three-round comparison, not as separate replications.
+
+### 4.87 B6: the secondary continuation and a one-token miss with MTP
+
+12-19 02:54–03:06, §4.86 build, `lab/b6_return.py`, fresh private
+router per case. AC, 0.48–0.62 other cores, ≥26.89 GiB available
+afterwards, Tern Reduce Motion and both dashboards shown, no Chrome
+workload. No new halt, fault, timeout, OOM kill or suspend.
+
+- With the normal slot cache on, the preview can append **one** text
+  state: the last RAM entry if longer than the current task, on a single
+  slot without projector or adapters. Never supplant the primary. Keep
+  native sequence data and token ids, not copies of the old checkpoints.
+  Both must fit the RAM cache's byte limit; the governor's disk limit
+  and atomic replacement apply to the entire file. Validate lengths,
+  tokens and an xxHash checksum before offering that state to the
+  normal scheduler on a fresh worker. This detects damage, not malicious
+  changes. No cross-model reuse, session-id lookup, prompt comparison
+  in the governor or new polling. Count selection of the rehydrated RAM
+  entry as disk and record the RAM load too.
+- `lab/results/b7/branch-{plain1,title1}/`: §4.84's title and eject case,
+  same model, binary, requests, 512 floor, no draft. Change only the
+  secondary state. First look, one each. Both calls correct.
+
+  | Saved | Bytes | Save / restore ms | Reused / read | Visible / finish incl. eject, s | Worst FPS |
+  |---|---:|---:|---:|---:|---:|
+  | Title | 315,362,744 | 163 / 48 | 0 / 687 | 76.12 / 80.47 | 114.0 |
+  | Both | 498,942,104 | 293 / 104 | 407 / 280 | **37.94 / 42.46** | 114.8 |
+
+- `branch-safety/`: with short offload, continue the *title* instead.
+  The intact file, a flipped bit in the secondary checksum and truncation
+  before that checksum all returned the right title, **24 reused, 22
+  read**. RAM held the 407 older tokens only with the intact record.
+  A different question with an intact record matched three tokens,
+  reused none and answered correctly. Worst windows 118.9–119.6 FPS.
+- **Failed** `branch-max1/`: short offload and MTP. The first call
+  generated 29 tokens, not 28, for the same visible function and
+  arguments. Saved and restored 408 tokens behind the title. The
+  secondary needed an exact continuation; the server chose the title
+  and read all 687. Correct tool, 32.96 s, 110.7 FPS, wrong reuse.
+  `mtp-tool-frontier/` isolated the issue in the **live slot**, no
+  persistence: 407 matched, 376 reused from a checkpoint, 311 read.
+  On the last turn 715 matched and were all reused. Both returns
+  correct, 25.04 s at 111.3 FPS. These are not matched cache hits.
+- The recurrent target defers the last full four-position verification
+  batch and stores its pending inputs in the state. b13019 reports
+  only the final position as available on admission and clears the
+  rollback bound on sequence restore. **Test whether the full pending
+  window can be reused**, with identical next logits before and after
+  serialization. Do not guess that the last token is punctuation, trim
+  the text, or trust an unverified prefix.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5361,6 +5512,10 @@ decode runs unpaced (§4.9).
 | B8. Embedded draft | **Edit and code faster, tool correct, prose diverged** (§4.81); worst 117.0 FPS. | Verified four-wide target, all costs included | Opt in for a measured edit, not a default. |
 | B8. DFlash2 | **No gain over MTP** across the matched edit, code and tool (§4.82). | Same weights on target, seven proposals, all costs | No external draft in the preview. |
 | B8. Verification pool | **Six threads saved 20.5%** on identical four-position target calls (§4.83). | Same logits summaries | Check the completed edit; no change to wide prompts. |
+| B6. Title then eject | **Measured miss** (§4.84). The title restored, the preceding 407 reusable tokens were gone. | Count from before eject to correct tool call | Test one secondary continuation, never replace the primary. |
+| B8. Streamed edit | **Exact on all controls, frames failed** (§4.85). | Same rendered 163, correct whole file, wall through last delta | Compare the pool change on the same edit. |
+| Agent worker | **Checks passed, frames failed** (§4.86). | Full build by hash, prompt and answer, isolated short offload + MTP | Keep on private ports. |
+| B6. Secondary state | **407 recovered without a draft; failed with MTP** (§4.87). | Preserve latest even when the extra state is damaged | Check the recurrent tail before taking the combined path. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,

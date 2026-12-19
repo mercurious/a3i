@@ -1,0 +1,36 @@
+2026-12-19T02:59:28-05:00
+[{"url":"http://127.0.0.1:8088/a3i/dashboard","shown":true},{"url":"http://127.0.0.1:18737/","shown":true}]
+{"reduce_motion":"on"}
+0
+["unloaded","unloaded","unloaded","unloaded"]
+mailbox 49077538
+{"tern_ms":36434602.733952336,"frames":529585}
+Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf: sha256 ok
+02:59:47 title-1 qwen38 floor 64 loaded in 6.53 s
+03:00:19 title-1 initial cold matched 0 reused 0 read 380 RAM 0 first 14.63 end 16.9 correct True
+03:00:21 title-1 title live matched 1 reused 0 read 21 RAM 408 first 2.34 end 2.79 correct True
+03:00:54 title-1 return disk matched 1 reused 0 read 687 RAM 433 first 28.67 end 31.86 correct True
+title-1 including persistence: 29.762 32.956 s
+Traceback (most recent call last):
+  File "/home/dave/a3i/lab/b6_return.py", line 174, in <module>
+    main(args)
+    ~~~~^^^^^^
+  File "/home/dave/a3i/lab/b6_return.py", line 159, in main
+    b7_profile.capture(data, f'{case}-{i+1}', 'return', lambda row: measure(data, row, case))
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/b7_profile.py", line 115, in capture
+    fn(row)
+    ~~^^^^^
+  File "/home/dave/a3i/lab/b6_return.py", line 159, in <lambda>
+    b7_profile.capture(data, f'{case}-{i+1}', 'return', lambda row: measure(data, row, case))
+                                                                    ~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/b6_return.py", line 130, in measure
+    raise RuntimeError(f'{case}: expected {reuse} reused from {source}')
+RuntimeError: title: expected 407 reused from disk
+2026-12-19T03:00:59-05:00
+[{"url":"http://127.0.0.1:8088/a3i/dashboard","shown":true},{"url":"http://127.0.0.1:18737/","shown":true}]
+{"reduce_motion":"on"}
+0
+["unloaded","unloaded","unloaded","unloaded"]
+mailbox 49247948
+{"tern_ms":36525646.836852,"frames":531006}
