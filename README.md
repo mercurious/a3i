@@ -124,17 +124,6 @@ The router loads one model at a time, so the downloads add up on disk, not in RA
 | `qwen4` | [Qwen4-35B-A3B UD-Q4_K_XL](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-Q4_K_XL) | 36.2 GB, two shards | 64 GB+ | `Qwen4-35B-A3B-GGUF` |
 | `qwen38` | [Qwen3.8-27B UD-Q4_K_XL](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/blob/4af51b3542f775b0a8e4b310bfb3f17e01c306c9/Qwen3.8-27B-UD-Q4_K_XL.gguf) | 17.7 GB | 64 GB+ | `Qwen3.8-27B-GGUF` |
 
-The cutoffs use Linux's visible RAM (7 GiB for Gemma, 28 for Inkling, 56 for both Qwens),
-not current free memory. They are selection limits, not guarantees: the 8 GB Air used swap
-with Gemma. The larger models were measured on a 64 GB M1 Max. **Inkling on 32 GB:** at the default context
-its projected buffers alone take about 31 GiB, before the desktop and other applications
-(`DOSSIER.md` §4.46). These are the benchmark weights only, without vision projectors or
-separate drafts.
-
-Updates, `--yes` and runs without a terminal skip the question. Use `--models` or `A3I_MODELS`
-to opt in explicitly, including on an existing installation. `--no-models` or `A3I_MODELS=none`
-skips both the question and downloads.
-
 ```sh
 # First install, selecting a model without using the menu
 curl -fsSL https://raw.githubusercontent.com/mercurious/a3i/main/install.sh | bash -s -- --models gemma
