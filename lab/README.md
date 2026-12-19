@@ -365,8 +365,8 @@ and intervening time with unobserved work. `outside` stays in the denominator.
 The probe does not time KWin. Neither queue-to-observation nor wait duration
 is GPU execution time.
 
-**B7 native compute timestamps** (`../DOSSIER.md` §4.67). Prepared offline;
-no hardware result yet. Only after separate approval, with the same
+**B7 native compute timestamps** (`../DOSSIER.md` §4.67–§4.68). The
+approved trace is complete. Only after separate approval, with the same
 dashboard, unloaded router and visible probe precautions as above:
 `python3 b7_queue.py <new-label> --cdm`. **One** §4.62 request on the
 trace server, not `qualify`, using §4.66's private PR, cooperative matrix
@@ -888,6 +888,7 @@ says where.
 | `results/b7/qwen38-q5/` | 12-18 23:17–23:18 | B7 (`../DOSSIER.md` §4.64). AC, 0.32–0.33 other cores timing. PR default barrier, same binary. 12/12 CPU matches. Four adjacent q5_K reads cut weighted time from 90.69 to 71.16 ms (−21.5%) on six shapes. `products.json`, `products.csv`, inputs, logs, AGX assembly and dispatches. No server or frame measurement |
 | `results/b7/qwen38-qualify/` | 12-18 23:33–23:35 | B7 (`../DOSSIER.md` §4.65). AC, 0.31–0.41 other cores. 34/34 CPU checks including tails, views and strides. 27 greedy IDs matched through EOS. All 5,174 q5_K decode dispatches took the intended path per arm. `qualify.json`, `check.ops`, `layouts-*`, `gate1-qwen38-greedy-*.log.gz`, `run.log`. Correctness only |
 | `results/b7/qwen38-speed/`, `results/b7/qwen38-speed-finish/` | 12-18 23:51–23:57 | B7 (`../DOSSIER.md` §4.66). Four untraced servers, 0.33–0.37 other cores. First control started on battery, AC input during the arm; remaining three on AC. First directory: original B6 analysis error and full control. Second: offline join of that control and three remaining requests, no repeat. `speed.json`, `frames-*.gz`, probe, server and run logs. Packed q5_K generation +11.0% / +10.9%, worst 48.4 / 48.7 FPS generating. Speed passed, desktop failed |
+| `results/b7/qwen38-cdm/` | 12-19 00:17–00:19 | B7 (`../DOSSIER.md` §4.68). `b7_queue.py qwen38-cdm --cdm`, one request on AC, 0.38 other cores. Both Tern dashboards open, panes out of view at start and end. PR, original q5_K. 1,615 stock compute commands, median 12.122 ms; median gap 41 µs. Worst generation 113.7 FPS, 235 late and none long of 1,937 probe intervals. `smoke.json`, `stats.json`, `cdm.gz`, `queue.gz`, `frames.gz` and logs. Not a speed comparison |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

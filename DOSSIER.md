@@ -4579,6 +4579,102 @@ most wall time is in commands, this still does **not** separate compositor
 scheduling from GPU contention inside a command. That needs a separately
 timed foreground path. No native timestamp or new GPU measurement here.
 
+### 4.68 B7: presentations inside compute commands, little time between them
+
+2026-12-19 00:17–00:19. **One** `lab/b7_queue.py qwen38-cdm --cdm`
+at `000254b670`. M1 Max on AC, preemption on, Fedora Mesa 26.3.2 desktop,
+0.38 CPU cores beside the server during the request, 29.14 W loaded idle,
+36.51 GiB available after. Tern Reduce Motion on; the governor dashboard
+and lab console were open and live, both docked panes reported **not
+shown** before and after. No Chrome workload. Router empty before and
+after. No new GPU halt, timeout, fault, suspend or OOM kill.
+
+`lab/results/b7/qwen38-cdm/`: `smoke.json`, `queue.gz`, `cdm.gz`,
+`frames.gz`, `stats.json` and logs. §4.62's trace backend `448021fc2db7…`,
+§4.66's private PR `88f0e7d74193…`, observer `fd3a11c6d8ef…`. Default
+barrier, cooperative matrix products, scalar attention, **original**
+q5_K. LOW, 8 ms on heavy graphs, no gap, all 66 layers on GPU, flash
+attention, one 8,192 slot. No warm-up. 508 + 4 uncached, 96 sampled;
+1,929 paced waits and 96 light graphs agree with control. Server
+45.95 / 4.98 t/s reading / generating. Diagnostic, not a speed A/B.
+
+**The clock worked.** 4,378 timestamp pairs. All start and end values
+modulo 125 ns were 0, 41 or 83, as were the `GET_TIME` reads, consistent
+with a 24 MHz grid. The tightest calibration per decode step spanned
+333–541 ns. Monotonic minus device ranged from −27.826135 to −27.826021 s;
+the raw clocks are not interchangeable. Use §4.67's 1 ms guard for
+assignments, not the width of the clock read alone. Raw differences
+within a step need no epoch adjustment.
+
+**Decode.** Each of the 95 steps had 17 stock calls and one transfer
+with **one native compute command each**, all on queue 1. No command
+for the empty final signal. The transfer is not included in stock wall
+time. Do not generalise the mapping to prompt: 305 FINE calls, one
+paced call and one transfer there had no native submit inside the call.
+All 4,378 native calls were enclosed by Vulkan calls.
+
+| Within 19.09041 s from first decode `B` to last `T` | Count | Median | p95 | Longest | Sum |
+|---|---:|---:|---:|---:|---:|
+| Stock firmware command | 1,615 | 12.122 ms | 14.034 ms | 15.893 ms | 18.91905 s (99.10%) |
+| Between successive stock commands of one step | 1,520 | 41.3 µs | 62.1 µs | 171.0 µs | 0.06490 s (0.34%) |
+| Outside those trains, including transfers and sampling | | | | | 0.10646 s (0.56%) |
+
+- In **all 1,520 gaps**, the next native submit had already returned
+  before the preceding command ended, by at least 4.797 ms on the
+  projected clock. Even the final empty Vulkan call returned at least
+  3.048 ms before the first command ended in every step. This is not
+  a host feeding the queue too slowly. The gaps alone could not account
+  for a 5% gain even if all went away.
+- 1,520 commands lasted ≥8 ms. These are light graphs on the stock
+  path; the heavy-graph budget does not cap them. The spans include
+  time the command could have been preempted, not just execution.
+  Neither the 14.055 s blocking nor the 4.800 s spinning on the host
+  can be added to this wall time.
+
+**Frames.** Whole es2gears windows only. One opportunity per complete
+pair on the 96 × 96 probe; period 8,333,333 ns, flags 7, sequence zero.
+Late >1.5 periods, long >2.75, included in late.
+
+| Phase | es2gears FPS | Probe/s | Late / long / pairs | Longest ms |
+|---|---|---:|---:|---:|
+| Loaded idle | 119.7 | 119.25 | 6 / 0 / 1,430 | 20.84 |
+| Prompt | 114.8 | 88.89 | 231 / 1 / 990 | 25.07 |
+| Generation | 115.9 / 113.7 / 115.4 | 101.52 | 235 / 0 / 1,937 | 20.88 |
+
+At the predicted refresh (first presentation plus one period), by
+location in the stock train. Time is the union of the same regions
+clipped to decode, with the ±1 ms edge bands taking precedence.
+
+| Region | Time | Intervals | Late | Long |
+|---|---:|---:|---:|---:|
+| Inside one command | 15.69038 s | 1,579 | 190 (12.0%) | 0 |
+| Between commands of the same step | 0 | 0 | 0 | 0 |
+| Uncertain edge | 3.38922 s | 358 | 45 (12.6%) | 0 |
+| Outside the trains | 0.01081 s | 0 | 0 | 0 |
+
+All gaps between commands were narrower than the guard. Zero assigned
+there is **not** a measured zero late rate. No long decode gap to
+localise in this run.
+
+**Without predicting a refresh:** 1,583 of 1,938 actual presentations
+were at least 1 ms inside a stock command. **231 complete pairs** lay
+within a single command, across 91 of 95 steps. Even in the four-token
+prompt tail, native command 2653 (`Q` 19440) lasted 64.966 ms with five
+presentations inside the guard-trimmed span. For that command use its
+own 542 ns calibration bracket, 269.4 ms to the end stamp. Displaying
+a frame need not wait for a command boundary. That doesn't say when
+KWin rendered it or whether it interrupted the command.
+
+**Decision.** Still under 118 FPS in both active phases. The severe
+generation stalls in §4.62 and §4.66 did **not** recur here. This is
+not evidence for a fix: §4.66 had visible dashboard panes, a different
+backend and no native timing; even loaded idle was different. No
+per-window damage was recorded. Do not attribute the change to a pane,
+instrument, driver or shader or repeat the run to remove a condition.
+No reason here for extra fences or pacing all decode. Keep Fedora and
+the installed hybrid. Next separate the probe's own submission cadence
+from presentation delay (§13.2).
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -4673,7 +4769,7 @@ decode runs unpaced (§4.9).
 | 3. Kernel | **Done 2026-12-07, pass up to 4 ms jobs** (§4.9). Boot argument `asahi.debug_flags=281474976710656`; `run.py synthetic`, `gate1.py`, `gate1.py gap0`. Jobs of 8 and 16 ms still cost frames (87–91 and 48–51 FPS), so stock decode is smooth and stock prefill is not. | Compute probe p99 and es2gears FPS become independent of job length | Record and move on. |
 | M. macOS parity | **Done 2026-12-11** (§4.15). `lab/parity.py`: the same three models and request on the M1 Max under Asahi (stock, LOW queue unpaced, governor) and macOS (stock Metal, Splash). Hybrid rows added the same day (§4.16); with the patched server built like the bundle, the governor's prompt at 158% (Inkling) and 148% (Qwen4) of §4.15's governor, generation at 106% and 95%; gemma 103% and 82%. | None: a side-by-side | n/a |
 | M. Qwen3.8 27B | **Done 2026-12-18** (§4.55, §4.57). Same GGUF on Metal and paced Vulkan. All GPU finished sooner than hybrid but lost frames during generation. | None: a side-by-side | n/a |
-| B7. All-GPU Qwen3.8 | **Product and generation speed passed, desktop failed** (§4.59–§4.66). Adjacent q5_K reads passed CPU and greedy checks, generated 11.0% / 10.9% faster on the PR. Packed worst generation windows 48.4 / 48.7 FPS. | 1.3× on prompt products to try a server; ≥5% generation gain in both orders to pursue packing; §12.5 to ship | Keep hybrid and the installed driver. |
+| B7. All-GPU Qwen3.8 | **Product and generation speed passed, desktop failed** (§4.59–§4.68). Packed q5_K generated 11.0% / 10.9% faster on the PR; worst 48.4 / 48.7 FPS. Separate native trace with original q5_K: 113.7 FPS worst generating, 0.34% of time between commands within steps, no long generation gaps. Not an A/B. | 1.3× on prompt products to try a server; ≥5% generation gain in both orders to pursue packing; §12.5 to ship | Keep hybrid and the installed driver. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
@@ -5744,10 +5840,10 @@ of §11.5 is separate.
 ### 13.2 B7. Dense products and the driver
 
 **Fresh-session handoff, 2026-12-19.** On “Continue B7”, start in `lab/`.
-**The approved four requests are complete (§4.66). Do not repeat them.**
-The next probe is prepared offline (§4.67). Check live state and both
-dashboards, then ask for one watched native timing trace. **No go yet.**
-No release or installed changes.
+**The four requests (§4.66) and single native timing trace (§4.68)
+are complete. Do not repeat them.** Next work is offline: separate
+the probe's frame cycle from GPU command timing. No go for another
+measurement, no release or installed changes.
 
 The packed q5_K shader cut isolated product time by 21.5% (§4.64).
 It matched 34/34 CPU cases across both arms and all 27 greedy IDs
@@ -5757,8 +5853,8 @@ generating was **48.4 / 48.7 FPS** packed. The installed hybrid generates
 on CPU. The target here is the **all-GPU lab server**, not the installed
 preset.
 
-Read §4.62 for the frame method, §4.64–§4.66 for the change and its
-limits, and `lab/README.md` “B7 q5_K speed and frames”. The table below
+Read §4.62 for the frame method, §4.64–§4.68 for the change and the
+native trace, and `lab/README.md` “B7 native compute timestamps”. The table below
 is an index, **not a list of runs to repeat**. Use the existing local
 builds.
 
@@ -5782,6 +5878,7 @@ a token take different paths**. Dense Qwen3.8 27B UD-Q4_K_XL (`qwen38`,
 | `99e6051c16` instrument | §4.64: same PR, 12/12 CPU matches. q5_K products 90.69 → 71.16 ms on 195 nodes. Same grid, fewer loads, no spills | `b7/qwen38-q5/{products.json,products.csv,test-*.log,test-*.stderr}` |
 | `6f7a40eff8` instrument | §4.65: 34/34 CPU layout and shape checks, 27/27 greedy IDs through EOS. Both modules exercised in the packed server | `b7/qwen38-qualify/qualify.json`, `layouts-*` and `gate1-qwen38-greedy-*.log.gz` |
 | `8c3ae6776b`, `cf57841cd3` instrument | §4.66: 19.70 ms saved per generation step in both orders. Long probe gaps fell, still 90% late. First control rejoined offline, not repeated | `b7/qwen38-speed/` (first control and original error), `b7/qwen38-speed-finish/` (comparison and remaining three), `speed.json`, `frames-*.gz`, logs |
+| `000254b670` instrument | §4.67–§4.68: 1,615 firmware command pairs, 99.10% of decode wall inside stock commands, 231 whole presentation pairs inside single commands. No long generation gaps in this trace | `b7/qwen38-cdm/{smoke.json,stats.json,cdm.gz,queue.gz,frames.gz}`, logs |
 
 §4.61 was all GPU, context 8,192, 3,046 uncached in, 192 out. All 64
 generation windows below 85 FPS, even on Fedora. Chrome late generating:
@@ -5792,26 +5889,31 @@ The PR's faster prompt is real in these rows; neither the product gain nor
 the slower token explains the frame loss. §4.61 did not capture queue or
 presentation timestamps. Do not infer GPU occupancy from FPS or host time.
 
-#### Next: one native timing trace, not another speed sweep
+#### Next: which part of the probe's frame cycle was late?
 
-Read §4.67 and `lab/README.md` “B7 native compute timestamps”. Only after
-a new go: `python3 b7_queue.py <new-label> --cdm`. One 512-in / 96-out
-request with the **§4.62 trace backend**, §4.66's private PR driver,
-default matrix and barrier policy. No packed shader. The bare command
-without `--cdm` is the old Fedora run. Neither this nor §4.62 measures
-untraced speed. Do not compare rows across builds as an A/B.
+Start offline with §4.68 and `lab/wlvsync.c`. The server submitted
+ahead. There were presentations inside compute commands, but neither
+the probe nor the command stamps say when the compositor ran. The
+96 × 96 client draws **on a frame callback**. A presentation gap can
+include a late callback, client scheduling, time before the commit
+reaches the compositor, rendering and scanout. The current log has only
+the last event. Late intervals here mostly lasted about 20.8 ms; don't
+round them to an integer number of missed refreshes.
 
-Check `cdm.gz`, `queue.gz`, `frames.gz`, `smoke.json`, `stats.json` and
-logs. Never impute a missing stamp or join by command number alone. A
-failed native capture is a result, not permission to retry. Report the
-stock command count and wall durations, time between them (including
-where the next native submit had already returned), late and long probe
-intervals with denominators in each region including uncertain edges.
-Check whether long intervals correspond to time in or between commands,
-not whether the CPU is waiting. Do not infer GPU occupancy, preemption
-or KWin deadlines. Keep §4.66 as the speed reference. No scheduling
-change or follow-on run. Record the result in §4.68, §8, here and
-`lab/README.md`.
+Design the smallest optional lab observation to join the local callback,
+commit and presentation or discard of the **same update**. Check the
+Wayland protocol's clocks and ordering. Distinguish callback receipt
+from the compositor's send, a queued client request from a socket flush,
+and feedback receipt from the presentation timestamp. Keep the existing
+probe and §4.62 hashes intact. Verify the join offline including discarded
+and outstanding feedback. Don't add a round trip, a wait or any change
+to how often the client draws to time it.
+
+Record dashboard visibility beside a future authorised run, not as a
+switch to sweep. §4.50's damage and mailbox readings are context, not
+proof about this run. Never close a dashboard to take a measurement.
+The severe stalls did not recur, so don't infer a remedy. No new GPU
+run without the owner's word, no change of pacing or driver.
 
 #### What must stay fixed
 
