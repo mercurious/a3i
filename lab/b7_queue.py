@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One authorised queue/presentation trace: python3 b7_queue.py LABEL [--cdm]
+"""One authorised queue/presentation trace: python3 b7_queue.py LABEL [--cdm [--cycle]]
 
 Default: Fedora. --cdm: private PR and native command timestamps.
 
@@ -18,6 +18,7 @@ import sys
 import time
 
 import b7_cdm
+import b7_cycle
 import b7_profile
 import b7_stats
 import b7_turn
@@ -96,8 +97,9 @@ def lab_free():
 @contextlib.contextmanager
 def observe(data, row, frames):
     """One loaded idle period and one request, with both Wayland probes visible."""
+    cmd = [b7_cycle.PROBE, run.RES / "cycles"] if "cycle" in data else [TRACE / "frames"]
     with gate1.desktop(None), frames.open("xb") as out, frames.with_suffix(".log").open("xb") as err, \
-            subprocess.Popen([TRACE / "frames"], stdin=subprocess.PIPE, stdout=out, stderr=err) as probe:
+            subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=out, stderr=err) as probe:
         row["gears"] = run.GEARS.windows
         try:
             signal.alarm(180)
@@ -143,9 +145,7 @@ def measure(data, row, variant, spec, expected):
 
 def interrupt(signum, frame):
     raise RuntimeError(f"B7 stopped by {signal.Signals(signum).name}")
-
-
-def main(label, variant):
+def main(label, variant, cycle):
     parity.register(MODEL)
     run.RES = run.LAB / "results/b7" / label
     run.RES.mkdir(parents=True)
@@ -157,6 +157,8 @@ def main(label, variant):
         b7_profile.watched()
         data.update(b7_profile.conditions(1))
         spec, expected = arm(data, variant)
+        if cycle:
+            data["cycle"] = b7_cycle.build()
         progress.note("Checking Qwen3.8 files before the queue trace")
         data.update(files=parity.check_files(MODEL), machine=parity.machine(), corpus_sha256=run.sha256(metal.LONG),
                     products_sha256=run.sha256(b7_turn.PRODUCTS))
@@ -165,9 +167,11 @@ def main(label, variant):
         try:
             b7_profile.capture(data, f"queue-{variant}", "smoke", lambda row: measure(data, row, variant, spec, expected))
         finally:
-            for stem in ("queue", "frames", "cdm"):
+            for stem in ("queue", "frames", "cdm", "cycles"):
                 archive(run.RES / stem)
         b7_stats.report(data["runs"][0])
+        if cycle:
+            b7_cycle.report(run.RES)
     except (Exception, SystemExit) as e:
         signal.alarm(0)
         data["error"] = f"{type(e).__name__}: {e}"
@@ -176,6 +180,6 @@ def main(label, variant):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2 or sys.argv[2:] not in ([], ["--cdm"]) or not re.fullmatch(r"\w[\w-]*", sys.argv[1]):
+    if len(sys.argv) < 2 or sys.argv[2:] not in ([], ["--cdm"], ["--cdm", "--cycle"]) or not re.fullmatch(r"\w[\w-]*", sys.argv[1]):
         sys.exit(__doc__)
-    main(sys.argv[1], "coop8" if sys.argv[2:] else "system")
+    main(sys.argv[1], "coop8" if sys.argv[2:] else "system", "--cycle" in sys.argv)

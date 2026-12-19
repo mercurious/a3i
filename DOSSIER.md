@@ -4676,6 +4676,55 @@ No reason here for extra fences or pacing all decode. Keep Fedora and
 the installed hybrid. Next separate the probe's own submission cadence
 from presentation delay (§13.2).
 
+### 4.69 B7: the late updates had already left the client
+
+2026-12-19 00:34–00:35, `lab/b7_queue.py qwen38-cycle --cdm --cycle`.
+One §4.68 request, **not a speed comparison**. Same trace server and PR
+driver by hash, original q5_K, queue, budget, clocks and two small windows.
+Tern Reduce Motion on. Both docked dashboard panes shown at start and end,
+no scrolling workload. Router empty before and after. AC, 0.35 other cores
+during the request, 21.98 W loaded idle, 36.62 GiB available afterwards.
+No new halt, suspend, fault, timeout or OOM kill. 512 uncached in (508 + 4),
+96 sampled, 43.65 / 4.81 t/s; 1,926 paced waits and 96 light graphs agree
+with control. Of 19.76 s generating, 19.58 s in the 1,615 stock commands
+and 0.070 s between successive commands within steps.
+
+`lab/results/b7/qwen38-cycle/`. One id a commit. `wl_surface.frame` takes
+effect on that commit but triggers the **next** draw. Its millisecond
+argument has an undefined epoch. Timestamp callback entry locally, then
+commit return, libwayland's own socket send and feedback dispatch. Compare
+against the compositor's presentation timestamp, **not** the time we got
+the event. All except the raw callback argument use CLOCK_MONOTONIC.
+No change to the redraw loop, no flush or wait added. The offline join
+on §4.62 and §4.68's presentations with synthetic update ids, a discard
+and an outstanding update retained both traces' interval counts; the old
+archives contain no observations of their own client latency.
+
+All 5,337 updates sent; 4,615 presented, 721 discarded and one still
+outstanding at EOF. For each late pair (>1.5 periods), take the actual
+second update's send return against the first presentation + 8,333,333 ns.
+The last column includes pairs skipping over discarded updates.
+
+| Phase | Whole es2gears windows, FPS | Late / long / pairs | Late with intervening updates | Least send lead before predicted refresh |
+|---|---|---|---:|---:|
+| Loaded idle | 114.8 | 128 / 0 / 1,247 | 3 | 4.44 ms |
+| Prompt | 114.6 / 115.5 | 212 / 2 / 1,086 | 72 | 4.14 ms |
+| Generation | 114.9 / 114.5 | 281 / 0 / 1,946 | 79 | 4.15 ms |
+
+- **All 281** late generation updates had left the client before that
+  prediction. From callback entry to send return at most 47 µs. On the
+  202 with consecutive ids, callback entry was a median 4.708 ms **before**
+  the earlier presentation. Send return to display: median 25.54 ms,
+  against 13.07 ms on 1,432 on-time consecutive pairs. Feedback itself
+  arrived another 1.03 ms after display. The longest generation gap was
+  20.87 ms. Two long prompt gaps (>2.75 periods), both across discards.
+- No evidence to speed up the frame client. Successful send is not
+  compositor receipt; predicted refresh is not a measured render deadline.
+  This cannot separate KWin scheduling, rendering and scanout. The severe
+  generation stalls did not recur; even idle was under 118 FPS. No pane
+  attribution, no extra decode fences or private driver. Keep the hybrid
+  and examine §4.57's 4.8 versus 3.3 CPU-generated t/s on matched work.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -4771,6 +4820,7 @@ decode runs unpaced (§4.9).
 | M. macOS parity | **Done 2026-12-11** (§4.15). `lab/parity.py`: the same three models and request on the M1 Max under Asahi (stock, LOW queue unpaced, governor) and macOS (stock Metal, Splash). Hybrid rows added the same day (§4.16); with the patched server built like the bundle, the governor's prompt at 158% (Inkling) and 148% (Qwen4) of §4.15's governor, generation at 106% and 95%; gemma 103% and 82%. | None: a side-by-side | n/a |
 | M. Qwen3.8 27B | **Done 2026-12-18** (§4.55, §4.57). Same GGUF on Metal and paced Vulkan. All GPU finished sooner than hybrid but lost frames during generation. | None: a side-by-side | n/a |
 | B7. All-GPU Qwen3.8 | **Product and generation speed passed, desktop failed** (§4.59–§4.68). Packed q5_K generated 11.0% / 10.9% faster on the PR; worst 48.4 / 48.7 FPS. Separate native trace with original q5_K: 113.7 FPS worst generating, 0.34% of time between commands within steps, no long generation gaps. Not an A/B. | 1.3× on prompt products to try a server; ≥5% generation gain in both orders to pursue packing; §12.5 to ship | Keep hybrid and the installed driver. |
+| B7. Frame cycle | **Sent before predicted refresh, still under 118 FPS** (§4.69). The probe sent all 281 late generation updates at least 4.14 ms early. No long generation gaps. | Join commit, send and feedback; no assumed compositor deadline | No client or pacing change. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,

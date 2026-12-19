@@ -1,0 +1,314 @@
+{
+ "model": "qwen38",
+ "boot": {
+  "boot_s": 27781,
+  "suspended_s": 0,
+  "suspends": 0,
+  "gpu_halts": 2,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 5,
+ "power": "AC",
+ "build": [
+  "b13019 7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2",
+  "7a169060524de98af2685dc4fa1f787a221de4c95aa5e76a03356f21325dd7a0  patch/ggml-vulkan-pace.patch",
+  "761a92c113c3dd52598ad94bae1c379c81fb42243e571f53c3a86befe6abf945  patch/ggml-vulkan-low-priority.patch",
+  "6e3be90bba493620d76d4eeba011bd9e52f4c21bfb82c4799d7646a684f21d12  patch/ggml-vulkan-honeykrisp-tiles.patch",
+  "e725b4a6fd4a9a910da558f65428e6927bea8d255cadb5d26308a5b405197a4a  patch/llama-server-cache.patch",
+  "a65b554c627cd345ac2ba396e6a85a93612a828211392abf5a55c7b47e13d7b5  lab/perop/b7.patch",
+  "75568bbc6d1a66343ba442383a48f5bf42c6495196d1dd2a0360245f7e352b21  lab/perop/export-test.patch",
+  "4fb97b5fed765fd857b7c75a31e8ed30faaaf390163312c3aa664ec0f3f32dff  lab/perop/export-counts.patch",
+  "0f603834ac6130f9e381825624dc50a9cc43ffa20d656091e4037b7cba209f31  lab/perop/profile.patch",
+  "d835a0d719ac988fea037c3e2e0230d8473d9849783f2db43240d9e8156c5962  lab/perop/b7-queue.patch",
+  "4291fa4b51f0577c19657cdcff1059852c2f2fc3132f851059483b6b6c40154c  deps/b7/trace/bin/llama-server",
+  "7601a304da267608b3754e007e3babf282378f938bf35d919616a0108daf6442  deps/b7/trace/bin/libllama-server-impl.so",
+  "99892d8eb982b23c631f29243fc204ef283fcb1f69d315f8e54d419d698b2201  deps/b7/trace/bin/libllama.so",
+  "b3db2b87cdec6fa169e6101b3c8b369b53d1226d666c07bbd2e58f5c4b7f88e4  deps/b7/trace/frames",
+  "d60d9557c2de2b6ea7622e2803570d45978331acd7563d5a3b58fe4636b4ae41  lab/wlvsync.c",
+  "bce9309b88f0afc599c882cd07b3137f3c00d9e003b72c8e5a85ea4d63ef464c  deps/b7/trace/bin/libggml-base.so",
+  "448021fc2db7e18d74b6bc3807409fcf0ec4f3f3bf647247fe6bec34b2665b76  deps/b7/trace/bin/libggml-vulkan.so"
+ ],
+ "runs": [
+  {
+   "name": "queue-coop8",
+   "started": "2026-12-19T00:34:27-0500",
+   "variant": "coop8",
+   "spec": {
+    "budget": "8000",
+    "c": "8192",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "0",
+    "lib": "/home/dave/a3i/deps/b7/trace",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "args": "--no-warmup+-lv+4",
+    "tokens": "512",
+    "n": "96",
+    "A3I_B7_QUEUE": "/home/dave/a3i/lab/results/b7/qwen38-cycle/queue",
+    "LD_PRELOAD": "/home/dave/a3i/deps/b7/cdm.so",
+    "A3I_B7_CDM": "/home/dave/a3i/lab/results/b7/qwen38-cycle/cdm"
+   },
+   "mem_available_before_gb": 54.46,
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/trace/bin/libggml-vulkan.so": "448021fc2db7e18d74b6bc3807409fcf0ec4f3f3bf647247fe6bec34b2665b76"
+   },
+   "gears": [
+    [
+     27805.137008871,
+     5.0,
+     115.5
+    ],
+    [
+     27810.13692948,
+     5.0,
+     115.2
+    ],
+    [
+     27815.136900881,
+     5.0,
+     114.8
+    ],
+    [
+     27820.141166153,
+     5.0,
+     114.286
+    ],
+    [
+     27825.149433877,
+     5.0,
+     114.617
+    ],
+    [
+     27830.153593232,
+     5.0,
+     115.508
+    ],
+    [
+     27835.15783792,
+     5.0,
+     113.909
+    ],
+    [
+     27840.170308347,
+     5.0,
+     114.901
+    ],
+    [
+     27845.182741649,
+     5.0,
+     114.525
+    ],
+    [
+     27850.191782546,
+     5.0,
+     114.594
+    ]
+   ],
+   "idle_start_us": 27806509860,
+   "idle_power": {
+    "Total System Power": 21.98,
+    "AC Input Power": 22.13,
+    "3.8 V Rail Power": 8.6,
+    "Heatpipe Power": 19.63,
+    "Fan 1 rpm": 2316.85,
+    "Fan 2 rpm": 2500.44,
+    "NAND Flash Temperature C": 35.29,
+    "Battery Hotspot C": 31.8,
+    "Charge Regulator Temp C": 45.45,
+    "WiFi/BT Module Temp C": 49.54,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 48,
+    "system_cpu_cores": 0.45
+   },
+   "idle_end_us": 27818510156,
+   "start_us": 27818532126,
+   "request": {
+    "server_cpu_cores": 0.23,
+    "first_body_byte_s": 11.73,
+    "timings": {
+     "cache_n": 0,
+     "prompt_n": 512,
+     "prompt_ms": 11729.152,
+     "prompt_per_token_ms": 22.9085,
+     "prompt_per_second": 43.65191959316411,
+     "predicted_n": 96,
+     "predicted_ms": 19757.416,
+     "predicted_per_token_ms": 207.9728,
+     "predicted_per_second": 4.8083210881422955
+    },
+    "prefill": {
+     "tok_s": 43.65,
+     "seconds": 11.73,
+     "gears_fps_windows": [
+      114.617,
+      115.508
+     ],
+     "power": {
+      "Total System Power": 54.32,
+      "AC Input Power": 56.8,
+      "3.8 V Rail Power": 11.41,
+      "Heatpipe Power": 46.37,
+      "Fan 1 rpm": 2316.33,
+      "Fan 2 rpm": 2501.87,
+      "NAND Flash Temperature C": 35.36,
+      "Battery Hotspot C": 31.79,
+      "Charge Regulator Temp C": 46.52,
+      "WiFi/BT Module Temp C": 49.98,
+      "Backlight apple-panel-bl %": 6.2,
+      "samples": 46
+     }
+    },
+    "decode": {
+     "tok_s": 4.81,
+     "seconds": 19.76,
+     "gears_fps_windows": [
+      113.909,
+      114.901,
+      114.525,
+      114.594
+     ],
+     "power": {
+      "Total System Power": 65.69,
+      "AC Input Power": 62.67,
+      "3.8 V Rail Power": 20.74,
+      "Heatpipe Power": 52.99,
+      "Fan 1 rpm": 2317.25,
+      "Fan 2 rpm": 2501.84,
+      "NAND Flash Temperature C": 35.65,
+      "Battery Hotspot C": 31.79,
+      "Charge Regulator Temp C": 49.14,
+      "WiFi/BT Module Temp C": 53.91,
+      "Backlight apple-panel-bl %": 6.2,
+      "samples": 79
+     }
+    },
+    "other_cpu_cores": 0.35,
+    "server_rss_gb": 0.34,
+    "mem_available_gb": 36.62,
+    "boot": {
+     "boot_s": 27852,
+     "suspended_s": 0,
+     "suspends": 0,
+     "gpu_halts": 2,
+     "oom_kills": 0
+    }
+   },
+   "end_us": 27851529984,
+   "light_graphs": 96,
+   "submits": 1926,
+   "boot": {
+    "boot_s": 27857,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 64.22,
+   "power": {
+    "Total System Power": 42.89,
+    "AC Input Power": 41.54,
+    "3.8 V Rail Power": 13.11,
+    "Heatpipe Power": 34.69,
+    "Fan 1 rpm": 2316.79,
+    "Fan 2 rpm": 2501.94,
+    "NAND Flash Temperature C": 35.51,
+    "Battery Hotspot C": 31.8,
+    "Charge Regulator Temp C": 47.25,
+    "WiFi/BT Module Temp C": 51.77,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 255
+   },
+   "other_cpu_cores": 0.36,
+   "gpu_timeouts": 0
+  }
+ ],
+ "control_build": [
+  "b13019 7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2",
+  "7a169060524de98af2685dc4fa1f787a221de4c95aa5e76a03356f21325dd7a0  patch/ggml-vulkan-pace.patch",
+  "761a92c113c3dd52598ad94bae1c379c81fb42243e571f53c3a86befe6abf945  patch/ggml-vulkan-low-priority.patch",
+  "6e3be90bba493620d76d4eeba011bd9e52f4c21bfb82c4799d7646a684f21d12  patch/ggml-vulkan-honeykrisp-tiles.patch",
+  "e725b4a6fd4a9a910da558f65428e6927bea8d255cadb5d26308a5b405197a4a  patch/llama-server-cache.patch",
+  "a65b554c627cd345ac2ba396e6a85a93612a828211392abf5a55c7b47e13d7b5  lab/perop/b7.patch",
+  "75568bbc6d1a66343ba442383a48f5bf42c6495196d1dd2a0360245f7e352b21  lab/perop/export-test.patch",
+  "4fb97b5fed765fd857b7c75a31e8ed30faaaf390163312c3aa664ec0f3f32dff  lab/perop/export-counts.patch",
+  "0f603834ac6130f9e381825624dc50a9cc43ffa20d656091e4037b7cba209f31  lab/perop/profile.patch",
+  "63a89d55a3a53a2d54b72cc3ad2a2841ad95073519a20083d0f509ce794232df  deps/b7/server/bin/llama-server",
+  "7d10c7ec41d36f6d6e2fc41e3651511a59ae03f01ad83474e05932f87e153920  deps/b7/server/bin/libllama-server-impl.so",
+  "4c764d23003975fae76934d2ddb9f2cbc9a1c22bb00f8d722d01b87d5eb9322c  deps/b7/server/bin/test-backend-ops",
+  "09bbd1528dd1d13ff5680f89aaeb297e9bcb670b4e13c6959d5b3e141719e7b6  deps/b7/server/bin/test-export-graph-ops",
+  "474ae96504c7f7a1db7681da03d31d9a01f8fa3fc281531fbcc1e82ade1dc283  deps/b7/server/bin/libggml-base.so",
+  "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555  deps/b7/server/bin/libggml-vulkan.so"
+ ],
+ "cdm": {
+  "build": [
+   "gcc",
+   "-std=gnu17",
+   "-O2",
+   "-Wall",
+   "-Wextra",
+   "-Werror",
+   "-fPIC",
+   "-shared",
+   "/home/dave/a3i/lab/b7_cdm.c",
+   "-o",
+   "/home/dave/a3i/deps/b7/cdm.so",
+   "-Wl,--no-as-needed",
+   "-l:libdrm.so.2",
+   "-ldl"
+  ],
+  "source": "5cae6076fe19c58dfe556d78962d8257bd6487957a9975f3de759b021713cee7",
+  "library": "fd3a11c6d8efc47fdb280e65b841e7c38ed95312d5b577cbf61c2a1b5cd5884b",
+  "driver": {
+   "icd": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+   "library": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so",
+   "sha256": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd"
+  }
+ },
+ "cycle": {
+  "build": [
+   "gcc",
+   "-O2",
+   "-DWLV_TRACE",
+   "-I.",
+   "-Iproto",
+   "-Wl,--export-dynamic",
+   "-o",
+   "/home/dave/a3i/deps/b7/cycle/frames",
+   "/home/dave/a3i/deps/b7/cycle/frames.c",
+   "proto/xdg-shell-protocol.c",
+   "proto/presentation-time-protocol.c",
+   "-lwayland-client",
+   "-lpthread",
+   "-ldl"
+  ],
+  "patch": "69dc611a0806bf104a94a10c27a5a9edd36d041052dec545652aa27b281247f8",
+  "source": "33268289d5d6e093107afc52842baad9333246b41fb9b29cbf8d68294721ed1e",
+  "probe": "c996036b92c012242a905b52e9195f433b8d74b99477a57809109722207144ab"
+ },
+ "files": {
+  "Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf": "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211"
+ },
+ "machine": {
+  "chrome_version": "Google Chrome 159.0.8154.112",
+  "kernel": "7.3.4-dpalt6.asahi.fc45.aarch64+16k",
+  "preemption": true,
+  "mesa": "Mesa 26.3.2",
+  "mesa_rpm": "mesa-vulkan-drivers-26.3.2-2.fc45.aarch64",
+  "boot": {
+   "boot_s": 27793,
+   "suspended_s": 0,
+   "suspends": 0,
+   "gpu_halts": 2,
+   "oom_kills": 0
+  },
+  "llama_server_stock": "version: 1.1.1-dev (build 13019, commit 2b6867fad)",
+  "llama_server_paced": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "paced_vulkan_sha256": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+  "a3i_commit": "63159f5",
+  "governor_commit": "01873e6"
+ },
+ "corpus_sha256": "e4a23df046e1a886f1ba1b2e4725c550797f32e1bab3e1720bdba889f42fcdf3",
+ "products_sha256": "611b62a9fed434395d93538e53194559d65580018c6f9e37fae93917c442353f"
+}

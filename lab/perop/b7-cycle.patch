@@ -1,0 +1,124 @@
+--- a/wlvsync.c
++++ b/wlvsync.c
+@@ -7,6 +7,9 @@
+ // With -DWLV_TRACE: print one row per presentation until EOF on stdin.
+ #define _GNU_SOURCE
+ #include "wlvsync.h"
++#include <dlfcn.h>
++#include <errno.h>
++#include <sys/socket.h>
+ 
+ #include <pthread.h>
+ #include <stdatomic.h>
+@@ -33,18 +36,47 @@
+ static struct wl_buffer *buffer;
+ static _Atomic uint64_t g_last_ns, g_refresh_ns, g_frames;
+ static _Atomic int g_clock = -1;
++static void draw(uint64_t callback, uintptr_t parent, uint32_t raw);
++static uintptr_t update, pending;
++static int socket_fd;
++static FILE *cycles;
++static ssize_t (*real_sendmsg)(int, const struct msghdr *, int);
+ 
+-static void draw(void);
++static uint64_t now(void) {
++    struct timespec t;
++    clock_gettime(CLOCK_MONOTONIC, &t);
++    return t.tv_sec * 1000000000ul + t.tv_nsec;
++}
+ 
++// One Wayland connection, one dispatch thread. Observe libwayland's own
++// send, not an extra flush. Record only a complete drain after commit.
++ssize_t sendmsg(int fd, const struct msghdr *m, int flags) {
++    uint64_t start = now();
++    ssize_t n = real_sendmsg(fd, m, flags);
++    if (pending && fd == socket_fd && n > 0) {
++        int saved = errno;
++        uint64_t end = now();
++        size_t size = 0;
++        for (size_t i = 0; i < m->msg_iovlen; ++i) size += m->msg_iov[i].iov_len;
++        if ((size_t)n == size) {
++            fprintf(cycles, "S %lu %lu %lu\n", pending, start, end);
++            pending = 0;
++        }
++        errno = saved;
++    }
++    return n;
++}
++
+ static void fb_sync_output(void *d, struct wp_presentation_feedback *fb, struct wl_output *o) {
+     (void)d; (void)fb; (void)o;
+ }
+ static void fb_presented(void *d, struct wp_presentation_feedback *fb, uint32_t sec_hi, uint32_t sec_lo,
+                          uint32_t nsec, uint32_t refresh, uint32_t seq_hi, uint32_t seq_lo, uint32_t flags) {
+-    (void)d; (void)seq_hi; (void)seq_lo; (void)flags;
++    uint64_t receipt = now();
+     atomic_store(&g_last_ns, (((uint64_t)sec_hi << 32) | sec_lo) * 1000000000ull + nsec);
+     if (refresh) atomic_store(&g_refresh_ns, refresh);
+     atomic_fetch_add(&g_frames, 1);
++    fprintf(cycles, "P %lu %lu %lu\n", (uintptr_t)d, atomic_load(&g_last_ns), receipt);
+ #ifdef WLV_TRACE
+     printf("%llu %u %llu %u\n", (unsigned long long)atomic_load(&g_last_ns), refresh,
+            ((unsigned long long)seq_hi << 32) | seq_lo, flags);
+@@ -52,24 +84,26 @@
+     wp_presentation_feedback_destroy(fb);
+ }
+ static void fb_discarded(void *d, struct wp_presentation_feedback *fb) {
+-    (void)d;
++    fprintf(cycles, "D %lu %lu\n", (uintptr_t)d, now());
+     wp_presentation_feedback_destroy(fb);
+ }
+ static const struct wp_presentation_feedback_listener fb_listener = {fb_sync_output, fb_presented, fb_discarded};
+ 
+ static void frame_done(void *d, struct wl_callback *cb, uint32_t t) {
+-    (void)d; (void)t;
++    uint64_t callback = now();
+     wl_callback_destroy(cb);
+-    draw();
++    draw(callback, (uintptr_t)d, t);
+ }
+ static const struct wl_callback_listener frame_listener = {frame_done};
+-
+-static void draw(void) {
+-    wl_callback_add_listener(wl_surface_frame(surface), &frame_listener, NULL);
+-    wp_presentation_feedback_add_listener(wp_presentation_feedback(presentation, surface), &fb_listener, NULL);
++static void draw(uint64_t callback, uintptr_t parent, uint32_t raw) {
++    void *id = (void *)++update;
++    wl_callback_add_listener(wl_surface_frame(surface), &frame_listener, id);
++    wp_presentation_feedback_add_listener(wp_presentation_feedback(presentation, surface), &fb_listener, id);
+     wl_surface_attach(surface, buffer, 0, 0);
+     wl_surface_damage(surface, 0, 0, W, H);
+     wl_surface_commit(surface);
++    pending = update;
++    fprintf(cycles, "Q %lu %lu %lu %u %lu\n", update, parent, callback, raw, now());
+ }
+ 
+ static void pres_clock(void *d, struct wp_presentation *p, uint32_t clk) {
+@@ -89,7 +123,7 @@
+     xdg_surface_ack_configure(xs, serial);
+     if (!*configured) {
+         *configured = 1;
+-        draw();
++        draw(0, 0, 0);
+     }
+ }
+ static const struct xdg_surface_listener xs_listener = {xs_configure};
+@@ -124,6 +158,7 @@
+     static int configured;
+     display = wl_display_connect(NULL);
+     if (!display) { fprintf(stderr, "wlvsync: no Wayland display\n"); return -1; }
++    socket_fd = wl_display_get_fd(display);
+     struct wl_registry *reg = wl_display_get_registry(display);
+     wl_registry_add_listener(reg, &reg_listener, NULL);
+     wl_display_roundtrip(display);
+@@ -173,7 +208,9 @@
+ uint64_t wlv_frames(void) { return atomic_load(&g_frames); }
+ 
+ #ifdef WLV_TRACE
+-int main(void) {
++int main(int argc, char **argv) {
++    real_sendmsg = dlsym(RTLD_NEXT, "sendmsg");
++    if (!real_sendmsg || argc != 2 || !(cycles = fopen(argv[1], "wx"))) return 2;
+     if (wlv_start()) return 1;
+     while (getchar() != EOF) {}
+     return 0;

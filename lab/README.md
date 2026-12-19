@@ -414,6 +414,27 @@ submit returned at least 1 ms before the previous projected end.
 `command`, `between`, `edge` or `outside` (including time between steps).
 These are not GPU busy/idle counters or compositor render timestamps.
 
+**B7 frame cycle** (`../DOSSIER.md` §4.69). `--cdm --cycle` also builds
+`../deps/b7/cycle/frames` from `wlvsync.c` with `perop/b7-cycle.patch`,
+leaving the original and `trace/frames` alone. Same draw loop and
+`frames.gz`. In `cycles.gz`, CLOCK_MONOTONIC ns except `raw_ms`:
+
+- `Q id parent callback raw_ms queued`: id of the commit, id requesting
+  the frame callback, local callback entry (not compositor send), callback's
+  millisecond argument (unknown base), return of `wl_surface_commit`.
+  First draw on configure: parent and callback fields zero.
+- `S id start end`: the probe's own libwayland `sendmsg` completing a
+  socket drain after the commit. One connection and dispatch thread, no
+  extra flush. Not observation at the compositor.
+- `P id presentation receipt` or `D id receipt`: compositor timestamp
+  if presented, local listener entry in either case.
+
+`python3 b7_cycle.py <label>` joins by id, checks the presentations against
+`frames.gz` and §4.62's interval counts, writes `cycle.json`. `late` here
+excludes `long`. The stage distributions are for consecutive ids only;
+pairs spanning other updates stay in the denominator. Count unresolved
+feedback at EOF, never substitute it for a discard.
+
 For `routes.py` (A3) use Fedora's **installed** driver. No Mesa build or ICD override.
 Start from `build-stock-src` with `export-counts`, `tiles-env` and `export-test` as
 above, and `build-src` with just the shipped patches. Patches below are relative to
@@ -721,6 +742,8 @@ python3 b7_turn.py <new-label>      # B7, after the product gate: greedy check, 
 python3 b7_queue.py <new-label>     # B7, only with approval: one Fedora queue/presentation trace
 python3 b7_queue.py <new-label> --cdm  # separate approval: one private PR native command/presentation trace
 python3 b7_stats.py <label>         # offline analysis of that trace
+python3 b7_queue.py <new-label> --cdm --cycle  # same request, also observe the probe's callback, send and feedback
+python3 b7_cycle.py <label>         # offline with stats.json
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
@@ -894,6 +917,7 @@ says where.
 | `results/b7/qwen38-qualify/` | 12-18 23:33–23:35 | B7 (`../DOSSIER.md` §4.65). AC, 0.31–0.41 other cores. 34/34 CPU checks including tails, views and strides. 27 greedy IDs matched through EOS. All 5,174 q5_K decode dispatches took the intended path per arm. `qualify.json`, `check.ops`, `layouts-*`, `gate1-qwen38-greedy-*.log.gz`, `run.log`. Correctness only |
 | `results/b7/qwen38-speed/`, `results/b7/qwen38-speed-finish/` | 12-18 23:51–23:57 | B7 (`../DOSSIER.md` §4.66). Four untraced servers, 0.33–0.37 other cores. First control started on battery, AC input during the arm; remaining three on AC. First directory: original B6 analysis error and full control. Second: offline join of that control and three remaining requests, no repeat. `speed.json`, `frames-*.gz`, probe, server and run logs. Packed q5_K generation +11.0% / +10.9%, worst 48.4 / 48.7 FPS generating. Speed passed, desktop failed |
 | `results/b7/qwen38-cdm/` | 12-19 00:17–00:19 | B7 (`../DOSSIER.md` §4.68). `b7_queue.py qwen38-cdm --cdm`, one request on AC, 0.38 other cores. Both Tern dashboards open, panes out of view at start and end. PR, original q5_K. 1,615 stock compute commands, median 12.122 ms; median gap 41 µs. Worst generation 113.7 FPS, 235 late and none long of 1,937 probe intervals. `smoke.json`, `stats.json`, `cdm.gz`, `queue.gz`, `frames.gz` and logs. Not a speed comparison |
+| `results/b7/qwen38-cycle/` | 12-19 00:34–00:35 | B7 (`../DOSSIER.md` §4.69). Same server, native timestamps plus `cycles.gz`, `cycle.json`. AC, 0.35 other cores, both dashboard panes shown before and after. 721 discards, 4,615 presentations. All 281 late generation updates sent before the predicted refresh; 114.5 FPS worst generating, 114.8 idle. No long generation gaps |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 
