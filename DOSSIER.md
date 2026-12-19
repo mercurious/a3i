@@ -5875,6 +5875,51 @@ routed-product grid, shader tile, idle budget or driver.
   other cores, no new halt, timeout, fault or OOM. With the diagnostic
   second surface, 76.1 FPS worst reading; still not a desktop pass.
 
+### 4.100 Gate 4 at depth: the one-quarter boundary
+
+12-19 05:59–06:23. `lab/b6_context.py`, `range-prefix-{1536,6400}/`
+under `lab/results/b7/`. Storage-safe §4.99 build, 64 threshold, no
+draft. 65,536 in the worker, histories that fit a 32,768-token client.
+Not a capacity comparison, live agent, screenshot task or replay of
+the Mac's text. Qwen3.8 text GGUF only. AC, both dashboards shown,
+0.64 / 0.60 other cores, no scripted Chrome, ≥25.34 / 26.51 GiB free
+for allocation after requests, system swap used 1,186 / 1,180 MiB.
+No further fault, timeout, GPU halt, suspend or OOM.
+
+Fixed actual rendered ids, tools and system prefix. Retain the two
+call records and result lines (§4.98). Take each history through the
+first file call, save its live state to a private SSD file, interpose
+a 558-token title, then compact. For the other side of the boundary,
+restart the worker, recover **that first call** before extending it with
+a real file result, ask for the title and compact again. The compacted
+answer from the earlier case therefore cannot be waiting in RAM.
+One diagnostic on each side. All 12 replies correct.
+
+| Shared / quarter boundary | Old state | Compacted input | Selected | Reused / read | Visible / end s | Worst read FPS |
+|---|---:|---:|---|---:|---:|---:|
+| 1,534 / 6,136 | 6,018 | 1,738 | RAM checkpoint | 1,531 / 207 | 10.03 / 13.27 | 114.9 |
+| Same | 6,325 | 1,738 | RAM checkpoint | 1,531 / 207 | 11.06 / 14.12 | 109.0 |
+| 6,396 / 25,584 | 25,461 | 6,600 | RAM checkpoint | 6,393 / 207 | 11.34 / 15.41 | 116.2 |
+| Same | 25,767 | 6,600 | RAM checkpoint | 6,393 / 207 | 11.39 / 15.48 | 111.9 |
+
+- **Three** matching tokens reread on all four. No one-quarter cliff
+  with the existing B6 scheduler. The long first call read 25,433
+  from zero, 961.65 s to visible output, 975.04 through finish. Its
+  extension matched 25,460 and resumed at 25,429 from disk. Without
+  MTP there was no pending verification window to cover the differing
+  last position. Files 1,022,142,168 / 2,296,903,020 bytes, native
+  saves 113 / 332 ms, restores 186 / 1,017 ms. No saved state committed.
+- **B9, same clock as §4.98.** On the 5,991 / 25,433 cold reads,
+  22,895 / 128,627 paced submits. Worst 76.1 / 78.3 FPS. Probe long
+  gaps: 429 / 1,946 of 14,092 / 80,587 intervals, maxima 116.76 /
+  100.18 ms. Loaded idle: one / zero. Of these long gaps, 109 / 555
+  had intervening discarded updates. In the other 320 / 1,391 the
+  update had been sent at least 12.34 / 11.35 ms before predicted
+  refresh. On the compacted reads there were 10 / 13 long gaps on
+  the shorter history and 6 / 8 on the longer. Reusing the prefix
+  avoided a long rebuild; neither the changed first cut nor the cache
+  protects every frame at depth.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6001,6 +6046,7 @@ decode runs unpaced (§4.9).
 | ARM alone, fixed tools | **48.8 / 46.9% less wall, desktop failed** (§4.97). | Same input, evaluated and generated counts with neither switch | Preview default only. |
 | 4. Agent continuity | **Short replay completed** (§4.98). Summary alone failed with reuse both on and off. Retaining the tool records worked. | Actual inputs, changed file, appended and fresh handoff, overlapping title, scroll and presentation feedback | No new client policy imposed by the proxy. |
 | B9. Dense scratch and first dispatch | **5,991-token worker abort**, then 30/30 CPU comparisons on each repair, 98.7 → 24.4 ms longest wait (§4.99). | Actual range and alignment limits, same greedy ids, ≥95% speed and ≥50% off longest wait | Require the real long input and cold regression again. |
+| Gate 4 at depth | **All 12 answers correct** (§4.100); cold frame losses remain. | 1,531 and 6,393 reused both sides of the old threshold, 207 evaluated | No new eviction heuristic. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
