@@ -218,7 +218,8 @@ systemctl --user stop a3i-llama             # gives the model's memory back
 Use port 8088, not the server's own 8080: the governor is what loosens the pace for an idle
 desktop.
 
-The panel widget (right-click the panel, Add Widgets…, a3i) shows the same from the desktop:
+The panel widget, which the installer puts on the panel before the system tray (or right-click
+the panel, Add Widgets…, a3i), shows the same from the desktop:
 whether a model is loading, reading a prompt or writing, the pace, and buttons to load or eject
 a model, open a chat with it or the dashboard, benchmark it, and stop, start or restart the services. A switch
 keeps conversations on disk, with the space they may take, what they take and what the disk has
