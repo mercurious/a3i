@@ -5349,8 +5349,8 @@ kill or suspend. `lab/results/b7/`:
   cores, ≥27.53 GiB available after the requests. Without short offload,
   16.91 s reading and 14.79 generating; no 5% end-to-end claim there.
   First scroll 21.86 s; Chrome late 3.2% at loaded idle and 5.2% reading.
-  The desktop still fails. Count the two fast rows and the scroll row
-  towards the three-round comparison, not as separate replications.
+  The desktop still fails. These rows qualify the pool change, not
+  the subsequent §4.89 binary.
 
 ### 4.87 B6: the secondary continuation and a one-token miss with MTP
 
@@ -5443,6 +5443,51 @@ remain in the comparison; this is **not** a third passing control.
   0.57–0.97 other cores, no further timeout, halt, fault, suspend or OOM.
   Scroll alone: worst 116.0 FPS and 3.4% late. That is not an exemption
   from the desktop gate or proof the fault cannot recur.
+
+### 4.89 B6/B8: a saved verification window can back up
+
+12-19 03:19–03:27, AC, both dashboards shown, 0.13–1.05 other cores.
+Same Fedora, governor, server entry point, CPU and Vulkan libraries as
+§4.86, now implementation `5a744401e590…`, libllama `0724d69a3633…`.
+`lab/b7-server --agent`, §4.86 plus `lab/perop/b8-frontier.patch`.
+No further timeout, fault, halt, suspend or OOM. `lab/results/b7/`:
+
+- The extra token is real. `engine-frontier/title-1-router.log`, with
+  b13019's slot comparison on for this synthetic file task: after 407
+  matching tokens the saved call has **198** (newline), the next
+  rendered request **248046** (`<|im_end|>`). The function and its
+  arguments are identical. The server must discard that position,
+  **not** count it as a hit or treat arbitrary whitespace as equivalent.
+- Use the target's deferred-commit state only with the shared model
+  draft and text. Keep the existing position API and checkpoint
+  semantics. For admission, a private, untrimmed recurrent tail whose
+  **full** pending batch and rollback bound agree can resume as far
+  back as its first pending row, subject to attention's own bound.
+  The inputs travel with native sequence state. On restore reinstate
+  the bound only for a full window: a shorter one could already have
+  used its rollback. The ordinary token comparison and reuse decision
+  choose the state, including from the secondary record. No file
+  layout change, extra checkpoint, guessed tool syntax or prompt rewrite.
+- `engine-rewind/`, `lab/b8.py engine-rewind --rewind engine-panel`.
+  §4.79's fixed prefix with three recurrent rollback positions.
+  From the same four-position evaluation, remove 0, 1, 2 or 3 tokens,
+  feed a different continuation, compare **all 993,280 next scores**
+  (248,320 each) live versus after native sequence save and restore:
+  bit-identical. Both rejected a fourth position, a second trim and
+  rollback of a five-token batch. 0.47 other cores, 35.26 GiB available
+  after load. Numerical check, not a speed measurement.
+- `engine-panel/`, `engine-products/`, `engine-edges/`, `engine-select/`:
+  598,284 reference CPU results matched in both modes. Same CPU and
+  Vulkan hashes as the 330 checks in §4.86. Another 165 CPU matches at
+  64, 232, 307, 511 and 512, covering the new widths and cutoffs.
+  0 / 230 / 2,176 / 2,339 paced submits on the boundary probes;
+  again all six worker choices of §4.86.
+- `engine-frontier/`: §4.87's failed case, same 408-token secondary
+  behind a 25-token title. Reused **407** from disk, read **280**,
+  same correct second tool call. 543,590,276 bytes written and read,
+  301 / 111 ms to save / restore. From before eject, 18.26 s to visible
+  tool output, 21.02 s through finish. 0.49 other cores, ≥26.64 GiB
+  available, 113.4 FPS worst. One diagnostic, no Chrome workload.
 
 ## 5. Prior art
 
@@ -5559,6 +5604,7 @@ decode runs unpaced (§4.9).
 | Agent worker | **Checks passed, frames failed** (§4.86). | Full build by hash, prompt and answer, isolated short offload + MTP | Keep on private ports. |
 | B6. Secondary state | **407 recovered without a draft; failed with MTP** (§4.87). | Preserve latest even when the extra state is damaged | Check the recurrent tail before taking the combined path. |
 | Teardown | **Two halts**, shipped control (§4.88). | Stopped. 33 CPU matches, all three orderly client exits after recovery | Keep failure and separate timestamps. No client attribution. |
+| B6/B8. Pending positions | **993,280 scores matched**, 407 recovered with MTP (§4.89). | Bounds, state restore, tool call and real worker selection | Never give up the token comparison. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,

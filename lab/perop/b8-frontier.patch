@@ -1,0 +1,133 @@
+--- a/src/llama-ext.h
++++ b/src/llama-ext.h
+@@ -116,6 +116,9 @@
+ 
+ LLAMA_API llama_memory_breakdown llama_get_memory_breakdown(const struct llama_context * ctx);
+ 
++// Admission only: the earliest state of a still-replayable verification batch.
++LLAMA_API llama_pos llama_memory_reuse_min(llama_memory_t mem, llama_seq_id seq_id);
++
+ LLAMA_API std::vector<ggml_tensor *> llama_memory_get_tensors(const llama_memory_t mem);
+ 
+ // the backend buffers that a state write of this memory would touch - empty caches report none
+--- a/src/llama-memory.cpp
++++ b/src/llama-memory.cpp
+@@ -1,4 +1,5 @@
+ #include "llama-memory.h"
++#include "llama-memory-hybrid.h"
+ 
+ #include "llama-ext.h"
+ #include "llama-io.h"
+@@ -112,6 +113,28 @@
+     return ret;
+ }
+ 
++llama_pos llama_memory_reuse_min(llama_memory_t mem, llama_seq_id seq_id) {
++    const llama_pos base = mem->seq_pos_min(seq_id);
++    const auto * hybrid = dynamic_cast<const llama_memory_hybrid *>(mem);
++    if (!hybrid || base < 0) {
++        return base;
++    }
++
++    // A full deferred-commit batch still has every input, including after
++    // sequence serialization. Don't promise a second rollback after a trim,
++    // a shared tail, or a snapshot that wasn't written into the sequence.
++    const auto * rs = hybrid->get_mem_recr();
++    if (!rs->rs_replay || (uint32_t) seq_id >= rs->size || (size_t) seq_id >= rs->rs_idx.size() ||
++            rs->rs_idx[seq_id] != 0 || rs->cells[seq_id].tail < 0) {
++        return base;
++    }
++    const auto & cell = rs->cells[rs->cells[seq_id].tail];
++    if (cell.seq_id.size() != 1 || cell.rs_max != rs->n_rs_seq || cell.rs_pend != cell.rs_max + 1) {
++        return base;
++    }
++    return std::max(hybrid->get_mem_attn()->seq_pos_min(seq_id), cell.pos - (llama_pos) cell.rs_max);
++}
++
+ // collects the tensors that a state write visits, without keeping the data
+ struct llama_memory_tensors_writer : public llama_io_write_i {
+     std::set<ggml_tensor *> tensors;
+--- a/src/llama-memory-recurrent.cpp
++++ b/src/llama-memory-recurrent.cpp
+@@ -1123,6 +1123,9 @@
+ 
+             if (rs_replay) {
+                 io.read(&rs_pend[i], sizeof(rs_pend[i]));
++                if (rs_pend[i] > n_rs_seq + 1) {
++                    return false;
++                }
+             }
+ 
+             ubatch.pos[i] = pos;
+@@ -1145,7 +1148,9 @@
+ 
+         for (uint32_t i = 0; i < cell_count; ++i) {
+             cells[head + i].rs_pend = rs_pend[i];
+-            cells[head + i].rs_max  = 0;
++            // Only a full pending window proves that no rollback was already
++            // consumed. Its inputs are serialized with the recurrent state.
++            cells[head + i].rs_max = rs_replay && rs_pend[i] == n_rs_seq + 1 ? n_rs_seq : 0;
+         }
+     } else {
+         // whole KV cache restore
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -367,6 +367,14 @@
+         int64_t last_gen_us = 0;
+     } a3i;
+ 
++    llama_pos prompt_min() const {
++        auto * memory = llama_get_memory(ctx_tgt);
++        if (ctx_dft && llama_get_model(ctx_tgt) == llama_get_model(ctx_dft) && !prompt.tokens.has_mtmd) {
++            return llama_memory_reuse_min(memory, id);
++        }
++        return llama_memory_seq_pos_min(memory, id);
++    }
++
+     bool prompt_save(server_prompt_cache & prompt_cache, const server_prompt_cache_state * keep = nullptr) const {
+         if (prompt.tokens.size() == 0) {
+             return false;
+@@ -382,8 +390,7 @@
+         SRV_TRC(" - saving prompt with length %d, total state size = %.3f MiB (draft: %.3f MiB)\n",
+                 (int) prompt.tokens.size(), cur_size / (1024.0 * 1024.0), cur_size_dft / (1024.0 * 1024.0));
+ 
+-        auto * cur = prompt_cache.alloc(prompt, cur_size_tgt, cur_size_dft,
+-                                       llama_memory_seq_pos_min(llama_get_memory(ctx_tgt), id), keep);
++        auto * cur = prompt_cache.alloc(prompt, cur_size_tgt, cur_size_dft, prompt_min(), keep);
+         if (cur == nullptr) {
+             return false;
+         }
+@@ -1878,8 +1885,7 @@
+             if (!task.params.cache_prompt || prompt_cache->states.empty()) {
+                 return prompt_cache->states.cend();
+             }
+-            const llama_pos pos_min = llama_memory_seq_pos_min(llama_get_memory(ctx_tgt), slot.id);
+-            return prompt_cache->find_better(slot.prompt, task, lora, pos_min, n_swa_reuse, lcp);
++            return prompt_cache->find_better(slot.prompt, task, lora, slot.prompt_min(), n_swa_reuse, lcp);
+         };
+ 
+         // Choose before saving: the outgoing branch must not evict the incoming one.
+@@ -4450,7 +4456,7 @@
+                             const bool has_new_tokens = (n_past < slot.task->n_tokens());
+ 
+                             if (n_past > 0 && n_past <= slot.prompt.n_tokens()) {
+-                                const auto pos_min = llama_memory_seq_pos_min(llama_get_memory(ctx_tgt), slot.id);
++                                const auto pos_min = slot.prompt_min();
+                                 if (pos_min == -1) {
+                                     SLT_ERR(slot, "n_past = %d, slot.prompt.tokens.size() = %d, seq_id = %d, pos_min = %d\n", n_past, (int) slot.prompt.tokens.size(), slot.id, pos_min);
+                                     GGML_ABORT("pos_min == -1, but n_past > 0 - should not happen: https://github.com/ggml-org/llama.cpp/pull/13833#discussion_r2116181237");
+--- a/tools/server/server-slot-sched.cpp
++++ b/tools/server/server-slot-sched.cpp
+@@ -203,10 +203,8 @@
+             continue;
+         }
+         const int prefix = it->prompt.tokens.get_common_prefix(tokens_new);
+-        // The optional second state only pays for an exact continuation.
+-        if (it->from_disk && (prefix != it->prompt.n_tokens() || task.n_tokens() <= prefix)) {
+-            continue;
+-        }
++        // A saved branch has no checkpoints. Its own position bound decides
++        // whether it can still supply this exact prefix, including a verified tail.
+         if (prefix <= best) {
+             continue;
+         }

@@ -821,6 +821,7 @@ python3 b6_return.py <new-label>    # title, eject, then both; one fresh tempora
 # Integrated delivery build. --agent after the optional round count selects that build for b7_agent.
 ./b7-server --agent
 python3 b7_panel.py <panel-check> --agent
+python3 b8.py <new-label> --rewind <panel-check>  # exact next scores after a verified tail, live vs restored
 python3 b7_widths.py <product-check> --agent 64 71 92 159 233 276 305 378 511 512
 python3 b7_boundary.py <new-label> <product-check>
 python3 b7_router.py <new-label> --agent  # with both options and without, includes model switches
@@ -1022,6 +1023,7 @@ says where.
 | `results/b7/final-{panel,products,edges,select,greedy}/`, `agent-edit-{fast1,fast2,mtp1,fast-scroll1}/` | 12-19 02:39–02:54 | Integrated agent build (`../DOSSIER.md` §4.86). AC, 0–1.67 other cores. CPU, Vulkan, boundaries, preset changes, fallback and greedy checks. Same 133-token file through the generation pool. Per-arm JSON, inputs and logs |
 | `results/b7/branch-{plain1,title1,max1,safety}/`, `mtp-tool-frontier/` | 12-19 02:54–03:06 | B6 (`../DOSSIER.md` §4.87). AC, 0.48–0.62 other cores. Recovered 407 tokens after title then eject; latest, changed and two damage cases. Failed combined MTP return and the live checkpoint that explains it. `return.json` or `agent.json`, logs |
 | `results/b7/{agent-base-scroll3,recovery-64,drain-clients,egl-drain}/` | 12-19 03:07–03:19 | Safety stop (`../DOSSIER.md` §4.88). AC, 0.27–0.97 other cores. Third shipped scroll control: two halts after answer, before model unload. Kernel log, failed arm, small recovery check, first readiness stop and three acknowledged client exits. `agent.json`, `widths.json`, `clients.json`, logs |
+| `results/b7/engine-{panel,rewind,products,edges,select,frontier}/` | 12-19 03:19–03:27 | B6/B8 (`../DOSSIER.md` §4.89). AC, 0.13–1.05 other cores. Same CPU and GPU by hash. 993,280 next scores after rollback, checks at both thresholds, selection and recovery of a 407-token prefix behind a title with real MTP. JSON, inputs and logs |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

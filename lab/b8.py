@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""python3 b8.py LABEL [--panel CHECK | --threads WIDTH_RUN]   Qwen3.8 verification.
+"""python3 b8.py LABEL [--panel CHECK | --threads WIDTH_RUN | --rewind CHECK]   Qwen3.8 verification.
+
+--rewind: on the integrated agent build, compare every next logit after
+trimming a live or serialized four-row verification. Require bit equality,
+one permitted rollback and rejection beyond the pending window.
 
 --threads: four CPU positions only, same panel library and inputs as a
 completed --panel run. Try the six generation threads for verification
@@ -159,7 +163,8 @@ def measure(data, row, device, layout):
     gate1.CTL.unlink(missing_ok=True)
     row.update(env=env, device=device, layout=layout, work=[], mem_before=bench.mem_available_gb())
     errfile = run.RES / (row['name'] + '.stderr')
-    cmd = [EXE, lib, run.MODELS[MODEL], device, 'layout' if layout else 'time']
+    rewind = data.get('rewind', False)
+    cmd = [EXE, lib, run.MODELS[MODEL], device, 'rewind' if rewind else 'layout' if layout else 'time']
     with errfile.open('x') as err, (run.RES / (row['name'] + '.log')).open('x') as raw, \
             subprocess.Popen(cmd, env=dict(os.environ, **env), text=True, stdin=subprocess.PIPE,
                              stdout=subprocess.PIPE, stderr=err) as proc:
@@ -181,7 +186,21 @@ def measure(data, row, device, layout):
             if 'queue global priority LOW' not in errfile.read_text():
                 raise RuntimeError('no LOW priority queue')
             gate1.pace_set(bench.BUDGET_US, 0, gate1.PACE_HEAVY_GRAPHS)
-            for i in range(1 if layout else ROUNDS + 1):
+            if rewind:
+                progress.note('Comparing live and restored logits after retaining one to four verification positions.')
+                for trim in range(4):
+                    line = proc.stdout.readline()
+                    raw.write(line)
+                    if not line.startswith(f'matched {trim} 248320 '):
+                        raise RuntimeError(f'replay mismatch at trim {trim}; see {errfile.name}')
+                    row['work'].append(dict(trim=trim, matched=248320, top=int(line.split()[3])))
+                    progress.step()
+                line = proc.stdout.readline()
+                raw.write(line)
+                if line != 'bounds live restored single-use wide\n':
+                    raise RuntimeError('rewind bound check failed')
+                row['bounds'] = line.strip()
+            for i in range(0 if rewind else 1 if layout else ROUNDS + 1):
                 if data.get('thread_control'):
                     order = [(4, 4), (4, 6)] if i else [(1, 4), (4, 4), (4, 6)]
                 else:
@@ -218,7 +237,9 @@ def measure(data, row, device, layout):
             if path.exists():
                 with path.open('rb') as src, gzip.open(path.with_suffix('.nodes.gz'), 'xb') as dest:
                     shutil.copyfileobj(src, dest)
-    if layout:
+    if rewind:
+        print('Live and restored: 993280 identical scores;', row['bounds'], flush=True)
+    elif layout:
         if panel:
             row['placement'] = host_placement(errfile)
             b7_queue.archive(errfile)
@@ -246,7 +267,9 @@ def measure(data, row, device, layout):
         print(device, 'tokens required per pass before draft costs', row['break_even_tokens'], flush=True)
 
 
-def main(label, checked=None, threads=False):
+def main(label, checked=None, mode=None):
+    threads = mode == '--threads'
+    rewind = mode == '--rewind'
     run.RES = run.LAB / 'results/b7' / label
     run.RES.mkdir(parents=True)
     for sig in (signal.SIGALRM, signal.SIGINT, signal.SIGTERM):
@@ -254,7 +277,10 @@ def main(label, checked=None, threads=False):
     parity.register(MODEL)
     b7_profile.watched()
     devices = ('host',) if checked else ('host', 'gpu')
-    data = b7_profile.conditions(3 + 2*ROUNDS if threads else len(devices) * len(WIDTHS) * (ROUNDS+2))
+    count = 3 + 2*ROUNDS if threads else len(devices) * len(WIDTHS) * (ROUNDS+2)
+    data = b7_profile.conditions(4 if rewind else count)
+    if rewind:
+        data.update(rewind=True, n_rs_seq=3)
     source = run.LAB / 'b8.cpp'
     headers = run.LAB.parent / 'build-src'
     cmd = ['clang++', '-O3', '-std=c++17', '-Wall', '-Wextra', '-Werror', f'-I{headers}/include',
@@ -291,14 +317,14 @@ def main(label, checked=None, threads=False):
         data['expected'] = {fedora: expected[fedora], str(vk): run.sha256(vk)}
     else:
         b7_profile.capture(data, 'check-products', 'widths', lambda row: check_products(data, row))
-    for layout in ((False,) if threads else (True, False)):
+    for layout in ((False,) if threads or rewind else (True, False)):
         for device in devices:
-            name = ('layout-' if layout else 'time-') + device
+            name = ('rewind-' if rewind else 'layout-' if layout else 'time-') + device
             b7_profile.capture(data, name, 'widths', lambda row: measure(data, row, device, layout))
 
 
 if __name__ == '__main__':
-    if not ((len(sys.argv) == 2 or (len(sys.argv) == 4 and sys.argv[2] in ('--panel', '--threads')))
+    if not ((len(sys.argv) == 2 or (len(sys.argv) == 4 and sys.argv[2] in ('--panel', '--threads', '--rewind')))
             and all(re.fullmatch(r'\w[\w-]*', s) for s in sys.argv[1::2])):
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[3] if len(sys.argv) == 4 else None, sys.argv[2:3] == ['--threads'])
+    main(sys.argv[1], sys.argv[3] if len(sys.argv) == 4 else None, sys.argv[2] if len(sys.argv) == 4 else None)

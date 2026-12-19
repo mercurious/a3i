@@ -1,0 +1,809 @@
+{
+ "boot": {
+  "boot_s": 37681,
+  "suspended_s": 0,
+  "suspends": 0,
+  "gpu_halts": 4,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 10,
+ "power": "AC",
+ "build": [
+  "b13019 7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2",
+  "7a169060524de98af2685dc4fa1f787a221de4c95aa5e76a03356f21325dd7a0  patch/ggml-vulkan-pace.patch",
+  "761a92c113c3dd52598ad94bae1c379c81fb42243e571f53c3a86befe6abf945  patch/ggml-vulkan-low-priority.patch",
+  "6e3be90bba493620d76d4eeba011bd9e52f4c21bfb82c4799d7646a684f21d12  patch/ggml-vulkan-honeykrisp-tiles.patch",
+  "e725b4a6fd4a9a910da558f65428e6927bea8d255cadb5d26308a5b405197a4a  patch/llama-server-cache.patch",
+  "1f0d8709ca43ae7d0cf9a5ebd8238c2294b1ae67b9e9c108af94cbbff9065c6a  lab/perop/b7-dense.patch",
+  "529a16adfa1b488dade2a8f4940035acdc3aaba76d302a0abe13e05246a750f8  lab/perop/b7-dot.patch",
+  "3fc1a7c054f3ddd62aeaa1d6b8e2620875e3778f36ddb56a1973eff61634bd65  lab/perop/b7-panel.patch",
+  "34eb336f4abb0db121929fbf816fc109bd7734ad766a27098b0af214160209ed  lab/perop/b7-arm6.patch",
+  "2f7ffebecadf3f287c5e635bc35341dfe59ab59321ce8235eecb5fddb2ec4a93  lab/perop/b7-unroll.patch",
+  "dadf264b8a1968296b065b99b798ed37fcec9c879bcdc047f7fc1931fecc5501  lab/perop/b8-pool.patch",
+  "95bf251f1eb6d009c269144314dd9dbc29d4c3a14964f4305fad512747f1fc31  lab/perop/b6-branch.patch",
+  "eaa3d9532d21667f9ed61d94d373ff9bd7cff7d33fb703b8e1665278a57fc211  lab/perop/b8-frontier.patch",
+  "371c5b010f47e6d0ad34ce44e1c7f495888b0edd0f67400c93608bd24a4f1ef6  deps/b7/agent/bin/llama-server",
+  "5a744401e5905f80fdec75d71870e0e7a7a5b209c5a619128e0b7e7f42c8f833  deps/b7/agent/bin/libllama-server-impl.so",
+  "461f705bf0a753d70b8eed4fc2219f2e26d9552ecc99cfaff38da2dbf12c2280  deps/b7/agent/bin/libllama-common.so",
+  "0724d69a363328f176d791a2e0342db21587bde86c003fe07d3fc2d873ca83f8  deps/b7/agent/bin/libllama.so",
+  "28f1ea0519bf0f40c4bc4f784748ef78cbccc03cad1eef7941f4989d0653be93  deps/b7/agent/bin/libggml-cpu-armv8.0_1.so",
+  "92ef67ecc057db049b723aa2582f77c68733fa2907110b315efdccadd41b4223  deps/b7/agent/bin/libggml-cpu-armv8.2_1.so",
+  "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626  deps/b7/agent/bin/libggml-cpu-armv8.2_2.so",
+  "dd04a6b30dd7d65dfd5dced23297001fce161b43f78553f6094c06d1ff88b89e  deps/b7/agent/bin/libggml-cpu-armv8.2_3.so",
+  "5e3fd37f54613a2a44e4b4829f2b8c36632b897623ed05e2c3cef4eb67e1fbb5  deps/b7/agent/bin/libggml-cpu-armv8.6_1.so",
+  "f224f9df66b1d5a660290bbd89f321e1fd92ab32196c629c42546f9d443c7903  deps/b7/agent/bin/libggml-cpu-armv8.6_2.so",
+  "e87e70a8cd7158c219d9cb97f9751036e469df23e8e080ec0a054caa3585cdb7  deps/b7/agent/bin/libggml-cpu-armv9.2_1.so",
+  "5d6ef8abeb2658ffb9ccd2646a549d0ba8ecfc726f424c6f255a61e4dddea0f2  deps/b7/agent/bin/libggml-cpu-armv9.2_2.so",
+  "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d  deps/b7/agent/bin/libggml-base.so",
+  "765e6114ba2d734a1758d206f9e4b1ba24ac3eaf9441fa63ee2aa0c5cefd6140  deps/b7/agent/bin/libggml-vulkan.so"
+ ],
+ "runs": [
+  {
+   "name": "record-shipped",
+   "started": "2026-12-19T03:19:16-0500",
+   "env": {
+    "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin",
+    "GGML_CPU_TILED_MM": "1"
+   },
+   "variant": "shipped",
+   "action": "record",
+   "cpu": "9acfbf78699635ab33dff68013bc800093344730f92bb31267fe2f49d1ffae0c",
+   "base": "00c67e8b35213136d48bdb4f7f60b37b0356a2e2047d5abeb571ff6d7fdf897e",
+   "values": 598284,
+   "reference": "a64bdff792d7130972be75d19266927226492de4846be3149638c525e7b68457",
+   "boot": {
+    "boot_s": 37681,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 0.1,
+   "power": {
+    "Total System Power": 16.61,
+    "AC Input Power": 14.21,
+    "3.8 V Rail Power": 6.11,
+    "Heatpipe Power": 23.54,
+    "Fan 1 rpm": 2323.0,
+    "Fan 2 rpm": 2498.0,
+    "NAND Flash Temperature C": 35.6,
+    "Battery Hotspot C": 31.5,
+    "Charge Regulator Temp C": 46.07,
+    "WiFi/BT Module Temp C": 51.75,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 1
+   },
+   "other_cpu_cores": 1.05,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "check-dot",
+   "started": "2026-12-19T03:19:16-0500",
+   "env": {
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin",
+    "GGML_CPU_TILED_MM": "0"
+   },
+   "variant": "dot",
+   "action": "check",
+   "cpu": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+   "base": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+   "values": 598284,
+   "reference": "a64bdff792d7130972be75d19266927226492de4846be3149638c525e7b68457",
+   "boot": {
+    "boot_s": 37681,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 0.1,
+   "power": {},
+   "other_cpu_cores": 0.16,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "check-panel",
+   "started": "2026-12-19T03:19:16-0500",
+   "env": {
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin",
+    "GGML_CPU_TILED_MM": "1"
+   },
+   "variant": "panel",
+   "action": "check",
+   "cpu": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+   "base": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+   "values": 598284,
+   "reference": "a64bdff792d7130972be75d19266927226492de4846be3149638c525e7b68457",
+   "boot": {
+    "boot_s": 37681,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 0.09,
+   "power": {
+    "Total System Power": 16.61,
+    "AC Input Power": 14.21,
+    "3.8 V Rail Power": 6.11,
+    "Heatpipe Power": 23.54,
+    "Fan 1 rpm": 2323.0,
+    "Fan 2 rpm": 2498.0,
+    "NAND Flash Temperature C": 35.6,
+    "Battery Hotspot C": 31.5,
+    "Charge Regulator Temp C": 46.03,
+    "WiFi/BT Module Temp C": 50.01,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 1
+   },
+   "other_cpu_cores": 0.29,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf-1-shipped",
+   "started": "2026-12-19T03:19:16-0500",
+   "env": {
+    "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin",
+    "GGML_CPU_TILED_MM": "1"
+   },
+   "variant": "shipped",
+   "action": "perf",
+   "cpu": "9acfbf78699635ab33dff68013bc800093344730f92bb31267fe2f49d1ffae0c",
+   "base": "00c67e8b35213136d48bdb4f7f60b37b0356a2e2047d5abeb571ff6d7fdf897e",
+   "us": {
+    "q5_K 2048 1 5120": 79.408,
+    "q5_K 2048 4 5120": 382.001,
+    "q5_K 2048 8 5120": 748.041,
+    "q5_K 2048 16 5120": 1478.152,
+    "q5_K 2048 64 5120": 5935.829,
+    "iq4_xs 2048 1 5120": 72.741,
+    "iq4_xs 2048 4 5120": 343.316,
+    "iq4_xs 2048 8 5120": 672.564,
+    "iq4_xs 2048 16 5120": 1321.442,
+    "iq4_xs 2048 64 5120": 5340.74,
+    "q4_K 2048 1 5120": 59.996,
+    "q4_K 2048 4 5120": 277.452,
+    "q4_K 2048 8 5120": 541.734,
+    "q4_K 2048 16 5120": 1063.02,
+    "q4_K 2048 64 5120": 4270.9,
+    "q6_K 2048 1 5120": 109.527,
+    "q6_K 2048 4 5120": 524.197,
+    "q6_K 2048 8 5120": 1038.897,
+    "q6_K 2048 16 5120": 2044.918,
+    "q6_K 2048 64 5120": 8289.998
+   },
+   "boot": {
+    "boot_s": 37682,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 0.76,
+   "power": {
+    "Total System Power": 15.01,
+    "AC Input Power": 27.61,
+    "3.8 V Rail Power": 8.31,
+    "Heatpipe Power": 30.38,
+    "Fan 1 rpm": 2311.33,
+    "Fan 2 rpm": 2515.0,
+    "NAND Flash Temperature C": 35.6,
+    "Battery Hotspot C": 31.5,
+    "Charge Regulator Temp C": 46.03,
+    "WiFi/BT Module Temp C": 50.01,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 3
+   },
+   "other_cpu_cores": 0.48,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf-1-dot",
+   "started": "2026-12-19T03:19:17-0500",
+   "env": {
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin",
+    "GGML_CPU_TILED_MM": "0"
+   },
+   "variant": "dot",
+   "action": "perf",
+   "cpu": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+   "base": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+   "us": {
+    "q5_K 2048 1 5120": 68.012,
+    "q5_K 2048 4 5120": 340.797,
+    "q5_K 2048 8 5120": 651.539,
+    "q5_K 2048 16 5120": 1282.31,
+    "q5_K 2048 64 5120": 5149.05,
+    "iq4_xs 2048 1 5120": 56.759,
+    "iq4_xs 2048 4 5120": 279.664,
+    "iq4_xs 2048 8 5120": 559.785,
+    "iq4_xs 2048 16 5120": 1044.672,
+    "iq4_xs 2048 64 5120": 4185.883,
+    "q4_K 2048 1 5120": 58.815,
+    "q4_K 2048 4 5120": 277.117,
+    "q4_K 2048 8 5120": 541.586,
+    "q4_K 2048 16 5120": 1066.658,
+    "q4_K 2048 64 5120": 4269.283,
+    "q6_K 2048 1 5120": 81.921,
+    "q6_K 2048 4 5120": 407.891,
+    "q6_K 2048 8 5120": 802.202,
+    "q6_K 2048 16 5120": 1626.985,
+    "q6_K 2048 64 5120": 6590.245
+   },
+   "boot": {
+    "boot_s": 37683,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 0.75,
+   "power": {
+    "Total System Power": 20.91,
+    "AC Input Power": 37.59,
+    "3.8 V Rail Power": 8.8,
+    "Heatpipe Power": 33.97,
+    "Fan 1 rpm": 2308.67,
+    "Fan 2 rpm": 2488.0,
+    "NAND Flash Temperature C": 35.55,
+    "Battery Hotspot C": 31.5,
+    "Charge Regulator Temp C": 44.89,
+    "WiFi/BT Module Temp C": 51.01,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 3
+   },
+   "other_cpu_cores": 0.13,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf-1-panel",
+   "started": "2026-12-19T03:19:18-0500",
+   "env": {
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin",
+    "GGML_CPU_TILED_MM": "1"
+   },
+   "variant": "panel",
+   "action": "perf",
+   "cpu": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+   "base": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+   "us": {
+    "q5_K 2048 1 5120": 72.45,
+    "q5_K 2048 4 5120": 170.577,
+    "q5_K 2048 8 5120": 331.265,
+    "q5_K 2048 16 5120": 648.243,
+    "q5_K 2048 64 5120": 2567.218,
+    "iq4_xs 2048 1 5120": 59.042,
+    "iq4_xs 2048 4 5120": 131.985,
+    "iq4_xs 2048 8 5120": 254.807,
+    "iq4_xs 2048 16 5120": 502.141,
+    "iq4_xs 2048 64 5120": 1978.573,
+    "q4_K 2048 1 5120": 60.153,
+    "q4_K 2048 4 5120": 136.504,
+    "q4_K 2048 8 5120": 264.87,
+    "q4_K 2048 16 5120": 521.596,
+    "q4_K 2048 64 5120": 2067.682,
+    "q6_K 2048 1 5120": 83.626,
+    "q6_K 2048 4 5120": 169.833,
+    "q6_K 2048 8 5120": 336.326,
+    "q6_K 2048 16 5120": 655.499,
+    "q6_K 2048 64 5120": 2591.049
+   },
+   "boot": {
+    "boot_s": 37684,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 0.72,
+   "power": {
+    "Total System Power": 34.31,
+    "AC Input Power": 44.14,
+    "3.8 V Rail Power": 7.57,
+    "Heatpipe Power": 34.29,
+    "Fan 1 rpm": 2319.33,
+    "Fan 2 rpm": 2500.33,
+    "NAND Flash Temperature C": 35.68,
+    "Battery Hotspot C": 31.5,
+    "Charge Regulator Temp C": 45.74,
+    "WiFi/BT Module Temp C": 51.25,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 3
+   },
+   "other_cpu_cores": 0.48,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf-2-panel",
+   "started": "2026-12-19T03:19:18-0500",
+   "env": {
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin",
+    "GGML_CPU_TILED_MM": "1"
+   },
+   "variant": "panel",
+   "action": "perf",
+   "cpu": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+   "base": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+   "us": {
+    "q5_K 2048 1 5120": 72.735,
+    "q5_K 2048 4 5120": 167.994,
+    "q5_K 2048 8 5120": 328.065,
+    "q5_K 2048 16 5120": 645.213,
+    "q5_K 2048 64 5120": 2563.999,
+    "iq4_xs 2048 1 5120": 60.87,
+    "iq4_xs 2048 4 5120": 133.872,
+    "iq4_xs 2048 8 5120": 255.809,
+    "iq4_xs 2048 16 5120": 502.101,
+    "iq4_xs 2048 64 5120": 1989.836,
+    "q4_K 2048 1 5120": 61.606,
+    "q4_K 2048 4 5120": 139.261,
+    "q4_K 2048 8 5120": 268.973,
+    "q4_K 2048 16 5120": 522.459,
+    "q4_K 2048 64 5120": 2084.382,
+    "q6_K 2048 1 5120": 84.688,
+    "q6_K 2048 4 5120": 172.949,
+    "q6_K 2048 8 5120": 331.377,
+    "q6_K 2048 16 5120": 652.959,
+    "q6_K 2048 64 5120": 2596.954
+   },
+   "boot": {
+    "boot_s": 37684,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 0.72,
+   "power": {
+    "Total System Power": 44.14,
+    "AC Input Power": 45.24,
+    "3.8 V Rail Power": 7.76,
+    "Heatpipe Power": 33.58,
+    "Fan 1 rpm": 2323.0,
+    "Fan 2 rpm": 2496.33,
+    "NAND Flash Temperature C": 35.71,
+    "Battery Hotspot C": 31.5,
+    "Charge Regulator Temp C": 46.51,
+    "WiFi/BT Module Temp C": 51.24,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 3
+   },
+   "other_cpu_cores": 0.43,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf-2-dot",
+   "started": "2026-12-19T03:19:19-0500",
+   "env": {
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin",
+    "GGML_CPU_TILED_MM": "0"
+   },
+   "variant": "dot",
+   "action": "perf",
+   "cpu": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+   "base": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+   "us": {
+    "q5_K 2048 1 5120": 69.079,
+    "q5_K 2048 4 5120": 335.495,
+    "q5_K 2048 8 5120": 651.469,
+    "q5_K 2048 16 5120": 1299.888,
+    "q5_K 2048 64 5120": 5136.696,
+    "iq4_xs 2048 1 5120": 57.876,
+    "iq4_xs 2048 4 5120": 281.019,
+    "iq4_xs 2048 8 5120": 542.771,
+    "iq4_xs 2048 16 5120": 1044.871,
+    "iq4_xs 2048 64 5120": 4214.258,
+    "q4_K 2048 1 5120": 59.712,
+    "q4_K 2048 4 5120": 277.748,
+    "q4_K 2048 8 5120": 550.806,
+    "q4_K 2048 16 5120": 1063.042,
+    "q4_K 2048 64 5120": 4353.318,
+    "q6_K 2048 1 5120": 84.93,
+    "q6_K 2048 4 5120": 408.798,
+    "q6_K 2048 8 5120": 802.354,
+    "q6_K 2048 16 5120": 1612.488,
+    "q6_K 2048 64 5120": 6338.284
+   },
+   "boot": {
+    "boot_s": 37685,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 0.74,
+   "power": {
+    "Total System Power": 44.87,
+    "AC Input Power": 45.11,
+    "3.8 V Rail Power": 7.91,
+    "Heatpipe Power": 35.07,
+    "Fan 1 rpm": 2313.33,
+    "Fan 2 rpm": 2512.33,
+    "NAND Flash Temperature C": 35.67,
+    "Battery Hotspot C": 31.5,
+    "Charge Regulator Temp C": 47.44,
+    "WiFi/BT Module Temp C": 50.99,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 3
+   },
+   "other_cpu_cores": 0.3,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf-2-shipped",
+   "started": "2026-12-19T03:19:20-0500",
+   "env": {
+    "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin",
+    "GGML_CPU_TILED_MM": "1"
+   },
+   "variant": "shipped",
+   "action": "perf",
+   "cpu": "9acfbf78699635ab33dff68013bc800093344730f92bb31267fe2f49d1ffae0c",
+   "base": "00c67e8b35213136d48bdb4f7f60b37b0356a2e2047d5abeb571ff6d7fdf897e",
+   "us": {
+    "q5_K 2048 1 5120": 82.665,
+    "q5_K 2048 4 5120": 382.429,
+    "q5_K 2048 8 5120": 760.351,
+    "q5_K 2048 16 5120": 1477.518,
+    "q5_K 2048 64 5120": 5990.621,
+    "iq4_xs 2048 1 5120": 73.347,
+    "iq4_xs 2048 4 5120": 342.776,
+    "iq4_xs 2048 8 5120": 677.477,
+    "iq4_xs 2048 16 5120": 1322.825,
+    "iq4_xs 2048 64 5120": 5309.708,
+    "q4_K 2048 1 5120": 61.865,
+    "q4_K 2048 4 5120": 278.933,
+    "q4_K 2048 8 5120": 542.455,
+    "q4_K 2048 16 5120": 1079.748,
+    "q4_K 2048 64 5120": 4270.725,
+    "q6_K 2048 1 5120": 109.655,
+    "q6_K 2048 4 5120": 533.042,
+    "q6_K 2048 8 5120": 1034.524,
+    "q6_K 2048 16 5120": 2048.886,
+    "q6_K 2048 64 5120": 8260.414
+   },
+   "boot": {
+    "boot_s": 37686,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 0.76,
+   "power": {
+    "Total System Power": 45.11,
+    "AC Input Power": 44.82,
+    "3.8 V Rail Power": 7.73,
+    "Heatpipe Power": 35.73,
+    "Fan 1 rpm": 2307.33,
+    "Fan 2 rpm": 2490.67,
+    "NAND Flash Temperature C": 35.64,
+    "Battery Hotspot C": 31.5,
+    "Charge Regulator Temp C": 47.87,
+    "WiFi/BT Module Temp C": 52.31,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 3
+   },
+   "other_cpu_cores": 0.2,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf-3-dot",
+   "started": "2026-12-19T03:19:21-0500",
+   "env": {
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin",
+    "GGML_CPU_TILED_MM": "0"
+   },
+   "variant": "dot",
+   "action": "perf",
+   "cpu": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+   "base": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+   "us": {
+    "q5_K 2048 1 5120": 69.079,
+    "q5_K 2048 4 5120": 332.857,
+    "q5_K 2048 8 5120": 651.514,
+    "q5_K 2048 16 5120": 1342.855,
+    "q5_K 2048 64 5120": 5149.905,
+    "iq4_xs 2048 1 5120": 59.741,
+    "iq4_xs 2048 4 5120": 274.852,
+    "iq4_xs 2048 8 5120": 531.698,
+    "iq4_xs 2048 16 5120": 1047.42,
+    "iq4_xs 2048 64 5120": 4187.758,
+    "q4_K 2048 1 5120": 59.764,
+    "q4_K 2048 4 5120": 285.197,
+    "q4_K 2048 8 5120": 548.436,
+    "q4_K 2048 16 5120": 1061.88,
+    "q4_K 2048 64 5120": 4304.109,
+    "q6_K 2048 1 5120": 83.096,
+    "q6_K 2048 4 5120": 407.815,
+    "q6_K 2048 8 5120": 821.945,
+    "q6_K 2048 16 5120": 1583.398,
+    "q6_K 2048 64 5120": 6412.618
+   },
+   "boot": {
+    "boot_s": 37687,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 0.75,
+   "power": {
+    "Total System Power": 44.94,
+    "AC Input Power": 44.84,
+    "3.8 V Rail Power": 7.62,
+    "Heatpipe Power": 34.51,
+    "Fan 1 rpm": 2324.0,
+    "Fan 2 rpm": 2513.0,
+    "NAND Flash Temperature C": 35.64,
+    "Battery Hotspot C": 31.5,
+    "Charge Regulator Temp C": 46.29,
+    "WiFi/BT Module Temp C": 51.57,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 3
+   },
+   "other_cpu_cores": 0.33,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf-3-panel",
+   "started": "2026-12-19T03:19:21-0500",
+   "env": {
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin",
+    "GGML_CPU_TILED_MM": "1"
+   },
+   "variant": "panel",
+   "action": "perf",
+   "cpu": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+   "base": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+   "us": {
+    "q5_K 2048 1 5120": 69.347,
+    "q5_K 2048 4 5120": 167.686,
+    "q5_K 2048 8 5120": 325.675,
+    "q5_K 2048 16 5120": 643.633,
+    "q5_K 2048 64 5120": 2575.198,
+    "iq4_xs 2048 1 5120": 58.925,
+    "iq4_xs 2048 4 5120": 130.538,
+    "iq4_xs 2048 8 5120": 255.166,
+    "iq4_xs 2048 16 5120": 499.223,
+    "iq4_xs 2048 64 5120": 1975.086,
+    "q4_K 2048 1 5120": 60.588,
+    "q4_K 2048 4 5120": 136.392,
+    "q4_K 2048 8 5120": 264.575,
+    "q4_K 2048 16 5120": 526.166,
+    "q4_K 2048 64 5120": 2079.196,
+    "q6_K 2048 1 5120": 83.636,
+    "q6_K 2048 4 5120": 170.147,
+    "q6_K 2048 8 5120": 330.496,
+    "q6_K 2048 16 5120": 653.167,
+    "q6_K 2048 64 5120": 2599.93
+   },
+   "boot": {
+    "boot_s": 37687,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 0.72,
+   "power": {
+    "Total System Power": 44.71,
+    "AC Input Power": 45.1,
+    "3.8 V Rail Power": 7.66,
+    "Heatpipe Power": 32.17,
+    "Fan 1 rpm": 2320.67,
+    "Fan 2 rpm": 2518.0,
+    "NAND Flash Temperature C": 35.64,
+    "Battery Hotspot C": 31.5,
+    "Charge Regulator Temp C": 47.92,
+    "WiFi/BT Module Temp C": 51.57,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 3
+   },
+   "other_cpu_cores": 0.4,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf-3-shipped",
+   "started": "2026-12-19T03:19:22-0500",
+   "env": {
+    "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin",
+    "GGML_CPU_TILED_MM": "1"
+   },
+   "variant": "shipped",
+   "action": "perf",
+   "cpu": "9acfbf78699635ab33dff68013bc800093344730f92bb31267fe2f49d1ffae0c",
+   "base": "00c67e8b35213136d48bdb4f7f60b37b0356a2e2047d5abeb571ff6d7fdf897e",
+   "us": {
+    "q5_K 2048 1 5120": 83.202,
+    "q5_K 2048 4 5120": 381.89,
+    "q5_K 2048 8 5120": 749.814,
+    "q5_K 2048 16 5120": 1501.72,
+    "q5_K 2048 64 5120": 5928.829,
+    "iq4_xs 2048 1 5120": 73.802,
+    "iq4_xs 2048 4 5120": 343.882,
+    "iq4_xs 2048 8 5120": 673.483,
+    "iq4_xs 2048 16 5120": 1327.09,
+    "iq4_xs 2048 64 5120": 5480.876,
+    "q4_K 2048 1 5120": 62.533,
+    "q4_K 2048 4 5120": 285.939,
+    "q4_K 2048 8 5120": 542.661,
+    "q4_K 2048 16 5120": 1090.378,
+    "q4_K 2048 64 5120": 4288.067,
+    "q6_K 2048 1 5120": 113.039,
+    "q6_K 2048 4 5120": 539.029,
+    "q6_K 2048 8 5120": 1043.147,
+    "q6_K 2048 16 5120": 2089.002,
+    "q6_K 2048 64 5120": 8547.139
+   },
+   "boot": {
+    "boot_s": 37688,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "wall_s": 0.76,
+   "power": {
+    "Total System Power": 45.1,
+    "AC Input Power": 44.91,
+    "3.8 V Rail Power": 7.71,
+    "Heatpipe Power": 33.23,
+    "Fan 1 rpm": 2315.33,
+    "Fan 2 rpm": 2489.67,
+    "NAND Flash Temperature C": 35.64,
+    "Battery Hotspot C": 31.5,
+    "Charge Regulator Temp C": 48.2,
+    "WiFi/BT Module Temp C": 51.69,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 3
+   },
+   "other_cpu_cores": 0.58,
+   "gpu_timeouts": 0
+  }
+ ],
+ "machine": {
+  "chrome_version": "Google Chrome 159.0.8154.112",
+  "kernel": "7.3.4-dpalt6.asahi.fc45.aarch64+16k",
+  "preemption": true,
+  "mesa": "Mesa 26.3.2",
+  "mesa_rpm": "mesa-vulkan-drivers-26.3.2-2.fc45.aarch64",
+  "boot": {
+   "boot_s": 37681,
+   "suspended_s": 0,
+   "suspends": 0,
+   "gpu_halts": 4,
+   "oom_kills": 0
+  },
+  "llama_server_stock": "version: 1.1.1-dev (build 13019, commit 2b6867fad)",
+  "llama_server_paced": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "paced_vulkan_sha256": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+  "a3i_commit": "e7bd2a6",
+  "governor_commit": "01873e6"
+ },
+ "governor": "483531a76cb3c8ab0b2e13a0463da28b19f9c5a09877e901d233439b82a1f9e9",
+ "presets": "4a83121ff65373e057bb0d9f82a286d9d199676b9823d0504a76fa6cacc88c82",
+ "files": {},
+ "variant": "agent",
+ "compile": [
+  "clang",
+  "-std=gnu11",
+  "-O3",
+  "-Wall",
+  "-Wextra",
+  "-Werror",
+  "-I/home/dave/a3i/build-src/ggml/include",
+  "-I/home/dave/a3i/build-src/ggml/src",
+  "/home/dave/a3i/lab/b7_panel.c",
+  "-o",
+  "/home/dave/a3i/deps/b7/agent/panel",
+  "-L/home/dave/a3i/deps/b7/agent/bin",
+  "-l:libggml-cpu-armv8.2_2.so",
+  "-lggml-base",
+  "-ldl"
+ ],
+ "source": "4e91a5839f7107284810af0a007ccd9a913eb114733dd4ebaacfb4a31d397f89",
+ "exe": "ea6e5d1f50d28143e9a4cc543018575b7ea7c06e0bda30023a5d1c156442c380",
+ "medians_us": {
+  "q5_K 2048 1 5120": {
+   "shipped": 82.665,
+   "dot": 69.079,
+   "panel": 72.45
+  },
+  "q5_K 2048 4 5120": {
+   "shipped": 382.001,
+   "dot": 335.495,
+   "panel": 167.994
+  },
+  "q5_K 2048 8 5120": {
+   "shipped": 749.814,
+   "dot": 651.514,
+   "panel": 328.065
+  },
+  "q5_K 2048 16 5120": {
+   "shipped": 1478.152,
+   "dot": 1299.888,
+   "panel": 645.213
+  },
+  "q5_K 2048 64 5120": {
+   "shipped": 5935.829,
+   "dot": 5149.05,
+   "panel": 2567.218
+  },
+  "iq4_xs 2048 1 5120": {
+   "shipped": 73.347,
+   "dot": 57.876,
+   "panel": 59.042
+  },
+  "iq4_xs 2048 4 5120": {
+   "shipped": 343.316,
+   "dot": 279.664,
+   "panel": 131.985
+  },
+  "iq4_xs 2048 8 5120": {
+   "shipped": 673.483,
+   "dot": 542.771,
+   "panel": 255.166
+  },
+  "iq4_xs 2048 16 5120": {
+   "shipped": 1322.825,
+   "dot": 1044.871,
+   "panel": 502.101
+  },
+  "iq4_xs 2048 64 5120": {
+   "shipped": 5340.74,
+   "dot": 4187.758,
+   "panel": 1978.573
+  },
+  "q4_K 2048 1 5120": {
+   "shipped": 61.865,
+   "dot": 59.712,
+   "panel": 60.588
+  },
+  "q4_K 2048 4 5120": {
+   "shipped": 278.933,
+   "dot": 277.748,
+   "panel": 136.504
+  },
+  "q4_K 2048 8 5120": {
+   "shipped": 542.455,
+   "dot": 548.436,
+   "panel": 264.87
+  },
+  "q4_K 2048 16 5120": {
+   "shipped": 1079.748,
+   "dot": 1063.042,
+   "panel": 522.459
+  },
+  "q4_K 2048 64 5120": {
+   "shipped": 4270.9,
+   "dot": 4304.109,
+   "panel": 2079.196
+  },
+  "q6_K 2048 1 5120": {
+   "shipped": 109.655,
+   "dot": 83.096,
+   "panel": 83.636
+  },
+  "q6_K 2048 4 5120": {
+   "shipped": 533.042,
+   "dot": 407.891,
+   "panel": 170.147
+  },
+  "q6_K 2048 8 5120": {
+   "shipped": 1038.897,
+   "dot": 802.354,
+   "panel": 331.377
+  },
+  "q6_K 2048 16 5120": {
+   "shipped": 2048.886,
+   "dot": 1612.488,
+   "panel": 653.167
+  },
+  "q6_K 2048 64 5120": {
+   "shipped": 8289.998,
+   "dot": 6412.618,
+   "panel": 2596.954
+  }
+ }
+}
