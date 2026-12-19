@@ -4437,6 +4437,81 @@ do not use these server timings for speed. The candidate can now go to
 a separately approved all-GPU speed and presentation comparison (§13.2).
 No release or preset change.
 
+### 4.66 B7: packed q5_K generated 11% faster, still below 49 FPS in the worst window
+
+2026-12-18 23:51–23:57. M1 Max, preemption on. Four fresh all-GPU
+Qwen3.8 27B servers. Same GGUF `2a5f3565f39c…`, §4.65 backend
+`d14e04c8e198…`, PR `88f0e7d74193…`, default barrier and private shader
+cache. Only the packed child had `GGML_VK_B7_Q5_PACKED=1`. No dispatch
+logging, warm-up or Chrome workload. Tern with Reduce Motion and both
+dashboards visible. Router empty throughout. No new GPU halt, timeout,
+fault or OOM kill. The first control started on battery (0 W AC input
+at loaded idle, 20.45 W mean over the arm); the other three started on
+AC. Other cores below are during the request, excluding the server.
+
+**One comparison, no repeat.** `lab/results/b7/qwen38-speed/` has
+the first control at `8c3ae6776b`, including the analysis failure.
+B6 sends `queued` twice: on enqueue with input length, then on slot
+admission with queue time and capacity. `lab/b7_speed.py` at `cf57841cd3`
+checks both. Rejoined that control offline, then ran only the three
+remaining requests. `qwen38-speed-finish/speed.json` includes the first
+row by source with its timings and corrected join. Its original events,
+windows, conditions and log stay in the first directory. Both directories
+have `frames-*.gz`, probe and server logs and `run.log`.
+
+**Clock.** LOW, 8 ms on heavy graphs, no gap, 66/66 layers offloaded,
+flash attention, one 8,192 slot. §4.62's streamed 512 uncached tokens
+of the long corpus, 96 out ignoring EOS. All four had reads at 0, 508
+and 512, a checkpoint at 508, 1,919–1,923 paced submits and 96 light
+graphs including the four-token prompt tail. The first sample uses
+prompt logits. Generation speed is the server's **95 steps** divided
+by generation time. No model load in either rate.
+
+A private socket recorded each B6 datagram on receipt, CLOCK_MONOTONIC.
+For the initial read, sample 1 and finish, subtract HTTP start and the
+corresponding elapsed server time (zero, prompt, prompt + generation).
+These upper bounds on receipt lag were 869–1,379 µs. Trim 20 ms at
+both ends of prompt and generation. Only whole five-second es2gears
+windows and complete presentation pairs inside. Not GPU timestamps.
+
+| Order | q5_K | Other cores | Prompt t/s | Generation t/s | ms/step | Worst FPS idle / reading / generating |
+|---|---|---:|---:|---:|---:|---:|
+| 1 | Default | 0.35 | 45.50 | 5.037 | 198.53 | 114.0 / 99.5 / 44.6 |
+| 1 | Packed | 0.33 | 46.02 | 5.592 | 178.84 | 114.7 / 102.2 / 48.4 |
+| 2 | Packed | 0.35 | 45.93 | 5.541 | 180.47 | 114.4 / 102.1 / 48.7 |
+| 2 | Default | 0.37 | 45.92 | 4.996 | 200.16 | 115.0 / 105.5 / 44.5 |
+
+**Generation +11.0% / +10.9%.** Saved 1.871 / 1.871 s, 19.70 ms per
+step in both orders. Close to §4.64's 19.52 ms on six isolated products;
+not a measurement of those dispatches in the server. Prompt +1.1% /
++0.02%, below the 5% bar. The reverse order was entirely on AC.
+
+**Desktop failed.** All 12 whole generation windows were 44.5–50.1 FPS.
+The 96 × 96 probe reported an 8,333,333 ns period throughout. Count one
+interval per consecutive pair, late >1.5 periods, long >2.75 (included
+in late). The probe is neither Chrome nor a trace of KWin.
+
+| Order and arm | Idle late / long / pairs | Reading late / long / pairs | Generating late / long / pairs |
+|---|---:|---:|---:|
+| 1 default | 176 / 0 / 1,175 | 272 / 25 / 871 | 745 / 533 / 826 |
+| 1 packed | 124 / 0 / 1,253 | 263 / 27 / 868 | 734 / 330 / 809 |
+| 2 packed | 132 / 0 / 1,241 | 246 / 28 / 886 | 736 / 335 / 820 |
+| 2 default | 122 / 0 / 1,256 | 241 / 27 / 905 | 754 / 545 / 833 |
+
+Pooling generation pairs, late barely changed: 1,499/1,659 (90.4%) →
+1,470/1,629 (90.2%). Long fell from 1,078 (65.0%) to 665 (40.8%).
+**Not all gaps got shorter.** In the raw feedback the band above 2.75
+through 3.25 periods fell from 721 to 134, but gaps above 3.25 periods
+rose from 357 to 531 (21.5% → 32.6%). This split is descriptive, not
+a new gate. The longest gaps were reading: 108–142 ms.
+
+**Decision.** Keep the packed path for lab work. It clears the registered
+generation bar in both orders, not the 118 FPS bar. Even loaded idle
+was below 118. No Chrome verdict, no release, no change to Fedora or
+the installed hybrid, which generates on CPU. Next separate queue
+execution from presentation delay (§13.2); a faster token is not by
+itself a solution to the desktop stalls.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -4531,7 +4606,7 @@ decode runs unpaced (§4.9).
 | 3. Kernel | **Done 2026-12-07, pass up to 4 ms jobs** (§4.9). Boot argument `asahi.debug_flags=281474976710656`; `run.py synthetic`, `gate1.py`, `gate1.py gap0`. Jobs of 8 and 16 ms still cost frames (87–91 and 48–51 FPS), so stock decode is smooth and stock prefill is not. | Compute probe p99 and es2gears FPS become independent of job length | Record and move on. |
 | M. macOS parity | **Done 2026-12-11** (§4.15). `lab/parity.py`: the same three models and request on the M1 Max under Asahi (stock, LOW queue unpaced, governor) and macOS (stock Metal, Splash). Hybrid rows added the same day (§4.16); with the patched server built like the bundle, the governor's prompt at 158% (Inkling) and 148% (Qwen4) of §4.15's governor, generation at 106% and 95%; gemma 103% and 82%. | None: a side-by-side | n/a |
 | M. Qwen3.8 27B | **Done 2026-12-18** (§4.55, §4.57). Same GGUF on Metal and paced Vulkan. All GPU finished sooner than hybrid but lost frames during generation. | None: a side-by-side | n/a |
-| B7. All-GPU Qwen3.8 | **Product gate passed, desktop failed** (§4.59–§4.65). Faster prompt on the PR, generation below the frame bar on both drivers. Long gaps before the final spin. Adjacent q5_K reads −21.5% on six shapes, CPU and greedy checks passed, server speed and frames untested for this change. | 1.3× on prompt products to try a server; §12.5 to ship | Keep hybrid and the installed driver. |
+| B7. All-GPU Qwen3.8 | **Product and generation speed passed, desktop failed** (§4.59–§4.66). Adjacent q5_K reads passed CPU and greedy checks, generated 11.0% / 10.9% faster on the PR. Packed worst generation windows 48.4 / 48.7 FPS. | 1.3× on prompt products to try a server; ≥5% generation gain in both orders to pursue packing; §12.5 to ship | Keep hybrid and the installed driver. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
@@ -5602,22 +5677,22 @@ of §11.5 is separate.
 ### 13.2 B7. Dense products and the driver
 
 **Fresh-session handoff, 2026-12-18.** On “Continue B7”, start in `lab/`.
-**The untraced Qwen3.8 speed and frame comparison is ready. Do not
-start it without a new go.** The previous go covered correctness only.
-No benchmark started, no release or installed changes.
+**The approved four requests are complete (§4.66). Do not repeat them.**
+Next investigate the frame loss offline. No go for another measurement,
+no release or installed changes.
 
 The packed q5_K shader cut isolated product time by 21.5% (§4.64).
 It matched 34/34 CPU cases across both arms and all 27 greedy IDs
 through EOS, with **5,174 actual packed decode dispatches** (§4.65).
-**Unknown:** does a token come out faster, and what happens to the
-desktop? The installed hybrid generates on CPU. The target here is the
-**all-GPU lab server**, not the installed preset.
+Generation was **11.0% / 10.9% faster**, but the worst whole window
+generating was **48.4 / 48.7 FPS** packed. The installed hybrid generates
+on CPU. The target here is the **all-GPU lab server**, not the installed
+preset.
 
-Read §4.62 for the frame method, §4.64–§4.65 for the change and its
+Read §4.62 for the frame method, §4.64–§4.66 for the change and its
 limits, and `lab/README.md` “B7 q5_K speed and frames”. The table below
 is an index, **not a list of runs to repeat**. Use the existing local
-builds. Check live state and both dashboards and ask for the watched
-comparison unless the owner has already approved this specific run.
+builds.
 
 #### Why this is next
 
@@ -5638,6 +5713,7 @@ a token take different paths**. Dense Qwen3.8 27B UD-Q4_K_XL (`qwen38`,
 | `fc21da1b6b` instrument | §4.63: same PR, 40/40 CPU matches, identical vector paths. Default / full word 174.38 / 177.37 ms on 446 products. No frame comparison | `b7/qwen38-barrier/{products.json,products.csv,test-default.stderr}` |
 | `99e6051c16` instrument | §4.64: same PR, 12/12 CPU matches. q5_K products 90.69 → 71.16 ms on 195 nodes. Same grid, fewer loads, no spills | `b7/qwen38-q5/{products.json,products.csv,test-*.log,test-*.stderr}` |
 | `6f7a40eff8` instrument | §4.65: 34/34 CPU layout and shape checks, 27/27 greedy IDs through EOS. Both modules exercised in the packed server | `b7/qwen38-qualify/qualify.json`, `layouts-*` and `gate1-qwen38-greedy-*.log.gz` |
+| `8c3ae6776b`, `cf57841cd3` instrument | §4.66: 19.70 ms saved per generation step in both orders. Long probe gaps fell, still 90% late. First control rejoined offline, not repeated | `b7/qwen38-speed/` (first control and original error), `b7/qwen38-speed-finish/` (comparison and remaining three), `speed.json`, `frames-*.gz`, logs |
 
 §4.61 was all GPU, context 8,192, 3,046 uncached in, 192 out. All 64
 generation windows below 85 FPS, even on Fedora. Chrome late generating:
@@ -5648,33 +5724,25 @@ The PR's faster prompt is real in these rows; neither the product gain nor
 the slower token explains the frame loss. §4.61 did not capture queue or
 presentation timestamps. Do not infer GPU occupancy from FPS or host time.
 
-#### Next run: compare the qualified server without dispatch logging
+#### Next: locate the desktop delay, not another speed sweep
 
-Only after approval: `python3 b7_speed.py <new-label>`. Budget **four
-fresh servers**. Default / packed, then packed / default. No warm-up or
-Chrome workload. Same §4.65 build, PR driver, default barrier and shader
-cache. The only shader switch is `GGML_VK_B7_Q5_PACKED=1` on the packed
-child. No `GGML_VK_B7_TRACE` on either. All GPU, 8,192 context, one slot,
-flash attention, LOW, fixed 8 ms on heavy graphs, gap zero. Same §4.62
-request: 512 uncached in, 96 out, normal checkpoints.
+Start offline. §4.62 has host queue calls and fence observations but
+not GPU start and end times. §4.66 has both orders and presentations
+but no per-submit trace. **Do not align different runs by token index
+and treat that as a GPU timeline.** The late fraction barely moved as
+the gap distribution changed. In particular, the packed arm has more
+intervals above 3.25 periods even though it has fewer above 2.75.
 
-**Phase clock.** The runner uses B6 on a private child socket. The
-`reading` events at 0, 508 and 512 include a light four-token prompt
-tail. `generating` with `generated=1` follows sampling from prompt
-logits. `finished` closes 95 generation steps. These are monotonic
-receipt times, not GPU or exact microbatch times. No fallback to first
-body byte, estimated phases or the console's 80% overlap rule. See
-`lab/README.md` for the 20 ms exclusion and `speed.json` fields. The
-offline reference is §4.62's `frames.gz`, `smoke.json` and `stats.json`;
-the live B6 join has not been measured.
-
-**Decision.** Report both orders, prompt and generation t/s, worst whole
-five-second FPS and late (>1.5 periods) and long (>2.75) probe intervals
-with denominators. Require at least two whole generation windows per
-request and **at least 5% faster server generation in both orders** to
-pursue the change. A speed win does not waive the desktop gates. Keep
-all evidence including failures in `lab/results/b7/<label>/`. Record
-§4.66, §8, this handoff and `lab/README.md`. No automatic follow-on run.
+Inspect the existing §4.62 trace and the pinned driver and kernel timing
+interfaces. Identify what can distinguish GPU execution within a submit,
+a wait for the next job to run, and a delayed compositor presentation.
+Check clock domains, resolution, availability without privilege and
+whether observing changes submission boundaries or forces extra waits.
+If an observation is missing, design the smallest lab-only probe for
+it and verify its analysis offline. Do not attribute command duration
+to a host wait, change scheduling or add a fence as a timing aid.
+Stop for the owner's go before any GPU run. Preserve §4.66's untraced
+comparison as the speed reference, not a workload to repeat.
 
 #### What must stay fixed
 

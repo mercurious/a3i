@@ -1,0 +1,2928 @@
+{
+ "model": "qwen38",
+ "orders": [
+  [
+   "default",
+   "packed"
+  ],
+  [
+   "packed",
+   "default"
+  ]
+ ],
+ "generation_speedup": [
+  1.1101495693103827,
+  1.1091378900536768
+ ],
+ "clock": "B6 CLOCK_MONOTONIC receipt us",
+ "continued_from": "qwen38-speed",
+ "boot": {
+  "boot_s": 25375,
+  "suspended_s": 0,
+  "suspends": 0,
+  "gpu_halts": 2,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 5,
+ "power": "AC",
+ "build": [
+  "b13019 7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2",
+  "7a169060524de98af2685dc4fa1f787a221de4c95aa5e76a03356f21325dd7a0  patch/ggml-vulkan-pace.patch",
+  "761a92c113c3dd52598ad94bae1c379c81fb42243e571f53c3a86befe6abf945  patch/ggml-vulkan-low-priority.patch",
+  "6e3be90bba493620d76d4eeba011bd9e52f4c21bfb82c4799d7646a684f21d12  patch/ggml-vulkan-honeykrisp-tiles.patch",
+  "e725b4a6fd4a9a910da558f65428e6927bea8d255cadb5d26308a5b405197a4a  patch/llama-server-cache.patch",
+  "a65b554c627cd345ac2ba396e6a85a93612a828211392abf5a55c7b47e13d7b5  lab/perop/b7.patch",
+  "75568bbc6d1a66343ba442383a48f5bf42c6495196d1dd2a0360245f7e352b21  lab/perop/export-test.patch",
+  "4fb97b5fed765fd857b7c75a31e8ed30faaaf390163312c3aa664ec0f3f32dff  lab/perop/export-counts.patch",
+  "0f603834ac6130f9e381825624dc50a9cc43ffa20d656091e4037b7cba209f31  lab/perop/profile.patch",
+  "55e915074cc48091bf11c005a00a119b31b107ee28e12ea450994821a534cf81  lab/perop/b7-vectors.patch",
+  "addadba8fbb9585ff68ab6a75d38310486af64fec8bdeb39cf7bf2cd2cb3068b  lab/perop/b7-q5.patch",
+  "7b8b90a332abdb18b32973a5fe07f3cb4f2b3e33bf6bf0f192a8d14f6514b91e  lab/perop/b7-qualify.patch",
+  "44c99f93f582e721be8f9e354734dbc046e47411c13bd14adac3ed509a025fe0  deps/b7/qualify/bin/llama-server",
+  "cdb69f94e5ba3ffda7dda88aa464cc9346c827a266f35355063240de02f1c85d  deps/b7/qualify/bin/libllama-server-impl.so",
+  "53679d1ec3402d9fe6702318ae57bde72cc3943a4d5aab7e5b7b6d43e641a0c6  deps/b7/qualify/bin/test-backend-ops",
+  "97da8809b98387db73f0110a627792f251cfd21031570696d80d26a5c08d4f01  deps/b7/qualify/bin/libllama.so",
+  "2e8ea919a8883f9839740913d217bd0f61a4b1355c63c0b30176c8e17c05ce22  deps/b7/qualify/ggml/src/ggml-vulkan/vulkan-shaders.spv/mul_mat_vec_q5_k_f32_f32_subgroup_no_shmem.spv",
+  "6dfa87f3cdbeef26c35b9c556e5a7606660841101c8df66f2a9be29690a5b9ef  deps/b7/qualify/ggml/src/ggml-vulkan/vulkan-shaders.spv/mul_mat_vec_q5_k_f32_f32_packed.spv",
+  "d99c68904b12c72f9d409ad2f2420b6e50543d79b2cb5990f214899dc8a08158  deps/b7/qualify/bin/libggml-base.so",
+  "d14e04c8e19879293d38a12e888c27c723c2278b8b80a9e4115a5d67416b721d  deps/b7/qualify/bin/libggml-vulkan.so"
+ ],
+ "runs": [
+  {
+   "name": "1-default",
+   "variant": "default",
+   "source": "qwen38-speed/speed.json",
+   "request_id": 1,
+   "clock": {
+    "reading_us": 25233656231,
+    "first_us": 25244907817,
+    "finished_us": 25263768658,
+    "lag_bounds_us": [
+     985,
+     982,
+     1069
+    ],
+    "guard_us": 20000
+   },
+   "frames": {
+    "refresh_ns": [
+     8333333
+    ],
+    "flags": [
+     7
+    ],
+    "sequence_nonzero": 0,
+    "idle": {
+     "start_us": 25221632334,
+     "end_us": 25233632669,
+     "gears_fps_windows": [
+      114.04
+     ],
+     "presentations": {
+      "intervals": 1175,
+      "fps": 97.98,
+      "max_ms": 20.911,
+      "late": 176,
+      "long": 0,
+      "ms": {
+       "8.3": 969,
+       "20.8": 166,
+       "8.4": 18,
+       "8.2": 3,
+       "20.9": 7,
+       "8.6": 1,
+       "8.1": 1,
+       "8.8": 1,
+       "8.0": 2,
+       "20.7": 2,
+       "8.5": 3,
+       "20.6": 1,
+       "8.7": 1
+      }
+     },
+     "worst_fps": 114.04
+    },
+    "prompt": {
+     "start_us": 25233676231,
+     "end_us": 25244887817,
+     "gears_fps_windows": [
+      99.52
+     ],
+     "presentations": {
+      "intervals": 871,
+      "fps": 77.97,
+      "max_ms": 108.329,
+      "late": 272,
+      "long": 25,
+      "ms": {
+       "25.0": 3,
+       "16.7": 25,
+       "8.2": 12,
+       "8.3": 564,
+       "37.5": 2,
+       "20.8": 197,
+       "8.4": 23,
+       "25.1": 8,
+       "24.9": 1,
+       "20.9": 19,
+       "16.8": 4,
+       "16.6": 2,
+       "29.1": 1,
+       "33.3": 2,
+       "83.4": 2,
+       "108.3": 1,
+       "100.0": 1,
+       "74.9": 1,
+       "100.1": 1,
+       "91.6": 1,
+       "50.0": 1
+      }
+     },
+     "worst_fps": 99.52
+    },
+    "decode": {
+     "start_us": 25244927817,
+     "end_us": 25263748658,
+     "gears_fps_windows": [
+      44.564,
+      44.939,
+      45.409
+     ],
+     "presentations": {
+      "intervals": 826,
+      "fps": 43.98,
+      "max_ms": 41.745,
+      "late": 745,
+      "long": 533,
+      "ms": {
+       "33.3": 21,
+       "25.1": 106,
+       "16.7": 84,
+       "29.1": 122,
+       "8.2": 52,
+       "29.0": 1,
+       "25.0": 217,
+       "20.8": 43,
+       "16.8": 76,
+       "8.3": 29,
+       "24.9": 16,
+       "29.2": 23,
+       "33.4": 3,
+       "16.6": 4,
+       "41.7": 6,
+       "33.2": 1,
+       "37.5": 4,
+       "25.6": 1,
+       "24.6": 1,
+       "24.8": 1,
+       "37.4": 7,
+       "29.3": 1,
+       "16.9": 3,
+       "16.4": 1,
+       "20.9": 1,
+       "28.9": 2
+      }
+     },
+     "worst_fps": 44.564
+    }
+   },
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 512,
+    "prompt_ms": 11251.589,
+    "prompt_per_token_ms": 21.975759765625,
+    "prompt_per_second": 45.5046838273243,
+    "predicted_n": 96,
+    "predicted_ms": 18860.754,
+    "predicted_per_token_ms": 198.53425263157897,
+    "predicted_per_second": 5.036914218805887
+   }
+  },
+  {
+   "name": "1-packed",
+   "started": "2026-12-18T23:54:21-0500",
+   "variant": "packed",
+   "request_id": 2,
+   "mem_available_before_gb": 54.12,
+   "spec": {
+    "budget": "8000",
+    "c": "8192",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "0",
+    "lib": "/home/dave/a3i/deps/b7/qualify",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_B7_Q5_PACKED": "1",
+    "args": "--no-warmup+-lv+4",
+    "tokens": "512",
+    "n": "96",
+    "A3I_EVENTS": "/run/user/1000/tmpj4j_gsks/events"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/qualify/bin/libggml-vulkan.so": "d14e04c8e19879293d38a12e888c27c723c2278b8b80a9e4115a5d67416b721d"
+   },
+   "server_files": {
+    "/home/dave/a3i/deps/b7/qualify/bin/llama-server": "44c99f93f582e721be8f9e354734dbc046e47411c13bd14adac3ed509a025fe0",
+    "/home/dave/a3i/deps/b7/qualify/bin/libggml-base.so.1.2.0": "d99c68904b12c72f9d409ad2f2420b6e50543d79b2cb5990f214899dc8a08158",
+    "/home/dave/a3i/deps/b7/qualify/bin/libllama.so.1.1.1": "97da8809b98387db73f0110a627792f251cfd21031570696d80d26a5c08d4f01",
+    "/home/dave/a3i/deps/b7/qualify/bin/libllama-server-impl.so": "cdb69f94e5ba3ffda7dda88aa464cc9346c827a266f35355063240de02f1c85d"
+   },
+   "gears": [
+    [
+     25399.031208335,
+     5.0,
+     115.108
+    ],
+    [
+     25404.03489123,
+     5.0,
+     115.131
+    ],
+    [
+     25409.038934546,
+     5.0,
+     114.708
+    ],
+    [
+     25414.038936491,
+     5.0,
+     110.0
+    ],
+    [
+     25419.04612296,
+     5.0,
+     102.236
+    ],
+    [
+     25424.05033636,
+     5.0,
+     82.934
+    ],
+    [
+     25429.072343669,
+     5.0,
+     48.387
+    ],
+    [
+     25434.101506208,
+     5.0,
+     48.916
+    ],
+    [
+     25439.130632164,
+     5.0,
+     50.109
+    ]
+   ],
+   "idle_start_us": 25400422957,
+   "idle_power": {
+    "Total System Power": 32.17,
+    "AC Input Power": 64.72,
+    "3.8 V Rail Power": 8.65,
+    "Heatpipe Power": 14.17,
+    "Fan 1 rpm": 2317.94,
+    "Fan 2 rpm": 2501.85,
+    "NAND Flash Temperature C": 37.94,
+    "Battery Hotspot C": 33.55,
+    "Charge Regulator Temp C": 51.07,
+    "WiFi/BT Module Temp C": 52.49,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 48,
+    "system_cpu_cores": 0.49
+   },
+   "idle_end_us": 25412423273,
+   "start_us": 25412443939,
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 512,
+    "prompt_ms": 11124.391,
+    "prompt_per_token_ms": 21.727326171875,
+    "prompt_per_second": 46.024991390539945,
+    "predicted_n": 96,
+    "predicted_ms": 16989.381,
+    "predicted_per_token_ms": 178.83558947368422,
+    "predicted_per_second": 5.591728150660698
+   },
+   "end_us": 25440559084,
+   "light_graphs": 96,
+   "submits": 1919,
+   "server_cpu_cores": 0.23,
+   "request_other_cpu_cores": 0.33,
+   "server_rss_gb": 0.33,
+   "mem_available_gb": 36.29,
+   "events": [
+    {
+     "received_us": 25412444735,
+     "input": 512,
+     "request": 2,
+     "phase": "queued"
+    },
+    {
+     "received_us": 25412444787,
+     "queue_ms": 0.047,
+     "capacity": 8192,
+     "request": 2,
+     "phase": "queued"
+    },
+    {
+     "received_us": 25412444855,
+     "queue_ms": 0.047,
+     "capacity": 8192,
+     "input": 512,
+     "matched": 0,
+     "reused": 0,
+     "read": 0,
+     "read_ms": 0.0,
+     "generated": 0,
+     "source": "cold",
+     "ram_saved": 0,
+     "ram_restored": 0,
+     "ram_evicted": 0,
+     "reason": "disabled",
+     "checkpoints": [],
+     "checkpoint_bytes": 0,
+     "ram_bytes": 0,
+     "ram_limit": 8589934592,
+     "ram_tokens": 0,
+     "ram_entries": 0,
+     "request": 2,
+     "phase": "reading"
+    },
+    {
+     "received_us": 25422805172,
+     "queue_ms": 0.047,
+     "capacity": 8192,
+     "input": 512,
+     "matched": 0,
+     "reused": 0,
+     "read": 508,
+     "read_ms": 10360.273,
+     "generated": 0,
+     "source": "cold",
+     "ram_saved": 0,
+     "ram_restored": 0,
+     "ram_evicted": 0,
+     "reason": "disabled",
+     "checkpoints": [],
+     "checkpoint_bytes": 0,
+     "ram_bytes": 0,
+     "ram_limit": 8589934592,
+     "ram_tokens": 0,
+     "ram_entries": 0,
+     "request": 2,
+     "phase": "reading"
+    },
+    {
+     "received_us": 25423568695,
+     "queue_ms": 0.047,
+     "capacity": 8192,
+     "input": 512,
+     "matched": 0,
+     "reused": 0,
+     "read": 512,
+     "read_ms": 11123.796,
+     "generated": 0,
+     "source": "cold",
+     "ram_saved": 0,
+     "ram_restored": 0,
+     "ram_evicted": 0,
+     "reason": "disabled",
+     "checkpoints": [
+      508
+     ],
+     "checkpoint_bytes": 156894364,
+     "ram_bytes": 0,
+     "ram_limit": 8589934592,
+     "ram_tokens": 0,
+     "ram_entries": 0,
+     "request": 2,
+     "phase": "reading"
+    },
+    {
+     "received_us": 25423569244,
+     "queue_ms": 0.047,
+     "capacity": 8192,
+     "input": 512,
+     "matched": 0,
+     "reused": 0,
+     "read": 512,
+     "read_ms": 11124.391,
+     "generated": 1,
+     "source": "cold",
+     "ram_saved": 0,
+     "ram_restored": 0,
+     "ram_evicted": 0,
+     "reason": "disabled",
+     "checkpoints": [
+      508
+     ],
+     "checkpoint_bytes": 156894364,
+     "ram_bytes": 0,
+     "ram_limit": 8589934592,
+     "ram_tokens": 0,
+     "ram_entries": 0,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25423936654,
+     "generated": 3,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25424294933,
+     "generated": 5,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25424655717,
+     "generated": 7,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25425023395,
+     "generated": 9,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25425380299,
+     "generated": 11,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25425741128,
+     "generated": 13,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25426100148,
+     "generated": 15,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25426458268,
+     "generated": 17,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25426819863,
+     "generated": 19,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25427179765,
+     "generated": 21,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25427540287,
+     "generated": 23,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25427899267,
+     "generated": 25,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25428258876,
+     "generated": 27,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25428618661,
+     "generated": 29,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25428978635,
+     "generated": 31,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25429337205,
+     "generated": 33,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25429697747,
+     "generated": 35,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25430055141,
+     "generated": 37,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25430414718,
+     "generated": 39,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25430775112,
+     "generated": 41,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25431135989,
+     "generated": 43,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25431494413,
+     "generated": 45,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25431855079,
+     "generated": 47,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25432214628,
+     "generated": 49,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25432573451,
+     "generated": 51,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25432934258,
+     "generated": 53,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25433292322,
+     "generated": 55,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25433652914,
+     "generated": 57,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25434010726,
+     "generated": 59,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25434369682,
+     "generated": 61,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25434730052,
+     "generated": 63,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25435093364,
+     "generated": 65,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25435457118,
+     "generated": 67,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25435806660,
+     "generated": 69,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25436159292,
+     "generated": 71,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25436523118,
+     "generated": 73,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25436881384,
+     "generated": 75,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25437234807,
+     "generated": 77,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25437585323,
+     "generated": 79,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25437931939,
+     "generated": 81,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25438281478,
+     "generated": 83,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25438631698,
+     "generated": 85,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25438981850,
+     "generated": 87,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25439332610,
+     "generated": 89,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25439682405,
+     "generated": 91,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25440029407,
+     "generated": 93,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25440382111,
+     "generated": 95,
+     "request": 2,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25440558687,
+     "queue_ms": 0.047,
+     "capacity": 8192,
+     "input": 512,
+     "matched": 0,
+     "reused": 0,
+     "read": 512,
+     "read_ms": 11124.391,
+     "generated": 96,
+     "source": "cold",
+     "ram_saved": 0,
+     "ram_restored": 0,
+     "ram_evicted": 0,
+     "reason": "disabled",
+     "checkpoints": [
+      508
+     ],
+     "checkpoint_bytes": 156894364,
+     "ram_bytes": 0,
+     "ram_limit": 8589934592,
+     "ram_tokens": 0,
+     "ram_entries": 0,
+     "request": 2,
+     "phase": "finished"
+    }
+   ],
+   "clock": {
+    "reading_us": 25412444855,
+    "first_us": 25423569244,
+    "finished_us": 25440558687,
+    "lag_bounds_us": [
+     916,
+     914,
+     976
+    ],
+    "guard_us": 20000
+   },
+   "frames": {
+    "refresh_ns": [
+     8333333
+    ],
+    "flags": [
+     7
+    ],
+    "sequence_nonzero": 0,
+    "idle": {
+     "start_us": 25400422957,
+     "end_us": 25412423273,
+     "gears_fps_windows": [
+      114.708
+     ],
+     "presentations": {
+      "intervals": 1253,
+      "fps": 104.49,
+      "max_ms": 20.849,
+      "late": 124,
+      "long": 0,
+      "ms": {
+       "8.3": 1093,
+       "20.8": 124,
+       "8.4": 28,
+       "8.5": 3,
+       "8.2": 4,
+       "8.1": 1
+      }
+     },
+     "worst_fps": 114.708
+    },
+    "prompt": {
+     "start_us": 25412464855,
+     "end_us": 25423549244,
+     "gears_fps_windows": [
+      102.236
+     ],
+     "presentations": {
+      "intervals": 868,
+      "fps": 78.58,
+      "max_ms": 141.584,
+      "late": 263,
+      "long": 27,
+      "ms": {
+       "25.1": 18,
+       "8.3": 561,
+       "12.5": 1,
+       "8.2": 15,
+       "20.8": 182,
+       "16.8": 2,
+       "16.7": 23,
+       "33.4": 1,
+       "16.6": 2,
+       "16.9": 1,
+       "8.1": 1,
+       "21.4": 1,
+       "7.9": 1,
+       "20.9": 24,
+       "8.4": 27,
+       "37.5": 1,
+       "91.7": 1,
+       "108.4": 1,
+       "100.0": 1,
+       "74.9": 1,
+       "100.1": 1,
+       "141.6": 1,
+       "75.0": 1
+      }
+     },
+     "worst_fps": 102.236,
+     "power": {
+      "Total System Power": 63.3,
+      "AC Input Power": 64.71,
+      "3.8 V Rail Power": 11.41,
+      "Heatpipe Power": 53.05,
+      "Fan 1 rpm": 2316.93,
+      "Fan 2 rpm": 2501.14,
+      "NAND Flash Temperature C": 37.91,
+      "Battery Hotspot C": 33.47,
+      "Charge Regulator Temp C": 51.7,
+      "WiFi/BT Module Temp C": 52.68,
+      "Backlight apple-panel-bl %": 100.0,
+      "samples": 44
+     }
+    },
+    "decode": {
+     "start_us": 25423589244,
+     "end_us": 25440538687,
+     "gears_fps_windows": [
+      48.387,
+      48.916,
+      50.109
+     ],
+     "presentations": {
+      "intervals": 809,
+      "fps": 47.79,
+      "max_ms": 37.502,
+      "late": 734,
+      "long": 330,
+      "ms": {
+       "25.0": 14,
+       "16.7": 190,
+       "16.6": 8,
+       "29.2": 9,
+       "16.8": 165,
+       "8.2": 21,
+       "33.4": 3,
+       "29.1": 231,
+       "8.3": 53,
+       "25.1": 35,
+       "24.9": 19,
+       "20.8": 36,
+       "33.3": 7,
+       "8.4": 1,
+       "25.2": 1,
+       "29.0": 2,
+       "37.5": 2,
+       "20.9": 1,
+       "33.2": 3,
+       "37.4": 1,
+       "29.7": 1,
+       "16.3": 1,
+       "28.9": 1,
+       "16.9": 1,
+       "16.5": 1,
+       "29.6": 1,
+       "16.4": 1
+      }
+     },
+     "worst_fps": 48.387,
+     "power": {
+      "Total System Power": 76.05,
+      "AC Input Power": 64.75,
+      "3.8 V Rail Power": 20.72,
+      "Heatpipe Power": 55.55,
+      "Fan 1 rpm": 2316.0,
+      "Fan 2 rpm": 2503.39,
+      "NAND Flash Temperature C": 37.94,
+      "Battery Hotspot C": 33.34,
+      "Charge Regulator Temp C": 52.64,
+      "WiFi/BT Module Temp C": 55.48,
+      "Backlight apple-panel-bl %": 100.0,
+      "samples": 67
+     }
+    }
+   },
+   "boot": {
+    "boot_s": 25447,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 60.62,
+   "power": {
+    "Total System Power": 52.1,
+    "AC Input Power": 64.73,
+    "3.8 V Rail Power": 12.82,
+    "Heatpipe Power": 33.36,
+    "Fan 1 rpm": 2316.76,
+    "Fan 2 rpm": 2501.9,
+    "NAND Flash Temperature C": 37.99,
+    "Battery Hotspot C": 33.46,
+    "Charge Regulator Temp C": 51.97,
+    "WiFi/BT Module Temp C": 54.15,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 241
+   },
+   "other_cpu_cores": 0.37,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "2-packed",
+   "started": "2026-12-18T23:55:22-0500",
+   "variant": "packed",
+   "request_id": 3,
+   "mem_available_before_gb": 54.09,
+   "spec": {
+    "budget": "8000",
+    "c": "8192",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "0",
+    "lib": "/home/dave/a3i/deps/b7/qualify",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_B7_Q5_PACKED": "1",
+    "args": "--no-warmup+-lv+4",
+    "tokens": "512",
+    "n": "96",
+    "A3I_EVENTS": "/run/user/1000/tmp2xrs3w08/events"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/qualify/bin/libggml-vulkan.so": "d14e04c8e19879293d38a12e888c27c723c2278b8b80a9e4115a5d67416b721d",
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd"
+   },
+   "server_files": {
+    "/home/dave/a3i/deps/b7/qualify/bin/llama-server": "44c99f93f582e721be8f9e354734dbc046e47411c13bd14adac3ed509a025fe0",
+    "/home/dave/a3i/deps/b7/qualify/bin/libggml-base.so.1.2.0": "d99c68904b12c72f9d409ad2f2420b6e50543d79b2cb5990f214899dc8a08158",
+    "/home/dave/a3i/deps/b7/qualify/bin/libllama.so.1.1.1": "97da8809b98387db73f0110a627792f251cfd21031570696d80d26a5c08d4f01",
+    "/home/dave/a3i/deps/b7/qualify/bin/libllama-server-impl.so": "cdb69f94e5ba3ffda7dda88aa464cc9346c827a266f35355063240de02f1c85d"
+   },
+   "gears": [
+    [
+     25459.693475886,
+     5.0,
+     115.369
+    ],
+    [
+     25464.697196406,
+     5.0,
+     114.708
+    ],
+    [
+     25469.697234352,
+     5.0,
+     114.4
+    ],
+    [
+     25474.700429202,
+     5.0,
+     108.935
+    ],
+    [
+     25479.70554986,
+     5.0,
+     102.098
+    ],
+    [
+     25484.718160668,
+     5.0,
+     84.979
+    ],
+    [
+     25489.734752179,
+     5.0,
+     49.442
+    ],
+    [
+     25494.738998746,
+     5.0,
+     48.761
+    ],
+    [
+     25499.74739335,
+     5.0,
+     48.712
+    ]
+   ],
+   "idle_start_us": 25461221478,
+   "idle_power": {
+    "Total System Power": 33.7,
+    "AC Input Power": 64.39,
+    "3.8 V Rail Power": 9.01,
+    "Heatpipe Power": 15.01,
+    "Fan 1 rpm": 2316.71,
+    "Fan 2 rpm": 2502.33,
+    "NAND Flash Temperature C": 38.79,
+    "Battery Hotspot C": 33.2,
+    "Charge Regulator Temp C": 54.58,
+    "WiFi/BT Module Temp C": 59.86,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 48,
+    "system_cpu_cores": 0.43
+   },
+   "idle_end_us": 25473221762,
+   "start_us": 25473244058,
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 512,
+    "prompt_ms": 11146.527,
+    "prompt_per_token_ms": 21.770560546875,
+    "prompt_per_second": 45.93358989755284,
+    "predicted_n": 96,
+    "predicted_ms": 17144.275,
+    "predicted_per_token_ms": 180.46605263157898,
+    "predicted_per_second": 5.541208362558346
+   },
+   "end_us": 25501536527,
+   "light_graphs": 96,
+   "submits": 1923,
+   "server_cpu_cores": 0.23,
+   "request_other_cpu_cores": 0.35,
+   "server_rss_gb": 0.32,
+   "mem_available_gb": 36.3,
+   "events": [
+    {
+     "received_us": 25473245264,
+     "input": 512,
+     "request": 3,
+     "phase": "queued"
+    },
+    {
+     "received_us": 25473245315,
+     "queue_ms": 0.076,
+     "capacity": 8192,
+     "request": 3,
+     "phase": "queued"
+    },
+    {
+     "received_us": 25473245387,
+     "queue_ms": 0.076,
+     "capacity": 8192,
+     "input": 512,
+     "matched": 0,
+     "reused": 0,
+     "read": 0,
+     "read_ms": 0.0,
+     "generated": 0,
+     "source": "cold",
+     "ram_saved": 0,
+     "ram_restored": 0,
+     "ram_evicted": 0,
+     "reason": "disabled",
+     "checkpoints": [],
+     "checkpoint_bytes": 0,
+     "ram_bytes": 0,
+     "ram_limit": 8589934592,
+     "ram_tokens": 0,
+     "ram_entries": 0,
+     "request": 3,
+     "phase": "reading"
+    },
+    {
+     "received_us": 25483603680,
+     "queue_ms": 0.076,
+     "capacity": 8192,
+     "input": 512,
+     "matched": 0,
+     "reused": 0,
+     "read": 508,
+     "read_ms": 10358.21,
+     "generated": 0,
+     "source": "cold",
+     "ram_saved": 0,
+     "ram_restored": 0,
+     "ram_evicted": 0,
+     "reason": "disabled",
+     "checkpoints": [],
+     "checkpoint_bytes": 0,
+     "ram_bytes": 0,
+     "ram_limit": 8589934592,
+     "ram_tokens": 0,
+     "ram_entries": 0,
+     "request": 3,
+     "phase": "reading"
+    },
+    {
+     "received_us": 25484391402,
+     "queue_ms": 0.076,
+     "capacity": 8192,
+     "input": 512,
+     "matched": 0,
+     "reused": 0,
+     "read": 512,
+     "read_ms": 11145.972,
+     "generated": 0,
+     "source": "cold",
+     "ram_saved": 0,
+     "ram_restored": 0,
+     "ram_evicted": 0,
+     "reason": "disabled",
+     "checkpoints": [
+      508
+     ],
+     "checkpoint_bytes": 156894364,
+     "ram_bytes": 0,
+     "ram_limit": 8589934592,
+     "ram_tokens": 0,
+     "ram_entries": 0,
+     "request": 3,
+     "phase": "reading"
+    },
+    {
+     "received_us": 25484391922,
+     "queue_ms": 0.076,
+     "capacity": 8192,
+     "input": 512,
+     "matched": 0,
+     "reused": 0,
+     "read": 512,
+     "read_ms": 11146.527,
+     "generated": 1,
+     "source": "cold",
+     "ram_saved": 0,
+     "ram_restored": 0,
+     "ram_evicted": 0,
+     "reason": "disabled",
+     "checkpoints": [
+      508
+     ],
+     "checkpoint_bytes": 156894364,
+     "ram_bytes": 0,
+     "ram_limit": 8589934592,
+     "ram_tokens": 0,
+     "ram_entries": 0,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25484759801,
+     "generated": 3,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25485121142,
+     "generated": 5,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25485481304,
+     "generated": 7,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25485843305,
+     "generated": 9,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25486210268,
+     "generated": 11,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25486570005,
+     "generated": 13,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25486932871,
+     "generated": 15,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25487291777,
+     "generated": 17,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25487653295,
+     "generated": 19,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25488010240,
+     "generated": 21,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25488372587,
+     "generated": 23,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25488733914,
+     "generated": 25,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25489096093,
+     "generated": 27,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25489456512,
+     "generated": 29,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25489815063,
+     "generated": 31,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25490177168,
+     "generated": 33,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25490536337,
+     "generated": 35,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25490898867,
+     "generated": 37,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25491260695,
+     "generated": 39,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25491620248,
+     "generated": 41,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25491977852,
+     "generated": 43,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25492339162,
+     "generated": 45,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25492697323,
+     "generated": 47,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25493058941,
+     "generated": 49,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25493419253,
+     "generated": 51,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25493779275,
+     "generated": 53,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25494139901,
+     "generated": 55,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25494498194,
+     "generated": 57,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25494863018,
+     "generated": 59,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25495224387,
+     "generated": 61,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25495583265,
+     "generated": 63,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25495942021,
+     "generated": 65,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25496303506,
+     "generated": 67,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25496663088,
+     "generated": 69,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25497025134,
+     "generated": 71,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25497386314,
+     "generated": 73,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25497747673,
+     "generated": 75,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25498108938,
+     "generated": 77,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25498467759,
+     "generated": 79,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25498829831,
+     "generated": 81,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25499194350,
+     "generated": 83,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25499554462,
+     "generated": 85,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25499912504,
+     "generated": 87,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25500272850,
+     "generated": 89,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25500631886,
+     "generated": 91,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25500993752,
+     "generated": 93,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25501356187,
+     "generated": 95,
+     "request": 3,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25501536239,
+     "queue_ms": 0.076,
+     "capacity": 8192,
+     "input": 512,
+     "matched": 0,
+     "reused": 0,
+     "read": 512,
+     "read_ms": 11146.527,
+     "generated": 96,
+     "source": "cold",
+     "ram_saved": 0,
+     "ram_restored": 0,
+     "ram_evicted": 0,
+     "reason": "disabled",
+     "checkpoints": [
+      508
+     ],
+     "checkpoint_bytes": 156894364,
+     "ram_bytes": 0,
+     "ram_limit": 8589934592,
+     "ram_tokens": 0,
+     "ram_entries": 0,
+     "request": 3,
+     "phase": "finished"
+    }
+   ],
+   "clock": {
+    "reading_us": 25473245387,
+    "first_us": 25484391922,
+    "finished_us": 25501536239,
+    "lag_bounds_us": [
+     1329,
+     1337,
+     1379
+    ],
+    "guard_us": 20000
+   },
+   "frames": {
+    "refresh_ns": [
+     8333333
+    ],
+    "flags": [
+     7
+    ],
+    "sequence_nonzero": 0,
+    "idle": {
+     "start_us": 25461221478,
+     "end_us": 25473221762,
+     "gears_fps_windows": [
+      114.4
+     ],
+     "presentations": {
+      "intervals": 1241,
+      "fps": 103.49,
+      "max_ms": 20.868,
+      "late": 132,
+      "long": 0,
+      "ms": {
+       "8.3": 1089,
+       "20.8": 119,
+       "8.4": 10,
+       "8.6": 2,
+       "8.1": 2,
+       "20.9": 11,
+       "8.2": 2,
+       "8.5": 2,
+       "9.0": 1,
+       "7.8": 1,
+       "20.6": 1,
+       "20.7": 1
+      }
+     },
+     "worst_fps": 114.4
+    },
+    "prompt": {
+     "start_us": 25473265387,
+     "end_us": 25484371922,
+     "gears_fps_windows": [
+      102.098
+     ],
+     "presentations": {
+      "intervals": 886,
+      "fps": 80.18,
+      "max_ms": 108.334,
+      "late": 246,
+      "long": 28,
+      "ms": {
+       "16.7": 12,
+       "9.9": 1,
+       "11.0": 1,
+       "8.3": 596,
+       "25.1": 15,
+       "37.5": 3,
+       "20.8": 177,
+       "33.3": 1,
+       "8.4": 30,
+       "16.8": 3,
+       "16.6": 1,
+       "8.2": 12,
+       "20.9": 25,
+       "33.4": 1,
+       "83.4": 1,
+       "108.3": 1,
+       "100.0": 1,
+       "74.9": 2,
+       "100.1": 1,
+       "83.3": 1,
+       "58.3": 1
+      }
+     },
+     "worst_fps": 102.098,
+     "power": {
+      "Total System Power": 66.06,
+      "AC Input Power": 64.67,
+      "3.8 V Rail Power": 11.88,
+      "Heatpipe Power": 50.52,
+      "Fan 1 rpm": 2316.25,
+      "Fan 2 rpm": 2502.14,
+      "NAND Flash Temperature C": 38.98,
+      "Battery Hotspot C": 33.21,
+      "Charge Regulator Temp C": 55.29,
+      "WiFi/BT Module Temp C": 59.53,
+      "Backlight apple-panel-bl %": 100.0,
+      "samples": 44
+     }
+    },
+    "decode": {
+     "start_us": 25484411922,
+     "end_us": 25501516239,
+     "gears_fps_windows": [
+      49.442,
+      48.761,
+      48.712
+     ],
+     "presentations": {
+      "intervals": 820,
+      "fps": 48.01,
+      "max_ms": 37.5,
+      "late": 736,
+      "long": 335,
+      "ms": {
+       "25.0": 17,
+       "16.8": 174,
+       "29.1": 237,
+       "8.3": 57,
+       "25.1": 33,
+       "8.2": 24,
+       "20.8": 33,
+       "16.7": 175,
+       "37.5": 3,
+       "29.2": 19,
+       "20.9": 1,
+       "24.9": 14,
+       "16.9": 2,
+       "28.9": 2,
+       "17.2": 1,
+       "28.7": 1,
+       "16.6": 14,
+       "8.4": 3,
+       "33.3": 6,
+       "25.5": 1,
+       "16.3": 1,
+       "29.0": 1,
+       "33.2": 1
+      }
+     },
+     "worst_fps": 48.712,
+     "power": {
+      "Total System Power": 79.21,
+      "AC Input Power": 64.75,
+      "3.8 V Rail Power": 21.2,
+      "Heatpipe Power": 59.56,
+      "Fan 1 rpm": 2382.26,
+      "Fan 2 rpm": 2571.63,
+      "NAND Flash Temperature C": 39.24,
+      "Battery Hotspot C": 33.2,
+      "Charge Regulator Temp C": 56.47,
+      "WiFi/BT Module Temp C": 61.98,
+      "Backlight apple-panel-bl %": 100.0,
+      "samples": 68
+     }
+    }
+   },
+   "boot": {
+    "boot_s": 25508,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 60.95,
+   "power": {
+    "Total System Power": 54.43,
+    "AC Input Power": 64.58,
+    "3.8 V Rail Power": 13.31,
+    "Heatpipe Power": 34.92,
+    "Fan 1 rpm": 2412.14,
+    "Fan 2 rpm": 2604.48,
+    "NAND Flash Temperature C": 38.99,
+    "Battery Hotspot C": 33.19,
+    "Charge Regulator Temp C": 55.68,
+    "WiFi/BT Module Temp C": 61.08,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 242
+   },
+   "other_cpu_cores": 0.38,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "2-default",
+   "started": "2026-12-18T23:56:23-0500",
+   "variant": "default",
+   "request_id": 4,
+   "mem_available_before_gb": 54.09,
+   "spec": {
+    "budget": "8000",
+    "c": "8192",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "0",
+    "lib": "/home/dave/a3i/deps/b7/qualify",
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "args": "--no-warmup+-lv+4",
+    "tokens": "512",
+    "n": "96",
+    "A3I_EVENTS": "/run/user/1000/tmpbb7q4gym/events"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/qualify/bin/libggml-vulkan.so": "d14e04c8e19879293d38a12e888c27c723c2278b8b80a9e4115a5d67416b721d"
+   },
+   "server_files": {
+    "/home/dave/a3i/deps/b7/qualify/bin/llama-server": "44c99f93f582e721be8f9e354734dbc046e47411c13bd14adac3ed509a025fe0",
+    "/home/dave/a3i/deps/b7/qualify/bin/libggml-base.so.1.2.0": "d99c68904b12c72f9d409ad2f2420b6e50543d79b2cb5990f214899dc8a08158",
+    "/home/dave/a3i/deps/b7/qualify/bin/libllama.so.1.1.1": "97da8809b98387db73f0110a627792f251cfd21031570696d80d26a5c08d4f01",
+    "/home/dave/a3i/deps/b7/qualify/bin/libllama-server-impl.so": "cdb69f94e5ba3ffda7dda88aa464cc9346c827a266f35355063240de02f1c85d"
+   },
+   "gears": [
+    [
+     25520.664433607,
+     5.0,
+     115.2
+    ],
+    [
+     25525.66520456,
+     5.0,
+     115.377
+    ],
+    [
+     25530.667930155,
+     5.0,
+     114.954
+    ],
+    [
+     25535.672958396,
+     5.0,
+     109.69
+    ],
+    [
+     25540.684604737,
+     5.0,
+     105.547
+    ],
+    [
+     25545.684640058,
+     5.0,
+     86.4
+    ],
+    [
+     25550.688985543,
+     5.0,
+     45.164
+    ],
+    [
+     25555.713737793,
+     5.0,
+     44.577
+    ],
+    [
+     25560.72226694,
+     5.0,
+     44.52
+    ],
+    [
+     25565.722699181,
+     5.0,
+     64.8
+    ]
+   ],
+   "idle_start_us": 25522096500,
+   "idle_power": {
+    "Total System Power": 34.21,
+    "AC Input Power": 64.73,
+    "3.8 V Rail Power": 9.17,
+    "Heatpipe Power": 13.91,
+    "Fan 1 rpm": 3031.65,
+    "Fan 2 rpm": 3275.12,
+    "NAND Flash Temperature C": 39.96,
+    "Battery Hotspot C": 33.17,
+    "Charge Regulator Temp C": 57.87,
+    "WiFi/BT Module Temp C": 64.12,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 48,
+    "system_cpu_cores": 0.42
+   },
+   "idle_end_us": 25534097222,
+   "start_us": 25534118823,
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 512,
+    "prompt_ms": 11149.243,
+    "prompt_per_token_ms": 21.775865234375,
+    "prompt_per_second": 45.922400292109515,
+    "predicted_n": 96,
+    "predicted_ms": 19015.365,
+    "predicted_per_token_ms": 200.16173684210528,
+    "predicted_per_second": 4.99595984615599
+   },
+   "end_us": 25564284820,
+   "light_graphs": 96,
+   "submits": 1923,
+   "server_cpu_cores": 0.23,
+   "request_other_cpu_cores": 0.37,
+   "server_rss_gb": 0.32,
+   "mem_available_gb": 36.33,
+   "events": [
+    {
+     "received_us": 25534119565,
+     "input": 512,
+     "request": 4,
+     "phase": "queued"
+    },
+    {
+     "received_us": 25534119623,
+     "queue_ms": 0.053,
+     "capacity": 8192,
+     "request": 4,
+     "phase": "queued"
+    },
+    {
+     "received_us": 25534119692,
+     "queue_ms": 0.053,
+     "capacity": 8192,
+     "input": 512,
+     "matched": 0,
+     "reused": 0,
+     "read": 0,
+     "read_ms": 0.0,
+     "generated": 0,
+     "source": "cold",
+     "ram_saved": 0,
+     "ram_restored": 0,
+     "ram_evicted": 0,
+     "reason": "disabled",
+     "checkpoints": [],
+     "checkpoint_bytes": 0,
+     "ram_bytes": 0,
+     "ram_limit": 8589934592,
+     "ram_tokens": 0,
+     "ram_entries": 0,
+     "request": 4,
+     "phase": "reading"
+    },
+    {
+     "received_us": 25544502383,
+     "queue_ms": 0.053,
+     "capacity": 8192,
+     "input": 512,
+     "matched": 0,
+     "reused": 0,
+     "read": 508,
+     "read_ms": 10382.655,
+     "generated": 0,
+     "source": "cold",
+     "ram_saved": 0,
+     "ram_restored": 0,
+     "ram_evicted": 0,
+     "reason": "disabled",
+     "checkpoints": [],
+     "checkpoint_bytes": 0,
+     "ram_bytes": 0,
+     "ram_limit": 8589934592,
+     "ram_tokens": 0,
+     "ram_entries": 0,
+     "request": 4,
+     "phase": "reading"
+    },
+    {
+     "received_us": 25545268287,
+     "queue_ms": 0.053,
+     "capacity": 8192,
+     "input": 512,
+     "matched": 0,
+     "reused": 0,
+     "read": 512,
+     "read_ms": 11148.554,
+     "generated": 0,
+     "source": "cold",
+     "ram_saved": 0,
+     "ram_restored": 0,
+     "ram_evicted": 0,
+     "reason": "disabled",
+     "checkpoints": [
+      508
+     ],
+     "checkpoint_bytes": 156894364,
+     "ram_bytes": 0,
+     "ram_limit": 8589934592,
+     "ram_tokens": 0,
+     "ram_entries": 0,
+     "request": 4,
+     "phase": "reading"
+    },
+    {
+     "received_us": 25545268935,
+     "queue_ms": 0.053,
+     "capacity": 8192,
+     "input": 512,
+     "matched": 0,
+     "reused": 0,
+     "read": 512,
+     "read_ms": 11149.243,
+     "generated": 1,
+     "source": "cold",
+     "ram_saved": 0,
+     "ram_restored": 0,
+     "ram_evicted": 0,
+     "reason": "disabled",
+     "checkpoints": [
+      508
+     ],
+     "checkpoint_bytes": 156894364,
+     "ram_bytes": 0,
+     "ram_limit": 8589934592,
+     "ram_tokens": 0,
+     "ram_entries": 0,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25545677214,
+     "generated": 3,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25546077206,
+     "generated": 5,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25546475660,
+     "generated": 7,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25546876950,
+     "generated": 9,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25547283751,
+     "generated": 11,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25547682636,
+     "generated": 13,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25548081489,
+     "generated": 15,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25548481962,
+     "generated": 17,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25548884771,
+     "generated": 19,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25549284022,
+     "generated": 21,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25549684338,
+     "generated": 23,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25550082566,
+     "generated": 25,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25550481823,
+     "generated": 27,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25550883410,
+     "generated": 29,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25551283117,
+     "generated": 31,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25551683015,
+     "generated": 33,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25552081777,
+     "generated": 35,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25552481526,
+     "generated": 37,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25552884370,
+     "generated": 39,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25553282683,
+     "generated": 41,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25553682855,
+     "generated": 43,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25554081733,
+     "generated": 45,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25554481412,
+     "generated": 47,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25554884364,
+     "generated": 49,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25555282569,
+     "generated": 51,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25555682502,
+     "generated": 53,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25556081831,
+     "generated": 55,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25556480571,
+     "generated": 57,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25556882502,
+     "generated": 59,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25557282565,
+     "generated": 61,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25557681212,
+     "generated": 63,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25558080521,
+     "generated": 65,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25558479738,
+     "generated": 67,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25558882387,
+     "generated": 69,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25559283463,
+     "generated": 71,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25559684382,
+     "generated": 73,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25560083409,
+     "generated": 75,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25560482212,
+     "generated": 77,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25560882764,
+     "generated": 79,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25561283855,
+     "generated": 81,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25561683428,
+     "generated": 83,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25562083794,
+     "generated": 85,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25562483150,
+     "generated": 87,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25562886042,
+     "generated": 89,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25563285538,
+     "generated": 91,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25563684697,
+     "generated": 93,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25564084179,
+     "generated": 95,
+     "request": 4,
+     "phase": "generating"
+    },
+    {
+     "received_us": 25564284364,
+     "queue_ms": 0.053,
+     "capacity": 8192,
+     "input": 512,
+     "matched": 0,
+     "reused": 0,
+     "read": 512,
+     "read_ms": 11149.243,
+     "generated": 96,
+     "source": "cold",
+     "ram_saved": 0,
+     "ram_restored": 0,
+     "ram_evicted": 0,
+     "reason": "disabled",
+     "checkpoints": [
+      508
+     ],
+     "checkpoint_bytes": 156894364,
+     "ram_bytes": 0,
+     "ram_limit": 8589934592,
+     "ram_tokens": 0,
+     "ram_entries": 0,
+     "request": 4,
+     "phase": "finished"
+    }
+   ],
+   "clock": {
+    "reading_us": 25534119692,
+    "first_us": 25545268935,
+    "finished_us": 25564284364,
+    "lag_bounds_us": [
+     869,
+     869,
+     933
+    ],
+    "guard_us": 20000
+   },
+   "frames": {
+    "refresh_ns": [
+     8333333
+    ],
+    "flags": [
+     7
+    ],
+    "sequence_nonzero": 0,
+    "idle": {
+     "start_us": 25522096500,
+     "end_us": 25534097222,
+     "gears_fps_windows": [
+      114.954
+     ],
+     "presentations": {
+      "intervals": 1256,
+      "fps": 104.74,
+      "max_ms": 20.846,
+      "late": 122,
+      "long": 0,
+      "ms": {
+       "8.3": 1109,
+       "20.8": 122,
+       "8.4": 23,
+       "8.5": 1,
+       "8.2": 1
+      }
+     },
+     "worst_fps": 114.954
+    },
+    "prompt": {
+     "start_us": 25534139692,
+     "end_us": 25545248935,
+     "gears_fps_windows": [
+      105.547
+     ],
+     "presentations": {
+      "intervals": 905,
+      "fps": 82.24,
+      "max_ms": 108.403,
+      "late": 241,
+      "long": 27,
+      "ms": {
+       "16.4": 1,
+       "8.3": 616,
+       "20.8": 148,
+       "16.7": 42,
+       "29.1": 2,
+       "25.0": 1,
+       "16.8": 4,
+       "8.2": 12,
+       "8.4": 33,
+       "20.9": 16,
+       "37.5": 2,
+       "25.1": 8,
+       "21.0": 1,
+       "8.5": 1,
+       "8.1": 2,
+       "29.2": 6,
+       "16.9": 1,
+       "16.6": 1,
+       "33.4": 1,
+       "83.3": 1,
+       "108.4": 1,
+       "100.0": 1,
+       "74.9": 1,
+       "100.1": 1,
+       "91.6": 1,
+       "91.7": 1
+      }
+     },
+     "worst_fps": 105.547,
+     "power": {
+      "Total System Power": 67.35,
+      "AC Input Power": 64.71,
+      "3.8 V Rail Power": 12.07,
+      "Heatpipe Power": 48.4,
+      "Fan 1 rpm": 2986.41,
+      "Fan 2 rpm": 3224.66,
+      "NAND Flash Temperature C": 40.03,
+      "Battery Hotspot C": 33.2,
+      "Charge Regulator Temp C": 57.78,
+      "WiFi/BT Module Temp C": 63.27,
+      "Backlight apple-panel-bl %": 100.0,
+      "samples": 44
+     }
+    },
+    "decode": {
+     "start_us": 25545288935,
+     "end_us": 25564264364,
+     "gears_fps_windows": [
+      45.164,
+      44.577,
+      44.52
+     ],
+     "presentations": {
+      "intervals": 833,
+      "fps": 43.96,
+      "max_ms": 41.75,
+      "late": 754,
+      "long": 545,
+      "ms": {
+       "24.9": 13,
+       "29.2": 19,
+       "16.7": 88,
+       "29.1": 106,
+       "25.1": 100,
+       "8.3": 19,
+       "20.8": 63,
+       "25.0": 262,
+       "8.2": 60,
+       "16.8": 53,
+       "33.4": 4,
+       "16.6": 4,
+       "37.5": 1,
+       "33.3": 27,
+       "41.7": 3,
+       "20.9": 1,
+       "37.4": 4,
+       "41.8": 1,
+       "25.2": 2,
+       "24.8": 2,
+       "33.2": 1
+      }
+     },
+     "worst_fps": 44.52,
+     "power": {
+      "Total System Power": 78.05,
+      "AC Input Power": 64.76,
+      "3.8 V Rail Power": 20.73,
+      "Heatpipe Power": 50.61,
+      "Fan 1 rpm": 3393.46,
+      "Fan 2 rpm": 3665.43,
+      "NAND Flash Temperature C": 40.06,
+      "Battery Hotspot C": 33.2,
+      "Charge Regulator Temp C": 58.6,
+      "WiFi/BT Module Temp C": 64.57,
+      "Backlight apple-panel-bl %": 100.0,
+      "samples": 76
+     }
+    }
+   },
+   "boot": {
+    "boot_s": 25571,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 62.72,
+   "power": {
+    "Total System Power": 55.69,
+    "AC Input Power": 64.66,
+    "3.8 V Rail Power": 13.57,
+    "Heatpipe Power": 32.1,
+    "Fan 1 rpm": 3240.27,
+    "Fan 2 rpm": 3498.53,
+    "NAND Flash Temperature C": 39.99,
+    "Battery Hotspot C": 33.16,
+    "Charge Regulator Temp C": 58.19,
+    "WiFi/BT Module Temp C": 64.56,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 249
+   },
+   "other_cpu_cores": 0.38,
+   "gpu_timeouts": 0
+  }
+ ],
+ "files": {
+  "Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf": "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211"
+ },
+ "machine": {
+  "chrome_version": "Google Chrome 159.0.8154.112",
+  "kernel": "7.3.4-dpalt6.asahi.fc45.aarch64+16k",
+  "preemption": true,
+  "mesa": "Mesa 26.3.2",
+  "mesa_rpm": "mesa-vulkan-drivers-26.3.2-2.fc45.aarch64",
+  "boot": {
+   "boot_s": 25387,
+   "suspended_s": 0,
+   "suspends": 0,
+   "gpu_halts": 2,
+   "oom_kills": 0
+  },
+  "llama_server_stock": "version: 1.1.1-dev (build 13019, commit 2b6867fad)",
+  "llama_server_paced": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "paced_vulkan_sha256": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+  "a3i_commit": "cf57841",
+  "governor_commit": "01873e6"
+ },
+ "body": {
+  "prompt": [
+   2,
+   38227,
+   271,
+   760,
+   2313,
+   2086,
+   40893,
+   1881,
+   220,
+   18,
+   5684,
+   314,
+   19726,
+   25,
+   271,
+   12,
+   38227,
+   25,
+   1208,
+   852,
+   599,
+   18991,
+   1518,
+   318,
+   2083,
+   3175,
+   34547,
+   8,
+   198,
+   12,
+   46962,
+   2878,
+   318,
+   51,
+   8510,
+   1590,
+   1208,
+   440,
+   4927,
+   18453,
+   11,
+   852,
+   1189,
+   381,
+   8220,
+   364,
+   1010,
+   5306,
+   314,
+   279,
+   1970,
+   11,
+   321,
+   513,
+   3481,
+   310,
+   10000,
+   321,
+   3286,
+   18453,
+   364,
+   279,
+   1970,
+   781,
+   1765,
+   198,
+   12,
+   41468,
+   19943,
+   25,
+   8220,
+   364,
+   32767,
+   321,
+   51586,
+   8313,
+   82,
+   11,
+   1238,
+   14014,
+   494,
+   279,
+   1970,
+   7576,
+   271,
+   2,
+   14791,
+   23791,
+   271,
+   2592,
+   488,
+   958,
+   14791,
+   7141,
+   11,
+   1436,
+   498,
+   1825,
+   42427,
+   20668,
+   9251,
+   1825,
+   42427,
+   20668,
+   553,
+   271,
+   2,
+   30784,
+   7154,
+   318,
+   1891,
+   19726,
+   594,
+   75345,
+   8,
+   271,
+   13962,
+   12851,
+   488,
+   1151,
+   271,
+   12,
+   7304,
+   364,
+   6149,
+   19716,
+   321,
+   8313,
+   82,
+   1118,
+   198,
+   12,
+   29505,
+   68508,
+   8313,
+   82,
+   1902,
+   2830,
+   264,
+   50949,
+   75600,
+   4125,
+   321,
+   5802,
+   264,
+   29551,
+   1228,
+   421,
+   14107,
+   1518,
+   279,
+   2222,
+   198,
+   12,
+   81555,
+   4145,
+   321,
+   2526,
+   8313,
+   82,
+   948,
+   3102,
+   198,
+   12,
+   1368,
+   488,
+   513,
+   264,
+   491,
+   24502,
+   198,
+   220,
+   471,
+   27102,
+   678,
+   1724,
+   8313,
+   82,
+   310,
+   220,
+   16,
+   198,
+   220,
+   471,
+   3054,
+   524,
+   9042,
+   34468,
+   25689,
+   318,
+   68,
+   1257,
+   13,
+   13187,
+   936,
+   11,
+   35358,
+   4203,
+   8,
+   271,
+   13962,
+   4807,
+   42684,
+   678,
+   8313,
+   271,
+   12,
+   90448,
+   6982,
+   5533,
+   279,
+   50285,
+   980,
+   15167,
+   6522,
+   364,
+   1558,
+   15977,
+   13,
+   1368,
+   488,
+   513,
+   47625,
+   440,
+   50285,
+   980,
+   11,
+   2814,
+   4483,
+   264,
+   1353,
+   506,
+   279,
+   498,
+   49927,
+   303,
+   279,
+   50285,
+   980,
+   12182,
+   9251,
+   2349,
+   1074,
+   5039,
+   877,
+   4691,
+   70,
+   980,
+   68767,
+   4691,
+   70,
+   980,
+   60854,
+   22579,
+   64756,
+   14,
+   553,
+   498,
+   22230,
+   9251,
+   2349,
+   1074,
+   5039,
+   877,
+   4691,
+   70,
+   980,
+   68767,
+   4691,
+   70,
+   980,
+   60854,
+   22579,
+   64756,
+   64927,
+   8,
+   4774,
+   279,
+   12104,
+   7776,
+   364,
+   1608,
+   50285,
+   980,
+   13,
+   498,
+   70,
+   409,
+   12,
+   17,
+   9251,
+   2349,
+   1074,
+   5039,
+   877,
+   4691,
+   70,
+   980,
+   68767,
+   4691,
+   70,
+   980,
+   60854,
+   22579,
+   64756,
+   4691,
+   409,
+   12,
+   17,
+   8,
+   682,
+   16866,
+   37066,
+   364,
+   3992,
+   1558,
+   42903,
+   1608,
+   469,
+   2737,
+   12,
+   17,
+   13,
+   498,
+   21104,
+   375,
+   9251,
+   2349,
+   1074,
+   5039,
+   877,
+   4691,
+   70,
+   980,
+   68767,
+   4691,
+   70,
+   980,
+   60854,
+   22579,
+   64756,
+   3082,
+   62568,
+   8,
+   30098,
+   1204,
+   310,
+   5257,
+   321,
+   14989,
+   264,
+   4145,
+   2099,
+   32260,
+   198,
+   12,
+   3284,
+   678,
+   4203,
+   25,
+   198,
+   220,
+   471,
+   20213,
+   498,
+   1719,
+   2400,
+   20068,
+   22756,
+   383,
+   678,
+   5484,
+   9251,
+   5674,
+   14,
+   52838,
+   20668,
+   8,
+   1518,
+   22200,
+   198,
+   220,
+   471,
+   24624,
+   421,
+   279,
+   70665,
+   477,
+   321,
+   279,
+   4906,
+   513,
+   524,
+   11164,
+   45615,
+   539,
+   678,
+   4203,
+   318,
+   784,
+   1510,
+   636,
+   2933,
+   16520,
+   8838,
+   477,
+   63,
+   321,
+   1510,
+   636,
+   2933,
+   1402,
+   19159,
+   31789,
+   198,
+   220,
+   471,
+   1368,
+   488,
+   10490,
+   279,
+   1510,
+   13985,
+   980,
+   63,
+   2450,
+   11,
+   1542,
+   279,
+   1510,
+   1877,
+   86891,
+   12,
+   3595,
+   63,
+   5224,
+   310,
+   1716,
+   3315,
+   2086,
+   18583,
+   37066,
+   314,
+   279,
+   1510,
+   13985,
+   980,
+   63,
+   19024,
+   7936,
+   12594,
+   2961,
+   318,
+   559,
+   7225,
+   2528,
+   310,
+   506,
+   3140,
+   1330,
+   2086,
+   1510,
+   13985,
+   980,
+   63,
+   1142,
+   1364,
+   8,
+   198,
+   220,
+   471,
+   1368,
+   488,
+   10490,
+   264,
+   1510,
+   13985,
+   980,
+   63,
+   5497,
+   466,
+   3568,
+   264,
+   491,
+   799,
+   11,
+   884,
+   279,
+   11811,
+   1228,
+   4886,
+   310,
+   1510,
+   1877,
+   86891,
+   12,
+   3595,
+   63,
+   198,
+   12,
+   4091,
+   8387,
+   8313,
+   82,
+   364,
+   1754,
+   4416,
+   466,
+   4884,
+   25,
+   198,
+   220
+  ],
+  "n_predict": 96,
+  "ignore_eos": true,
+  "cache_prompt": false,
+  "stream": true
+ },
+ "control_build": [
+  "b13019 7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2",
+  "7a169060524de98af2685dc4fa1f787a221de4c95aa5e76a03356f21325dd7a0  patch/ggml-vulkan-pace.patch",
+  "761a92c113c3dd52598ad94bae1c379c81fb42243e571f53c3a86befe6abf945  patch/ggml-vulkan-low-priority.patch",
+  "6e3be90bba493620d76d4eeba011bd9e52f4c21bfb82c4799d7646a684f21d12  patch/ggml-vulkan-honeykrisp-tiles.patch",
+  "e725b4a6fd4a9a910da558f65428e6927bea8d255cadb5d26308a5b405197a4a  patch/llama-server-cache.patch",
+  "a65b554c627cd345ac2ba396e6a85a93612a828211392abf5a55c7b47e13d7b5  lab/perop/b7.patch",
+  "75568bbc6d1a66343ba442383a48f5bf42c6495196d1dd2a0360245f7e352b21  lab/perop/export-test.patch",
+  "4fb97b5fed765fd857b7c75a31e8ed30faaaf390163312c3aa664ec0f3f32dff  lab/perop/export-counts.patch",
+  "0f603834ac6130f9e381825624dc50a9cc43ffa20d656091e4037b7cba209f31  lab/perop/profile.patch",
+  "63a89d55a3a53a2d54b72cc3ad2a2841ad95073519a20083d0f509ce794232df  deps/b7/server/bin/llama-server",
+  "7d10c7ec41d36f6d6e2fc41e3651511a59ae03f01ad83474e05932f87e153920  deps/b7/server/bin/libllama-server-impl.so",
+  "4c764d23003975fae76934d2ddb9f2cbc9a1c22bb00f8d722d01b87d5eb9322c  deps/b7/server/bin/test-backend-ops",
+  "09bbd1528dd1d13ff5680f89aaeb297e9bcb670b4e13c6959d5b3e141719e7b6  deps/b7/server/bin/test-export-graph-ops",
+  "474ae96504c7f7a1db7681da03d31d9a01f8fa3fc281531fbcc1e82ade1dc283  deps/b7/server/bin/libggml-base.so",
+  "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555  deps/b7/server/bin/libggml-vulkan.so"
+ ],
+ "driver": {
+  "icd": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+  "library": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so",
+  "sha256": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd"
+ },
+ "prior_sha256": "eb29a82728a8a5b79f61a1d5227c2b884444f50f8ed7eaa5eb89dcdb4b4bcfca",
+ "qualify_sha256": "f2d1aef1f6e2b9063af3a458c02ccc3573107380686c15f1d127a45a8b872253",
+ "corpus_sha256": "e4a23df046e1a886f1ba1b2e4725c550797f32e1bab3e1720bdba889f42fcdf3",
+ "probe_sha256": "b3db2b87cdec6fa169e6101b3c8b369b53d1226d666c07bbd2e58f5c4b7f88e4",
+ "speed_gate": true
+}

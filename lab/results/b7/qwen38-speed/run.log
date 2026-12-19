@@ -1,0 +1,23 @@
+Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf: sha256 ok
+Traceback (most recent call last):
+  File "/home/dave/a3i/lab/b7_speed.py", line 256, in <module>
+    main(sys.argv[1])
+    ~~~~^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/b7_speed.py", line 237, in main
+    b7_profile.capture(data, f"{i}-{name}", "speed", lambda row: measure(data, row, name, variants[name], expected))
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/b7_profile.py", line 115, in capture
+    fn(row)
+    ~~^^^^^
+  File "/home/dave/a3i/lab/b7_speed.py", line 237, in <lambda>
+    b7_profile.capture(data, f"{i}-{name}", "speed", lambda row: measure(data, row, name, variants[name], expected))
+                                                                 ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/b7_speed.py", line 207, in measure
+    row["frames"] = analyze(row, frames.with_suffix(".gz"))
+                    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/b7_speed.py", line 126, in analyze
+    clock = row["clock"] = boundaries(row)
+                           ~~~~~~~~~~^^^^^
+  File "/home/dave/a3i/lab/b7_speed.py", line 104, in boundaries
+    raise ValueError(f"missing or misordered B6 phases: {phases}")
+ValueError: missing or misordered B6 phases: ['queued', 'queued', 'reading', 'reading', 'reading', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'generating', 'finished']
