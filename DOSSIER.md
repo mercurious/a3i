@@ -5559,6 +5559,31 @@ cache home on the SSD. No file from the owner's cache used.
   680,784,340 bytes before and after. No new GPU event or OOM kill.
   The isolated launcher is not an installation or service migration.
 
+### 4.92 Isolated update and rollback
+
+12-19 04:02. `lab/results/b7/preview-update/install.log`. Three
+throwaway checkouts: a local origin with two branches and no new tags,
+the earlier a3i tree and a clean b13019. Private home, state, cache,
+configuration, runtime and temporary directories. Only the file transport
+allowed. First isolated PATH omitted the user's `glslc`; the installer
+stopped at the dependency check. Added the actual compiler's directory
+to that process's PATH. No package operation.
+
+- `install.sh --check` left the old tree without the launcher.
+  `--ref review-agent` advanced `63159f59f7` to `28acc78783`, re-executed
+  that installer and applied all four **shipped** patches. Verified the
+  preview command, build script and replay patch against the local
+  origin, ran `lab/a3i-preview --help`, checked state `current`.
+- `--ref before-agent` took the tree back and re-executed the earlier
+  installer. The preview command and replay patch were absent, all four
+  installed patches already applied, state `current`. Both directions:
+  unchanged service files and presets, no units created.
+- Tested source update and installer handover with `--no-build` and
+  services, widget, auto-update, models, harnesses and kernel changes
+  disabled. Not a release-tag rollout. The preview build and actual
+  runtime exit are §§4.89 and 4.91. Removed the isolated checkouts
+  and temporary homes.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5677,6 +5702,7 @@ decode runs unpaced (§4.9).
 | B6/B8. Pending positions | **993,280 scores matched**, 407 recovered with MTP (§4.89). | Bounds, state restore, tool call and real worker selection | Never give up the token comparison. |
 | Agent cold regression | **27/27 correct lengths, desktop failed** (§4.90). | Both routers, three models, three blocks, three rounds | Do not release. |
 | Agent launch | **Passed** (§4.91). | Private chat, dashboard, save, restart, purge, SIGINT, SIGTERM, live state | No change to the installed endpoints. |
+| Agent source update | **Passed in isolation** (§4.92). | Installer handover and rollback, no live state changes | No release or timer rollout tested. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
