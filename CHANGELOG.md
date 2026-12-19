@@ -2,7 +2,7 @@
 
 What changed for someone running a3i, newest first. Measurements and their rationale are in
 `DOSSIER.md`; `./install.sh` (or the install line in `README.md`) brings an installation up to
-the newest entry.
+the newest release. A preview marked unreleased is not part of that update.
 
 ## Speed by entry
 
@@ -37,6 +37,30 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 |---|---|---|
 | 2026-12-12 | 109.1 (118%) / 10.4 | 60.1 (105%) / 9.1 |
 | Before | 92.8 / 12.0 | 57.4 / 9.5 |
+
+## 2026-12-19
+
+### Added
+
+- **Unreleased preview**, separate from the installation. Faster short Qwen3.8 turns,
+  optional built-in drafting and a separate opt-in cache that can keep the previous
+  longer conversation when a short request intervenes. [Try it on port 18735](README.md#agent-preview-on-the-m1-max);
+  Ctrl-C returns you to the usual service. Drafting and earlier GPU use can change answers.
+
+### Measured
+
+M1 Max 64 GB on AC, no scripted foreground load, 0.45–1.07 CPU cores busy alongside
+the worker. Three cold requests per model through the private preview at 65,536
+tokens, compared with the last speed entry (12-14 at 8,192). `DOSSIER.md` §4.90
+includes the scrolling and installed blocks and the earlier 65,536 comparison.
+**Not a release:** the desktop missed 118 FPS and Chrome was 6.1–12.4% late
+reading, above 1.1%. The installed defaults and charts have not changed.
+
+| Model | Prompt t/s | Of 12-14 | Generation t/s | Of 12-14 | Worst FPS prompt / generation |
+|---|---:|---:|---:|---:|---:|
+| Gemma-4-E4B q4_0 | 310.5 | 94% | 19.4 | 97% | 112.9 / 113.4 |
+| Inkling-2-Mini UD-Q4_K_XL | 105.9 | 95% | 6.7 | 88% | 91.0 / 114.0 |
+| Qwen4-35B-A3B UD-Q4_K_XL | 200.9 | 94% | 15.5 | 99% | 92.8 / 114.6 |
 
 ## 2026-12-18
 

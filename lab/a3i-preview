@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Run the ARM preview beside an idle installation. Ctrl-C closes the preview.
+
+Build once with lab/b7-server --agent. Nothing is installed. This preview uses
+its own router, governor, control block, sockets and slot directory.
+It does not share conversations with the installed service.
+"""
+import argparse
+import os
+from pathlib import Path
+import select
+import signal
+import sys
+import tempfile
+
+import b7_router as svc
+import bench
+import gate1
+import gate2
+import parity
+import progress
+import run
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--short', action='store_true', help='also offload short dense Qwen 27B reads from 64 tokens')
+    parser.add_argument('--mtp', action='store_true', help='verify and use the measured Qwen3.8-27B GGUF’s built-in draft head')
+    parser.add_argument('--remember', action='store_true',
+                        help='keep up to 8 GiB of recoverable conversation data, including the previous longer text '
+                             'thread, in $XDG_CACHE_HOME/a3i-preview/slots (default: off)')
+    args = parser.parse_args()
+    # The server creates the slot files, including the temporary file before
+    # rename. Protect the file itself as well as its containing directory.
+    os.umask(0o077)
+    if parity.PREEMPTION not in Path('/proc/cmdline').read_text().split():
+        sys.exit('a3i-preview: needs Asahi compute preemption')
+    if os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE') < 60 * 2**30:
+        sys.exit('a3i-preview: the 65,536-token preview requires the 64 GB setup')
+    if not (svc.AGENT / 'build.txt').is_file() or not gate2.GOVERNOR.is_file():
+        sys.exit('a3i-preview: build the release governor and run lab/b7-server --agent first')
+    if progress.watched() is not None:
+        sys.exit('a3i-preview: lab run in flight')
+    cache = None
+    if args.remember:
+        cache = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'a3i-preview'
+        if not cache.is_absolute() or cache.is_symlink():
+            sys.exit('a3i-preview: need an absolute private cache directory, not a link')
+    if bench.systemctl('is-active', '--quiet', 'a3i-llama').returncode == 0:
+        requests = run.http_json(bench.INSTALLED + '/a3i/requests?since=18446744073709551615', timeout=5)
+        models = run.http_json(bench.INSTALLED + '/v1/models', timeout=5)['data']
+        if requests['active'] or any(m['status']['value'] != 'unloaded' for m in models):
+            sys.exit('a3i-preview: finish existing work and eject the installed model before starting')
+        if cache:
+            installed = run.http_json(bench.INSTALLED + '/a3i/status', timeout=5)['slot_cache']
+            if installed and (cache / 'slots').resolve() == Path(installed['dir']).resolve():
+                sys.exit('a3i-preview: cannot share the installed slot directory')
+    if any(k.startswith(('GGML_', 'LLAMA_ARG_', 'HK_')) or k in ('LD_PRELOAD', 'VK_DRIVER_FILES',
+           'VK_ADD_DRIVER_FILES', 'VK_ICD_FILENAMES') for k in os.environ):
+        sys.exit('a3i-preview: unset driver and inference overrides before starting')
+    svc.manifest(svc.AGENT)
+    if args.mtp:
+        parity.register('qwen38')
+        print('Checking Qwen3.8 weights before enabling MTP…', flush=True)
+        parity.check_files('qwen38')
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    with tempfile.TemporaryDirectory(prefix='a3i-preview-', dir=gate1.CTL.parent) as tmp:
+        run.RES = Path(tmp)
+        gate1.CTL = run.RES / 'pace'
+        with svc.services({'name': 'preview'}, svc.AGENT, args.short, preview=True, mtp=args.mtp,
+                          slot_dir=cache, branch=args.remember) as (router, governor):
+            print('a3i ARM preview · experimental, desktop gate not passed')
+            print('Short dense offload:', 'on, from 64 tokens' if args.short else 'off')
+            print('Qwen3.8 drafting:', 'embedded MTP, up to three proposals' if args.mtp else 'off')
+            print('Conversation files:', f"up to 8 GiB in {cache / 'slots'}" if cache else 'off')
+            print(f'Chat: {svc.GOV}/a3i/chat\nDashboard: {svc.GOV}/a3i/dashboard\nAPI: {svc.GOV}/v1')
+            print('Use only one service at a time. Ctrl-C to return to the installed service.', flush=True)
+            fd1 = os.pidfd_open(router.pid)
+            fd2 = os.pidfd_open(governor.pid)
+            try:
+                exited, _, _ = select.select([fd1, fd2], [], [])
+            finally:
+                os.close(fd1)
+                os.close(fd2)
+            sys.exit('a3i-preview: ' + ('router' if fd1 in exited else 'governor') + ' stopped')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass
+    except (OSError, RuntimeError) as e:
+        sys.exit(f'a3i-preview: {e}')

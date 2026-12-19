@@ -28,6 +28,9 @@ BENCH_ICD=<ICD file> gives every server this script starts another Vulkan driver
 the server alone, never the session): a Honeykrisp in a prefix of its own against the installed one,
 the same binary and boot. The installed block is left out then: the units run the installed driver.
 
+BENCH_ROUTER=agent runs the cold requests through the isolated candidate router and governor,
+then through the running installed units, without saving a benchmark over a user slot. See b7_cold.py.
+
 Every result says what it ran on: `machine` (parity.machine: the driver by vulkaninfo and by rpm, the
 age of the boot with its suspends and GPU halts, the hash of the paced Vulkan backend), `server_libs`
 (the backend and the Honeykrisp library the server had loaded, by path and hash), and in each request
@@ -169,7 +172,7 @@ def server(model_key, kind, v):
     return gate1.server(model_key, kind, env, paced=True, extra_args=args)
 
 
-def request(model_key, pid, port, v):
+def request(model_key, pid, port, v, *, autoload=True):
     """parity.request with the variant's prompt and length, and the memory beside it."""
     stream = "tokens" in v
     prompt = (metal.long_tokens(model_key, int(v["tokens"])) if stream
@@ -179,7 +182,7 @@ def request(model_key, pid, port, v):
     if "model" in v:  # the router's name for the model: a request to the installed services
         body["model"] = v["model"]
     busy, own, t0 = busy_seconds(), run.cpu_seconds(pid), time.monotonic()
-    r = parity.request(model_key, pid, port, body, stream)
+    r = parity.request(model_key, pid, port, body, stream, autoload=autoload)
     # what was at work beside the server: es2gears, KWin and this script, and anything that should not be
     r.update(other_cpu_cores=round((busy_seconds() - busy - (run.cpu_seconds(pid) - own)) / (time.monotonic() - t0), 2),
              server_rss_gb=run.rss_gb(pid), mem_available_gb=mem_available_gb(), boot=run.boot_state())
@@ -529,6 +532,10 @@ def main():
         sys.exit(__doc__)
     parity.prompt_text(max(gate1.PROMPT_CHARS.values()))
     gate0.serve()
+    if mode == "run" and os.environ.get("BENCH_ROUTER"):
+        import b7_cold
+        b7_cold.measure(args[1], args[2:] or list(SETUP), os.environ["BENCH_ROUTER"])
+        return
     run.POWER = run.Power()
     if mode == "run":
         models = args[2:] or list(SETUP)

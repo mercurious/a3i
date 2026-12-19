@@ -232,12 +232,12 @@ def phases(t0, split, t1, prefill_tok_s, decode_tok_s):
     return out
 
 
-def request(model_key, pid, port, body=None, stream=False):
+def request(model_key, pid, port, body=None, stream=False, *, autoload=True):
     """gate2.request without the probes and pace counts. `body` replaces the parity prompt and length."""
     body = body or {"prompt": run.prompt_text(gate1.PROMPT_CHARS[model_key]),
                     "n_predict": gate1.DECODE_TOKENS[model_key], "ignore_eos": True, "cache_prompt": False}
     c0, t0 = run.cpu_seconds(pid), time.monotonic()
-    timings, first = gate2.complete(port, body, stream)
+    timings, first = gate2.complete(port, body, stream, autoload=autoload)
     t1 = time.monotonic()
     out = {"server_cpu_cores": round((run.cpu_seconds(pid) - c0) / (t1 - t0), 2),
            "first_body_byte_s": round(first - t0, 3), "timings": timings}

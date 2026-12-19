@@ -1,0 +1,16 @@
+usage: a3i-preview [-h] [--short] [--mtp] [--remember]
+
+Run the ARM preview beside an idle installation. Ctrl-C closes the preview.
+Build once with lab/b7-server --agent. Nothing is installed. This preview uses
+its own router, governor, control block, sockets and slot directory. It does
+not share conversations with the installed service.
+
+options:
+  -h, --help  show this help message and exit
+  --short     also offload short dense Qwen 27B reads from 64 tokens
+  --mtp       verify and use the measured Qwen3.8-27B GGUF’s built-in draft
+              head
+  --remember  keep up to 8 GiB of recoverable conversation data, including the
+              previous longer text thread, in
+              $XDG_CACHE_HOME/a3i-preview/slots (default: off)
+a3i-preview: lab run in flight

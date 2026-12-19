@@ -236,6 +236,48 @@ this history in memory only. `--no-texts` hides the texts without turning off th
 
 ![The a3i panel widget's popup with a model loaded, the Chat and Dashboard buttons first, conversations kept on disk](plasmoid/screenshots/popup-dark.png)
 
+### Agent preview on the M1 Max
+
+**Experimental, not installed by `install.sh`.** The preview speeds up short Qwen3.8
+turns but has not met the desktop frame requirements. It uses a separate router,
+governor and cache. It does not change the panel widget or the service at `:8088`.
+
+On the 64 GB machine, start from an existing a3i build with `build-src` at
+`b13019`, the release governor, Python 3 and `ovnfs`. From this checkout:
+
+```sh
+./lab/b7-server --agent       # once; private build under deps/b7/agent
+./lab/a3i-preview             # ARM CPU products, usual 512-token offload threshold
+```
+
+Finish active work and eject the installed model first. Use **one service at a time**.
+Open [chat](http://127.0.0.1:18735/a3i/chat) or the
+[preview dashboard](http://127.0.0.1:18735/a3i/dashboard). The OpenAI base URL
+is `http://127.0.0.1:18735/v1`. To return to the installation, press **Ctrl-C**
+in the preview terminal and use `http://127.0.0.1:8088` again.
+
+For the measured Qwen3.8 setup, start `./lab/a3i-preview --short --mtp` instead.
+The options are independent and off by default:
+
+| Option | Effect |
+|---|---|
+| `--short` | Send eligible dense Qwen 27B batches to the GPU from 64 tokens. The CPU still generates. This can cost desktop frames. |
+| `--mtp` | Use the model's built-in head to propose up to three tokens at a time. Checks the whole file at startup. Requires `~/models/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf` from [Unsloth](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF) as the only GGUF in that directory. No separate draft download. |
+| `--remember` | Keep up to 8 GiB of conversation state across model changes and restarts, **including recoverable text**, under `$XDG_CACHE_HOME/a3i-preview/slots` (normally `~/.cache/a3i-preview/slots`). This is separate from the installed slot cache. |
+
+Short offload and multi-token verification can change even greedy answers. For a
+comparison with the original generation path, omit both options. With `--remember`,
+the saved slot can also keep the previous, longer text conversation if it is still
+in RAM and fits. To resume, the client must send the same history plus new input.
+This is not a chat archive. Running without the option does not read or erase the files.
+
+To stop saving and erase **only the preview cache** while running with `--remember`:
+
+```sh
+curl -fsS -H 'content-type: application/json' -d '{"gb":0}' http://127.0.0.1:18735/a3i/slots/limit
+curl -fsS -X DELETE http://127.0.0.1:18735/a3i/slots
+```
+
 ### omp and Pi
 
 Both use the `llama.cpp` provider at `http://127.0.0.1:8088` (no `/v1` suffix and no key).

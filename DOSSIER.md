@@ -5489,6 +5489,76 @@ No further timeout, fault, halt, suspend or OOM. `lab/results/b7/`:
   tool output, 21.02 s through finish. 0.49 other cores, ≥26.64 GiB
   available, 113.4 FPS worst. One diagnostic, no Chrome workload.
 
+### 4.90 Cold regression through both routers
+
+12-19 03:27–03:53, M1 Max, AC, Fedora 26.3.2, preemption on, both
+dashboards shown, Tern Reduce Motion. `BENCH_ROUTER=agent python3
+bench.py run 2026-12-19-agent`, `lab/results/bench/`. §4.89's binaries
+on 18733/18735, private generated presets, 8 ms active. Short selection
+on; none of the three qualify. No draft. `installed` is **not** the
+candidate: live 8088/8080, idle 16 ms before and after every request.
+Server `4ebaedd1b05e…`, implementation `16747c3f5ecf…`, libllama
+`d0db12283c03…`, CPU `9acfbf786996…`, Vulkan `342d569400c5…`. Both
+used Fedora `9db58d81fd7d…` and 65,536 per slot.
+
+The recorded live services stayed up. Explicit load, warm-up, measurements
+and unload with `autoload=false` bypassed saves and restores. Checked
+the governor instance and request counter, waited for each PID to exit.
+All three live slot files retained inode, length (680,784,340 bytes
+total) and mtime. All 27 measurements uncached, same lengths as §4.51:
+6,792 → 512 / 3,393 → 192 / 3,046 → 192 respectively. Medians of
+three; raw minima across eligible 5 s windows rounded to tenths.
+“Other” is the range of concurrent CPU cores. Late is Chrome's median
+reading, not a best round.
+
+| Model, block | Read / generation t/s | Worst FPS read / generation | Late | Other | Least available GiB |
+|---|---:|---:|---:|---:|---:|
+| Gemma clean | 310.5 / 19.4 | 112.9 / 113.4 | – | 0.45–0.51 | 46.83 |
+| Gemma scroll | 298.3 / 18.1 | 111.8 / 112.3 | 6.1% | 0.67–0.69 | 46.27 |
+| Gemma installed | 334.0 / 19.6 | 77.7 / 107.9 | – | 0.56–0.67 | 46.92 |
+| Inkling clean | 105.9 / 6.7 | 91.0 / 114.0 | – | 0.82–0.85 | 22.07 |
+| Inkling scroll | 99.7 / 6.5 | 89.0 / 113.3 | 12.4% | 1.06–1.23 | 21.30 |
+| Inkling installed | 109.8 / 6.8 | 68.3 / 114.8 | – | 0.82–0.85 | 22.21 |
+| Qwen4 clean | 200.9 / 15.5 | 92.8 / 114.6 | – | 0.84–1.07 | 16.96 |
+| Qwen4 scroll | 185.9 / 15.4 | 98.7 / 114.9 | 12.3% | 1.01–1.09 | 16.15 |
+| Qwen4 installed | 203.5 / 15.7 | 80.4 / 114.5 | – | 0.84–0.94 | 17.32 |
+
+- **Desktop failed on all three**, on both paths. Against §4.51's
+  clean 65,536 rows the candidate retained 96.4 / 97.0%, 97.1 / 88.7%
+  and 97.5 / 101.5% of prompt / generation speed. The installed Inkling
+  also generated at 87.5% of its §4.51 installed rate. The blocks differ
+  in pace and work alongside them: no attribution of that loss to the
+  CPU change, and no declaration of cold parity.
+- Nine drained gears exits and three acknowledged browser exits. Four
+  halts before and after, no new fault, timeout, suspend or OOM. No
+  change to the installation, release charts or recommended defaults.
+
+### 4.91 Preview launch, exit and return
+
+12-19 03:54–03:59, `lab/results/b7/preview-launch/`. Same machine and
+§4.89 build. Functional checks, not a bench. Both dashboards up. Private
+cache home on the SSD. No file from the owner's cache used.
+
+- `lab/a3i-preview --short --mtp --remember`: the private list offered
+  all four models; MTP only on Qwen3.8. Selected it in the actual chat
+  on 18735, sent an arithmetic question, read **42** and the completion
+  on its dashboard. Default launch: no draft or disk cache; selected
+  Gemma and received **7**. Both 8 and 16 ms states observed. The two
+  private browser tabs were released, not the installed or lab dashboard.
+- The terminal's SIGINT to the foreground process group saved the loaded
+  slot and closed both ports. Signalling just the supervising shell PID
+  in the first check had not interrupted the launcher. Restarted with
+  the same preset and a continuation of a fixed raw-id request: **193
+  of 194** from disk, one evaluated. The first launch used the caller's
+  file mask inside a 0700 directory. The launcher now also sets 0077;
+  verified the subsequent save was 0600. Disabled persistence and erased
+  that one test file through the preview API. No file at default exit.
+- Tested SIGTERM too. A second launch, an active lab run, a relative
+  cache home and an inference override were refused. Same installed
+  service PIDs, four models unloaded and three slot files totalling
+  680,784,340 bytes before and after. No new GPU event or OOM kill.
+  The isolated launcher is not an installation or service migration.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5605,6 +5675,8 @@ decode runs unpaced (§4.9).
 | B6. Secondary state | **407 recovered without a draft; failed with MTP** (§4.87). | Preserve latest even when the extra state is damaged | Check the recurrent tail before taking the combined path. |
 | Teardown | **Two halts**, shipped control (§4.88). | Stopped. 33 CPU matches, all three orderly client exits after recovery | Keep failure and separate timestamps. No client attribution. |
 | B6/B8. Pending positions | **993,280 scores matched**, 407 recovered with MTP (§4.89). | Bounds, state restore, tool call and real worker selection | Never give up the token comparison. |
+| Agent cold regression | **27/27 correct lengths, desktop failed** (§4.90). | Both routers, three models, three blocks, three rounds | Do not release. |
+| Agent launch | **Passed** (§4.91). | Private chat, dashboard, save, restart, purge, SIGINT, SIGTERM, live state | No change to the installed endpoints. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
