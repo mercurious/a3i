@@ -1,9 +1,9 @@
 # a3i feasibility dossier
 
-**[B7 handoff](#132-b7-dense-products-and-the-driver).** Qwen3.8's 19 prompt
-products cleared the 1.3× bar on the private driver (§4.60). Next: a short
-greedy answer on both drivers before any server timing. The installation
-is still B6 on Fedora.
+**[B7 handoff](#132-b7-dense-products-and-the-driver).** Greedy IDs matched.
+Qwen3.8 read faster with cooperative products, but neither driver kept
+the desktop (§4.61). Next: generation and presentation times. Keep B6
+on Fedora with the hybrid preset.
 
 2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536; §4.54–§4.57, agent sessions and Qwen3.8 on both boots; §13, B6–B9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
@@ -4097,6 +4097,80 @@ and the installed services and desktop driver unchanged.
   greedy token IDs on the two drivers before timing. No release or change
   to the hybrid preset.
 
+### 4.61 B7: Qwen3.8 read faster, generation still lost the desktop
+
+2026-12-18 21:47–22:10, M1 Max, AC, preemption on, Mesa 26.3.2 for the
+desktop throughout. One run of `lab/b7_turn.py qwen38-turn` after §4.60.
+`lab/results/b7/qwen38-turn/turn.json` has the model and library hashes,
+greedy requests and answers, every timed request, frame windows, Chrome
+interval counts as percentages, power and work beside the server. Tern
+with Reduce Motion and both dashboards open. No new GPU timeout, fault,
+halt or OOM kill. At least 33.28 GB available at request end. The installed
+governor and router stayed up; Inkling unloaded first, loaded again after.
+
+**Agreement before timing.** The verified UD-Q4_K_XL, b13019 with B6 and the
+B7 overlay. Same rendered prompt, reasoning off, 558 tokens, temperature
+zero, seed 42, empty cache. Both servers returned the same 27 IDs through
+EOS and the same answer to two questions about the contribution guidelines:
+
+```text
+Contributors, Collaborators (Triage), Maintainers
+llama-perplexity, llama-bench, test-backend-ops
+```
+
+The traced runs mapped `libggml-vulkan.so` `5275fbe95646…` on both, Fedora
+`9db58d81fd7d…` with no override and PR `88f0e7d74193…` by private ICD.
+All 986 traced matrix-matrix dispatches per driver used the expected scalar
+or cooperative module; all 480 traced attention dispatches per driver were
+scalar. This checks one answer, not model quality or agreement on arbitrary
+prompts. The trace does not count the matrix-vector path.
+
+**Server comparison.** Primary measure: uncached prompt t/s. Fresh servers
+without tracing, same mapped hashes. §4.57's `gpu8k` workload on both:
+all GPU, context 8,192, one slot, flash attention, LOW queue, fixed 8 ms
+on heavy graphs. One full prompt warm-up per server. Fedora first, then
+the PR. Two rounds without the Chrome workload, then two beside scrolling
+Chrome per driver. All eight measured requests read 3,046 uncached tokens
+and generated 192 with the usual `bench.request` sampler, not the greedy
+test. Server medians, total = prompt plus generation, load excluded.
+FPS: worst five-second es2gears window reading / generating. Other cores
+include the probes and other desktop work, not the model server.
+
+| Driver | Workload | Prompt / generation t/s | Read / total s | Worst FPS | Other cores |
+|---|---|---:|---:|---:|---:|
+| Fedora | No Chrome workload | 33.1 / 4.73 | 92.0 / 132.3 | 78 / 45 | 0.42–0.48 |
+| PR cooperative | No Chrome workload | 40.2 / 4.44 | 76.0 / 119.0 | 84 / 38 | 2.67–3.15 |
+| Fedora | Scrolling | 32.2 / 4.65 | 94.5 / 135.6 | 100 / 58 | 0.61–0.67 |
+| PR cooperative | Scrolling | 36.6 / 4.15 | 83.4 / 129.4 | 89 / 32 | 3.68–4.18 |
+
+- **Prompt +21.3% / +13.6%, generation −6.2% / −10.8%.** Reading saved
+  16.0 / 11.1 s; generation took 2.7 / 5.0 s longer. Total time fell
+  10.1% / 4.5%. The 1.338× product result is not the server gain.
+  The new Fedora control without Chrome was itself at 92.3% / 93.8% of
+  §4.57's prompt / generation speed. Against that earlier control the
+  PR read 12.0% faster and generated 11.9% slower.
+- **Not just a bad window.** All 64 generation windows were below 85 FPS.
+  Median generation FPS without Chrome was 76.9 on Fedora and 59.4 on
+  the PR; scrolling, 76.9 and 52.8. None of the 132 prompt windows reached
+  118 FPS. Chrome's own callback intervals over 12.5 ms, by round:
+
+| Driver | Late reading | Late generating | Over 25 ms generating | Longest generation gap |
+|---|---:|---:|---:|---:|
+| Fedora | 8.9 / 7.4% | 40.2 / 46.7% | 1.0 / 5.3% | 70.9 ms |
+| PR cooperative | 18.7 / 13.4% | 67.1 / 61.4% | 19.0 / 14.2% | 150.4 ms |
+
+**Conditions differed.** Even before the timed prompts the loaded server's
+idle windows had 0.45 / 1.09 cores at work without / with scrolling on
+Fedora and 3.51 / 3.87 on the PR. The run measures those desktops, not
+the driver alone. The worse generation and frames cannot be attributed
+to the matrix path from this comparison. §4.59's generation products are
+one-column operations.
+
+**Decision:** the observed read gains exceed 5%, but both arms miss §11.4's
+desktop bars. Keep the private driver in the lab and the installed hybrid
+split unchanged. Next separate generation shader work from synchronisation
+and compare submissions to actual presentations (§13.2). No release run.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5264,8 +5338,8 @@ of §11.5 is separate.
 `lab/b7-server` and `lab/b7.py` reproduce the private driver pair, the current
 server with native and scalar products and the correctness check. See
 `lab/README.md` “Build”. **Both graphs profiled (§4.59); prompt products
-passed (§4.60).** Next: Qwen3.8 greedy agreement on Fedora and `coop8`
-before a separately authorised server comparison. Keep scalar attention.
+passed (§4.60); greedy IDs matched, desktop failed (§4.61).** Continue
+at **Generation and desktop** below. Keep scalar attention.
 No new parity campaign, driver installation or release authorised by this
 handoff. The owner wants to use the machine
 throughout. The question is whether we can shorten a real turn **and** keep
@@ -5302,6 +5376,9 @@ the rest of the dossier is reference.
   §4.50), not a gain over today's shipped setup. §4.59 confirms that
   dense products dominate Qwen3.8. Its 19 dominant prompt products gained
   1.338× over Fedora (§4.60); the one-column path is a separate question.
+  The server gained 21.3% / 13.6% in reading without / with a scrolling
+  Chrome workload. The PR ran beside more CPU work, and all generation
+  windows on both drivers were below 85 FPS (§4.61).
 
 #### First build: one server, two driver choices
 

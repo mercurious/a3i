@@ -217,6 +217,18 @@ gives µs/run for each shape and round and the ratios of means. The bar is
 1.3× over Fedora by the ratio of mean node-weighted times. No server
 benchmark follows automatically.
 
+**B7 server comparison** (`../DOSSIER.md` §4.61). After the product gate,
+`python3 b7_turn.py <new-label>` checks the Qwen3.8 file and verifies the
+server's mapped libraries against `results/b7/qwen38-products/products.json`.
+Keep the installed governor up, router empty and both dashboards open in
+Tern (`python3 console.py` on 18737 for this run); restore the model after.
+Use only with approval for the server run. A traced temperature-zero answer
+must agree through EOS on Fedora and the private PR, including the token IDs.
+The timed servers start afresh without tracing. Same all-GPU 8,192 setup
+and 3,046-in / 192-out request as `bench.py tune qwen38 gpu8k:setup=gpu,c=8192`.
+Two rounds each without and with scrolling Chrome. Read `turn.json` for the
+timings, frame windows, Chrome reports, other CPU work, power and hashes.
+
 For `routes.py` (A3) use Fedora's **installed** driver. No Mesa build or ICD override.
 Start from `build-stock-src` with `export-counts`, `tiles-env` and `export-test` as
 above, and `build-src` with just the shipped patches. Patches below are relative to
@@ -516,6 +528,7 @@ python3 mesa.py barrier --token coop always always-full full  # launch policy x 
 python3 b7.py <new-label> [--server]  # private build, CPU matches and shader paths; optional greedy and B6 check
 python3 perop.py qwen38             # B7, after export; placement and table separately, see Build
 python3 b7_products.py <new-label>  # B7, after profiling: 19 Qwen3.8 prompt shapes, four settings
+python3 b7_turn.py <new-label>      # B7, after the product gate: greedy check, then throughput and desktop
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
@@ -682,6 +695,7 @@ says where.
 | `results/b7/first-build/`, `results/b7/traced/` | 12-18 21:01–21:02 | B7 (`../DOSSIER.md` §4.58). `b7.py traced --server`: four CPU matches on each of four settings. Native matrix instructions on the PR; same four greedy tokens and B6 counts on the PR and Fedora. `smoke.json`, per-op and server logs, `coop8-small.log.gz` disassembly. First check on AC stopped at the missing server trace; level 4 on battery passed. No frame or speed comparison |
 | `results/perop/qwen38/`, `perop/qwen38.ops` | 12-18 21:11–21:21 | B7 (`../DOSSIER.md` §4.59). Fedora, AC, 0.32 other cores timing. 142/142 CPU matches. Products 88.8% of the 512-token Vulkan sum and 78.4% of the token. `asahi.json`, `table.md`, `placement.json`, `*.nodes` and raw logs. Hybrid ran 493 wide products on Vulkan and all generation on CPU. No driver comparison or frame probe |
 | `results/b7/qwen38-products/` | 12-18 21:28–21:36 | B7 (`../DOSSIER.md` §4.60). AC, 0.28–1.10 other cores timing. 19 products × four settings, all CPU matches, two timing rounds in opposite orders. Weighted means 11,714 / 11,474 / 10,802 / 8,755 ms: `coop8` 1.338× Fedora, 1.234× PR scalar. `products.json`, `products.csv`, input lists, dispatch and harness logs. No server or frame run |
+| `results/b7/qwen38-turn/` | 12-18 21:47–22:10 | B7 (`../DOSSIER.md` §4.61). AC. Fedora then `coop8`, more CPU work beside the PR. Greedy IDs agreed. Two rounds each without and with scrolling Chrome: faster prompt on the PR, desktop below the bar on both. `turn.json`, `run.log`, `gate1-qwen38-{greedy,bench}-*.log` |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 
