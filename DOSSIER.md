@@ -6057,6 +6057,44 @@ Median seconds except individual finish times, worst eligible FPS.
 Chrome missed 4.7 / 5.5 / 4.7% of frames on the title-only return
 read, 3.8 / 4.1 / 3.7% saving both. Neither passed. Opt-in only.
 
+### 4.105 B3: Inkling, a short edit at depth
+
+12-19 07:34–07:47. `lab/b3_kv.py`, `lab/results/b7/inkling-cached/`.
+First look, two orders. **Primary:** time for a correct, short-input,
+long-output edit after a real tool call. Revisit §4.47 after B2.
+One §4.101 worker at a time on 18733, hybrid, 512, 65,536, LOW,
+active 8 ms set directly. No draft or router on this comparison.
+Change both K and V at load. The four exported attention cases at
+8,192 cells passed against CPU first. AC, 0.68–0.81 other cores per
+worker, 0.83–0.94 during edits. Both dashboards visible, gears,
+no scripted Chrome. No new GPU event, OOM kill or suspend.
+
+- 7,999 new tokens. Recall the single path at the beginning:
+  `read_file` on `src/job_8457/config_fetch.py`. Then replay the
+  **same** tool history and return the file with only `timeout=5`
+  changed to `timeout=10`. Every path and all 578 characters of each
+  visible file correct. All four returns recovered 7,995 of 8,249
+  input tokens and evaluated 254. Same rendered ids, not the same
+  generation: the model sent reasoning despite effort `none`.
+  Recall 131 / 124 tokens and edit 339 / 347 for f16 / q8_0.
+- Elapsed seconds on each request from send. FPS is worst 5 s
+  window during the whole request. Memory is available after the edit.
+
+| Order | Recall t/s reading | Recall s | Edit read / generate s | Edit generation t/s | Edit wall s | FPS recall / edit | GiB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| f16 | 94.25 | 106.87 | 14.98 / 50.21 | 6.73 | 65.21 | 85.9 / 117.7 | 22.44 |
+| q8_0 | 95.20 | 101.09 | 14.80 / 47.04 | 7.36 | 61.85 | 88.4 / 117.8 | 23.83 |
+| q8_0 | 95.88 | 100.98 | 14.19 / 48.94 | 7.07 | 63.17 | 82.7 / 116.8 | 23.65 |
+| f16 | 95.10 | 106.66 | 14.84 / 51.64 | 6.55 | 66.52 | 84.7 / 117.6 | 23.05 |
+
+**5.14% / 5.04% less wall**, including the eight extra output tokens.
+An 8.0–9.3% faster generation phase only just paid for the edit.
+Within the lab's observed variation; not a general quality test. The
+7,999-token f16 read was above §4.47's 78.75 t/s, not the shorter
+§4.101 request. Both formats failed desktop even on the edit alone.
+Keep f16. No Gemma change, 32 GB inference claim or hidden per-session
+format switch.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6188,6 +6226,7 @@ decode runs unpaced (§4.9).
 | Corrected preview admission | **Passed** (§4.102). | Actual worker selection, CPU and replay equality, greedy default, isolated update and rollback, chat and disk return | No claim of identical sampling with options. |
 | Corrected short turns | **67.4–79.4% less wall, all correct; frames failed** (§4.103). | Complete work after load, three rounds clean and scrolling | Keep earlier offload and drafting opt-in. |
 | Corrected saved return | **33.7 / 35.0% less wall, frames failed** (§4.104). | Same call including persistence and reload, after a title | No default disk storage. |
+| B3 Inkling warm edit | **All eight replies correct; marginal speed pass, frames failed** (§4.105). | Both orders, same edit after 7,999 tokens and a recalled path | Keep f16. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
@@ -6980,6 +7019,10 @@ attributed yet. In the next session, in this order:
   fix. If a control misses the frame bar, report it; do not lower the bar.
 
 ### 12.3 B3. Adaptive inference
+
+**12-19 update.** The Inkling screen below is complete (§4.105):
+correct recall and file, just over 5% less wall, below the frame bar.
+The following are the original hypotheses, not launch instructions.
 
 **Select by the work the model actually runs.** Keep the two experiments
 independent, with the shipped setting as the control.
