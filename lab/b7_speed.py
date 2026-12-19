@@ -99,16 +99,22 @@ def boundaries(row):
             or any(a["received_us"] > b["received_us"] for a, b in pairwise(events))):
         raise ValueError("unexpected request ID or event clock")
     phases = [e["phase"] for e in events]
-    if (len(events) < 6 or phases[:4] != ["queued", "reading", "reading", "reading"]
-            or any(p != "generating" for p in phases[4:-1]) or phases[-1] != "finished"):
+    if (len(events) < 7 or phases[:5] != ["queued", "queued", "reading", "reading", "reading"]
+            or any(p != "generating" for p in phases[5:-1]) or phases[-1] != "finished"):
         raise ValueError(f"missing or misordered B6 phases: {phases}")
-    reading, first, last = events[1], events[4], events[-1]
-    for e, count, generated in zip((*events[1:4], first, last), (0, 508, 512, 512, 512), (0, 0, 0, 1, 96)):
-        # Later generating packets carry only the count if sample 1 was lost.
+    # server-queue reports enqueue with input size, then server-context
+    # reports admission with slot capacity and the time spent in the queue.
+    queued, admitted, reading, wide, tail, first = events[:6]
+    if (queued.get("input") != 512 or admitted.get("capacity") != 8192
+            or admitted.get("queue_ms") != reading["queue_ms"]):
+        raise ValueError("missing or misordered B6 enqueue and slot admission")
+    last = events[-1]
+    for e, count, generated in ((reading, 0, 0), (wide, 508, 0), (tail, 512, 0), (first, 512, 1), (last, 512, 96)):
+        # If sample 1 was lost, the next generating packet carries only the count.
         if e["generated"] != generated or (e["capacity"], e["input"], e["reused"], e["read"]) != (8192, 512, 0, count):
             raise ValueError(f"unexpected B6 counts: {e}")
     if (any(e["checkpoints"] != [508] or e["read_ms"] != t["prompt_ms"] for e in (first, last))
-            or any(not a["generated"] < b["generated"] <= 96 for a, b in pairwise(events[4:-1]))):
+            or any(not a["generated"] < b["generated"] <= 96 for a, b in pairwise(events[5:-1]))):
         raise ValueError("unexpected checkpoint, prompt time or sample order")
     # The server starts its clock after we start HTTP. Its two durations end
     # at samples 1 and 96, before their datagrams. Thus these residuals bound
