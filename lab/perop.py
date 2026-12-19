@@ -5,6 +5,8 @@
     perop.py [small|mid|qwen4 ...]          this boot: results/perop/asahi.json or macos.json
     perop.py depth [small|mid|qwen4 ...]    attention alone with a longer cache: results/perop/depth-<column>.json
     perop.py table                          the columns side by side: results/perop/table.md, and depth.md
+    perop.py export qwen38 | qwen38 | table qwen38    separate B7 profile in results/perop/qwen38/
+    perop.py placement qwen38              Asahi: executed splits for 512 in, two sampled tokens
 
 parity.py (DOSSIER.md section 4.15) measured how much faster llama.cpp is on Metal than on Vulkan.
 This says in which ops. `export` lists the unique ops of a model's two graphs with the number of
@@ -32,7 +34,10 @@ What the sums leave out: ops the backend does not support (they run on the CPU; 
 between ops (graph setup, readback, sampling), and what a backend gains by fusing neighbouring ops.
 FLASH_ATTN_EXT is timed with test-backend-ops's random mask, not a causal one.
 
-No pass bar. Stop a3i-llama, Ollama and Unsloth Studio first.
+B7, qwen38 only: §4.57's all-GPU request, not the hybrid or 512-output rows.
+Use ./b7-server on Fedora: CPU check before timing, LOW queue, 8 ms on heavy
+graphs, at most 32 repeats per graph. Keep the governor up and the dashboards
+open, unload the router's model first. No pass bar.
 """
 import collections
 import hashlib
@@ -44,6 +49,8 @@ import subprocess
 import sys
 import tempfile
 
+import b7_profile
+import bench
 import gate1
 import parity
 import run
@@ -88,13 +95,33 @@ def pad(n, to=256):
     return -(-n // to) * to
 
 
+def directory(model_key):
+    """Extra models do not change the parity files or the set read by old sweeps."""
+    return RES / model_key if model_key in parity.EXTRA else RES
+
+
+def qwen38_rounds(side):
+    if side == "asahi":
+        path = bench.RES / "tune-qwen38.json"
+        return json.loads(path.read_text())["gpu8k"]["blocks"]["clean"]
+    if side == "macos":
+        path = METAL_RES / "qwen38.json"
+        return json.loads(path.read_text())["models"]["qwen38"]["metal"]["rounds"]
+    return []
+
+
 def contexts(model_key):
     """(prompt, generation) context lengths to export at. llama.cpp pads the cells in use to 256."""
-    prompt_n = json.loads((PARITY_RES / "asahi.json").read_text())["prompt_n"][model_key]
+    if model_key == "qwen38":
+        (prompt_n, answer_n), = {(r["timings"]["prompt_n"], r["timings"]["predicted_n"])
+                                 for r in qwen38_rounds("asahi")}
+    else:
+        prompt_n = json.loads((PARITY_RES / "asahi.json").read_text())["prompt_n"][model_key]
+        answer_n = gate1.DECODE_TOKENS[model_key]
     batches = [(min(prompt_n, end) - (end - UBATCH), pad(min(prompt_n, end)))
                for end in range(UBATCH, prompt_n + UBATCH, UBATCH)]
     mean = sum(tokens * n_kv for tokens, n_kv in batches) / prompt_n
-    return pad(round(mean)), pad(prompt_n + gate1.DECODE_TOKENS[model_key] // 2)
+    return pad(round(mean)), pad(prompt_n + answer_n // 2)
 
 
 def parse(line):
@@ -118,11 +145,12 @@ def untimed(spec):
 
 
 def export(model_key):
-    exporter = BIN / "test-export-graph-ops"
+    exporter = (b7_profile.BIN if model_key == "qwen38" else BIN) / "test-export-graph-ops"
     if SIDE != "asahi" or not exporter.exists():
         sys.exit(f"perop.py: export runs under Asahi and needs {exporter} (README.md, Build)")
     ops = collections.OrderedDict()
-    for graph, n_ctx in enumerate(contexts(model_key)):
+    n_kv = contexts(model_key)
+    for graph, n_ctx in enumerate(n_kv):
         with tempfile.NamedTemporaryFile("r", suffix=".ops") as f:
             argv = [str(exporter), "-m", str(run.MODELS[model_key]), "-c", str(n_ctx), "-ub", str(UBATCH),
                     "-fa", "on", "-o", f.name]
@@ -136,14 +164,14 @@ def export(model_key):
     OPS.mkdir(exist_ok=True)
     path = OPS / f"{model_key}.ops"
     path.write_text("".join(f"{spec} {name or '-'} {pp} {tg}\n" for spec, (name, pp, tg) in ops.items()))
-    n_kv = contexts(model_key)
     print(f"{path.name}: {len(ops)} ops, {sum(v[1] for v in ops.values())} prompt nodes at context {n_kv[0]}, "
           f"{sum(v[2] for v in ops.values())} generation nodes at context {n_kv[1]}", flush=True)
 
 
-def machine():
-    out = {"test_backend_ops": str(BIN / "test-backend-ops"),
-           "llama_cpp_commit": parity.output(["git", "-C", str(run.LAB.parent / SOURCE[KEY]), "log", "-1",
+def machine(binary):
+    source = "build-src" if binary == b7_profile.BIN else SOURCE[KEY]
+    out = {"test_backend_ops": str(binary / "test-backend-ops"),
+           "llama_cpp_commit": parity.output(["git", "-C", str(run.LAB.parent / source), "log", "-1",
                                               "--format=%h %D"])}
     if SIDE == "asahi":
         summary = parity.output(["vulkaninfo", "--summary"])
@@ -160,15 +188,22 @@ def machine():
     return out
 
 
-def perf(specs, log):
+def perf(specs, log, b7=False):
     """`test-backend-ops perf` on (spec, name) pairs. Returns the result match of each and the log's lines."""
     with tempfile.NamedTemporaryFile("w", suffix=".ops") as f:
         f.write("".join(f"{spec} {name}\n" for spec, name in specs))
         f.flush()
-        argv = [str(BIN / "test-backend-ops"), "perf", "-b", BACKEND[KEY], "--test-file", f.name]
-        with open(log, "w") as out:
-            code = subprocess.run(argv, stdout=out, stderr=subprocess.STDOUT, timeout=7200).returncode
+        if b7:
+            b7_profile.operations(f.name, [name for _, name in specs], log, ANSI)
+            code = 0
+        else:
+            argv = [str(BIN / "test-backend-ops"), "perf", "-b", BACKEND[KEY], "--test-file", f.name]
+            with open(log, "w") as out:
+                code = subprocess.run(argv, stdout=out, stderr=subprocess.STDOUT, timeout=7200).returncode
     lines = ANSI.sub("", log.read_text()).splitlines()
+    if b7:
+        with log.with_suffix(".stderr").open() as err:
+            lines.extend(line.rstrip() for line in err if "Found " in line or "Honeykrisp" in line or "priority LOW" in line)
     results = [m for m in map(RESULT.match, lines) if m]
     if code or len(results) != len(specs):
         sys.exit(f"perop.py: exit {code}, {len(results)} results for {len(specs)} ops; see {log}")
@@ -186,7 +221,9 @@ def profile(model_key):
     text = ops_text(model_key)
     ops = [parse(line) for line in text.splitlines()]
     timed = [op for op in ops if not untimed(op[0])]
-    results, lines = perf([op[:2] for op in timed], RES / f"{KEY}-{model_key}.log")
+    b7 = model_key == "qwen38" and KEY == "asahi"
+    specs = [(spec, f"{name}#{i}" if b7 else name) for i, (spec, name, _, _) in enumerate(timed)]
+    results, lines = perf(specs, directory(model_key) / f"{KEY}-{model_key}.log", b7)
     by_spec = {op[0]: m for op, m in zip(timed, results)}
     rows = []
     for spec, name, pp, tg in ops:
@@ -230,7 +267,7 @@ def depth(model_key):
     """Per attention line, the time at each of DEPTHS; per depth, attention's ms in a batch and in a token."""
     lines = [parse(line) for line in ops_text(model_key).splitlines()]
     # asahi.json's rows are the lines of the .ops file, in order, with the op's name
-    base = json.loads((RES / "asahi.json").read_text())["models"][model_key]["rows"]
+    base = json.loads((directory(model_key) / "asahi.json").read_text())["models"][model_key]["rows"]
     graph_kv = contexts(model_key)
     rows, specs = [], collections.OrderedDict()
     for (spec, name, pp, tg), r in zip(lines, base):
@@ -244,7 +281,8 @@ def depth(model_key):
             specs.setdefault(s, f"{name}#{len(specs)}")
         rows.append({"name": name, "prompt_nodes": pp, "generation_nodes": tg, "exported_cells": cells,
                      "windowed": not full, "spec": at})
-    results, _ = perf(list(specs.items()), RES / f"depth-{KEY}-{model_key}.log")
+    results, _ = perf(list(specs.items()), directory(model_key) / f"depth-{KEY}-{model_key}.log",
+                      model_key == "qwen38" and KEY == "asahi")
     us = {spec: float(m[4]) if m[4] else None for spec, m in zip(specs, results)}
     for row in rows:
         row["us"] = {str(d): us[s] for d, s in row.pop("spec").items()}
@@ -259,14 +297,14 @@ def depth(model_key):
     return out
 
 
-def depth_table():
-    cols = {key: json.loads((RES / f"depth-{key}.json").read_text())
-            for key in BACKEND if (RES / f"depth-{key}.json").exists()}
+def depth_table(root, keys):
+    cols = {key: json.loads((root / f"depth-{key}.json").read_text())
+            for key in BACKEND if (root / f"depth-{key}.json").exists()}
     if not cols:
         return
     lines = ["| Model | Graph | Column | " + " | ".join(f"{d:,} cells, ms" for d in DEPTHS) + " |",
              "|---|---|---|" + "---|" * len(DEPTHS)]
-    for model_key in parity.FILES:
+    for model_key in keys:
         for title, _, unit in PHASES:
             for key, d in cols.items():
                 m = d["models"].get(model_key)
@@ -278,7 +316,7 @@ def depth_table():
     lines += ["", "Attention alone: the FLASH_ATTN_EXT ops of lab/perop/*.ops timed with that many cells of cache, "
               "times their nodes in the graph. A model's windowed layers keep their window."]
     text = "\n".join(lines) + "\n"
-    (RES / "depth.md").write_text(text)
+    (root / "depth.md").write_text(text)
     print(text, end="")
 
 
@@ -308,6 +346,9 @@ def sums(rows, nodes):
 def measured(side, model_key, phase):
     """The server's speed on the parity request, clean desktop: parity.py's rows, and for MoltenVK and
     KosmicKrisp metal.py's `mvk` and `kk` rows."""
+    if model_key == "qwen38":
+        rounds = qwen38_rounds(side)
+        return statistics.median(r[phase]["tok_s"] for r in rounds) if rounds else None
     row = side.partition("-")[2]
     path = METAL_RES / "mvk.json" if row else PARITY_RES / f"{side}.json"
     if not path.exists():
@@ -321,13 +362,15 @@ def ms(v):
     return "–" if v is None else f"{v:.1f}" if v >= 0.95 else f"{v:.2f}"
 
 
-def table():
-    sides = {side: json.loads((RES / f"{side}.json").read_text())
-             for side in BACKEND if (RES / f"{side}.json").exists()}
+def table(extra_model=None):
+    root = directory(extra_model)
+    keys = [extra_model] if extra_model else [k for k in parity.FILES if k not in parity.EXTRA]
+    sides = {side: json.loads((root / f"{side}.json").read_text())
+             for side in BACKEND if (root / f"{side}.json").exists()}
     if not sides:
-        sys.exit("perop.py: no results/perop/asahi.json or macos.json yet")
+        sys.exit(f"perop.py: no profiles in {root} yet")
     lines = []
-    for model_key in parity.FILES:
+    for model_key in keys:
         models = {side: d["models"][model_key] for side, d in sides.items() if model_key in d["models"]}
         if len({m["ops_sha256"] for m in models.values()}) > 1:
             sys.exit(f"perop.py: {model_key}: the columns timed different perop/{model_key}.ops")
@@ -365,6 +408,10 @@ def table():
             lines += [line(g, [g]) for g in names if g not in small]
             if small:
                 lines.append(line(f"{len(small)} others under 1%", small))
+            if extra_model:
+                products = [g for g in names if g.startswith("MUL_MAT ")]
+                if products:
+                    lines.append(line("**MUL_MAT subtotal**", products))
             lines.append(line("**Sum**", names))
             tokens = UBATCH if title == "prompt" else 1
             tail = " |" * (len(extra) + 1)
@@ -375,41 +422,55 @@ def table():
                 for reason, n in rest.items():
                     lines.append(f"| {LABEL[s]}, {reason} | {n} | " + " | ".join("–" for _ in per) + tail)
             lines.append("")
-    lines += ["ms: an op's time per run alone on the backend, times the nodes of that op in the graph; the share of "
-              "the column's sum in brackets. Sum as t/s: the tokens of the graph over the sum. Measured: the server "
-              "on the parity request, clean desktop, median of the rounds: parity.py's stock and metal rows, "
-              "metal.py's mvk and kk rows. Share of the difference: of Vulkan's sum minus Metal's. MoltenVK and "
-              "KosmicKrisp: llama.cpp's Vulkan backend under macOS, so Asahi's shaders on Apple's compiler and "
-              "driver, through SPIRV-Cross or through Mesa."]
+    if extra_model:
+        lines += ["One isolated op time × its node count, at the padded contexts of the 3,046-in / 192-out "
+                  "request. Measured t/s: medians of the all-GPU gpu8k and Metal controls "
+                  "(DOSSIER.md §4.57, §4.55), not this run. The sums omit empty copies, unsupported ops, "
+                  "fusion, transfers and work outside the graph. See placement.json for actual device splits."]
+    else:
+        lines += ["ms: an op's time per run alone on the backend, times the nodes of that op in the graph; the share of "
+                  "the column's sum in brackets. Sum as t/s: the tokens of the graph over the sum. Measured: the server "
+                  "on the parity request, clean desktop, median of the rounds: parity.py's stock and metal rows, "
+                  "metal.py's mvk and kk rows. Share of the difference: of Vulkan's sum minus Metal's. MoltenVK and "
+                  "KosmicKrisp: llama.cpp's Vulkan backend under macOS, so Asahi's shaders on Apple's compiler and "
+                  "driver, through SPIRV-Cross or through Mesa."]
     text = "\n".join(lines) + "\n"
-    (RES / "table.md").write_text(text)
+    (root / "table.md").write_text(text)
     print(text, end="")
-    depth_table()
+    depth_table(root, keys)
 
 
 def main():
     args = sys.argv[1:]
-    if args == ["table"]:
-        table()
+    if args in (["table"], ["table", "qwen38"]):
+        table(args[1] if len(args) == 2 else None)
         return
+    if args == ["placement", "qwen38"]:
+        parity.register("qwen38")
+        run.RES = directory("qwen38")
+        run.RES.mkdir(parents=True, exist_ok=True)
+        return b7_profile.placement("qwen38", UBATCH, SPLIT_BY_TYPE)
     exporting, deep = args[:1] == ["export"], args[:1] == ["depth"]
-    models = args[exporting or deep:] or list(parity.FILES)
-    unknown = [m for m in models if m not in parity.FILES]
-    if unknown:
-        sys.exit(f"perop.py: unknown model {', '.join(unknown)}; one of {', '.join(parity.FILES)}")
+    models = args[exporting or deep:] or [k for k in parity.FILES if k not in parity.EXTRA]
+    for model_key in models:
+        parity.register(model_key)
+        if model_key not in parity.FILES:
+            sys.exit(f"perop.py: unknown model {model_key}; one of {', '.join(parity.FILES | parity.EXTRA)}")
     if exporting:
         for model_key in models:
             export(model_key)
         return
-    if not (BIN / "test-backend-ops").exists():
-        sys.exit(f"perop.py: {BIN / 'test-backend-ops'}: missing (README.md, Build)")
-    RES.mkdir(parents=True, exist_ok=True)
-    path = RES / (f"depth-{KEY}.json" if deep else f"{KEY}.json")
-    out = json.loads(path.read_text()) if path.exists() else {"models": {}}
-    out.update(side=SIDE, backend=BACKEND[KEY], machine=machine(), ubatch=UBATCH)
-    if deep:
-        out["depths"] = DEPTHS
-        for model_key in models:
+    for model_key in models:
+        run.RES = directory(model_key)
+        run.RES.mkdir(parents=True, exist_ok=True)
+        path = run.RES / (f"depth-{KEY}.json" if deep else f"{KEY}.json")
+        out = json.loads(path.read_text()) if path.exists() else {"models": {}}
+        binary = b7_profile.BIN if model_key == "qwen38" and KEY == "asahi" else BIN
+        if not (binary / "test-backend-ops").exists():
+            sys.exit(f"perop.py: {binary / 'test-backend-ops'}: missing (README.md, Build)")
+        out.update(side=SIDE, backend=BACKEND[KEY], machine=machine(binary), ubatch=UBATCH)
+        if deep:
+            out["depths"] = DEPTHS
             out["models"][model_key] = m = depth(model_key)
             run.save(path.stem, out)
             for title, ms_at in m["ms"].items():
@@ -417,8 +478,7 @@ def main():
                       flush=True)
             if not m["ms"]:
                 print(f"{model_key}: not supported on {LABEL[KEY]}: {', '.join(m['unsupported'])}", flush=True)
-        return
-    for model_key in models:
+            continue
         print(f"{model_key}: {OPS / (model_key + '.ops')} on {LABEL[KEY]}", flush=True)
         out["models"][model_key] = profile(model_key)
         run.save(KEY, out)

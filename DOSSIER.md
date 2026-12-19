@@ -1,8 +1,8 @@
 # a3i feasibility dossier
 
-**[B7 handoff](#132-b7-dense-products-and-the-driver).** The private driver and
-eight-warp matrix path passed the first correctness check (§4.58). Next: profile
-Qwen3.8's prompt and token separately. The installed setup is still B6 on Fedora.
+**[B7 handoff](#132-b7-dense-products-and-the-driver).** Private build §4.58,
+Qwen3.8's two graphs §4.59. Next: the weighted prompt products on the four
+driver settings, not a server benchmark. The installed setup is still B6 on Fedora.
 
 2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536; §4.54–§4.57, agent sessions and Qwen3.8 on both boots; §13, B6–B9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
@@ -3976,6 +3976,79 @@ the two checked archives, with Clang 23.1.6 and Meson 1.12.1, under `deps/b7/`.
   loaded again; neither installed service restarted. No frame or speed
   comparison. No Qwen3.8 result yet.
 
+### 4.59 B7: Qwen3.8 27B spends most of both graphs on different kinds of product
+
+2026-12-18 21:11–21:21, M1 Max, AC, Tern with Reduce Motion and both
+dashboards open. `lab/perop/qwen38.ops`, `lab/results/perop/qwen38/`.
+§4.57's UD-Q4_K_XL checked by SHA-256. §4.58's **Fedora** path: Mesa 26.3.2,
+B7 backend `5275fbe95646…`, LOW queue, 8 ms for heavy graphs, preemption on.
+One profile, no driver comparison. Other CPU cores: 0.30 checking, 0.32
+timing, 0.36 / 0.44 during the two placement probes. Two GPU halts on the
+boot before and after; no new timeout, fault or OOM kill. Inkling unloaded
+through the governor and loaded again. No frame probe.
+
+**Isolated Vulkan work.** §4.17's method, at the lengths of the 3,046-in /
+192-out all-GPU control. Pad the batch-weighted mean prompt depth and
+mid-answer depth to 256. One output from each graph. All 142 nonempty shapes
+matched the CPU first. At most 32 repeats per graph, at least one second per
+shape, random inputs; 81 prompt shapes, 75 generation shapes, 14 shared and
+timed once. Each column is time per shape × its own node count. Neither
+column measures a server or hybrid CPU time.
+
+| Work | Prompt, 512 tokens at 1,792 cells | Generation, one token at 3,328 cells |
+|---|---:|---:|
+| 497 dense `MUL_MAT` nodes | 11,910.6 ms (88.8%) | 170.8 ms (78.4%) |
+| Of those, q5_K / iq4_xs | 6,495.3 / 2,972.9 ms | 78.9 / 52.9 ms |
+| Of those, feed-forward projections through width 17,408, all types | 7,963.6 ms (59.4% of graph) | 113.3 ms (52.0%) |
+| 16 flash attentions | 842.1 ms (6.3%) | 9.7 ms (4.4%) |
+| 48 gated delta nets | 436.2 ms (3.3%) | 3.2 ms (1.5%) |
+| All 2,297 timed nodes | 13,415.2 ms | 217.8 ms |
+| Sum as t/s / §4.57's all-GPU server t/s | 38.2 / 35.9 | 4.6 / 5.0 |
+
+Each export also has 96 zero-element copies, not timed. The sums ignore
+fusion, copies between backends, sampling and graph setup. Attention's
+mask is random. Short repeated graphs include host overhead. **Do not
+subtract the sum from the server time to estimate waits.** In particular,
+generation's sum is already 10% longer than the server's time per token.
+
+**Which nodes ran where.** `placement.json`, `gpu.nodes`, `hybrid.nodes`:
+one request each at 8,192, the first 512 tokens of the long corpus and
+two greedy tokens (`471, 1368` both times). No warm-up or checkpoints:
+the latter would split off the last four prompt tokens and put the rest
+below the hybrid offload threshold. This probes the two widths, not the
+chunking or depth of a whole §4.57 request. Count nonempty compute nodes
+in the scheduler's successful splits, not reservations, kernel dispatches
+or fences. All 497 products matched the export by type and (m,n,k) in
+each graph on each setup.
+
+| Setup | Graph | Splits | Vulkan nodes / products | CPU nodes / products |
+|---|---|---:|---:|---:|
+| All GPU | Prompt | 2 | 2,293 / 497 | 1 / 0 |
+| All GPU | Generation | 2 | 2,005 / 497 | 1 / 0 |
+| Hybrid | Prompt | 1,071 | 1,868 / 493 | 426 / 4 |
+| Hybrid | Generation | 1 | 0 / 0 | 2,006 / 497 |
+
+- Both live graphs lack one each of the export's `DUP`, q4_K `GET_ROWS`
+  and `SET_ROWS`. Generation also lacks 96 each of `CPY`, f32 `GET_ROWS`
+  and `FILL`. On all GPU the only CPU node in either is a q4_K embedding
+  lookup. Hybrid puts the four one-column products of the prompt (the last
+  feed-forward layer and output head, all q6_K) on CPU. All 493 wide products,
+  16 flash attentions and 48 gated delta nets of that prompt go to Vulkan.
+- **Prompt:** the 493 products with 512 columns account for 11,902.4 ms.
+  q5_K and iq4_xs together are 79.5% of product time across the graph.
+  `tiles.ops("qwen38")` at 1% selects 19 shapes covering 95.4% of that
+  time. Compare Fedora, base, PR scalar and PR cooperative on the same
+  shapes and counts. Require CPU agreement and §13.2's 1.3× before any
+  server performance comparison. This single profile is not that control.
+- **Generation:** all 497 products have one column. The largest weight
+  operand is 1,042,944,000 bytes, below the device's 2,147,483,647-byte
+  storage-buffer range. For these quantized weights b13019's `ggml_vk_mul_mat`
+  takes `ggml_vk_mul_mat_vec_q_f16`, not the cooperative tile. The operands
+  sum to 16.57 GB per graph, not a measurement of memory traffic.
+  `tiles.ops("qwen38", "generation")` selects 20 shapes covering 95.3%.
+  Check the vector kernels and §13.2's synchronisation question separately.
+  Nothing here identifies the cause of the frame loss in §4.57.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5142,7 +5215,8 @@ of §11.5 is separate.
 **Handoff, 2026-12-18. First build done (§4.58).** `lab/honeykrisp.py`,
 `lab/b7-server` and `lab/b7.py` reproduce the private driver pair, the current
 server with native and scalar products and the correctness check. See
-`lab/README.md` “Build”. Continue at **Profile the right work** below.
+`lab/README.md` “Build”. **Both graphs profiled (§4.59).** The next comparison
+is the prompt products with the same eight warps on all four settings.
 No new parity campaign, driver installation or release authorised by this
 handoff. The owner wants to use the machine
 throughout. The question is whether we can shorten a real turn **and** keep
@@ -5176,9 +5250,8 @@ the rest of the dossier is reference.
   Fedora, 1.26× over the same private driver with matrices off. Four warps
   lost to that driver's scalar path on both routed models. §4.36's server
   gain included the tile and was against a slow control (Tern animations,
-  §4.50), not a gain over today's shipped setup. No Qwen3.8 operation
-  profile or cooperative result yet. `[INFERENCE]` Its dense products
-  are a better candidate than routed experts; that does not predict decode.
+  §4.50), not a gain over today's shipped setup. §4.59 confirms that
+  dense products dominate Qwen3.8. No cooperative result on it yet.
 
 #### First build: one server, two driver choices
 
@@ -5230,17 +5303,11 @@ go-ahead. An ICD path is not evidence a given op used matrix instructions.
 
 #### Where the next code goes
 
-- **Profile the right work.** `parity.register("qwen38")` already knows
-  the file and lengths but `lab/perop.py` rejects it in `main()` and
-  `contexts()` reads the original three-model `results/parity/asahi.json`.
-  Register the extra model only when named, source the matching lengths
-  from §4.57 and keep the original default set. `measured()` also needs
-  the new result paths. Export the 512-token and one-token graphs and
-  keep node counts. `lab/tiles.py:ops` reads *every* model in the old
-  `results/perop/asahi.json`; isolate the new rows instead of silently
-  widening every sweep. `mesa.py:token_ops` is Gemma's four small ops,
-  not a Qwen3.8 token. Compare actual CPU/GPU placement to the exported
-  graph. If dense products do not dominate, follow the profile.
+- **Profile done on Fedora (§4.59).** `perop.py` registers Qwen3.8 only
+  when named. Use `tiles.ops("qwen38")` for its prompt or
+  `tiles.ops("qwen38", "generation")` for its token. The parity set and
+  `mesa.py:token_ops` (Gemma's small ops) are not those graphs. Keep the
+  private ICD per process and the CPU and path checks of §4.58.
 - **Generation and desktop.** First separate driver synchronisation from
   shader cost. Cross the G13X barrier word (`0x17f` versus `0xfffff`)
   with launch policy held fixed (§4.35); do not transplant a reduced

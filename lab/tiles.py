@@ -58,16 +58,19 @@ TIMEOUT = int(os.environ.get("TILES_TIMEOUT", "300"))
 OK = re.compile(r"^  (\w+)\(.*\): (\S+)")
 
 
-def ops():
-    """model -> [(spec, name, prompt nodes, base us)] for the matmuls worth timing."""
-    base = json.loads((perop.RES / "asahi.json").read_text())["models"]
+def ops(model=None, phase="prompt"):
+    """Graph-weighted ops; B7 requests one model explicitly, never part of the default sweep."""
+    base = json.loads((perop.directory(model) / "asahi.json").read_text())["models"]
+    nodes = {"prompt": "prompt_nodes", "generation": "generation_nodes"}[phase]
     out = {}
     for model_key, m in base.items():
+        if model is not None and model_key != model:
+            continue
         # asahi.json's rows are the lines of the .ops file, in order; a name can stand for two shapes
         lines = map(perop.parse, (perop.OPS / f"{model_key}.ops").read_text().splitlines())
-        rows = [(deepen(model_key, spec) if r.get("op") == "FLASH_ATTN_EXT" else spec, f"{r['name']}#{i}", r["prompt_nodes"], r["us"])
-                for i, ((spec, _, _, _), r) in enumerate(zip(lines, m["rows"]))
-                if r.get("op") in MATMUL and r["us"] and r["prompt_nodes"]]
+        rows = [(deepen(model_key, spec) if r.get("op") == "FLASH_ATTN_EXT" else spec, f"{r['name']}#{i}", r[nodes], r["us"])
+                for i, ((spec, _, _, _), r) in enumerate(zip(lines, m["rows"], strict=True))
+                if r.get("op") in MATMUL and r["us"] and r[nodes]]
         total = sum(nodes * us for _, _, nodes, us in rows)
         out[model_key] = [row for row in rows if row[2] * row[3] >= MIN_SHARE * total]
     return out

@@ -1,0 +1,97 @@
+--- a/ggml/src/ggml-backend.cpp
++++ b/ggml/src/ggml-backend.cpp
+@@ -2371,6 +2371,29 @@
+         prev_backend_id = split_backend_id;
+     }
+ 
++    // B7: successful compute splits only, never the graphs reserved on load.
++    // Describe the work handed to each backend, not its subsequent kernel fusions.
++    static const char * placement = getenv("A3I_PLACEMENT");
++    if (placement) {
++        FILE * f = fopen(placement, "a");
++        GGML_ASSERT(f);
++        fprintf(f, "graph %d\n", sched->n_splits);
++        for (int i = 0; i < sched->n_splits; i++) {
++            const auto & split = splits[i];
++            const char * backend = ggml_backend_name(sched->backends[split.backend_id]);
++            for (int j = 0; j < split.graph.n_nodes; j++) {
++                const ggml_tensor * t = split.graph.nodes[j];
++                if (ggml_op_is_empty(t->op) || ggml_is_empty(t) || !(t->flags & GGML_TENSOR_FLAG_COMPUTE)) {
++                    continue;
++                }
++                const ggml_tensor * a = t->src[0];
++                fprintf(f, "%s %s %s %lld %lld %lld\n", backend, ggml_op_desc(t),
++                        a ? ggml_type_name(a->type) : "-", (long long) t->ne[0],
++                        (long long) t->ne[1], (long long) (a ? a->ne[0] : 0));
++            }
++        }
++        GGML_ASSERT(fclose(f) == 0);
++    }
+     return GGML_STATUS_SUCCESS;
+ }
+ 
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -11737,7 +11737,10 @@
+         }
+ 
+         ggml_tensor * out;
+-        if (inplace && source_count > 0) {
++        if (op == GGML_OP_SET_ROWS) {
++            // As in ggml_set_rows: rows not written retain the destination's data.
++            out = ggml_view_tensor(ctx, source_tensors[2]);
++        } else if (inplace && source_count > 0) {
+             out = ggml_view_tensor(ctx, source_tensors[0]);
+         } else {
+             out = ggml_new_tensor_4d(ctx, type, ne[0], ne[1], ne[2], ne[3]);
+@@ -11798,6 +11801,40 @@
+                 break;
+             }
+ 
++            // Exported GDN starts after Q/K normalization and the gate activations.
++            // Unbounded random feedback can overflow during a 512-step recurrence.
++            if (op == GGML_OP_GATED_DELTA_NET && i < 2) {
++                GGML_ASSERT(t->type == GGML_TYPE_F32 && t->nb[0] == sizeof(float));
++                std::vector<float> data(ggml_nbytes(t) / sizeof(float));
++                std::uniform_real_distribution<float> dist(-1.f, 1.f);
++                for (int64_t b = 0; b < t->ne[3]; ++b) {
++                    for (int64_t r = 0; r < t->ne[2]; ++r) {
++                        for (int64_t h = 0; h < t->ne[1]; ++h) {
++                            float * row = data.data() + (b*t->nb[3] + r*t->nb[2] + h*t->nb[1])/sizeof(float);
++                            float norm = 1e-6f;
++                            for (int64_t j = 0; j < t->ne[0]; ++j) {
++                                row[j] = dist(rng);
++                                norm += row[j]*row[j];
++                            }
++                            const float scale = 1.f / std::sqrt(norm);
++                            for (int64_t j = 0; j < t->ne[0]; ++j) {
++                                row[j] *= scale;
++                            }
++                        }
++                    }
++                }
++                ggml_backend_tensor_set(t, data.data(), 0, ggml_nbytes(t));
++                continue;
++            }
++            if (op == GGML_OP_GATED_DELTA_NET && (i == 3 || i == 4)) {
++                if (i == 3) {
++                    init_tensor_uniform(t, -20.f, -1e-4f);
++                } else {
++                    init_tensor_uniform(t, 0.f, 1.f);
++                }
++                continue;
++            }
++
+             // FLASH_ATTN_EXT: src[3] is the KQ mask
+             if (op == GGML_OP_FLASH_ATTN_EXT && i == 3) {
+                 init_tensor_kq_mask(t);
+@@ -11848,7 +11885,8 @@
+                     init_tensor_uniform(t);
+                 }
+             } else {
+-                init_tensor_uniform(t);
++                // A strided source can touch elements beyond its first nelements.
++                init_tensor_uniform(t->view_src ? t->view_src : t);
+             }
+         }
+     }

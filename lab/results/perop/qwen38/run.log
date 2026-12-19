@@ -1,0 +1,79 @@
+true
+qwen38: /home/dave/a3i/lab/perop/qwen38.ops on Vulkan0
+21:14:17 test: 10/142 shapes
+21:14:17 test: 20/142 shapes
+21:14:24 test: 30/142 shapes
+21:14:36 test: 40/142 shapes
+21:14:50 test: 50/142 shapes
+21:15:11 test: 60/142 shapes
+21:15:38 test: 70/142 shapes
+21:15:39 test: 80/142 shapes
+21:15:39 test: 90/142 shapes
+21:15:39 test: 100/142 shapes
+21:15:50 test: 110/142 shapes
+21:16:00 test: 120/142 shapes
+21:16:26 test: 130/142 shapes
+21:16:26 test: 140/142 shapes
+21:16:26 test: 142/142 shapes
+21:16:36 perf: 10/142 shapes
+21:16:46 perf: 20/142 shapes
+21:17:03 perf: 30/142 shapes
+21:17:24 perf: 40/142 shapes
+21:17:48 perf: 50/142 shapes
+21:18:13 perf: 60/142 shapes
+21:18:46 perf: 70/142 shapes
+21:18:57 perf: 80/142 shapes
+21:19:07 perf: 90/142 shapes
+21:19:17 perf: 100/142 shapes
+21:19:36 perf: 110/142 shapes
+21:19:54 perf: 120/142 shapes
+21:20:23 perf: 130/142 shapes
+21:20:33 perf: 140/142 shapes
+21:20:35 perf: 142/142 shapes
+  prompt: 13415.2 ms in 2297 nodes, 96 nodes not timed
+  generation: 217.8 ms in 2297 nodes, 96 nodes not timed
+gpu [{'CPU': Counter({'GET_ROWS q4_K': 1}), 'Vulkan0': Counter({'MUL': 321, 'RMS_NORM': 305, 'MUL_MAT q5_K': 199, 'CPY': 192, 'ADD': 176, 'MUL_MAT q8_0': 117, 'GET_ROWS f32': 98, 'FILL': 96, 'SILU': 96, 'SCALE': 96, 'MUL_MAT iq4_xs': 91, 'SIGMOID': 64, 'SWIGLU': 64, 'CONCAT': 48, 'SSM_CONV': 48, 'SOFTPLUS': 48, 'GATED_DELTA_NET': 48, 'MUL_MAT q6_K': 44, 'MUL_MAT q4_K': 36, 'ROPE': 32, 'SET_ROWS': 32, 'FLASH_ATTN_EXT': 16, 'CONT': 16, 'MUL_MAT iq4_nl': 9, 'MUL_MAT q3_K': 1})}, {'CPU': Counter({'GET_ROWS q4_K': 1}), 'Vulkan0': Counter({'MUL': 321, 'RMS_NORM': 305, 'MUL_MAT q5_K': 199, 'ADD': 176, 'MUL_MAT q8_0': 117, 'CPY': 96, 'SILU': 96, 'SCALE': 96, 'MUL_MAT iq4_xs': 91, 'SIGMOID': 64, 'SWIGLU': 64, 'CONCAT': 48, 'SSM_CONV': 48, 'SOFTPLUS': 48, 'GATED_DELTA_NET': 48, 'MUL_MAT q6_K': 44, 'MUL_MAT q4_K': 36, 'ROPE': 32, 'SET_ROWS': 32, 'FLASH_ATTN_EXT': 16, 'CONT': 16, 'MUL_MAT iq4_nl': 9, 'GET_ROWS f32': 2, 'MUL_MAT q3_K': 1})}]
+hybrid [{'CPU': Counter({'CPY': 192, 'FILL': 96, 'GET_ROWS f32': 96, 'SET_ROWS': 32, 'MUL_MAT q6_K': 4, 'MUL': 2, 'GET_ROWS q4_K': 1, 'SWIGLU': 1, 'ADD': 1, 'RMS_NORM': 1}), 'Vulkan0': Counter({'MUL': 319, 'RMS_NORM': 304, 'MUL_MAT q5_K': 199, 'ADD': 175, 'MUL_MAT q8_0': 117, 'SILU': 96, 'SCALE': 96, 'MUL_MAT iq4_xs': 91, 'SIGMOID': 64, 'SWIGLU': 63, 'CONCAT': 48, 'SSM_CONV': 48, 'SOFTPLUS': 48, 'GATED_DELTA_NET': 48, 'MUL_MAT q6_K': 40, 'MUL_MAT q4_K': 36, 'ROPE': 32, 'FLASH_ATTN_EXT': 16, 'CONT': 16, 'MUL_MAT iq4_nl': 9, 'GET_ROWS f32': 2, 'MUL_MAT q3_K': 1})}, {'CPU': Counter({'MUL': 321, 'RMS_NORM': 305, 'MUL_MAT q5_K': 199, 'ADD': 176, 'MUL_MAT q8_0': 117, 'CPY': 96, 'SILU': 96, 'SCALE': 96, 'MUL_MAT iq4_xs': 91, 'SIGMOID': 64, 'SWIGLU': 64, 'CONCAT': 48, 'SSM_CONV': 48, 'SOFTPLUS': 48, 'GATED_DELTA_NET': 48, 'MUL_MAT q6_K': 44, 'MUL_MAT q4_K': 36, 'ROPE': 32, 'SET_ROWS': 32, 'FLASH_ATTN_EXT': 16, 'CONT': 16, 'MUL_MAT iq4_nl': 9, 'GET_ROWS f32': 2, 'GET_ROWS q4_K': 1, 'MUL_MAT q3_K': 1})}]
+qwen38, prompt: a batch of 512 tokens at a context of 1792
+
+| Op | Nodes | Vulkan0 ms |
+|---|---|---|
+| MUL_MAT q5_K | 199 | 6495.3 (48%) |
+| MUL_MAT iq4_xs | 91 | 2972.9 (22%) |
+| MUL_MAT q4_K | 36 | 997.6 (7%) |
+| FLASH_ATTN_EXT | 16 | 842.1 (6%) |
+| MUL_MAT q6_K | 44 | 821.3 (6%) |
+| GATED_DELTA_NET | 48 | 436.2 (3%) |
+| MUL_MAT iq4_nl | 9 | 329.5 (2%) |
+| MUL_MAT q8_0 | 117 | 243.9 (2%) |
+| 19 others under 1% | 1737 | 276.4 (2%) |
+| **Sum** | 2297 | 13415.2 (100%) |
+| Sum as t/s | | 38.2 |
+| Measured t/s | | 35.9 |
+| Vulkan0, not timed: an empty tensor | 96 | – |
+
+qwen38, generation: a token at a context of 3328
+
+| Op | Nodes | Vulkan0 ms |
+|---|---|---|
+| MUL_MAT q5_K | 199 | 78.9 (36%) |
+| MUL_MAT iq4_xs | 91 | 52.9 (24%) |
+| MUL_MAT q6_K | 44 | 17.0 (8%) |
+| MUL_MAT q4_K | 36 | 11.2 (5%) |
+| FLASH_ATTN_EXT | 16 | 9.7 (4%) |
+| RMS_NORM | 305 | 7.5 (3%) |
+| MUL_MAT iq4_nl | 9 | 5.9 (3%) |
+| MUL | 321 | 5.1 (2%) |
+| CPY | 192 | 5.0 (2%) |
+| MUL_MAT q8_0 | 117 | 4.1 (2%) |
+| GATED_DELTA_NET | 48 | 3.2 (1%) |
+| GET_ROWS f32 | 98 | 3.1 (1%) |
+| ADD | 176 | 2.9 (1%) |
+| 14 others under 1% | 645 | 11.3 (5%) |
+| **Sum** | 2297 | 217.8 (100%) |
+| Sum as t/s | | 4.6 |
+| Measured t/s | | 5.0 |
+| Vulkan0, not timed: an empty tensor | 96 | – |
+
+ms: an op's time per run alone on the backend, times the nodes of that op in the graph; the share of the column's sum in brackets. Sum as t/s: the tokens of the graph over the sum. Measured: the server on the parity request, clean desktop, median of the rounds: parity.py's stock and metal rows, metal.py's mvk and kk rows. Share of the difference: of Vulkan's sum minus Metal's. MoltenVK and KosmicKrisp: llama.cpp's Vulkan backend under macOS, so Asahi's shaders on Apple's compiler and driver, through SPIRV-Cross or through Mesa.
+true

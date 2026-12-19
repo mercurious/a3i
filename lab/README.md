@@ -146,8 +146,9 @@ python3 honeykrisp.py  # ../deps/b7/drivers.json: revisions, flags, compiler, IC
 The driver recipe selects a private pair of prefixes; a second call verifies
 the installed files there. The server builds in a disposable b13019 checkout
 with `pace`, `low-priority`, `honeykrisp-tiles`, `llama-server-cache`, then
-`perop/b7.patch` and `perop/export-test.patch`. Neither `../build-src` nor
-`llama-paced/bin` is patched in place. `GGML_VK_B7_TRACE=1` on the test
+`perop/b7.patch`, `perop/export-test.patch`, `perop/export-counts.patch` and
+`perop/profile.patch`. It also builds `test-export-graph-ops`. Neither
+`../build-src` nor `llama-paced/bin` is patched in place. `GGML_VK_B7_TRACE=1` on the test
 process (also `-lv 4` on a server) reports the dispatched module's
 `OpCooperativeMatrixMulAddKHR` path and the product tile, not the device's
 extension list. Leave tracing off for timing.
@@ -172,6 +173,32 @@ server observation fails the check. For a future qualified `bench.py` variant
 use `lib=../deps/b7/server`, `MESA_SHADER_CACHE_DIR` under `deps/b7/` and
 **only for a private arm** `VK_DRIVER_FILES` from `drivers.json`, as in
 `b7.py`. Never export it to the session.
+
+**B7 profile** (`../DOSSIER.md` §4.59). Same build and dashboard precautions,
+Fedora only on Asahi. Unload the router's model before the GPU work; restore
+it afterwards. From `lab/`:
+
+```sh
+python3 perop.py export qwen38     # two reservations, one output each; perop/qwen38.ops
+python3 perop.py qwen38            # CPU gate then isolated Vulkan times, both graphs
+python3 perop.py placement qwen38  # all GPU and hybrid, 512 input tokens and two samples
+python3 perop.py table qwen38      # results/perop/qwen38/table.md, no hardware run
+```
+
+`profile.patch` records only scheduler splits submitted for compute when
+`A3I_PLACEMENT` names the log. A `graph` line gives the split count, then
+backend, op, first source type and dimensions (m,n,k for products). The
+probe disables warm-up and checkpoints to get one full batch and one
+single-token graph. It is not a timing. For the exported-op test, preserve
+`SET_ROWS`' destination and initialise the backing of strided inputs. Give
+the recurrent op normalised queries and keys, negative log gates and beta
+in [0,1], as in the dedicated test, outside the timed region. No tolerance
+change. Keep `asahi-qwen38-conditions.json` with the logs.
+
+The three original models remain the default. `tiles.ops("qwen38")` and
+`tiles.ops("qwen38", "generation")` select shapes separately by their share
+of product time, not by raw frequency. Do not use the prompt weights for
+the one-column products.
 
 For `routes.py` (A3) use Fedora's **installed** driver. No Mesa build or ICD override.
 Start from `build-stock-src` with `export-counts`, `tiles-env` and `export-test` as
@@ -470,6 +497,7 @@ python3 mesa.py products system base scalar coop coop8  # CPU first, then two ro
 python3 mesa.py token --token system base coop always  # gemma's most frequent ADD, MUL, RMS_NORM and GEGLU shapes
 python3 mesa.py barrier --token coop always always-full full  # launch policy x barrier word
 python3 b7.py <new-label> [--server]  # private build, CPU matches and shader paths; optional greedy and B6 check
+python3 perop.py qwen38             # B7, after export; placement and table separately, see Build
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
@@ -634,6 +662,7 @@ says where.
 | `results/slots/depth.json`, `depth-run.log`, `depth-units.log` | 12-17 23:31 – 12-18 01:31 | B1 step 1 (`../DOSSIER.md` §4.53): `slots.py` on all three models at prefixes of 16,000 and 60,000 through the installed units, clean desktop, nobody at it. A return of 60,000 tokens: first token 4.4 / 19.4 / 15.3 s restored against 535.5 / 1,075.8 / 735.4 s cold, worst window 115–117 FPS against 28 / 71 / 106; no GPU halt; a branch at half the prefix reused nothing. `smoke.json`, `smoke-units.log`: its 2,000-token try on gemma (12-17 23:05), after the governor's `autoload=false` fix |
 | `results/slots/b6-smoke.log` | 12-18 20:44 | B6 (`../DOSSIER.md` §13.1). Short Gemma E4B chat through a private router and governor: title, return from RAM, rewrite, immediate return from disk after eject, overlapping requests. Start and session ids, counts and times from `/a3i/requests` in completion order. Correctness only, no frame probe |
 | `results/b7/first-build/`, `results/b7/traced/` | 12-18 21:01–21:02 | B7 (`../DOSSIER.md` §4.58). `b7.py traced --server`: four CPU matches on each of four settings. Native matrix instructions on the PR; same four greedy tokens and B6 counts on the PR and Fedora. `smoke.json`, per-op and server logs, `coop8-small.log.gz` disassembly. First check on AC stopped at the missing server trace; level 4 on battery passed. No frame or speed comparison |
+| `results/perop/qwen38/`, `perop/qwen38.ops` | 12-18 21:11–21:21 | B7 (`../DOSSIER.md` §4.59). Fedora, AC, 0.32 other cores timing. 142/142 CPU matches. Products 88.8% of the 512-token Vulkan sum and 78.4% of the token. `asahi.json`, `table.md`, `placement.json`, `*.nodes` and raw logs. Hybrid ran 493 wide products on Vulkan and all generation on CPU. No driver comparison or frame probe |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 
