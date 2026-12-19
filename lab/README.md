@@ -200,6 +200,23 @@ The three original models remain the default. `tiles.ops("qwen38")` and
 of product time, not by raw frequency. Do not use the prompt weights for
 the one-column products.
 
+**B7 product comparison** (`../DOSSIER.md` §4.60). After the private builds
+and profile, with the governor and dashboards up, the router empty and no
+driver overrides in the shell, run `python3 b7_products.py <new-label>`.
+Restore the router afterwards. The script fixes §4.59's 19 prompt shapes
+and counts for every arm. It checks one small product, all 19 and both scalar
+attention shapes against the CPU on all four settings, with dispatch tracing.
+Only then does it time the products without tracing: Fedora, private base,
+PR scalar, PR cooperative, then reverse order. Only `test-backend-ops`
+gets the private ICD. A missing shape, wrong driver, shader mismatch,
+GPU fault, halt or OOM stops the run.
+
+`results/b7/<new-label>/products.json` has the build, driver and backend
+hashes, checks, timings, power, other CPU work and verdict. `products.csv`
+gives µs/run for each shape and round and the ratios of means. The bar is
+1.3× over Fedora by the ratio of mean node-weighted times. No server
+benchmark follows automatically.
+
 For `routes.py` (A3) use Fedora's **installed** driver. No Mesa build or ICD override.
 Start from `build-stock-src` with `export-counts`, `tiles-env` and `export-test` as
 above, and `build-src` with just the shipped patches. Patches below are relative to
@@ -347,7 +364,7 @@ cmake --build ../build-metal --target test-backend-ops
 For `metal.py`, and for `perop.py` and `tiles.py` with `PEROP_BACKEND=mvk` or `kk`: the two probes,
 and the Vulkan backend of b13019 built under macOS, with `tiles-env.patch`. Homebrew's `mesa` is
 KosmicKrisp. Once it is installed the Vulkan loader lists KosmicKrisp before MoltenVK and
-`llama-server` spreads a model over both, so the scripts name the driver (`perop.ICD`).
+`llama-server` spreads a model over both, so the scripts name the driver (`metal.ICD`).
 
 ```sh
 swiftc -O -swift-version 5 -o macos/burn macos/burn.swift
@@ -498,6 +515,7 @@ python3 mesa.py token --token system base coop always  # gemma's most frequent A
 python3 mesa.py barrier --token coop always always-full full  # launch policy x barrier word
 python3 b7.py <new-label> [--server]  # private build, CPU matches and shader paths; optional greedy and B6 check
 python3 perop.py qwen38             # B7, after export; placement and table separately, see Build
+python3 b7_products.py <new-label>  # B7, after profiling: 19 Qwen3.8 prompt shapes, four settings
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
@@ -663,6 +681,7 @@ says where.
 | `results/slots/b6-smoke.log` | 12-18 20:44 | B6 (`../DOSSIER.md` §13.1). Short Gemma E4B chat through a private router and governor: title, return from RAM, rewrite, immediate return from disk after eject, overlapping requests. Start and session ids, counts and times from `/a3i/requests` in completion order. Correctness only, no frame probe |
 | `results/b7/first-build/`, `results/b7/traced/` | 12-18 21:01–21:02 | B7 (`../DOSSIER.md` §4.58). `b7.py traced --server`: four CPU matches on each of four settings. Native matrix instructions on the PR; same four greedy tokens and B6 counts on the PR and Fedora. `smoke.json`, per-op and server logs, `coop8-small.log.gz` disassembly. First check on AC stopped at the missing server trace; level 4 on battery passed. No frame or speed comparison |
 | `results/perop/qwen38/`, `perop/qwen38.ops` | 12-18 21:11–21:21 | B7 (`../DOSSIER.md` §4.59). Fedora, AC, 0.32 other cores timing. 142/142 CPU matches. Products 88.8% of the 512-token Vulkan sum and 78.4% of the token. `asahi.json`, `table.md`, `placement.json`, `*.nodes` and raw logs. Hybrid ran 493 wide products on Vulkan and all generation on CPU. No driver comparison or frame probe |
+| `results/b7/qwen38-products/` | 12-18 21:28–21:36 | B7 (`../DOSSIER.md` §4.60). AC, 0.28–1.10 other cores timing. 19 products × four settings, all CPU matches, two timing rounds in opposite orders. Weighted means 11,714 / 11,474 / 10,802 / 8,755 ms: `coop8` 1.338× Fedora, 1.234× PR scalar. `products.json`, `products.csv`, input lists, dispatch and harness logs. No server or frame run |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

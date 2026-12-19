@@ -1,0 +1,1544 @@
+{
+ "boot": {
+  "boot_s": 16638,
+  "suspended_s": 0,
+  "suspends": 0,
+  "gpu_halts": 2,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 5,
+ "power": "AC",
+ "build": [
+  "b13019 7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2",
+  "7a169060524de98af2685dc4fa1f787a221de4c95aa5e76a03356f21325dd7a0  patch/ggml-vulkan-pace.patch",
+  "761a92c113c3dd52598ad94bae1c379c81fb42243e571f53c3a86befe6abf945  patch/ggml-vulkan-low-priority.patch",
+  "6e3be90bba493620d76d4eeba011bd9e52f4c21bfb82c4799d7646a684f21d12  patch/ggml-vulkan-honeykrisp-tiles.patch",
+  "e725b4a6fd4a9a910da558f65428e6927bea8d255cadb5d26308a5b405197a4a  patch/llama-server-cache.patch",
+  "a65b554c627cd345ac2ba396e6a85a93612a828211392abf5a55c7b47e13d7b5  lab/perop/b7.patch",
+  "75568bbc6d1a66343ba442383a48f5bf42c6495196d1dd2a0360245f7e352b21  lab/perop/export-test.patch",
+  "4fb97b5fed765fd857b7c75a31e8ed30faaaf390163312c3aa664ec0f3f32dff  lab/perop/export-counts.patch",
+  "0f603834ac6130f9e381825624dc50a9cc43ffa20d656091e4037b7cba209f31  lab/perop/profile.patch",
+  "63a89d55a3a53a2d54b72cc3ad2a2841ad95073519a20083d0f509ce794232df  deps/b7/server/bin/llama-server",
+  "7d10c7ec41d36f6d6e2fc41e3651511a59ae03f01ad83474e05932f87e153920  deps/b7/server/bin/libllama-server-impl.so",
+  "4c764d23003975fae76934d2ddb9f2cbc9a1c22bb00f8d722d01b87d5eb9322c  deps/b7/server/bin/test-backend-ops",
+  "09bbd1528dd1d13ff5680f89aaeb297e9bcb670b4e13c6959d5b3e141719e7b6  deps/b7/server/bin/test-export-graph-ops",
+  "474ae96504c7f7a1db7681da03d31d9a01f8fa3fc281531fbcc1e82ade1dc283  deps/b7/server/bin/libggml-base.so",
+  "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555  deps/b7/server/bin/libggml-vulkan.so"
+ ],
+ "runs": [
+  {
+   "name": "small-system",
+   "started": "2026-12-18T21:28:33-0500",
+   "variant": "system",
+   "phase": "small",
+   "env": {
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/server/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1",
+    "A3I_TEST_MAX_REPEATS": "32"
+   },
+   "mapped": {
+    "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "passed": 1,
+   "dispatch": [
+    [
+     "matmul_f16_f32_f16acc_0",
+     "path=scalar threads=256 block=64x64x16 warp=16x32 tile=4x4x1 subgroup=32 grid=2x2x1"
+    ]
+   ],
+   "boot": {
+    "boot_s": 16639,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 0.25,
+   "power": {
+    "Total System Power": 26.31,
+    "AC Input Power": 32.95,
+    "3.8 V Rail Power": 8.65,
+    "Heatpipe Power": 22.49,
+    "Fan 1 rpm": 2327.0,
+    "Fan 2 rpm": 2515.0,
+    "NAND Flash Temperature C": 36.92,
+    "Battery Hotspot C": 32.8,
+    "Charge Regulator Temp C": 45.93,
+    "WiFi/BT Module Temp C": 50.24,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 1
+   },
+   "other_cpu_cores": 0.44,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "small-base",
+   "started": "2026-12-18T21:28:33-0500",
+   "variant": "base",
+   "phase": "small",
+   "env": {
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/base/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/server/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1",
+    "A3I_TEST_MAX_REPEATS": "32"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/base/lib/libvulkan_asahi.so": "901689da2b24b05de19c8a60184dba1cda35dc083a0b95cb95efff8f6d010152",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "passed": 1,
+   "dispatch": [
+    [
+     "matmul_f16_f32_f16acc_0",
+     "path=scalar threads=256 block=64x64x16 warp=16x32 tile=4x4x1 subgroup=32 grid=2x2x1"
+    ]
+   ],
+   "boot": {
+    "boot_s": 16639,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 0.23,
+   "power": {
+    "Total System Power": 26.31,
+    "AC Input Power": 32.95,
+    "3.8 V Rail Power": 8.65,
+    "Heatpipe Power": 22.49,
+    "Fan 1 rpm": 2319.0,
+    "Fan 2 rpm": 2507.0,
+    "NAND Flash Temperature C": 36.92,
+    "Battery Hotspot C": 32.8,
+    "Charge Regulator Temp C": 45.93,
+    "WiFi/BT Module Temp C": 50.24,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 1
+   },
+   "other_cpu_cores": 0.25,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "small-scalar",
+   "started": "2026-12-18T21:28:33-0500",
+   "variant": "scalar",
+   "phase": "small",
+   "env": {
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_DISABLE_COOPMAT": "1",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/server/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1",
+    "A3I_TEST_MAX_REPEATS": "32"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "passed": 1,
+   "dispatch": [
+    [
+     "matmul_f16_f32_f16acc_0",
+     "path=scalar threads=256 block=64x64x16 warp=16x32 tile=4x4x1 subgroup=32 grid=2x2x1"
+    ]
+   ],
+   "boot": {
+    "boot_s": 16639,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 0.23,
+   "power": {},
+   "other_cpu_cores": 0.85,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "small-coop8",
+   "started": "2026-12-18T21:28:34-0500",
+   "variant": "coop8",
+   "phase": "small",
+   "env": {
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/server/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1",
+    "A3I_TEST_MAX_REPEATS": "32"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "passed": 1,
+   "dispatch": [
+    [
+     "matmul_f16_f32_f16acc_aligned_k_tail_0",
+     "path=coopmat threads=256 block=64x64x16 warp=16x32 tile=8x8x8 subgroup=32 grid=2x2x1"
+    ]
+   ],
+   "native": {
+    "simd_matrix_fmadd16": 32
+   },
+   "boot": {
+    "boot_s": 16639,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 0.26,
+   "power": {
+    "Total System Power": 26.31,
+    "AC Input Power": 32.95,
+    "3.8 V Rail Power": 8.65,
+    "Heatpipe Power": 22.49,
+    "Fan 1 rpm": 2317.5,
+    "Fan 2 rpm": 2517.5,
+    "NAND Flash Temperature C": 36.96,
+    "Battery Hotspot C": 32.8,
+    "Charge Regulator Temp C": 46.22,
+    "WiFi/BT Module Temp C": 49.39,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 2
+   },
+   "other_cpu_cores": 0.61,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "test-system",
+   "started": "2026-12-18T21:28:34-0500",
+   "variant": "system",
+   "phase": "test",
+   "env": {
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/server/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1",
+    "A3I_TEST_MAX_REPEATS": "32"
+   },
+   "mapped": {
+    "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "shapes": 21,
+   "passed": 21,
+   "dispatch": {
+    "node_46#19": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1x8x1"
+    ],
+    "linear_attn_out-4#28": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=960x8x1"
+    ],
+    "ffn_out-3#29": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1120x8x1"
+    ],
+    "linear_attn_out-1#30": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=960x8x1"
+    ],
+    "ffn_out-56#31": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1120x8x1"
+    ],
+    "ffn_out-1#32": [
+     "matmul_iq4_nl_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1120x8x1"
+    ],
+    "ffn_out-0#34": [
+     "matmul_iq4_xs_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1120x8x1"
+    ],
+    "z-1#35": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=960x8x1"
+    ],
+    "z-0#36": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=960x8x1"
+    ],
+    "node_91#39": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1600x8x1"
+    ],
+    "node_19#40": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1600x8x1"
+    ],
+    "node_784#43": [
+     "matmul_iq4_xs_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1600x8x1"
+    ],
+    "Qcur_full-3#45": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1920x8x1"
+    ],
+    "Qcur_full-11#46": [
+     "matmul_iq4_xs_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1920x8x1"
+    ],
+    "ffn_gate-3#49": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=2720x8x1"
+    ],
+    "ffn_up-3#50": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=2720x8x1"
+    ],
+    "ffn_gate-58#51": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=2720x8x1"
+    ],
+    "ffn_gate-6#52": [
+     "matmul_iq4_nl_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=2720x8x1"
+    ],
+    "ffn_gate-0#53": [
+     "matmul_iq4_xs_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=2720x8x1"
+    ],
+    "node_245#73": [
+     "flash_attn_f32_f16_aligned",
+     "path=scalar grid=224x24x1"
+    ],
+    "node_245#136": [
+     "flash_attn_f32_f16_aligned",
+     "path=scalar grid=8x4x1"
+    ]
+   },
+   "boot": {
+    "boot_s": 16669,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 29.68,
+   "power": {
+    "Total System Power": 43.49,
+    "AC Input Power": 43.7,
+    "3.8 V Rail Power": 8.78,
+    "Heatpipe Power": 26.32,
+    "Fan 1 rpm": 2316.52,
+    "Fan 2 rpm": 2501.85,
+    "NAND Flash Temperature C": 36.9,
+    "Battery Hotspot C": 32.8,
+    "Charge Regulator Temp C": 47.35,
+    "WiFi/BT Module Temp C": 51.21,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 117
+   },
+   "other_cpu_cores": 0.32,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "test-base",
+   "started": "2026-12-18T21:29:04-0500",
+   "variant": "base",
+   "phase": "test",
+   "env": {
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/base/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/server/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1",
+    "A3I_TEST_MAX_REPEATS": "32"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/base/lib/libvulkan_asahi.so": "901689da2b24b05de19c8a60184dba1cda35dc083a0b95cb95efff8f6d010152",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "shapes": 21,
+   "passed": 21,
+   "dispatch": {
+    "node_46#19": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1x8x1"
+    ],
+    "linear_attn_out-4#28": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=960x8x1"
+    ],
+    "ffn_out-3#29": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1120x8x1"
+    ],
+    "linear_attn_out-1#30": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=960x8x1"
+    ],
+    "ffn_out-56#31": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1120x8x1"
+    ],
+    "ffn_out-1#32": [
+     "matmul_iq4_nl_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1120x8x1"
+    ],
+    "ffn_out-0#34": [
+     "matmul_iq4_xs_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1120x8x1"
+    ],
+    "z-1#35": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=960x8x1"
+    ],
+    "z-0#36": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=960x8x1"
+    ],
+    "node_91#39": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1600x8x1"
+    ],
+    "node_19#40": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1600x8x1"
+    ],
+    "node_784#43": [
+     "matmul_iq4_xs_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1600x8x1"
+    ],
+    "Qcur_full-3#45": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1920x8x1"
+    ],
+    "Qcur_full-11#46": [
+     "matmul_iq4_xs_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1920x8x1"
+    ],
+    "ffn_gate-3#49": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=2720x8x1"
+    ],
+    "ffn_up-3#50": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=2720x8x1"
+    ],
+    "ffn_gate-58#51": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=2720x8x1"
+    ],
+    "ffn_gate-6#52": [
+     "matmul_iq4_nl_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=2720x8x1"
+    ],
+    "ffn_gate-0#53": [
+     "matmul_iq4_xs_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=2720x8x1"
+    ],
+    "node_245#73": [
+     "flash_attn_f32_f16_aligned",
+     "path=scalar grid=224x24x1"
+    ],
+    "node_245#136": [
+     "flash_attn_f32_f16_aligned",
+     "path=scalar grid=8x4x1"
+    ]
+   },
+   "boot": {
+    "boot_s": 16701,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 31.7,
+   "power": {
+    "Total System Power": 46.2,
+    "AC Input Power": 46.05,
+    "3.8 V Rail Power": 9.33,
+    "Heatpipe Power": 26.75,
+    "Fan 1 rpm": 2316.39,
+    "Fan 2 rpm": 2501.63,
+    "NAND Flash Temperature C": 37.21,
+    "Battery Hotspot C": 32.82,
+    "Charge Regulator Temp C": 48.98,
+    "WiFi/BT Module Temp C": 54.36,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 126
+   },
+   "other_cpu_cores": 0.39,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "test-scalar",
+   "started": "2026-12-18T21:29:35-0500",
+   "variant": "scalar",
+   "phase": "test",
+   "env": {
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_DISABLE_COOPMAT": "1",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/server/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1",
+    "A3I_TEST_MAX_REPEATS": "32"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "shapes": 21,
+   "passed": 21,
+   "dispatch": {
+    "node_46#19": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1x8x1"
+    ],
+    "linear_attn_out-4#28": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=960x8x1"
+    ],
+    "ffn_out-3#29": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1120x8x1"
+    ],
+    "linear_attn_out-1#30": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=960x8x1"
+    ],
+    "ffn_out-56#31": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1120x8x1"
+    ],
+    "ffn_out-1#32": [
+     "matmul_iq4_nl_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1120x8x1"
+    ],
+    "ffn_out-0#34": [
+     "matmul_iq4_xs_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1120x8x1"
+    ],
+    "z-1#35": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=960x8x1"
+    ],
+    "z-0#36": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=960x8x1"
+    ],
+    "node_91#39": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1600x8x1"
+    ],
+    "node_19#40": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1600x8x1"
+    ],
+    "node_784#43": [
+     "matmul_iq4_xs_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1600x8x1"
+    ],
+    "Qcur_full-3#45": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1920x8x1"
+    ],
+    "Qcur_full-11#46": [
+     "matmul_iq4_xs_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=1920x8x1"
+    ],
+    "ffn_gate-3#49": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=2720x8x1"
+    ],
+    "ffn_up-3#50": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=2720x8x1"
+    ],
+    "ffn_gate-58#51": [
+     "matmul_quant_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=2720x8x1"
+    ],
+    "ffn_gate-6#52": [
+     "matmul_iq4_nl_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=2720x8x1"
+    ],
+    "ffn_gate-0#53": [
+     "matmul_iq4_xs_f32_f16acc_aligned_0",
+     "path=scalar threads=256 block=64x64x32 warp=16x32 tile=4x4x1 subgroup=32 grid=2720x8x1"
+    ],
+    "node_245#73": [
+     "flash_attn_f32_f16_aligned",
+     "path=scalar grid=224x24x1"
+    ],
+    "node_245#136": [
+     "flash_attn_f32_f16_aligned",
+     "path=scalar grid=8x4x1"
+    ]
+   },
+   "boot": {
+    "boot_s": 16731,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 29.98,
+   "power": {
+    "Total System Power": 47.54,
+    "AC Input Power": 47.35,
+    "3.8 V Rail Power": 9.92,
+    "Heatpipe Power": 31.67,
+    "Fan 1 rpm": 2316.55,
+    "Fan 2 rpm": 2501.72,
+    "NAND Flash Temperature C": 37.81,
+    "Battery Hotspot C": 32.94,
+    "Charge Regulator Temp C": 50.81,
+    "WiFi/BT Module Temp C": 57.51,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 119
+   },
+   "other_cpu_cores": 0.42,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "test-coop8",
+   "started": "2026-12-18T21:30:05-0500",
+   "variant": "coop8",
+   "phase": "test",
+   "env": {
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_B7_TRACE": "1",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/server/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1",
+    "A3I_TEST_MAX_REPEATS": "32"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "shapes": 21,
+   "passed": 21,
+   "dispatch": {
+    "node_46#19": [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=1x8x1"
+    ],
+    "linear_attn_out-4#28": [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=960x8x1"
+    ],
+    "ffn_out-3#29": [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=1120x8x1"
+    ],
+    "linear_attn_out-1#30": [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=960x8x1"
+    ],
+    "ffn_out-56#31": [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=1120x8x1"
+    ],
+    "ffn_out-1#32": [
+     "matmul_iq4_nl_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=1120x8x1"
+    ],
+    "ffn_out-0#34": [
+     "matmul_iq4_xs_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=1120x8x1"
+    ],
+    "z-1#35": [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=960x8x1"
+    ],
+    "z-0#36": [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=960x8x1"
+    ],
+    "node_91#39": [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=1600x8x1"
+    ],
+    "node_19#40": [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=1600x8x1"
+    ],
+    "node_784#43": [
+     "matmul_iq4_xs_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=1600x8x1"
+    ],
+    "Qcur_full-3#45": [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=1920x8x1"
+    ],
+    "Qcur_full-11#46": [
+     "matmul_iq4_xs_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=1920x8x1"
+    ],
+    "ffn_gate-3#49": [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=2720x8x1"
+    ],
+    "ffn_up-3#50": [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=2720x8x1"
+    ],
+    "ffn_gate-58#51": [
+     "matmul_quant_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=2720x8x1"
+    ],
+    "ffn_gate-6#52": [
+     "matmul_iq4_nl_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=2720x8x1"
+    ],
+    "ffn_gate-0#53": [
+     "matmul_iq4_xs_f16_f16acc_aligned_0",
+     "path=coopmat threads=256 block=64x64x32 warp=16x32 tile=8x8x8 subgroup=32 grid=2720x8x1"
+    ],
+    "node_245#73": [
+     "flash_attn_f32_f16_aligned",
+     "path=scalar grid=224x24x1"
+    ],
+    "node_245#136": [
+     "flash_attn_f32_f16_aligned",
+     "path=scalar grid=8x4x1"
+    ]
+   },
+   "boot": {
+    "boot_s": 16762,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 31.65,
+   "power": {
+    "Total System Power": 47.15,
+    "AC Input Power": 46.81,
+    "3.8 V Rail Power": 9.49,
+    "Heatpipe Power": 30.38,
+    "Fan 1 rpm": 2316.79,
+    "Fan 2 rpm": 2501.75,
+    "NAND Flash Temperature C": 38.58,
+    "Battery Hotspot C": 33.18,
+    "Charge Regulator Temp C": 52.63,
+    "WiFi/BT Module Temp C": 59.82,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 126
+   },
+   "other_cpu_cores": 0.36,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf1-system",
+   "started": "2026-12-18T21:30:37-0500",
+   "variant": "system",
+   "phase": "perf1",
+   "env": {
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/server/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1",
+    "A3I_TEST_MAX_REPEATS": "32"
+   },
+   "mapped": {
+    "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "shapes": 19,
+   "us": {
+    "node_46#19": 1684.21,
+    "linear_attn_out-4#28": 16689.83,
+    "ffn_out-3#29": 48389.22,
+    "linear_attn_out-1#30": 18979.8,
+    "ffn_out-56#31": 50221.53,
+    "ffn_out-1#32": 36942.84,
+    "ffn_out-0#34": 34441.09,
+    "z-1#35": 15229.6,
+    "z-0#36": 16443.16,
+    "node_91#39": 33404.81,
+    "node_19#40": 27984.23,
+    "node_784#43": 21243.59,
+    "Qcur_full-3#45": 33206.59,
+    "Qcur_full-11#46": 24983.22,
+    "ffn_gate-3#49": 42927.31,
+    "ffn_up-3#50": 50048.38,
+    "ffn_gate-58#51": 50323.56,
+    "ffn_gate-6#52": 39687.16,
+    "ffn_gate-0#53": 39438.66
+   },
+   "ms": 11812.23197,
+   "boot": {
+    "boot_s": 16806,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 44.04,
+   "power": {
+    "Total System Power": 63.26,
+    "AC Input Power": 56.64,
+    "3.8 V Rail Power": 10.73,
+    "Heatpipe Power": 45.32,
+    "Fan 1 rpm": 2756.42,
+    "Fan 2 rpm": 2975.62,
+    "NAND Flash Temperature C": 39.61,
+    "Battery Hotspot C": 33.52,
+    "Charge Regulator Temp C": 55.66,
+    "WiFi/BT Module Temp C": 63.19,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 175
+   },
+   "other_cpu_cores": 0.32,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf1-base",
+   "started": "2026-12-18T21:31:21-0500",
+   "variant": "base",
+   "phase": "perf1",
+   "env": {
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/base/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/server/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1",
+    "A3I_TEST_MAX_REPEATS": "32"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/base/lib/libvulkan_asahi.so": "901689da2b24b05de19c8a60184dba1cda35dc083a0b95cb95efff8f6d010152",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "shapes": 19,
+   "us": {
+    "node_46#19": 1685.45,
+    "linear_attn_out-4#28": 17141.22,
+    "ffn_out-3#29": 45629.53,
+    "linear_attn_out-1#30": 17537.14,
+    "ffn_out-56#31": 49192.84,
+    "ffn_out-1#32": 40804.34,
+    "ffn_out-0#34": 35478.91,
+    "z-1#35": 16933.7,
+    "z-0#36": 17725.31,
+    "node_91#39": 28228.98,
+    "node_19#40": 30403.83,
+    "node_784#43": 22277.61,
+    "Qcur_full-3#45": 33594.69,
+    "Qcur_full-11#46": 26792.23,
+    "ffn_gate-3#49": 46839.91,
+    "ffn_up-3#50": 48886.0,
+    "ffn_gate-58#51": 48172.34,
+    "ffn_gate-6#52": 40199.47,
+    "ffn_gate-0#53": 37963.72
+   },
+   "ms": 11703.381589999999,
+   "boot": {
+    "boot_s": 16852,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 45.76,
+   "power": {
+    "Total System Power": 66.07,
+    "AC Input Power": 57.74,
+    "3.8 V Rail Power": 11.08,
+    "Heatpipe Power": 45.73,
+    "Fan 1 rpm": 4405.98,
+    "Fan 2 rpm": 4755.06,
+    "NAND Flash Temperature C": 40.3,
+    "Battery Hotspot C": 33.91,
+    "Charge Regulator Temp C": 58.85,
+    "WiFi/BT Module Temp C": 66.62,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 181
+   },
+   "other_cpu_cores": 0.44,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf1-scalar",
+   "started": "2026-12-18T21:32:07-0500",
+   "variant": "scalar",
+   "phase": "perf1",
+   "env": {
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_DISABLE_COOPMAT": "1",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/server/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1",
+    "A3I_TEST_MAX_REPEATS": "32"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "shapes": 19,
+   "us": {
+    "node_46#19": 1436.96,
+    "linear_attn_out-4#28": 15511.83,
+    "ffn_out-3#29": 42554.59,
+    "linear_attn_out-1#30": 15354.11,
+    "ffn_out-56#31": 43334.66,
+    "ffn_out-1#32": 33404.94,
+    "ffn_out-0#34": 35962.28,
+    "z-1#35": 15684.58,
+    "z-0#36": 17083.05,
+    "node_91#39": 25831.92,
+    "node_19#40": 25537.36,
+    "node_784#43": 20902.19,
+    "Qcur_full-3#45": 31802.91,
+    "Qcur_full-11#46": 25080.95,
+    "ffn_gate-3#49": 41825.88,
+    "ffn_up-3#50": 44826.81,
+    "ffn_gate-58#51": 44207.97,
+    "ffn_gate-6#52": 38638.62,
+    "ffn_gate-0#53": 39919.56
+   },
+   "ms": 11008.11059,
+   "boot": {
+    "boot_s": 16896,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 44.0,
+   "power": {
+    "Total System Power": 68.41,
+    "AC Input Power": 58.66,
+    "3.8 V Rail Power": 11.3,
+    "Heatpipe Power": 45.43,
+    "Fan 1 rpm": 5534.86,
+    "Fan 2 rpm": 5979.05,
+    "NAND Flash Temperature C": 40.16,
+    "Battery Hotspot C": 34.15,
+    "Charge Regulator Temp C": 59.03,
+    "WiFi/BT Module Temp C": 65.8,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 175
+   },
+   "other_cpu_cores": 1.1,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf1-coop8",
+   "started": "2026-12-18T21:32:51-0500",
+   "variant": "coop8",
+   "phase": "perf1",
+   "env": {
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/server/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1",
+    "A3I_TEST_MAX_REPEATS": "32"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "shapes": 19,
+   "us": {
+    "node_46#19": 1006.52,
+    "linear_attn_out-4#28": 14540.04,
+    "ffn_out-3#29": 34439.41,
+    "linear_attn_out-1#30": 13461.43,
+    "ffn_out-56#31": 36798.19,
+    "ffn_out-1#32": 27881.95,
+    "ffn_out-0#34": 26933.98,
+    "z-1#35": 12520.61,
+    "z-0#36": 13313.1,
+    "node_91#39": 20664.22,
+    "node_19#40": 22431.56,
+    "node_784#43": 17083.5,
+    "Qcur_full-3#45": 26898.02,
+    "Qcur_full-11#46": 20916.64,
+    "ffn_gate-3#49": 38128.78,
+    "ffn_up-3#50": 36654.28,
+    "ffn_gate-58#51": 37749.94,
+    "ffn_gate-6#52": 27124.58,
+    "ffn_gate-0#53": 27779.3
+   },
+   "ms": 8805.428870000002,
+   "boot": {
+    "boot_s": 16941,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 44.38,
+   "power": {
+    "Total System Power": 66.55,
+    "AC Input Power": 58.11,
+    "3.8 V Rail Power": 11.27,
+    "Heatpipe Power": 44.95,
+    "Fan 1 rpm": 5779.24,
+    "Fan 2 rpm": 6240.53,
+    "NAND Flash Temperature C": 39.74,
+    "Battery Hotspot C": 34.35,
+    "Charge Regulator Temp C": 58.21,
+    "WiFi/BT Module Temp C": 64.58,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 176
+   },
+   "other_cpu_cores": 0.76,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf2-coop8",
+   "started": "2026-12-18T21:33:35-0500",
+   "variant": "coop8",
+   "phase": "perf2",
+   "env": {
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/server/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1",
+    "A3I_TEST_MAX_REPEATS": "32"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "shapes": 19,
+   "us": {
+    "node_46#19": 930.03,
+    "linear_attn_out-4#28": 12974.58,
+    "ffn_out-3#29": 34571.62,
+    "linear_attn_out-1#30": 13840.35,
+    "ffn_out-56#31": 35523.41,
+    "ffn_out-1#32": 26808.89,
+    "ffn_out-0#34": 26405.62,
+    "z-1#35": 12261.72,
+    "z-0#36": 13248.69,
+    "node_91#39": 20943.86,
+    "node_19#40": 21871.41,
+    "node_784#43": 16866.14,
+    "Qcur_full-3#45": 26029.38,
+    "Qcur_full-11#46": 19957.36,
+    "ffn_gate-3#49": 34849.62,
+    "ffn_up-3#50": 36477.28,
+    "ffn_gate-58#51": 36693.72,
+    "ffn_gate-6#52": 27946.31,
+    "ffn_gate-0#53": 28453.14
+   },
+   "ms": 8704.49365,
+   "boot": {
+    "boot_s": 16985,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 44.23,
+   "power": {
+    "Total System Power": 62.67,
+    "AC Input Power": 56.41,
+    "3.8 V Rail Power": 10.42,
+    "Heatpipe Power": 41.6,
+    "Fan 1 rpm": 5779.83,
+    "Fan 2 rpm": 6239.3,
+    "NAND Flash Temperature C": 39.28,
+    "Battery Hotspot C": 34.4,
+    "Charge Regulator Temp C": 57.17,
+    "WiFi/BT Module Temp C": 63.37,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 175
+   },
+   "other_cpu_cores": 0.34,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf2-scalar",
+   "started": "2026-12-18T21:34:19-0500",
+   "variant": "scalar",
+   "phase": "perf2",
+   "env": {
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_DISABLE_COOPMAT": "1",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/server/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1",
+    "A3I_TEST_MAX_REPEATS": "32"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "shapes": 19,
+   "us": {
+    "node_46#19": 1450.41,
+    "linear_attn_out-4#28": 15441.3,
+    "ffn_out-3#29": 41786.16,
+    "linear_attn_out-1#30": 15084.83,
+    "ffn_out-56#31": 43580.84,
+    "ffn_out-1#32": 32822.53,
+    "ffn_out-0#34": 35093.06,
+    "z-1#35": 15231.04,
+    "z-0#36": 15673.55,
+    "node_91#39": 25191.2,
+    "node_19#40": 26071.0,
+    "node_784#43": 21317.17,
+    "Qcur_full-3#45": 31251.28,
+    "Qcur_full-11#46": 25370.62,
+    "ffn_gate-3#49": 42296.41,
+    "ffn_up-3#50": 43766.28,
+    "ffn_gate-58#51": 42781.19,
+    "ffn_gate-6#52": 33565.72,
+    "ffn_gate-0#53": 35426.41
+   },
+   "ms": 10595.482460000001,
+   "boot": {
+    "boot_s": 17030,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 44.92,
+   "power": {
+    "Total System Power": 63.42,
+    "AC Input Power": 56.39,
+    "3.8 V Rail Power": 10.41,
+    "Heatpipe Power": 41.22,
+    "Fan 1 rpm": 5776.97,
+    "Fan 2 rpm": 6240.61,
+    "NAND Flash Temperature C": 38.85,
+    "Battery Hotspot C": 34.32,
+    "Charge Regulator Temp C": 56.16,
+    "WiFi/BT Module Temp C": 62.22,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 179
+   },
+   "other_cpu_cores": 0.34,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf2-base",
+   "started": "2026-12-18T21:35:04-0500",
+   "variant": "base",
+   "phase": "perf2",
+   "env": {
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "VK_DRIVER_FILES": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/base/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/server/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1",
+    "A3I_TEST_MAX_REPEATS": "32"
+   },
+   "mapped": {
+    "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/base/lib/libvulkan_asahi.so": "901689da2b24b05de19c8a60184dba1cda35dc083a0b95cb95efff8f6d010152",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "shapes": 19,
+   "us": {
+    "node_46#19": 1650.54,
+    "linear_attn_out-4#28": 16878.61,
+    "ffn_out-3#29": 46652.06,
+    "linear_attn_out-1#30": 17295.59,
+    "ffn_out-56#31": 47011.47,
+    "ffn_out-1#32": 37562.34,
+    "ffn_out-0#34": 35217.12,
+    "z-1#35": 15503.82,
+    "z-0#36": 16731.16,
+    "node_91#39": 25785.81,
+    "node_19#40": 27890.2,
+    "node_784#43": 21523.52,
+    "Qcur_full-3#45": 32786.91,
+    "Qcur_full-11#46": 25341.98,
+    "ffn_gate-3#49": 43198.03,
+    "ffn_up-3#50": 46497.16,
+    "ffn_gate-58#51": 47287.22,
+    "ffn_gate-6#52": 38373.81,
+    "ffn_gate-0#53": 35864.56
+   },
+   "ms": 11244.246519999999,
+   "boot": {
+    "boot_s": 17075,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 44.8,
+   "power": {
+    "Total System Power": 60.69,
+    "AC Input Power": 55.54,
+    "3.8 V Rail Power": 9.5,
+    "Heatpipe Power": 42.42,
+    "Fan 1 rpm": 5777.66,
+    "Fan 2 rpm": 6241.71,
+    "NAND Flash Temperature C": 38.44,
+    "Battery Hotspot C": 34.12,
+    "Charge Regulator Temp C": 55.73,
+    "WiFi/BT Module Temp C": 61.03,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 178
+   },
+   "other_cpu_cores": 0.28,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "perf2-system",
+   "started": "2026-12-18T21:35:49-0500",
+   "variant": "system",
+   "phase": "perf2",
+   "env": {
+    "MESA_SHADER_CACHE_DIR": "/home/dave/a3i/deps/b7/cache",
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/server/bin",
+    "TEST_ARG_PARALLEL_WORKERS": "1",
+    "A3I_TEST_MAX_REPEATS": "32"
+   },
+   "mapped": {
+    "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+    "/home/dave/a3i/deps/b7/server/bin/libggml-vulkan.so": "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555"
+   },
+   "exit": 0,
+   "shapes": 19,
+   "us": {
+    "node_46#19": 1647.91,
+    "linear_attn_out-4#28": 16740.53,
+    "ffn_out-3#29": 44688.16,
+    "linear_attn_out-1#30": 17092.61,
+    "ffn_out-56#31": 46432.5,
+    "ffn_out-1#32": 37357.12,
+    "ffn_out-0#34": 34721.56,
+    "z-1#35": 15386.32,
+    "z-0#36": 16510.0,
+    "node_91#39": 25615.39,
+    "node_19#40": 27430.75,
+    "node_784#43": 21265.92,
+    "Qcur_full-3#45": 32849.94,
+    "Qcur_full-11#46": 25502.62,
+    "ffn_gate-3#49": 45689.25,
+    "ffn_up-3#50": 55109.03,
+    "ffn_gate-58#51": 47511.66,
+    "ffn_gate-6#52": 38049.03,
+    "ffn_gate-0#53": 35381.06
+   },
+   "ms": 11616.09757,
+   "boot": {
+    "boot_s": 17118,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 43.84,
+   "power": {
+    "Total System Power": 62.89,
+    "AC Input Power": 56.39,
+    "3.8 V Rail Power": 10.09,
+    "Heatpipe Power": 42.15,
+    "Fan 1 rpm": 5778.91,
+    "Fan 2 rpm": 6240.24,
+    "NAND Flash Temperature C": 38.14,
+    "Battery Hotspot C": 33.96,
+    "Charge Regulator Temp C": 55.17,
+    "WiFi/BT Module Temp C": 60.57,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 174
+   },
+   "other_cpu_cores": 0.54,
+   "gpu_timeouts": 0
+  }
+ ],
+ "model": "qwen38",
+ "phase": "prompt",
+ "profile_sha256": "17c15d955aafc379104e3679f062163d4a077975258d2e627979d9b1763a0de4",
+ "ops_sha256": "29ad4877ce2d71474e79bae203cb0136eaf20c0529b8fc4dec884b6e847c542d",
+ "shapes": {
+  "node_46#19": {
+   "weight": "q8_0",
+   "m": 48,
+   "n": 512,
+   "k": 5120,
+   "nodes": 96,
+   "profile_us": 1623.1
+  },
+  "linear_attn_out-4#28": {
+   "weight": "q5_K",
+   "m": 5120,
+   "n": 512,
+   "k": 6144,
+   "nodes": 36,
+   "profile_us": 18680.66
+  },
+  "ffn_out-3#29": {
+   "weight": "q5_K",
+   "m": 5120,
+   "n": 512,
+   "k": 17408,
+   "nodes": 34,
+   "profile_us": 45932.06
+  },
+  "linear_attn_out-1#30": {
+   "weight": "q6_K",
+   "m": 5120,
+   "n": 512,
+   "k": 6144,
+   "nodes": 23,
+   "profile_us": 17740.3
+  },
+  "ffn_out-56#31": {
+   "weight": "q6_K",
+   "m": 5120,
+   "n": 512,
+   "k": 17408,
+   "nodes": 4,
+   "profile_us": 47049.62
+  },
+  "ffn_out-1#32": {
+   "weight": "iq4_nl",
+   "m": 5120,
+   "n": 512,
+   "k": 17408,
+   "nodes": 4,
+   "profile_us": 37191.09
+  },
+  "ffn_out-0#34": {
+   "weight": "iq4_xs",
+   "m": 5120,
+   "n": 512,
+   "k": 17408,
+   "nodes": 19,
+   "profile_us": 35100.38
+  },
+  "z-1#35": {
+   "weight": "q4_K",
+   "m": 6144,
+   "n": 512,
+   "k": 5120,
+   "nodes": 10,
+   "profile_us": 15340.53
+  },
+  "z-0#36": {
+   "weight": "q5_K",
+   "m": 6144,
+   "n": 512,
+   "k": 5120,
+   "nodes": 32,
+   "profile_us": 16846.5
+  },
+  "node_91#39": {
+   "weight": "q4_K",
+   "m": 10240,
+   "n": 512,
+   "k": 5120,
+   "nodes": 11,
+   "profile_us": 26479.55
+  },
+  "node_19#40": {
+   "weight": "q5_K",
+   "m": 10240,
+   "n": 512,
+   "k": 5120,
+   "nodes": 28,
+   "profile_us": 27709.62
+  },
+  "node_784#43": {
+   "weight": "iq4_xs",
+   "m": 10240,
+   "n": 512,
+   "k": 5120,
+   "nodes": 7,
+   "profile_us": 21450.16
+  },
+  "Qcur_full-3#45": {
+   "weight": "q5_K",
+   "m": 12288,
+   "n": 512,
+   "k": 5120,
+   "nodes": 8,
+   "profile_us": 33114.53
+  },
+  "Qcur_full-11#46": {
+   "weight": "iq4_xs",
+   "m": 12288,
+   "n": 512,
+   "k": 5120,
+   "nodes": 5,
+   "profile_us": 25698.84
+  },
+  "ffn_gate-3#49": {
+   "weight": "q4_K",
+   "m": 17408,
+   "n": 512,
+   "k": 5120,
+   "nodes": 8,
+   "profile_us": 44077.91
+  },
+  "ffn_up-3#50": {
+   "weight": "q5_K",
+   "m": 17408,
+   "n": 512,
+   "k": 5120,
+   "nodes": 57,
+   "profile_us": 46822.59
+  },
+  "ffn_gate-58#51": {
+   "weight": "q6_K",
+   "m": 17408,
+   "n": 512,
+   "k": 5120,
+   "nodes": 3,
+   "profile_us": 47068.91
+  },
+  "ffn_gate-6#52": {
+   "weight": "iq4_nl",
+   "m": 17408,
+   "n": 512,
+   "k": 5120,
+   "nodes": 4,
+   "profile_us": 39424.28
+  },
+  "ffn_gate-0#53": {
+   "weight": "iq4_xs",
+   "m": 17408,
+   "n": 512,
+   "k": 5120,
+   "nodes": 53,
+   "profile_us": 36555.44
+  }
+ },
+ "profile_share": 0.9540233525019924,
+ "drivers": {
+  "revisions": {
+   "base": "7cda7850edd103ace21aac37d416d2fdf7a282e1",
+   "pr6": "f852e0958ec85bdfb77239c2912abaff3ab227a4"
+  },
+  "archives": {
+   "base": "fdab3cab7bb2846ad5f2f1e224b849273b7913ff7c28dd5f1fa0d3388f5d9c70",
+   "pr6": "3b6ef7ef986780fe6a1139525213e8f40d51cc4ab3fcd7face166648504f9c7d"
+  },
+  "flags": [
+   "--buildtype=release",
+   "-Db_ndebug=true",
+   "-Dvulkan-drivers=asahi",
+   "-Dgallium-drivers=",
+   "-Dplatforms=",
+   "-Dvulkan-layers=",
+   "-Dopengl=false",
+   "-Dgles1=disabled",
+   "-Dgles2=disabled",
+   "-Degl=disabled",
+   "-Dgbm=disabled",
+   "-Dglx=disabled",
+   "-Dllvm=enabled",
+   "-Dshared-llvm=enabled",
+   "-Dvalgrind=disabled",
+   "-Dbuild-tests=false",
+   "--libdir=lib"
+  ],
+  "versions": {
+   "/usr/bin/clang": "clang version 23.1.6 (Fedora 23.1.6-1.fc45)",
+   "/usr/bin/clang++": "clang version 23.1.6 (Fedora 23.1.6-1.fc45)",
+   "meson": "1.12.1",
+   "llvm-config": "23.1.6"
+  },
+  "build_env": {
+   "CPATH": "/home/dave/a3i/deps/a2/sys/usr/include/libdrm:/home/dave/a3i/deps/a2/sys/usr/include",
+   "LIBRARY_PATH": "/home/dave/a3i/deps/a2/sys/usr/lib64",
+   "PKG_CONFIG_PATH": "/home/dave/a3i/deps/a2/sys/usr/lib64/pkgconfig",
+   "LLVM_CONFIG": "/home/dave/a3i/deps/a2/sys/usr/bin/llvm-config"
+  },
+  "prefix": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba",
+  "drivers": {
+   "base": {
+    "icd": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/base/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "library": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/base/lib/libvulkan_asahi.so",
+    "sha256": "901689da2b24b05de19c8a60184dba1cda35dc083a0b95cb95efff8f6d010152"
+   },
+   "pr6": {
+    "icd": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/share/vulkan/icd.d/asahi_icd.aarch64.json",
+    "library": "/home/dave/a3i/deps/b7/mesa-7045d3a479c68eba/pr6/lib/libvulkan_asahi.so",
+    "sha256": "88f0e7d741933f6ebbe353a57ff50ac6cd8728a1c91e54e69dcc08ac99c39dbd"
+   }
+  }
+ },
+ "order": [
+  "system",
+  "base",
+  "scalar",
+  "coop8"
+ ],
+ "bar": 1.3,
+ "verdict": {
+  "mean_ms": {
+   "system": 11714.16477,
+   "base": 11473.814054999999,
+   "scalar": 10801.796525000002,
+   "coop8": 8754.96126
+  },
+  "speedup": 1.3380030387478836,
+  "over_scalar": 1.2337914702548898,
+  "bar": 1.3,
+  "passed": true
+ }
+}

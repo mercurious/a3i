@@ -14,7 +14,7 @@ macOS, one entry per name, each with its environment and arguments. Clean deskto
 power. Variants that start the same server share it and take turns. Keys of a variant:
 
     bin=metal|mvk|kk     ../build-metal (the default), or ../build-mvk: the Vulkan backend on MoltenVK,
-                         or on KosmicKrisp (perop.ICD)
+                         or on KosmicKrisp (ICD below)
     c=<n>                the context, instead of 8192
     tokens=<n>           a prompt of exactly n tokens from the start of macos/corpus-long.txt, in place of
                          the parity prompt, sent as token ids and streamed
@@ -52,11 +52,14 @@ import time
 import gate1
 import gate2
 import parity
-import perop
 import progress
 import run
 
 RES = run.LAB / "results/metal"
+# Homebrew's second driver changes the loader's first device. Both metal.py
+# and perop.py name the driver instead of relying on enumeration order.
+ICD = {"mvk": "/opt/homebrew/etc/vulkan/icd.d/MoltenVK_icd.json",
+       "kk": "/opt/homebrew/share/vulkan/icd.d/kosmickrisp_mesa_icd.aarch64.json"}
 BIN = {"metal": "build-metal", "mvk": "build-mvk", "kk": "build-mvk"}
 ROUNDS = int(os.environ.get("METAL_ROUNDS", "2"))
 LONG = run.LAB / "macos/corpus-long.txt"
@@ -161,7 +164,7 @@ def server_key(v):
 
 def environment(v):
     """The variant's variables, and for a Vulkan build the driver the loader is to take."""
-    return {**({"VK_DRIVER_FILES": perop.ICD[v["bin"]]} if v.get("bin") in perop.ICD else {}),
+    return {**({"VK_DRIVER_FILES": ICD[v["bin"]]} if v.get("bin") in ICD else {}),
             **{k: val for k, val in v.items() if k.isupper()}}
 
 

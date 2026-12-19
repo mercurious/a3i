@@ -52,6 +52,7 @@ import tempfile
 import b7_profile
 import bench
 import gate1
+import metal
 import parity
 import run
 
@@ -60,12 +61,8 @@ VULKAN = os.environ.get("PEROP_BACKEND")  # under macOS: the Vulkan driver in pl
 if VULKAN and (VULKAN not in ("mvk", "kk") or SIDE != "macos"):
     sys.exit("perop.py: PEROP_BACKEND is mvk or kk, under macOS, or unset")
 KEY = f"macos-{VULKAN}" if VULKAN else SIDE  # the column this run fills
-# Homebrew's drivers. The loader's first device is whichever it lists first, and that changed from
-# MoltenVK to KosmicKrisp the moment mesa was installed, so the driver is always named.
-ICD = {"mvk": "/opt/homebrew/etc/vulkan/icd.d/MoltenVK_icd.json",
-       "kk": "/opt/homebrew/share/vulkan/icd.d/kosmickrisp_mesa_icd.aarch64.json"}
 if VULKAN:
-    os.environ["VK_DRIVER_FILES"] = ICD[VULKAN]
+    os.environ["VK_DRIVER_FILES"] = metal.ICD[VULKAN]
 OPS = run.LAB / "perop"
 RES = run.LAB / "results/perop"
 PARITY_RES = run.LAB / "results/parity"

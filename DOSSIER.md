@@ -1,8 +1,9 @@
 # a3i feasibility dossier
 
-**[B7 handoff](#132-b7-dense-products-and-the-driver).** Private build §4.58,
-Qwen3.8's two graphs §4.59. Next: the weighted prompt products on the four
-driver settings, not a server benchmark. The installed setup is still B6 on Fedora.
+**[B7 handoff](#132-b7-dense-products-and-the-driver).** Qwen3.8's 19 prompt
+products cleared the 1.3× bar on the private driver (§4.60). Next: a short
+greedy answer on both drivers before any server timing. The installation
+is still B6 on Fedora.
 
 2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536; §4.54–§4.57, agent sessions and Qwen3.8 on both boots; §13, B6–B9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
@@ -1578,7 +1579,7 @@ two other drivers for the same GPU.
   (`lab/metal.py mvk`, `results/metal/mvk.json`).
 - Installing Mesa put KosmicKrisp before MoltenVK in the Vulkan loader's list, and `llama-server`
   then spread a model over both devices. The runs made that way (19:24–19:44 and a first pass of
-  the depth rungs) were discarded; the scripts now name the driver (`perop.ICD`).
+  the depth rungs) were discarded; the scripts now name the driver (`metal.ICD`).
 
 The server on the parity request, prompt t/s / generation t/s. Asahi's columns are §4.15's stock
 row and the bench of 12-12 (§4.18); Metal is this boot's row beside MoltenVK's:
@@ -4049,6 +4050,53 @@ each graph on each setup.
   Check the vector kernels and §13.2's synchronisation question separately.
   Nothing here identifies the cause of the frame loss in §4.57.
 
+### 4.60 B7: the 19 dominant Qwen3.8 prompt products on four settings
+
+2026-12-18 21:28–21:36, M1 Max, AC, Tern with Reduce Motion, governor and lab
+dashboards open. `lab/b7_products.py qwen38-products`, `lab/results/b7/qwen38-products/`.
+One fixed list from §4.59: each shape at least 1% of that profile's prompt
+product time, 442 nodes, 95.4% of product time. Not 95.4% of the whole prompt.
+No model server, frame probe or generation timing.
+
+- Same B6-capable build, §4.58's Vulkan backend `5275fbe95646…`, LOW queue,
+  preemption, 8 ms on heavy graphs, 32 repeats at most per graph. Time each
+  product alone for at least a second with random data, multiply by its count
+  in the 512-token prompt graph and sum. Two rounds, driver order reversed.
+  `products.csv` has all 19 shapes, counts and µs/run. Ratios below divide
+  the means of the sums, not the mean of 19 ratios.
+- All four small products, **76/76** exported products and **8/8** attention
+  checks matched the CPU before timing. Each process mapped the expected
+  backend and driver (`products.json`). The test traces show the 64 × 64 × 32
+  block, eight 16 × 32 warps, all 19 cooperative modules on `coop8` and
+  scalar on the other three settings. Both attention shapes stayed scalar.
+  Tracing off for timing. The PR's cooperative path also converts the f32
+  activations to f16. Its gain over PR scalar is the gain of that entire
+  path, not of an instruction alone.
+
+| Driver | Weighted ms, first / reverse | Mean ms | Speed vs Fedora | Other cores, first / reverse |
+|---|---:|---:|---:|---:|
+| Fedora 26.3.2, default loader | 11,812 / 11,616 | 11,714 | 1.000× | 0.32 / 0.54 |
+| Private base `7cda7850ed` | 11,703 / 11,244 | 11,474 | 1.021× | 0.44 / 0.28 |
+| PR `f852e0958e`, matrices disabled | 11,008 / 10,595 | 10,802 | 1.084× | 1.10 / 0.34 |
+| Same PR, cooperative | 8,805 / 8,704 | 8,755 | **1.338×** | 0.76 / 0.34 |
+
+**Pass on this list.** 1.341× / 1.334× against Fedora, 25.3% less time
+by the means. The private scalar path alone was 1.062× the private base;
+cooperative gained **1.234× over scalar on the same driver**. Fedora's
+mean time was 3.1% above §4.59's 11,363 ms on these rows. Both rounds
+stand. No new GPU halt, timeout, fault or OOM kill; Inkling loaded again
+and the installed services and desktop driver unchanged.
+
+- Cooperative had the lowest two-round mean on every shape. q5_K and
+  iq4_xs accounted for **82.3% of the 2,959 ms saved** over Fedora.
+  The largest saving was q5_K 5,120 → 17,408 × 57: 913 ms. The largest
+  ratio was q8_0 5,120 → 48 × 96: 1.72× but only 67 ms saved.
+- This clears the product gate for a **lab** server comparison. It is not
+  a 1.338× server speedup. The other products, non-product work, copies,
+  generation and desktop remain outside this measurement. Check short
+  greedy token IDs on the two drivers before timing. No release or change
+  to the hybrid preset.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5215,8 +5263,9 @@ of §11.5 is separate.
 **Handoff, 2026-12-18. First build done (§4.58).** `lab/honeykrisp.py`,
 `lab/b7-server` and `lab/b7.py` reproduce the private driver pair, the current
 server with native and scalar products and the correctness check. See
-`lab/README.md` “Build”. **Both graphs profiled (§4.59).** The next comparison
-is the prompt products with the same eight warps on all four settings.
+`lab/README.md` “Build”. **Both graphs profiled (§4.59); prompt products
+passed (§4.60).** Next: Qwen3.8 greedy agreement on Fedora and `coop8`
+before a separately authorised server comparison. Keep scalar attention.
 No new parity campaign, driver installation or release authorised by this
 handoff. The owner wants to use the machine
 throughout. The question is whether we can shorten a real turn **and** keep
@@ -5251,7 +5300,8 @@ the rest of the dossier is reference.
   lost to that driver's scalar path on both routed models. §4.36's server
   gain included the tile and was against a slow control (Tern animations,
   §4.50), not a gain over today's shipped setup. §4.59 confirms that
-  dense products dominate Qwen3.8. No cooperative result on it yet.
+  dense products dominate Qwen3.8. Its 19 dominant prompt products gained
+  1.338× over Fedora (§4.60); the one-column path is a separate question.
 
 #### First build: one server, two driver choices
 

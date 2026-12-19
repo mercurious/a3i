@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fedora measurements for perop.py qwen38 and perop.py placement qwen38.
+"""Shared measurements for perop.py qwen38, placement and b7_products.py.
 
 One CPU check per nonempty shape before perf. One 512-in/2-out request per
 placement, without checkpoints so the server cannot split off the last four
@@ -30,8 +30,9 @@ def conditions(requests):
     if parity.PREEMPTION not in pathlib.Path("/proc/cmdline").read_text():
         sys.exit("B7: needs compute preemption")
     if bench.ICD or any(k in os.environ for k in ("VK_DRIVER_FILES", "VK_ADD_DRIVER_FILES", "VK_ICD_FILENAMES",
-                                                 "GGML_VK_PACE_CTL", "GGML_VK_B7_TRACE", "A3I_EVENTS")):
-        sys.exit("B7: use Fedora without driver, trace, event or pace overrides")
+                                                 "GGML_VK_PACE_CTL", "GGML_VK_B7_TRACE", "A3I_EVENTS",
+                                                 "GGML_VK_DISABLE_COOPMAT", "HK_CDM_BARRIER_MASK", "HK_PERFTEST")):
+        sys.exit("B7: unset driver, trace, event and pace overrides before starting")
     if any(m["status"]["value"] != "unloaded" for m in run.http_json(bench.INSTALLED + "/v1/models")["data"]):
         sys.exit("B7: unload the router's model through the governor first")
     progress.plan(requests)
@@ -49,10 +50,10 @@ def check(data):
     return boot
 
 
-def mapped(pid):
+def mapped(pid, expected=None):
     libs = run.mapped(pid)
-    wanted = [str(BIN / "libggml-vulkan.so"), "/usr/lib64/libvulkan_asahi.so"]
-    if set(libs) != set(wanted) or not all(libs.values()):
+    wanted = expected if expected is not None else (str(BIN / "libggml-vulkan.so"), "/usr/lib64/libvulkan_asahi.so")
+    if set(libs) != set(wanted) or not all(libs.values()) or (expected is not None and libs != expected):
         raise RuntimeError(f"unexpected backend or driver: {libs}")
     return libs
 
@@ -64,7 +65,7 @@ def capture(data, name, record, fn):
 
     progress.note(f"Qwen3.8: {name}")
     start, other = time.monotonic(), busy()
-    row = dict(name=name)
+    row = dict(name=name, started=time.strftime("%FT%T%z"))
     data["runs"].append(row)
     try:
         fn(row)
@@ -74,9 +75,44 @@ def capture(data, name, record, fn):
         raise
     finally:
         end = time.monotonic()
-        row.update(power=run.POWER.within(start, end), other_cpu_cores=round((busy() - other) / (end - start), 2),
+        row.update(wall_s=round(end - start, 2), power=run.POWER.within(start, end),
+                   other_cpu_cores=round((busy() - other) / (end - start), 2),
                    gpu_timeouts=bench.gpu_timeouts() - data["gpu_timeouts"])
         run.save(record, data)
+
+
+def backend_ops(data, row, mode, path, names, output, settings, expected=None):
+    """Run the ordered list once. Sample the actual libraries while the harness is alive."""
+    cmd = [BIN / "test-backend-ops", mode, "-b", "Vulkan0", "--test-file", path]
+    # Keep pacing warnings and diagnostic dispatches out of the result lines.
+    with output.open("w") as out, output.with_suffix(".stderr").open("w") as err, \
+            subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err, text=True,
+                             env=dict(os.environ, **settings)) as proc:
+        timer = threading.Timer(600, proc.kill)
+        timer.start()
+        try:
+            n = 0
+            for line in proc.stdout:
+                out.write(line)
+                if not line.startswith("  ") or "(name=" not in line:
+                    continue
+                if not n:
+                    row["mapped"] = mapped(proc.pid, expected)
+                if n >= len(names) or f"(name={names[n]}," not in line:
+                    raise RuntimeError(f"unexpected result at {n}: {line}")
+                n += 1
+                if n % 10 == 0 or n == len(names):
+                    check(data)
+                    msg = f"{row['name']}: {n}/{len(names)} shapes"
+                    progress.note(msg)
+                    print(time.strftime("%T"), msg, flush=True)
+            row.update(exit=proc.wait(), shapes=n)
+        finally:
+            timer.cancel()
+            if proc.poll() is None:
+                proc.kill()
+    if row["exit"] or n != len(names):
+        raise RuntimeError(f"exit {row['exit']}, {n}/{len(names)} shapes; see {output}")
 
 
 def operations(path, names, log, ansi):
@@ -85,43 +121,14 @@ def operations(path, names, log, ansi):
     data.update(env=settings, ops=len(names))
     for mode in ("test", "perf"):
         output = log if mode == "perf" else log.with_suffix(".test.log")
-        cmd = [BIN / "test-backend-ops", mode, "-b", "Vulkan0", "--test-file", path]
 
         def measure(row):
-            # Keep pacing warnings out of the harness's result lines.
-            with output.open("w") as out, output.with_suffix(".stderr").open("w") as err, \
-                    subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err, text=True,
-                                     env=dict(os.environ, **settings)) as proc:
-                timer = threading.Timer(600, proc.kill)
-                timer.start()
-                try:
-                    n = 0
-                    for line in proc.stdout:
-                        out.write(line)
-                        if not line.startswith("  ") or "(name=" not in line:
-                            continue
-                        if not n:
-                            row["mapped"] = mapped(proc.pid)
-                        if n >= len(names) or f"(name={names[n]}," not in line:
-                            raise RuntimeError(f"unexpected result at {n}: {line}")
-                        n += 1
-                        if n % 10 == 0 or n == len(names):
-                            check(data)
-                            msg = f"{mode}: {n}/{len(names)} shapes"
-                            progress.note(msg)
-                            print(time.strftime("%T"), msg, flush=True)
-                    row.update(exit=proc.wait(), shapes=n)
-                finally:
-                    timer.cancel()
-                    if proc.poll() is None:
-                        proc.kill()
-            if row["exit"] or n != len(names):
-                raise RuntimeError(f"exit {row['exit']}, {n}/{len(names)} shapes; see {output}")
+            backend_ops(data, row, mode, path, names, output, settings)
             if mode == "test":
                 lines = ansi.sub("", output.read_text()).splitlines()
                 row["passed"] = sum(line.endswith("): OK") for line in lines)
                 row["unsupported"] = [line for line in lines if "): not supported" in line]
-                if row["passed"] + len(row["unsupported"]) != n:
+                if row["passed"] + len(row["unsupported"]) != len(names):
                     raise RuntimeError(f"missing CPU verdict; see {output}")
 
         capture(data, mode, log.stem + "-conditions", measure)
