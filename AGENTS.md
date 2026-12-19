@@ -104,7 +104,7 @@ Note: README "Build" mirrors `install.sh`; change both together. `patch/README.m
 
 ## Important Files
 
-- **“Continue B7” / “Full steam ahead”:** start at `DOSSIER.md` §13.2. The owner granted standing approval on 2026-12-19 for **all runs in the next full-steam-ahead session on this machine**, through a new product ready to ship. That is the owner's go for the runs below, including follow-ons; do not pause for per-run approval. Follow §13.2 for the objective, safety stops, evidence and handback. This is not standing permission to deploy, push or tag. Completed benchmarks are evidence, not startup commands.
+- **“Continue B7” / “Full steam ahead”:** start at `DOSSIER.md` §13.2. The owner's one-session run approval of 2026-12-19 is **spent**. The local M1 Max preview (`lab/b7-server --agent`, `lab/a3i-preview`) is not a release: matched Qwen3.8 turns improved, desktop gates failed (§4.101–4.108). No standing approval for more runs, installation changes, pushes or tags. Completed benchmarks are evidence, not startup commands.
 
 - `governor/src/main.rs` — the whole governor (`Config`, `pattern()`, `ctl_*`, `Governor`, `idle_watch`, `forward`, `run`).
 - `patch/README.md` — env knobs (`GGML_VK_PACE_CTL`, `_BUDGET_US`, `_GAP_US`, `_ALL`, `_HEAVY_GRAPHS`, `_TRACE_US`, `_ROUND_WGS`, `_PROBE_MIN_US`, `GGML_VK_QUEUE_PRIORITY_LOW`) and control-block table.

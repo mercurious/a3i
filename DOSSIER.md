@@ -7444,15 +7444,43 @@ of §11.5 is separate.
 
 ### 13.2 B7. Dense products and the driver
 
-**Fresh-session handoff, 2026-12-19.** On “Continue B7” or “Full steam
-ahead”, start in `lab/`. The owner will be away. **All runs are approved
-for this next session on the owner's M1 Max, until a new product is ready
-to ship.** This is the go for correctness checks, probes, watched runs,
-long comparisons, justified repeats, follow-ons and release benchmarks.
-It covers the per-run approval language in `AGENTS.md`, `lab/README.md`
-and earlier handoffs. Keep working through the results without waiting
-for a reply after each step. Tell the owner what is running through the
-console and leave a record they can read on return.
+**Handback, 2026-12-19. The one-session run approval is spent.**
+**Local preview, not a release.** No permission carries over to another
+run, deployment, push or tag. The implementation through `c6dcd73b31`
+is built locally. The rest of the evidence follows it. No live unit,
+kernel, preset or driver change. §4.108 records exit and live state.
+The original work order below is historical.
+
+#### What to try
+
+[Agent preview on the M1 Max](README.md#agent-preview-on-the-m1-max).
+Leave the installed router empty. `./lab/a3i-preview` for the ARM
+path. `./lab/a3i-preview --short --mtp` for the fastest measured
+turns on the pinned Qwen3.8 27B. Use `http://127.0.0.1:18735/v1`;
+Ctrl-C closes the private pair. The installed service stays at 8088.
+`--remember` additionally saves recoverable conversation data in
+a separate 8 GiB cache. Off by default. Source update and rollback
+were exercised in isolation, not deployed (§4.92, §4.102).
+
+| Decision | Evidence |
+|---|---|
+| Keep Fedora and hybrid. Accelerate short reads rather than move generation to the GPU. | §4.69–4.80. The late updates had already left the probe. ARM panels alone removed nearly half the wait on the two file returns (§4.97). |
+| Offer earlier dense offload and embedded drafting separately. | §4.81–4.86, §4.102–4.103, §4.108. Same correct calls and full file; clean wall 116.82 → 24.08 s and 62.83 → 20.24 s. Either option can change greedy answers. |
+| Keep one longer text state behind a title, not a second worker. | §4.84, §4.87, §4.89, §4.95–4.96, §4.104. 407 positions actually reused after eject; 31.38 → 20.81 s including reload. |
+| Retain tool evidence at compaction. Limit partial buffers and the first dense cut. | §4.98–4.100, §4.107. A summary alone failed. The 5,991-token abort is repaired; 6,393 of 6,396 matching tokens survived compaction above 25K. |
+| Do not enable the alternate KV format, routed tile, DFlash2 or private driver. | §4.69, §4.82, §4.105–4.106. No combined evidence of speed, correctness and acceptable frames. |
+
+**Blocker: desktop responsiveness.** Three cold models on the exact
+candidate and unchanged live controls (§4.101), matched short turns,
+disk return and even drafting without a paced submit missed §11.4.
+Two GPU halts after the last answer of one shipped scrolling control
+stopped the lab (§4.88). No client identified. The lab now drains
+its frame clients; no further halts observed. Do not promote the
+preview or lower the bar. The next useful distinction is time spent
+after the update leaves the client (§13.4), not another blind sweep
+of gaps or an assumed speed ratio to Splash.
+
+#### Original brief (completed session, not run approval)
 
 **Finish with a user-visible improvement, not an instrument.** The goal
 is a faster useful answer on a desktop the owner can still use. Prefer
@@ -7463,7 +7491,7 @@ Run approval is not approval to change the live installation, publish,
 tag or push the next session's work. Leave a locally committed candidate
 for the owner to review and ship.
 
-#### Work through to a product
+#### Original product gates
 
 1. **Start from the evidence.** §4.66 and §4.68 are complete. Start with
    the frame-cycle question below. Use the archives to verify the join
@@ -7548,7 +7576,7 @@ The PR's faster prompt is real in these rows; neither the product gain nor
 the slower token explains the frame loss. §4.61 did not capture queue or
 presentation timestamps. Do not infer GPU occupancy from FPS or host time.
 
-#### First question: which part of the probe's frame cycle was late?
+#### First question: which part of the probe's frame cycle was late? (answered in §4.69)
 
 Start offline with §4.68 and `lab/wlvsync.c`. The server submitted
 ahead. There were presentations inside compute commands, but neither
@@ -7604,7 +7632,7 @@ separate from any change of pacing or driver.
   (§4.36, `lab/results/mesa/attention-trace.log`). Reproducer and compiler
   fix separate. B8 drafting waits for §13.3's width evidence.
 
-#### Run contract
+#### Run contract for the completed session
 
 - Work locally. Stage changes in isolation: the live units are linked
   to this checkout. Do not run the installer against the owner's system
