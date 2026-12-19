@@ -22,19 +22,20 @@ WIDTHS = (63, 64, 511, 512)
 
 
 def main(label, checked):
-    data = svc.begin(label, [MODEL], len(WIDTHS))
-    prior = json.loads((run.RES.parent / checked / 'widths.json').read_text())
+    prior = json.loads((run.LAB / 'results/b7' / checked / 'widths.json').read_text())
+    root = svc.PREVIEW if 'preview' in prior else svc.DENSE
+    data = svc.begin(label, [MODEL], len(WIDTHS), root)
     check, = prior['runs']
-    if ('error' in check or check.get('passed') != 33 * len(prior['widths']) or
-            not set(WIDTHS[1:]).issubset(prior['widths']) or prior['dense'] != data['build']):
+    if ('error' in check or not check.get('cpu') or check.get('passed') != 33 * len(prior['widths']) or
+            not set(WIDTHS[1:]).issubset(prior['widths']) or prior[root.name] != data['build']):
         raise RuntimeError('need matching CPU checks for all three offloaded widths')
     data['checked'] = checked
 
     def probe(row):
         row['probes'] = []
-        with svc.router(data, row, svc.DENSE, True) as proc:
+        with svc.router(data, row, root, True) as proc:
             pid = svc.load(data, row, proc.pid, MODEL, 64)
-            if run.mapped(pid) != check['mapped']:
+            if run.mapped(pid) != check['mapped'] or run.mapped(pid, ('libggml-cpu-',)) != check['cpu']:
                 raise RuntimeError('not the tested driver or Vulkan backend')
             name = bench.router_name(MODEL)
             source = run.http_json(svc.GOV + '/tokenize', dict(model=name, content=run.prompt_text(4000),

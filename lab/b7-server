@@ -16,8 +16,21 @@ case "$*" in
         patches+=(lab/perop/b7-{vectors,q5,qualify}.patch)
         ;;
     --dense) variant=dense; targets=(llama-server); patches=("${shipped[@]}" lab/perop/b7-dense.patch) ;;
-    --arm)   variant=arm; targets=(llama-server); patches=("${shipped[@]}" lab/perop/b7-{dense,dot,panel}.patch) ;;
-    *)       echo "usage: $0 [--trace|--vectors|--q5|--qualify|--dense|--arm]" >&2; exit 2 ;;
+    --arm|--arm6|--preview|--mtp)
+        variant=${1#--}
+        targets=(llama-server)
+        patches=("${shipped[@]}" lab/perop/b7-{dense,dot,panel}.patch)
+        if [[ $variant != arm ]]; then
+            patches+=(lab/perop/b7-arm6.patch)
+        fi
+        if [[ $variant == preview || $variant == mtp ]]; then
+            patches+=(lab/perop/b7-unroll.patch)
+        fi
+        if [[ $variant == mtp ]]; then
+            patches+=(lab/spec/{timing,b8-passes}.patch)
+        fi
+        ;;
+    *)       echo "usage: $0 [--trace|--vectors|--q5|--qualify|--dense|--arm|--arm6|--preview|--mtp]" >&2; exit 2 ;;
 esac
 dir=deps/b7/$variant
 out=$PWD/$dir
@@ -42,7 +55,7 @@ case $variant in
         ;;
     vectors|q5) files=("$dir/bin/test-backend-ops") ;;
     qualify) files+=("$dir"/bin/{test-backend-ops,libllama.so}) ;;
-    dense|arm) files+=("$dir"/bin/{libllama-common.so,libllama.so,libggml-cpu-*.so}) ;;
+    dense|arm|arm6|preview|mtp) files+=("$dir"/bin/{libllama-common.so,libllama.so,libggml-cpu-*.so}) ;;
 esac
 if [[ $variant == q5 || $variant == qualify ]]; then
     files+=("$dir"/ggml/src/ggml-vulkan/vulkan-shaders.spv/mul_mat_vec_q5_k_f32_f32_{subgroup_no_shmem,packed}.spv)

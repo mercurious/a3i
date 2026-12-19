@@ -1,0 +1,42 @@
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -436,7 +436,8 @@
+     server_slot_stats stats;
+     // A6: one slot. Count target calls, including retries after partial acceptance.
+     struct {
+-        int passes = 0;
++        int passes = 0, replays = 0, rows = 0;
++        int widths[9] = {};
+         int64_t draft_us = 0, target_us = 0, process_us = 0, prompt_process_us = 0;
+     } a6;
+ 
+@@ -850,9 +851,12 @@
+                     "     acc per pos = (%s)\n", acceptance_rates_per_pos.c_str());
+         }
+ 
+-        SLT_INF(*this, "A6 passes=%d draft_us=%lld target_us=%lld process_us=%lld prompt_process_us=%lld\n",
++        SLT_INF(*this, "A6 passes=%d draft_us=%lld target_us=%lld process_us=%lld prompt_process_us=%lld "
++                       "replays=%d rows=%d w1=%d w2=%d w3=%d w4=%d w5=%d w6=%d w7=%d w8=%d wider=%d\n",
+                 a6.passes, (long long) a6.draft_us, (long long) a6.target_us,
+-                (long long) a6.process_us, (long long) a6.prompt_process_us);
++                (long long) a6.process_us, (long long) a6.prompt_process_us,
++                a6.replays, a6.rows, a6.widths[0], a6.widths[1], a6.widths[2], a6.widths[3],
++                a6.widths[4], a6.widths[5], a6.widths[6], a6.widths[7], a6.widths[8]);
+         common_speculative_print_stats(spec);
+     }
+ 
+@@ -4823,8 +4827,12 @@
+             if (ret == 0 && has_output) {
+                 llama_synchronize(ctx_tgt);
+                 if (slots.front().state == SLOT_STATE_GENERATING) {
+-                    slots.front().a6.passes++;
+-                    slots.front().a6.target_us += ggml_time_us() - start;
++                    auto & stats = slots.front().a6;
++                    stats.target_us += ggml_time_us() - start;
++                    stats.passes++;
++                    stats.replays += slots.front().spec_is_replay;
++                    stats.rows += batch.view.size();
++                    stats.widths[std::min<int>(batch.view.size(), 9) - 1]++;
+                 }
+             }
+         });

@@ -73,6 +73,7 @@ int main(int argc, char ** argv) {
         GGML_ASSERT(llama_state_seq_set_data(ctx, checkpoint.data(), checkpoint.size(), 0) == checkpoint.size());
         GGML_ASSERT(llama_memory_seq_pos_max(mem, 0) == prefix - 1);
         llama_synchronize(ctx);
+        if (placement) fprintf(stderr, "\nverify width %d\n", width);
         for (int i = 0; i < count; i += width) {
             std::array<const float *, length> rows;
             const int64_t start = ggml_time_us();

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 b7_router.py LABEL     check dense selection and rollback, not speed.
+"""python3 b7_router.py LABEL [--preview]   check dense selection and rollback, not speed.
 
 Normal model directory, a3i-presets, one worker, 65,536 tokens, governor
 and cache observations, all on private lab paths and ports. Require a 64
@@ -30,11 +30,23 @@ import run
 
 DENSE = run.LAB.parent / 'deps/b7/dense'
 ARM = run.LAB.parent / 'deps/b7/arm'
+ARM6 = run.LAB.parent / 'deps/b7/arm6'
+PREVIEW = run.LAB.parent / 'deps/b7/preview'
+BUILDS = {root.name: root for root in (DENSE, ARM, ARM6, PREVIEW)}
 SHIPPED = run.LAB / 'llama-paced'
 PRESETS = run.LAB.parent / 'systemd/a3i-presets'
 GOV = f'http://127.0.0.1:{gate2.GOVERNOR_PORT}'
 FLOOR = 'GGML_OP_OFFLOAD_MIN_BATCH'
 LIBS = ('libggml-', 'libvulkan_asahi', 'libllama', 'llama-server', 'libomp')
+
+
+def manifest(root):
+    lines = (root / 'build.txt').read_text().splitlines()
+    for line in lines[1:]:
+        digest, name = line.split('  ')
+        if run.sha256(run.LAB.parent / name) != digest:
+            raise RuntimeError(f'build manifest mismatch: {name}')
+    return lines
 
 
 def begin(label, models, count, root=DENSE):
@@ -47,11 +59,7 @@ def begin(label, models, count, root=DENSE):
     if 'A3I_DENSE_SHORT' in os.environ or 'LD_PRELOAD' in os.environ:
         sys.exit('unset lab overrides')
     data = b7_profile.conditions(count)
-    data['build'] = (root / 'build.txt').read_text().splitlines() if root != SHIPPED else []
-    for line in data['build'][1:]:
-        digest, name = line.split('  ')
-        if run.sha256(run.LAB.parent / name) != digest:
-            raise RuntimeError(f'dense manifest mismatch: {name}')
+    data['build'] = manifest(root) if root != SHIPPED else []
     progress.note('Checking router, governor and model files. Installed services stay up.')
     parity.register('qwen38')
     data.update(machine=parity.machine(), governor=run.sha256(gate2.GOVERNOR), presets=run.sha256(PRESETS),
@@ -178,12 +186,12 @@ def unload(data, key, pid, url=GOV):
     b7_profile.check(data)
 
 
-def selection(label):
-    data = begin(label, ['qwen38', 'small', 'mid', 'qwen4'], 0)
+def selection(label, root):
+    data = begin(label, ['qwen38', 'small', 'mid', 'qwen4'], 0, root)
     for name, enabled, floor, models in [('enabled', True, 512, ['qwen38', 'small', 'mid', 'qwen4']),
                                          ('disabled', False, 512, ['qwen38']), ('custom', True, 256, ['qwen38'])]:
         def check(row):
-            with router(data, row, DENSE, enabled, floor) as proc:
+            with router(data, row, root, enabled, floor) as proc:
                 for model in models:
                     expected = 64 if name == 'enabled' and model == 'qwen38' else floor
                     pid = load(data, row, proc.pid, model, expected)
@@ -193,6 +201,6 @@ def selection(label):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2 or not re.fullmatch(r'\w[\w-]*', sys.argv[1]):
+    if len(sys.argv) < 2 or sys.argv[2:] not in ([], ['--preview']) or not re.fullmatch(r'\w[\w-]*', sys.argv[1]):
         sys.exit(__doc__)
-    selection(sys.argv[1])
+    selection(sys.argv[1], PREVIEW if sys.argv[2:] else DENSE)

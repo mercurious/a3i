@@ -91,7 +91,7 @@ def main(label, mode=None, check=None):
     run.RES.mkdir(parents=True)
     parity.register(MODEL)
     b7_profile.watched()
-    arms = {None: ARMS, '--floor': {'floor': 'min_batch=64'}, '--arm': {'arm': f'lib={b7_router.ARM}'}}[mode]
+    arms = {None: ARMS, '--floor': {'floor': 'min_batch=64'}, '--arm': {'arm': ''}}[mode]
     order = [*arms, *reversed(arms)]
     data = b7_profile.conditions(len(order))
     del data['build']  # not the lab overlay: record the actual mapped libraries instead
@@ -99,6 +99,9 @@ def main(label, mode=None, check=None):
         prior = json.loads((run.RES.parent / check / 'panel.json').read_text())
         row, = [r for r in prior['runs'] if r['name'] == 'check-panel']
         control = json.loads((run.RES.parent / 'qwen38-host/cpu.json').read_text())
+        root = b7_router.BUILDS[prior.get('variant', 'arm')]
+        arms['arm'] = f'lib={root}'
+        data['build'] = b7_router.manifest(root)
         if not row.get('values') or 'error' in row:
             raise RuntimeError('ARM panel not qualified')
         data.update(checked=check, cpu_sha256=row['cpu'], request=control['request'], greedy=control['runs'][0]['tokens'])

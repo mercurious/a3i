@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""python3 b8.py LABEL   Qwen3.8 target-only verification at widths 1,2,4,8,16.
+"""python3 b8.py LABEL [--panel CHECK]  Qwen3.8 verification at widths 1,2,4,8,16.
 
 Use §4.59's Fedora control, all GPU and host weights, no draft. CPU checks
 before the model, then a separate placement process per arm before timing.
 Require identical fixed input tokens and one output row per input. A pass
 must beat its width in single steps even with perfect acceptance to pursue.
 No server speed or desktop verdict. Keep the dashboards up and router empty.
+--panel: only host weights on the CPU build checked by b7_panel.py. Use
+scheduler debugging for placement, never in the separate timed process.
 """
 import gzip
 import json
@@ -20,6 +22,7 @@ import time
 
 import b7_profile
 import b7_queue
+import b7_router
 import b7_turn
 import b7_widths
 import bench
@@ -88,6 +91,22 @@ def placement(path):
     return out
 
 
+def host_placement(path):
+    # Release binaries lack the profile overlay. Ignore reserve graphs before
+    # the first width marker. The destination assignment follows the node name.
+    node = re.compile(r'node #\s*\d+ \(\s*MUL_MAT\): .*?\[\s*(\w+) [^\]]*\] use=\d+,c=1:')
+    out, width = {}, None
+    with path.open(errors='replace') as f:
+        for line in f:
+            if line.startswith('verify width '):
+                width = int(line.split()[-1])
+                out[width] = dict(products={})
+            elif width and (m := node.search(line)):
+                group = out[width]['products'].setdefault(m[1], {width: 0})
+                group[width] += 1
+    return out
+
+
 def read_pass(proc, raw, width, count, layout):
     start = time.monotonic()
     proc.stdin.write(f'{width} {count}\n')
@@ -123,14 +142,19 @@ def measure(data, row, device, layout):
     b7_queue.lab_free()
     b7_profile.check(data)
     path = run.RES / (row['name'] + '.nodes')
-    env = dict(b7_profile.PACE, LD_LIBRARY_PATH=str(BIN), GGML_OP_OFFLOAD_MIN_BATCH='512',
+    panel = data.get('panel')
+    lib = panel['bin'] if panel else str(BIN)
+    env = dict(b7_profile.PACE, LD_LIBRARY_PATH=lib, GGML_OP_OFFLOAD_MIN_BATCH='512',
                GGML_VK_PACE_CTL=str(gate1.CTL))
     if layout:
-        env['A3I_PLACEMENT'] = str(path)
+        if panel:
+            env['GGML_SCHED_DEBUG'] = '2'
+        else:
+            env['A3I_PLACEMENT'] = str(path)
     gate1.CTL.unlink(missing_ok=True)
     row.update(env=env, device=device, layout=layout, work=[], mem_before=bench.mem_available_gb())
     errfile = run.RES / (row['name'] + '.stderr')
-    cmd = [EXE, BIN, run.MODELS[MODEL], device, 'layout' if layout else 'time']
+    cmd = [EXE, lib, run.MODELS[MODEL], device, 'layout' if layout else 'time']
     with errfile.open('x') as err, (run.RES / (row['name'] + '.log')).open('x') as raw, \
             subprocess.Popen(cmd, env=dict(os.environ, **env), text=True, stdin=subprocess.PIPE,
                              stdout=subprocess.PIPE, stderr=err) as proc:
@@ -147,6 +171,8 @@ def measure(data, row, device, layout):
             _, _, size, first = line.split()
             row.update(checkpoint_bytes=int(size), first=int(first), mapped=b7_profile.mapped(proc.pid, data['expected']),
                        cpu=run.mapped(proc.pid, ('libggml-cpu-', 'libllama.so', 'libomp')), mem_loaded=bench.mem_available_gb())
+            if panel and panel['cpu'] not in row['cpu'].values():
+                raise RuntimeError('the CPU library differs from the bitwise check')
             if 'queue global priority LOW' not in errfile.read_text():
                 raise RuntimeError('no LOW priority queue')
             gate1.pace_set(bench.BUDGET_US, 0, gate1.PACE_HEAVY_GRAPHS)
@@ -184,8 +210,12 @@ def measure(data, row, device, layout):
                 with path.open('rb') as src, gzip.open(path.with_suffix('.nodes.gz'), 'xb') as dest:
                     shutil.copyfileobj(src, dest)
     if layout:
-        row['placement'] = placement(path)
-        path.unlink()
+        if panel:
+            row['placement'] = host_placement(errfile)
+            b7_queue.archive(errfile)
+        else:
+            row['placement'] = placement(path)
+            path.unlink()
         for w in WIDTHS:
             want = {'CPU' if device == 'host' else 'Vulkan0': {w: 497}}
             if row['placement'][w]['products'] != want:
@@ -199,14 +229,15 @@ def measure(data, row, device, layout):
         print(device, 'tokens required per pass before draft costs', row['break_even_tokens'], flush=True)
 
 
-def main(label):
+def main(label, checked=None):
     run.RES = run.LAB / 'results/b7' / label
     run.RES.mkdir(parents=True)
     for sig in (signal.SIGALRM, signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, b7_queue.interrupt)
     parity.register(MODEL)
     b7_profile.watched()
-    data = b7_profile.conditions(2 * len(WIDTHS) * (ROUNDS+2))
+    devices = ('host',) if checked else ('host', 'gpu')
+    data = b7_profile.conditions(len(devices) * len(WIDTHS) * (ROUNDS+2))
     source = run.LAB / 'b8.cpp'
     headers = run.LAB.parent / 'build-src'
     cmd = ['clang++', '-O3', '-std=c++17', '-Wall', '-Wextra', '-Werror', f'-I{headers}/include',
@@ -222,14 +253,27 @@ def main(label):
                 context=8192, prefix=96, continuation=N, n_threads=6, n_threads_batch=4, flash_attn=True,
                 model=MODEL, machine=parity.machine(), files=parity.check_files(MODEL),
                 input_sha256=run.sha256(prior), tokens=tokens)
-    b7_profile.capture(data, 'check-products', 'widths', lambda row: check_products(data, row))
+    if checked:
+        prior = json.loads((run.RES.parent / checked / 'panel.json').read_text())
+        root = b7_router.BUILDS[prior.get('variant', 'arm')]
+        product, = [r for r in prior['runs'] if r['name'] == 'check-panel']
+        data['build'] = b7_router.manifest(root)
+        if product.get('error') or not product.get('values') or prior['build'] != data['build']:
+            raise RuntimeError('panel graph checks required before native verification')
+        data['panel'] = dict(checked=checked, bin=str(root / 'bin'), cpu=product['cpu'])
+        vk = root / 'bin/libggml-vulkan.so'
+        fedora = '/usr/lib64/libvulkan_asahi.so'
+        data['expected'] = {fedora: expected[fedora], str(vk): run.sha256(vk)}
+    else:
+        b7_profile.capture(data, 'check-products', 'widths', lambda row: check_products(data, row))
     for layout in (True, False):
-        for device in ('host', 'gpu'):
+        for device in devices:
             name = ('layout-' if layout else 'time-') + device
             b7_profile.capture(data, name, 'widths', lambda row: measure(data, row, device, layout))
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2 or not re.fullmatch(r'\w[\w-]*', sys.argv[1]):
+    if not ((len(sys.argv) == 2 or (len(sys.argv) == 4 and sys.argv[2] == '--panel'))
+            and all(re.fullmatch(r'\w[\w-]*', s) for s in sys.argv[1::2])):
         sys.exit(__doc__)
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[3] if len(sys.argv) == 4 else None)

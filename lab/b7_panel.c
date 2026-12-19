@@ -29,7 +29,8 @@ static void init_weights(struct ggml_tensor * a) {
     for (size_t i = 0; i < ggml_nbytes(a); ++i) raw[i] = draw();
     for (int64_t i = 0; i < ggml_nelements(a)/QK_K; ++i) {
         uint16_t values[] = {0x1800 + draw()%8192, 0x1800 + draw()%8192};
-        memcpy(raw + i*a->nb[0], values, a->type == GGML_TYPE_IQ4_XS ? 2 : 4);
+        if (a->type == GGML_TYPE_Q6_K) ((block_q6_K *) raw)[i].d = values[0];
+        else memcpy(raw + i*a->nb[0], values, a->type == GGML_TYPE_IQ4_XS ? 2 : 4);
     }
 }
 
@@ -98,9 +99,9 @@ int main(int argc, char ** argv) {
     // A function pointer from the main executable can name its PLT entry.
     if (!dladdr(dlsym(RTLD_NEXT, "ggml_graph_compute"), &info)) return 2;
     fprintf(stderr, "CPU %s\n", info.dli_fname);
-    const enum ggml_type types[] = {GGML_TYPE_Q5_K, GGML_TYPE_IQ4_XS, GGML_TYPE_Q4_K};
+    const enum ggml_type types[] = {GGML_TYPE_Q5_K, GGML_TYPE_IQ4_XS, GGML_TYPE_Q4_K, GGML_TYPE_Q6_K};
     size_t total = 0;
-    for (int t = 0; t < 3; ++t) {
+    for (size_t t = 0; t < sizeof(types)/sizeof(*types); ++t) {
         if (!ref) {
             const int widths[] = {1, 4, 8, 16, 64};
             for (int i = 0; i < 5; ++i) run(types[t], 2048, widths[i], 5120, 1, 0, i ? 4 : 6, NULL, 0);

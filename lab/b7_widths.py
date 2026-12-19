@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""python3 b7_widths.py LABEL [--dense] WIDTH...  (Qwen3.8 host-weighted products)
+"""python3 b7_widths.py LABEL [--dense|--preview] WIDTH...  (Qwen3.8 host-weighted products)
 
 For each new width, test all 33 distinct wide products from §4.59 against
 CPU, with the same quantization and strides. Require every match before
 server timing. No new tile, no speed comparison. Fedora, the shipped Vulkan
-backend (or --dense: the private router's backend) and the §4.59 harness
+backend (or --dense/--preview: the private router's backend) and the §4.59 harness
 with initialized sentinels. Router empty.
 """
 import json
@@ -45,7 +45,7 @@ def products(widths):
     return inputs
 
 
-def main(label, widths, dense):
+def main(label, widths, variant):
     run.RES = run.LAB / 'results/b7' / label
     run.RES.mkdir(parents=True)
     b7_profile.watched()
@@ -57,16 +57,16 @@ def main(label, widths, dense):
     # Dynamic backend discovery starts beside the executable. Use the harness
     # in isolation; never place a test binary beside the live model server.
     builds = b7_profile.BIN.parents[1]
-    root = builds / ('dense-check' if dense else 'host-check') / 'bin'
+    root = builds / (variant + '-check') / 'bin'
     root.mkdir(parents=True, exist_ok=True)
     exe = root / 'test-backend-ops'
     shutil.copy2(b7_profile.BIN / exe.name, exe)
     data['harness'] = run.sha256(exe)
     if not any(line.startswith(data['harness'] + '  ') and line.endswith('/bin/test-backend-ops') for line in data['build']):
         raise RuntimeError('test harness does not match §4.59')
-    installed = (builds / 'dense' if dense else gate1.PACED_DIR) / 'bin'
-    if dense:
-        data['dense'] = (installed.parent / 'build.txt').read_text().splitlines()
+    installed = (gate1.PACED_DIR if variant == 'host' else builds / variant) / 'bin'
+    if variant != 'host':
+        data[variant] = (installed.parent / 'build.txt').read_text().splitlines()
     for lib in installed.glob('libggml-*.so'):
         link = root / lib.name
         if not link.is_symlink():
@@ -94,8 +94,8 @@ def main(label, widths, dense):
 
 
 if __name__ == '__main__':
-    dense = sys.argv[2:3] == ['--dense']
-    values = sys.argv[3:] if dense else sys.argv[2:]
+    variant = sys.argv[2][2:] if len(sys.argv) >= 3 and sys.argv[2] in ('--dense', '--preview') else 'host'
+    values = sys.argv[2:] if variant == 'host' else sys.argv[3:]
     if not values or not re.fullmatch(r'\w[\w-]*', sys.argv[1]) or not all(s.isdigit() and 1 <= int(s) <= 512 for s in values):
         sys.exit(__doc__)
-    main(sys.argv[1], list(map(int, values)), dense)
+    main(sys.argv[1], list(map(int, values)), variant)

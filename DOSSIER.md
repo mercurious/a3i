@@ -5038,6 +5038,118 @@ kill or suspend. No draft, es2gears or Chrome, **not a desktop gate**.
   Do not copy its width. Test the new ARM panels separately before
   considering the embedded MTP layer on the hybrid.
 
+### 4.78 B7: completing the ARM panel, including q6_K
+
+2026-12-19, AC, M1 Max, Tern Reduce Motion on, both dashboards open
+and shown at the sampled boundaries. No new halt, fault, timeout,
+suspend or OOM kill. Results in `lab/results/b7/`.
+
+**First ARM worker, one observation each.** §4.74's fixed exchanges,
+`agent-arm-clean1/` and `agent-arm-scroll1/`, 01:30–01:36, 0.62–1.07
+other cores. Both calls and the answer correct, same rendered histories,
+same cache counts, zero paced submits. Returns 78.88 s without Chrome,
+78.78 scrolling, worst 116.7 / 113.8 FPS; 5.1 and 4.6% late on the two
+reads beside Chrome. Faster than §4.74's CPU but still under the frame bar.
+These are **not** the final preview binaries.
+
+**q6_K.** From the export, q6_K is 11.76% of weights touched generating
+but 6.12% of the 24.08 billion weights in wide prompt products: the
+248,320-row output projection and three last-layer products are only
+one column reading. Each scale covers 16 values. Unpack the two high
+bits into positions four and five, subtract 32 on each byte before
+the signed dot and accumulate integers over the original groups.
+Reuse that extraction in the single-column and four-column kernels.
+
+- `panel-q6/`, `host-q6/`, 01:46–01:48. CPU `18ff26f3bde2…`.
+  598,284 floats equal with panels off and on, including q6_K.
+  §4.70's hybrid request: **23.75 / 23.75 s**, 8.80 / 9.04 t/s
+  reading, 4.91 / 4.80 generating. All 64 greedy ids matched both times,
+  worst 117.5 / 115.5 FPS overall. 0.68 / 0.69 other cores during
+  requests, 30.64 GiB or more available. One run of two requests.
+- The four-column q6_K product still cost 70% of stock, against 38–50%
+  on IQ4_XS and q5_K in §4.75. Clang's ARM output had **four** SDOT
+  instructions in the inner loop with shifting addresses, scales and
+  shifts. Unroll the 16 groups with the offsets and shifts constant:
+  64 SDOTs in the block loop, no spills there. Then do it for q4_K
+  and q5_K's four groups too. IQ4_XS was already unrolled.
+- `panel-plane/`, `panel-all-planes/` (01:50–01:51): the one ARMv8.2
+  CPU target only. `preview-panel/` (01:55): all variants and the
+  full server, **CPU `06f842a26760…`**. The initial preview build
+  stopped after linking, before its manifest, when the build script
+  changed underneath it (`preview-link/`); no test used that build.
+  All three comparisons have the same 598,284 reference values by
+  hash `a64bdff792…` and every one matched. 0–1.09 other cores over
+  the short graph measurements. µs for §4.75's 2,048 × 4 by 5,120,
+  medians of three:
+
+  | Product | Original CPU in preview comparison | q6 added | q6 unrolled | All planes | Preview |
+  |---|---:|---:|---:|---:|---:|
+  | q5_K | 381.7 | 207.7 | 194.0 | 166.7 | 167.0 |
+  | IQ4_XS | 343.3 | 164.6 | 131.1 | 131.1 | 131.2 |
+  | q4_K | 279.2 | 209.6 | 169.4 | 136.1 | 136.6 |
+  | q6_K | 527.3 | 365.6 | 169.8 | 170.3 | 169.5 |
+
+The q6_K loop change did not target IQ4_XS or q4_K. Their improvement
+between the first two trials is not attributed to the q6_K change.
+Take the last build through the turn and cold checks; do not project
+single-core or small matrix time directly onto generation.
+
+### 4.79 B8: the panels change the verification decision
+
+Same fixed 96 + 16 ids, one 163,188,532-byte checkpoint, every logit,
+thread counts, CPU placement and three rounds as §4.77. AC, both
+dashboards shown, no frame comparison. `lab/b8.py` with `--panel` on
+`panel-q6` at 01:49–01:50, `preview-panel` at 01:55–01:57. 0.32–0.45
+other cores, ≥35.10 GiB available after prefix, no halt, fault, timeout,
+suspend or OOM kill. These are the exact server libraries. The separate
+layout processes used b13019's scheduler log, only nodes assigned after
+the width marker, 497 products on CPU at all five widths. `verify-arm6/`,
+`verify-preview/` in `lab/results/b7/`.
+
+| Width | Original CPU ms | With q6_K ms | Preview ms | Preview break-even tokens |
+|---:|---:|---:|---:|---:|
+| 1 | 227.05 | 209.46 | 224.48 | 1 |
+| 2 | 529.06 | 439.27 | 455.77 | 2.03 |
+| 4 | 1,001.66 | 591.04 | 507.55 | 2.26 |
+| 8 | 1,929.55 | 1,118.26 | 961.29 | 4.28 |
+| 16 | 3,674.68 | 2,256.36 | 1,944.21 | 8.66 |
+
+- The recorded winner ids, margins and logit difference summaries against
+  width one match §4.77's CPU in all rounds. The changed winner at row
+  12 is still there. These summaries are not a cross-build comparison
+  of every raw score.
+- Four rows are now cheaper than three single steps. **Try native MTP
+  with three proposals**, not one. Then try the eight-position DFlash2
+  separately. At 4.6 tokens a cycle (§4.54, different engine and work)
+  the latter has only about 71 ms left for the entire draft, rejection
+  and replay cost. The test is a completed request, not that estimate.
+
+### 4.80 B7: integrated preview checks
+
+2026-12-19 01:55–02:06, AC, Tern Reduce Motion on and both dashboards
+shown, live router empty. Same binary for all checks: `lab/b7-server
+--preview`, b13019 plus the shipped patches and the changes in §§4.72,
+4.75 and 4.78. Server `357d4cbd5ec0…`, implementation `f3e8cc9c4727…`,
+CPU `06f842a26760…`, Vulkan `ec7f7f5a4b83…`, Fedora `9db58d81fd7d…`.
+No private driver, cooperative paths or speculative decoding.
+
+- `preview-panel/` and `verify-preview/` in `lab/results/b7/` are
+  §§4.78–4.79. `preview-products/`: **264/264 CPU comparisons** on
+  Vulkan, all 33 shapes at 64, 71, 92, 233, 276, 305, 511 and 512.
+  `preview-edges/`: that CPU, backend and driver by hash in the private
+  router; 0 / 230 / 2,178 / 2,220 paced submits on the four requests of
+  §4.73, checkpoints exactly 63 / 64 / 511 / 512. 0.35 / 0.42 other cores.
+- `preview-select/`: all six §4.72 worker choices repeated. 0.27–0.48
+  other cores, ≥17.35 GiB available after each load. Nothing written to
+  the installation. This is the worker configuration test, not the
+  cold bench.
+- `preview-greedy/`: two §4.70 requests, original 512 threshold. 0.72 /
+  0.75 other cores, ≥30.57 GiB available afterwards. **Same 64 greedy
+  ids** in both. 10.58 / 10.56 t/s reading, 4.85 / 4.59 generating.
+  End 22.05 / 22.81 s (34.8 / 32.9% off §4.70). Worst 115.0 / 118.8
+  FPS reading, 116.4 / 116.8 generating. No halt, timeout, fault, OOM
+  kill or suspend in any of the checks. No release from this result.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5142,6 +5254,9 @@ decode runs unpaced (§4.9).
 | B7. ARM products | **Bitwise and local cost checks passed** (§4.75). Four-column panels in the activation workspace, ordinary weight order. | 448,713 graph outputs equal; verify turns separately | Keep the installed CPU library. |
 | B7. ARM hybrid | **64/64 greedy ids twice**, 23–25% off the 96-in request; no material generation gain (§4.76). | Same work, ≥5% and frames | One of two missed frames; check cached tasks. |
 | B8. Fixed verification | **Original CPU fails even at perfect acceptance**, GPU width two costs 1.61 single steps (§4.77). | Actual placement, synchronized cost, all logits | No draft without room for its costs. |
+| B7. ARM planes | **598,284 outputs matched** on each build (§4.78). | Compare with b13019 before timing; no weight copy | Keep the prior worker as control. |
+| B8. Preview widths | **Four and eight have headroom** on the CPU (§4.79), two do not. | Include the actual draft and rejection cost next | Width is not predicted progress. |
+| B7. Preview integration | **Numerics, selection and edges passed**, short request under the desktop bar (§4.80). | Same binaries for product checks, switch, fallback and greedy answer | Keep isolated through the workload gates. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 b7_panel.py LABEL   after b7-server --arm
+"""python3 b7_panel.py LABEL [--arm6|--preview]   after the matching b7-server build
 
 Compare graph outputs bit for bit before timing. Shipped vs the ARM
 build with its four-column panel off and on. Same direct GGUF weights,
@@ -19,22 +19,22 @@ import run
 
 
 CPU = 'libggml-cpu-armv8.2_2.so'
-ROOT = svc.ARM
 
 
-def main(label):
-    data = svc.begin(label, [], 0, ROOT)
-    exe = ROOT / 'panel'
+def main(label, root):
+    data = svc.begin(label, [], 0, root)
+    data['variant'] = root.name
+    exe = root / 'panel'
     ggml = run.LAB.parent / 'build-src/ggml'
     cmd = ['clang', '-std=gnu11', '-O3', '-Wall', '-Wextra', '-Werror', f'-I{ggml}/include', f'-I{ggml}/src',
-           str(run.LAB / 'b7_panel.c'), '-o', str(exe), '-L' + str(ROOT / 'bin'), '-l:' + CPU, '-lggml-base', '-ldl']
+           str(run.LAB / 'b7_panel.c'), '-o', str(exe), '-L' + str(root / 'bin'), '-l:' + CPU, '-lggml-base', '-ldl']
     subprocess.run(cmd, check=True)
     data.update(compile=cmd, source=run.sha256(run.LAB / 'b7_panel.c'), exe=run.sha256(exe))
     order = ['shipped', 'dot', 'panel']
 
     def compare(row, name, action, ref=None):
         b7_profile.watched()
-        lib = (svc.SHIPPED if name == 'shipped' else ROOT) / 'bin'
+        lib = (svc.SHIPPED if name == 'shipped' else root) / 'bin'
         env = dict(LD_LIBRARY_PATH=str(lib), GGML_CPU_TILED_MM='0' if name == 'dot' else '1')
         row.update(env=env, variant=name, action=action, cpu=run.sha256(lib / CPU), base=run.sha256(lib / 'libggml-base.so'))
         log = run.RES / (row['name'] + '.log')
@@ -52,11 +52,11 @@ def main(label):
             print(name, status, count, 'values', flush=True)
         else:
             row['us'] = {' '.join(fields[:4]): float(fields[-1]) for fields in map(str.split, lines)}
-            if len(row['us']) != 15:
+            if len(row['us']) != 20:
                 raise RuntimeError(f'incomplete CPU timings: {log}')
 
     progress.note('ARM: checking every output against the installed CPU, including row and batch tails.')
-    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
         ref = os.path.join(tmp, 'values')
         for name in order:
             action = 'record' if name == 'shipped' else 'check'
@@ -75,6 +75,6 @@ def main(label):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2 or not re.fullmatch(r'\w[\w-]*', sys.argv[1]):
+    if len(sys.argv) < 2 or sys.argv[2:] not in ([], ['--arm6'], ['--preview']) or not re.fullmatch(r'\w[\w-]*', sys.argv[1]):
         sys.exit(__doc__)
-    main(sys.argv[1])
+    main(sys.argv[1], svc.BUILDS[sys.argv[2][2:]] if sys.argv[2:] else svc.ARM)

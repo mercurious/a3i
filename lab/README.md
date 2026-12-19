@@ -465,8 +465,16 @@ translation unit for comparison. `b7_panel.py` builds `b7_panel.c` against
 the ggml ABI, runs the installed and candidate libraries in separate
 processes, and checks every output before timing any graph. No model
 loads. `dot` disables the panel via b13019's `GGML_CPU_TILED_MM=0`.
-Use `b7_agent.py` with `arm` for the 512 floor or `combined` with
-`A3I_DENSE_SHORT=1` on the private router.
+`./b7-server --arm6` adds `perop/b7-arm6.patch` for q6_K. `--preview`
+adds `perop/b7-unroll.patch` too. These have separate manifests. For
+the intermediate CPU-only build configure just as in `b7-server` with
+Vulkan off and build `ggml-cpu-armv8.2_2` only. `panel-plane/planes.patch`
+was the first unroll, q6_K only. `b7_panel.main(label, build_dir)` uses
+a build with `build.txt` and its `bin` libraries.
+
+Use `b7_agent.py` with `preview` for the 512 floor, `short` for
+`A3I_DENSE_SHORT=1` on the private preview router. `arm` is §4.75's
+earlier CPU build.
 
 **B8 target widths** (`../DOSSIER.md` §4.77). `b8.py` builds `b8.cpp`
 against `../deps/b7/server/bin` and the b13019 headers. Use `./b7-server`
@@ -791,13 +799,17 @@ python3 b7_cpu.py <new-label>       # hybrid, CPU, CPU without repacking and rev
 python3 b7_widths.py <check-label> 64 92 128 511  # §4.59's 33 wide products per width, CPU agreement
 python3 b7_cpu.py <new-label> --floor <check-label>  # 64 instead of 512 in a hybrid lab child
 python3 b7_router.py <new-label>    # after ./b7-server --dense: six loads, selection and fallback only
+# The integrated build: ./b7-server --preview, then b7_router.py <new-label> --preview and
+python3 b7_widths.py <check-label> --preview 64 71 92 233 276 305 511 512
 python3 b7_widths.py <check-label> --dense 64 71 233 276 305 511 512  # actual candidate, tool widths and edges
 python3 b7_boundary.py <new-label> <check-label>  # check the two sides of 64 and 512 at the worker
-python3 b7_agent.py <new-label> shipped clean  # shipped|dense|arm|combined, clean|scroll, optional rounds (1–3)
+python3 b7_agent.py <new-label> shipped clean  # shipped|dense|arm|preview|short, clean|scroll, optional rounds (1–3)
 python3 b7_dot.py <new-label>       # isolated CPU dot comparison
 python3 b7_panel.py <check-label>   # after ./b7-server --arm: CPU graphs, bitwise then timing
 python3 b7_cpu.py <new-label> --arm <check-label>  # require §4.70's 64 greedy ids
 python3 b8.py <new-label>          # target-only width test: CPU and GPU, no draft
+python3 b7_panel.py <check-label> --preview  # exact CPU library for the preview; --arm6 for the prior version
+python3 b8.py <new-label> --panel <check-label>  # host-weighted verification with that library
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
@@ -980,6 +992,10 @@ says where.
 | `results/b7/dot-1/`, `results/b7/panel-1/`, `results/b7/panel-symbol/` | 12-19 01:07, 01:26–01:27 | B7 (`../DOSSIER.md` §4.75). AC, 0.79 / 0.20–0.52 other cores. `dot.json`, `probe.patch`, `panel.json`, the initial library lookup failure and logs. 7,168 bitwise matches on the two vector reductions and 448,713 on the complete CPU graphs with the panel off and on |
 | `results/b7/host-arm/`, `results/b7/agent-arm1/` | 12-19 01:27–01:29 | B7 (`../DOSSIER.md` §4.76). AC, 0.74 / 0.71 other cores. Same 64 greedy ids on both servers, shorter CPU reads. `cpu.json`, server and run logs. The next preflight stopped at the console's recognition of a recent earlier log before starting any server |
 | `results/b7/verify-widths/`, `results/b7/verify-control/` | 12-19 01:36–01:45 | B8 (`../DOSSIER.md` §4.77). AC, 0.32–0.37 other cores. First preflight error, then 203 CPU matches, 497 products on each requested device per pass. Original CPU width two cost 2.33 single steps; GPU 1.61. `widths.json`, `verify.ops`, placement, test and timing logs |
+| `results/b7/agent-arm-{clean,scroll}1/` | 12-19 01:30–01:36 | B7 (`../DOSSIER.md` §4.78). First ARM panel on one pair of tool returns per condition. AC, 0.62–1.07 other cores. Correct answers, still under the frame bar |
+| `results/b7/{panel-q6,host-q6,panel-plane,panel-all-planes,preview-link,preview-panel}/` | 12-19 01:46–01:55 | B7 (`../DOSSIER.md` §4.78). AC, 0–1.09 other cores. q6_K extension, greedy check, constant shifts then final CPU build. `panel.json`, `cpu.json`, logs and first unroll patch. All 598,284 CPU outputs matched in every comparison |
+| `results/b7/verify-{arm6,preview}/` | 12-19 01:49–01:57 | B8 (`../DOSSIER.md` §4.79). AC, 0.32–0.45 other cores. Same width-one differences as the control; preview break-even 2.26 tokens at four, 4.28 at eight. `widths.json`, scheduler log and native outputs |
+| `results/b7/preview-{products,edges,select,greedy}/` | 12-19 01:57–02:06 | B7 (`../DOSSIER.md` §4.80). AC, 0.27–0.75 other cores. Integrated CPU and Vulkan libraries, 264 CPU matches, four boundary and six selection checks, 64 identical greedy ids in both controls. `widths.json`, `boundary.json`, `selection.json`, `cpu.json`, test inputs and logs |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 
