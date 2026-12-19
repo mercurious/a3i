@@ -10,7 +10,7 @@ slices of a few milliseconds while somebody is using the machine for light-to-me
 - Dashboard server for rendering model analytics
 
 ## Proven Use Case Examples
-- After a macOS software update, Asahi Linux loses its default boot. After restarting into Asahi Linux, Qwen4 on a3i in Pi was able to use ASKPASS and find the `asahi-bless` package to restore the desired default boot in about 15 minutes. The user only had to enter the prompt for help and their `sudo` password at the prompt.
+- **Onboard Tech Support**: After a macOS software update, Asahi Linux loses its default boot. Once booted back into Asahi Linux, Qwen4 on a3i in Pi figured out how to use ASKPASS to get `sudo` after it found the `asahi-bless` package to restore the desired default boot, all in about 15 minutes. The user only had to enter the prompt for help in `pi` and their `sudo` password at the prompt.
 
 ## Benchmarks
 a3i is faster than stock llama.cpp on Vulkan in Asahi Linux but macOS on Metal remains faster.
