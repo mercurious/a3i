@@ -61,18 +61,18 @@ Medians of three, AC, after load, no scripted scrolling, 0.57–1.00 other CPU
 cores. The scrolling control for the file tools had two GPU halts after its
 last answer (`DOSSIER.md` §4.88, §4.93–4.94).
 
-M1 Max 64 GB on AC, no scripted foreground load, 0.45–1.07 CPU cores busy alongside
-the worker. Three cold requests per model through the private preview at 65,536
-tokens, compared with the last speed entry (12-14 at 8,192). `DOSSIER.md` §4.90
+M1 Max 64 GB on AC, no scripted foreground load, 0.55–0.85 CPU cores busy alongside
+the worker. Three cold requests per model through the corrected preview at 65,536
+tokens, compared with the last speed entry (12-14 at 8,192). `DOSSIER.md` §4.101
 includes the scrolling and installed blocks and the earlier 65,536 comparison.
-**Not a release:** the desktop missed 118 FPS and Chrome was 6.1–12.4% late
+**Not a release:** the desktop missed 118 FPS and Chrome was 6.5–11.8% late
 reading, above 1.1%. The installed defaults and charts have not changed.
 
 | Model | Prompt t/s | Of 12-14 | Generation t/s | Of 12-14 | Worst FPS prompt / generation |
 |---|---:|---:|---:|---:|---:|
-| Gemma-4-E4B q4_0 | 310.5 | 94% | 19.4 | 97% | 112.9 / 113.4 |
-| Inkling-2-Mini UD-Q4_K_XL | 105.9 | 95% | 6.7 | 88% | 91.0 / 114.0 |
-| Qwen4-35B-A3B UD-Q4_K_XL | 200.9 | 94% | 15.5 | 99% | 92.8 / 114.6 |
+| Gemma-4-E4B q4_0 | 316.6 | 96% | 19.7 | 98% | 113.6 / 111.6 |
+| Inkling-2-Mini UD-Q4_K_XL | 106.6 | 96% | 7.0 | 92% | 93.4 / 117.6 |
+| Qwen4-35B-A3B UD-Q4_K_XL | 201.3 | 94% | 15.9 | 102% | 101.9 / 116.7 |
 
 ## 2026-12-18
 

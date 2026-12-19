@@ -5920,6 +5920,45 @@ One diagnostic on each side. All 12 replies correct.
   avoided a long rebuild; neither the changed first cut nor the cache
   protects every frame at depth.
 
+### 4.101 Cold regression of the storage-safe preview
+
+12-19 06:23–06:50. `BENCH_ROUTER=agent python3 bench.py run
+2026-12-19-range`, `lab/results/bench/`. Same three models, requests,
+65,536 context, three rounds, Tern Reduce Motion and both dashboards
+as §4.90. AC, preemption on. **This is the corrected worker**:
+§4.90's entry point and CPU, implementation `5a744401e590…`,
+libllama `0724d69a3633…`, Vulkan `9d973b1a34b1…`. In this build the
+matmul code and the first cut differ. No draft, no earlier offload
+selected for these three. Same live binaries as §4.90, same Fedora
+driver `9db58d81fd7d…` on both paths. The private governor stayed at
+8 ms. The live governor was idle, 16 ms at both ends of every request.
+Medians of rates and Chrome late fraction reading, worst eligible 5 s
+windows. The time at the machine was not reserved.
+
+| Model, block | Read / generation t/s | Worst FPS read / generation | Late | Other cores | Least available GiB |
+|---|---:|---:|---:|---:|---:|
+| Gemma clean | 316.6 / 19.7 | 113.6 / 111.6 | – | 0.55–0.64 | 46.68 |
+| Gemma scroll | 292.2 / 18.3 | 112.9 / 111.8 | 6.5% | 0.80–0.85 | 46.02 |
+| Gemma installed | 333.4 / 19.8 | 76.6 / 112.2 | – | 0.67–0.68 | 46.83 |
+| Inkling clean | 106.6 / 7.0 | 93.4 / 117.6 | – | 0.83–0.85 | 22.14 |
+| Inkling scroll | 100.7 / 6.6 | 95.0 / 115.7 | 11.8% | 1.06–1.08 | 21.46 |
+| Inkling installed | 110.8 / 7.1 | 73.2 / 117.4 | – | 0.84–0.89 | 22.14 |
+| Qwen4 clean | 201.3 / 15.9 | 101.9 / 116.7 | – | 0.81–0.84 | 16.69 |
+| Qwen4 scroll | 190.2 / 15.5 | 104.1 / 117.0 | 8.8% | 0.99–1.05 | 16.06 |
+| Qwen4 installed | 204.3 / 15.7 | 81.3 / 117.4 | – | 0.79–0.87 | 16.79 |
+
+- **No cold release.** Against the preceding preview, the clean rows
+  retained 101.9 / 101.4%, 100.7 / 104.6% and 100.2 / 102.5% of prompt /
+  generation speed. Against §4.51 at the same context those are 98.3 /
+  98.4%, 97.7 / 92.8%, 97.7 / 104.1%. The live Inkling control is also
+  down, at 90.5% of its earlier installed generation rate. No claim that
+  the private changes caused or recovered that difference. Neither
+  router met the frame requirement.
+- All 27 answers at the requested lengths with zero cached tokens.
+  No change to the three live cache files by inode, size or mtime,
+  even across the two benches. Four halts throughout, no further
+  fault, timeout, OOM kill or suspend. The services remained up.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6047,6 +6086,7 @@ decode runs unpaced (§4.9).
 | 4. Agent continuity | **Short replay completed** (§4.98). Summary alone failed with reuse both on and off. Retaining the tool records worked. | Actual inputs, changed file, appended and fresh handoff, overlapping title, scroll and presentation feedback | No new client policy imposed by the proxy. |
 | B9. Dense scratch and first dispatch | **5,991-token worker abort**, then 30/30 CPU comparisons on each repair, 98.7 → 24.4 ms longest wait (§4.99). | Actual range and alignment limits, same greedy ids, ≥95% speed and ≥50% off longest wait | Require the real long input and cold regression again. |
 | Gate 4 at depth | **All 12 answers correct** (§4.100); cold frame losses remain. | 1,531 and 6,393 reused both sides of the old threshold, 207 evaluated | No new eviction heuristic. |
+| Corrected cold worker | **27/27 cold lengths, frames failed** (§4.101). | Storage-safe backend and the real installed units, no slot changes | No release. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened

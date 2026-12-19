@@ -1,0 +1,3434 @@
+{
+ "boot": {
+  "boot_s": 48760,
+  "suspended_s": 0,
+  "suspends": 0,
+  "gpu_halts": 4,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 10,
+ "power": "AC",
+ "build": [
+  "b13019 7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2",
+  "7a169060524de98af2685dc4fa1f787a221de4c95aa5e76a03356f21325dd7a0  patch/ggml-vulkan-pace.patch",
+  "761a92c113c3dd52598ad94bae1c379c81fb42243e571f53c3a86befe6abf945  patch/ggml-vulkan-low-priority.patch",
+  "6e3be90bba493620d76d4eeba011bd9e52f4c21bfb82c4799d7646a684f21d12  patch/ggml-vulkan-honeykrisp-tiles.patch",
+  "e725b4a6fd4a9a910da558f65428e6927bea8d255cadb5d26308a5b405197a4a  patch/llama-server-cache.patch",
+  "1f0d8709ca43ae7d0cf9a5ebd8238c2294b1ae67b9e9c108af94cbbff9065c6a  lab/perop/b7-dense.patch",
+  "529a16adfa1b488dade2a8f4940035acdc3aaba76d302a0abe13e05246a750f8  lab/perop/b7-dot.patch",
+  "3fc1a7c054f3ddd62aeaa1d6b8e2620875e3778f36ddb56a1973eff61634bd65  lab/perop/b7-panel.patch",
+  "34eb336f4abb0db121929fbf816fc109bd7734ad766a27098b0af214160209ed  lab/perop/b7-arm6.patch",
+  "2f7ffebecadf3f287c5e635bc35341dfe59ab59321ce8235eecb5fddb2ec4a93  lab/perop/b7-unroll.patch",
+  "dadf264b8a1968296b065b99b798ed37fcec9c879bcdc047f7fc1931fecc5501  lab/perop/b8-pool.patch",
+  "95bf251f1eb6d009c269144314dd9dbc29d4c3a14964f4305fad512747f1fc31  lab/perop/b6-branch.patch",
+  "eaa3d9532d21667f9ed61d94d373ff9bd7cff7d33fb703b8e1665278a57fc211  lab/perop/b8-frontier.patch",
+  "675d15477f86b5cc3965411a8a19451d5727256f4d2334a31c096885843a77d4  lab/perop/b7-range.patch",
+  "f2a0cd8e529020555fea32c2bb2cf72d8d5cb018ecc72fd4f7079bd2aa54646c  lab/perop/b9-matrix.patch",
+  "75568bbc6d1a66343ba442383a48f5bf42c6495196d1dd2a0360245f7e352b21  lab/perop/export-test.patch",
+  "371c5b010f47e6d0ad34ce44e1c7f495888b0edd0f67400c93608bd24a4f1ef6  deps/b7/agent/bin/llama-server",
+  "5a744401e5905f80fdec75d71870e0e7a7a5b209c5a619128e0b7e7f42c8f833  deps/b7/agent/bin/libllama-server-impl.so",
+  "461f705bf0a753d70b8eed4fc2219f2e26d9552ecc99cfaff38da2dbf12c2280  deps/b7/agent/bin/libllama-common.so",
+  "0724d69a363328f176d791a2e0342db21587bde86c003fe07d3fc2d873ca83f8  deps/b7/agent/bin/libllama.so",
+  "28f1ea0519bf0f40c4bc4f784748ef78cbccc03cad1eef7941f4989d0653be93  deps/b7/agent/bin/libggml-cpu-armv8.0_1.so",
+  "92ef67ecc057db049b723aa2582f77c68733fa2907110b315efdccadd41b4223  deps/b7/agent/bin/libggml-cpu-armv8.2_1.so",
+  "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626  deps/b7/agent/bin/libggml-cpu-armv8.2_2.so",
+  "dd04a6b30dd7d65dfd5dced23297001fce161b43f78553f6094c06d1ff88b89e  deps/b7/agent/bin/libggml-cpu-armv8.2_3.so",
+  "5e3fd37f54613a2a44e4b4829f2b8c36632b897623ed05e2c3cef4eb67e1fbb5  deps/b7/agent/bin/libggml-cpu-armv8.6_1.so",
+  "f224f9df66b1d5a660290bbd89f321e1fd92ab32196c629c42546f9d443c7903  deps/b7/agent/bin/libggml-cpu-armv8.6_2.so",
+  "e87e70a8cd7158c219d9cb97f9751036e469df23e8e080ec0a054caa3585cdb7  deps/b7/agent/bin/libggml-cpu-armv9.2_1.so",
+  "5d6ef8abeb2658ffb9ccd2646a549d0ba8ecfc726f424c6f255a61e4dddea0f2  deps/b7/agent/bin/libggml-cpu-armv9.2_2.so",
+  "744a71611f77fcf96d5c18a19889db403698ca45da078153d28c7688e0f5c3ee  deps/b7/agent/bin/test-backend-ops",
+  "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d  deps/b7/agent/bin/libggml-base.so",
+  "9d973b1a34b1097a88ecfadd947bc3382041869cb73a9e56f134d5d79554c65a  deps/b7/agent/bin/libggml-vulkan.so"
+ ],
+ "runs": [],
+ "machine": {
+  "chrome_version": "Google Chrome 159.0.8154.112",
+  "kernel": "7.3.4-dpalt6.asahi.fc45.aarch64+16k",
+  "preemption": true,
+  "mesa": "Mesa 26.3.2",
+  "mesa_rpm": "mesa-vulkan-drivers-26.3.2-2.fc45.aarch64",
+  "boot": {
+   "boot_s": 48760,
+   "suspended_s": 0,
+   "suspends": 0,
+   "gpu_halts": 4,
+   "oom_kills": 0
+  },
+  "llama_server_stock": "version: 1.1.1-dev (build 13019, commit 2b6867fad)",
+  "llama_server_paced": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "paced_vulkan_sha256": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+  "a3i_commit": "c6dcd73",
+  "governor_commit": "01873e6"
+ },
+ "governor": "483531a76cb3c8ab0b2e13a0463da28b19f9c5a09877e901d233439b82a1f9e9",
+ "presets": "4a83121ff65373e057bb0d9f82a286d9d199676b9823d0504a76fa6cacc88c82",
+ "files": {
+  "small": {
+   "gemma-4-E4B_q4_0-it.gguf": "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee"
+  },
+  "mid": {
+   "Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf": "e64276656f072e9b2197a61723667cbdb71da66a716ffd966e572c21088f3cd3"
+  },
+  "qwen4": {
+   "Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
+   "Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+  }
+ },
+ "label": "2026-12-19-range",
+ "models": {
+  "small": {
+   "setup": {
+    "c": "65536"
+   },
+   "blocks": {
+    "clean": [
+     {
+      "server_cpu_cores": 0.67,
+      "first_body_byte_s": 48.219,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 21455.894,
+       "prompt_per_token_ms": 3.1589949941107185,
+       "prompt_per_second": 316.5563737404743,
+       "predicted_n": 512,
+       "predicted_ms": 26751.553,
+       "predicted_per_token_ms": 52.351375733855186,
+       "predicted_per_second": 19.101694768898092
+      },
+      "prefill": {
+       "tok_s": 316.56,
+       "seconds": 21.46,
+       "gears_fps_windows": [
+        117.119,
+        118.305,
+        115.016,
+        115.792
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 59.97,
+        "AC Input Power": 54.85,
+        "3.8 V Rail Power": 11.5,
+        "Heatpipe Power": 52.44,
+        "Fan 1 rpm": 3648.58,
+        "Fan 2 rpm": 3938.74,
+        "NAND Flash Temperature C": 37.84,
+        "Battery Hotspot C": 31.3,
+        "Charge Regulator Temp C": 51.98,
+        "WiFi/BT Module Temp C": 57.67,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 85
+       }
+      },
+      "decode": {
+       "tok_s": 19.1,
+       "seconds": 26.76,
+       "gears_fps_windows": [
+        112.8,
+        111.6,
+        114.309,
+        112.31
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 56.15,
+        "AC Input Power": 53.83,
+        "3.8 V Rail Power": 17.87,
+        "Heatpipe Power": 41.07,
+        "Fan 1 rpm": 3485.42,
+        "Fan 2 rpm": 3763.15,
+        "NAND Flash Temperature C": 37.7,
+        "Battery Hotspot C": 31.38,
+        "Charge Regulator Temp C": 53.64,
+        "WiFi/BT Module Temp C": 61.29,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 106
+       }
+      },
+      "other_cpu_cores": 0.55,
+      "server_rss_gb": 2.41,
+      "mem_available_gb": 46.68,
+      "boot": {
+       "boot_s": 48881,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     },
+     {
+      "server_cpu_cores": 0.67,
+      "first_body_byte_s": 48.001,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 22052.228,
+       "prompt_per_token_ms": 3.2467944640753825,
+       "prompt_per_second": 307.99609000959,
+       "predicted_n": 512,
+       "predicted_ms": 25936.345,
+       "predicted_per_token_ms": 50.75605675146771,
+       "predicted_per_second": 19.70208215536923
+      },
+      "prefill": {
+       "tok_s": 308.0,
+       "seconds": 22.05,
+       "gears_fps_windows": [
+        113.6,
+        115.3,
+        114.309,
+        113.727
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 63.25,
+        "AC Input Power": 56.22,
+        "3.8 V Rail Power": 12.11,
+        "Heatpipe Power": 51.61,
+        "Fan 1 rpm": 3676.52,
+        "Fan 2 rpm": 3970.12,
+        "NAND Flash Temperature C": 38.27,
+        "Battery Hotspot C": 31.42,
+        "Charge Regulator Temp C": 56.3,
+        "WiFi/BT Module Temp C": 63.98,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 88
+       }
+      },
+      "decode": {
+       "tok_s": 19.7,
+       "seconds": 25.95,
+       "gears_fps_windows": [
+        115.231,
+        115.3,
+        114.0,
+        113.6
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 57.11,
+        "AC Input Power": 54.56,
+        "3.8 V Rail Power": 18.05,
+        "Heatpipe Power": 43.37,
+        "Fan 1 rpm": 4320.07,
+        "Fan 2 rpm": 4663.44,
+        "NAND Flash Temperature C": 38.57,
+        "Battery Hotspot C": 31.5,
+        "Charge Regulator Temp C": 56.91,
+        "WiFi/BT Module Temp C": 65.89,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 103
+       }
+      },
+      "other_cpu_cores": 0.61,
+      "server_rss_gb": 2.41,
+      "mem_available_gb": 46.88,
+      "boot": {
+       "boot_s": 48931,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     },
+     {
+      "server_cpu_cores": 0.67,
+      "first_body_byte_s": 47.373,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 21415.047,
+       "prompt_per_token_ms": 3.1529810070671376,
+       "prompt_per_second": 317.16017247125353,
+       "predicted_n": 512,
+       "predicted_ms": 25936.938,
+       "predicted_per_token_ms": 50.75721722113503,
+       "predicted_per_second": 19.70163170378863
+      },
+      "prefill": {
+       "tok_s": 317.16,
+       "seconds": 21.42,
+       "gears_fps_windows": [
+        117.6,
+        116.121,
+        116.298,
+        117.2
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 62.73,
+        "AC Input Power": 55.63,
+        "3.8 V Rail Power": 11.75,
+        "Heatpipe Power": 54.13,
+        "Fan 1 rpm": 4574.8,
+        "Fan 2 rpm": 4939.01,
+        "NAND Flash Temperature C": 38.89,
+        "Battery Hotspot C": 31.59,
+        "Charge Regulator Temp C": 57.91,
+        "WiFi/BT Module Temp C": 66.13,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 85
+       }
+      },
+      "decode": {
+       "tok_s": 19.7,
+       "seconds": 25.96,
+       "gears_fps_windows": [
+        114.309,
+        115.108,
+        115.415,
+        115.792,
+        116.613
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 56.99,
+        "AC Input Power": 54.42,
+        "3.8 V Rail Power": 18.0,
+        "Heatpipe Power": 43.6,
+        "Fan 1 rpm": 4791.77,
+        "Fan 2 rpm": 5175.16,
+        "NAND Flash Temperature C": 38.9,
+        "Battery Hotspot C": 31.7,
+        "Charge Regulator Temp C": 57.99,
+        "WiFi/BT Module Temp C": 66.34,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 103
+       }
+      },
+      "other_cpu_cores": 0.64,
+      "server_rss_gb": 2.41,
+      "mem_available_gb": 46.94,
+      "boot": {
+       "boot_s": 48980,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     }
+    ],
+    "scroll": [
+     {
+      "server_cpu_cores": 0.63,
+      "first_body_byte_s": 50.791,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 22839.937,
+       "prompt_per_token_ms": 3.3627704652532393,
+       "prompt_per_second": 297.3738500241922,
+       "predicted_n": 512,
+       "predicted_ms": 27938.86,
+       "predicted_per_token_ms": 54.67487279843444,
+       "predicted_per_second": 18.2899373847036
+      },
+      "prefill": {
+       "tok_s": 297.37,
+       "seconds": 22.84,
+       "gears_fps_windows": [
+        116.8,
+        114.4,
+        114.217,
+        114.309
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.11,
+       "chrome": {
+        "fps": 114.5,
+        "late_pct": 6.1,
+        "late25_pct": 0.7,
+        "max_frame_gap_ms": 31.6,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 64.01,
+        "AC Input Power": 57.1,
+        "3.8 V Rail Power": 12.52,
+        "Heatpipe Power": 55.38,
+        "Fan 1 rpm": 4492.33,
+        "Fan 2 rpm": 4851.77,
+        "NAND Flash Temperature C": 39.02,
+        "Battery Hotspot C": 31.82,
+        "Charge Regulator Temp C": 56.72,
+        "WiFi/BT Module Temp C": 63.99,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 91
+       }
+      },
+      "decode": {
+       "tok_s": 18.29,
+       "seconds": 27.95,
+       "gears_fps_windows": [
+        114.126,
+        114.901,
+        116.707,
+        113.528,
+        114.901
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.09,
+       "chrome": {
+        "fps": 113.9,
+        "late_pct": 4.9,
+        "late25_pct": 0.5,
+        "max_frame_gap_ms": 31.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 59.77,
+        "AC Input Power": 56.93,
+        "3.8 V Rail Power": 18.28,
+        "Heatpipe Power": 45.7,
+        "Fan 1 rpm": 4426.6,
+        "Fan 2 rpm": 4782.27,
+        "NAND Flash Temperature C": 39.08,
+        "Battery Hotspot C": 31.9,
+        "Charge Regulator Temp C": 57.24,
+        "WiFi/BT Module Temp C": 65.33,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 111
+       }
+      },
+      "other_cpu_cores": 0.8,
+      "server_rss_gb": 2.42,
+      "mem_available_gb": 46.04,
+      "boot": {
+       "boot_s": 49044,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     },
+     {
+      "server_cpu_cores": 0.63,
+      "first_body_byte_s": 51.416,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 23383.354,
+       "prompt_per_token_ms": 3.4427788574793876,
+       "prompt_per_second": 290.46303622653966,
+       "predicted_n": 512,
+       "predicted_ms": 28020.52,
+       "predicted_per_token_ms": 54.8346771037182,
+       "predicted_per_second": 18.23663515166742
+      },
+      "prefill": {
+       "tok_s": 290.46,
+       "seconds": 23.38,
+       "gears_fps_windows": [
+        115.3,
+        113.11,
+        113.909,
+        113.019
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.11,
+       "chrome": {
+        "fps": 113.8,
+        "late_pct": 6.5,
+        "late25_pct": 0.6,
+        "max_frame_gap_ms": 31.5,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 65.6,
+        "AC Input Power": 57.72,
+        "3.8 V Rail Power": 12.85,
+        "Heatpipe Power": 54.94,
+        "Fan 1 rpm": 4718.09,
+        "Fan 2 rpm": 5094.08,
+        "NAND Flash Temperature C": 39.39,
+        "Battery Hotspot C": 31.92,
+        "Charge Regulator Temp C": 58.08,
+        "WiFi/BT Module Temp C": 66.24,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 93
+       }
+      },
+      "decode": {
+       "tok_s": 18.24,
+       "seconds": 28.03,
+       "gears_fps_windows": [
+        113.909,
+        113.11,
+        113.904,
+        111.821,
+        112.418
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.12,
+       "chrome": {
+        "fps": 112.8,
+        "late_pct": 5.5,
+        "late25_pct": 0.6,
+        "max_frame_gap_ms": 31.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 60.57,
+        "AC Input Power": 57.47,
+        "3.8 V Rail Power": 18.35,
+        "Heatpipe Power": 48.83,
+        "Fan 1 rpm": 5081.25,
+        "Fan 2 rpm": 5491.81,
+        "NAND Flash Temperature C": 39.32,
+        "Battery Hotspot C": 31.92,
+        "Charge Regulator Temp C": 58.54,
+        "WiFi/BT Module Temp C": 66.87,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 111
+       }
+      },
+      "other_cpu_cores": 0.85,
+      "server_rss_gb": 2.42,
+      "mem_available_gb": 46.02,
+      "boot": {
+       "boot_s": 49097,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     },
+     {
+      "server_cpu_cores": 0.63,
+      "first_body_byte_s": 51.17,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 23240.011,
+       "prompt_per_token_ms": 3.4216741755005886,
+       "prompt_per_second": 292.25459488810054,
+       "predicted_n": 512,
+       "predicted_ms": 27917.521,
+       "predicted_per_token_ms": 54.63311350293542,
+       "predicted_per_second": 18.30391745742754
+      },
+      "prefill": {
+       "tok_s": 292.25,
+       "seconds": 23.24,
+       "gears_fps_windows": [
+        113.6,
+        113.509,
+        112.906,
+        113.509
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.1,
+       "chrome": {
+        "fps": 113.2,
+        "late_pct": 6.5,
+        "late25_pct": 0.4,
+        "max_frame_gap_ms": 31.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 66.12,
+        "AC Input Power": 57.91,
+        "3.8 V Rail Power": 12.89,
+        "Heatpipe Power": 51.58,
+        "Fan 1 rpm": 5165.87,
+        "Fan 2 rpm": 5574.97,
+        "NAND Flash Temperature C": 39.43,
+        "Battery Hotspot C": 32.07,
+        "Charge Regulator Temp C": 58.38,
+        "WiFi/BT Module Temp C": 66.2,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 93
+       }
+      },
+      "decode": {
+       "tok_s": 18.3,
+       "seconds": 27.93,
+       "gears_fps_windows": [
+        112.51,
+        113.6,
+        113.727,
+        113.704,
+        113.2
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.09,
+       "chrome": {
+        "fps": 112.7,
+        "late_pct": 5.8,
+        "late25_pct": 0.6,
+        "max_frame_gap_ms": 31.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 60.35,
+        "AC Input Power": 57.32,
+        "3.8 V Rail Power": 18.38,
+        "Heatpipe Power": 45.32,
+        "Fan 1 rpm": 5282.3,
+        "Fan 2 rpm": 5705.55,
+        "NAND Flash Temperature C": 39.26,
+        "Battery Hotspot C": 32.1,
+        "Charge Regulator Temp C": 58.17,
+        "WiFi/BT Module Temp C": 66.68,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 111
+       }
+      },
+      "other_cpu_cores": 0.81,
+      "server_rss_gb": 2.42,
+      "mem_available_gb": 46.13,
+      "boot": {
+       "boot_s": 49149,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     }
+    ],
+    "installed": [
+     {
+      "server_cpu_cores": 0.71,
+      "first_body_byte_s": 46.765,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 20539.689,
+       "prompt_per_token_ms": 3.0241002650176676,
+       "prompt_per_second": 330.67686662636424,
+       "predicted_n": 512,
+       "predicted_ms": 26213.414,
+       "predicted_per_token_ms": 51.29826614481409,
+       "predicted_per_second": 19.493836247350306
+      },
+      "prefill": {
+       "tok_s": 330.68,
+       "seconds": 20.54,
+       "gears_fps_windows": [
+        100.8,
+        100.857,
+        95.352,
+        76.57
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 63.76,
+        "AC Input Power": 56.23,
+        "3.8 V Rail Power": 11.89,
+        "Heatpipe Power": 53.83,
+        "Fan 1 rpm": 4972.68,
+        "Fan 2 rpm": 5367.54,
+        "NAND Flash Temperature C": 39.04,
+        "Battery Hotspot C": 32.2,
+        "Charge Regulator Temp C": 57.2,
+        "WiFi/BT Module Temp C": 64.34,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 81
+       }
+      },
+      "decode": {
+       "tok_s": 19.49,
+       "seconds": 26.23,
+       "gears_fps_windows": [
+        112.176,
+        114.0,
+        113.704,
+        114.331,
+        112.597
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 57.51,
+        "AC Input Power": 54.8,
+        "3.8 V Rail Power": 17.99,
+        "Heatpipe Power": 43.3,
+        "Fan 1 rpm": 5126.38,
+        "Fan 2 rpm": 5533.16,
+        "NAND Flash Temperature C": 38.91,
+        "Battery Hotspot C": 32.2,
+        "Charge Regulator Temp C": 57.17,
+        "WiFi/BT Module Temp C": 64.78,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 104
+       }
+      },
+      "other_cpu_cores": 0.67,
+      "server_rss_gb": 2.4,
+      "mem_available_gb": 46.94,
+      "boot": {
+       "boot_s": 49229,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      },
+      "governor": [
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       },
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       }
+      ]
+     },
+     {
+      "server_cpu_cores": 0.71,
+      "first_body_byte_s": 46.226,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 20374.65,
+       "prompt_per_token_ms": 2.999801236749117,
+       "prompt_per_second": 333.3554196022999,
+       "predicted_n": 512,
+       "predicted_ms": 25840.082,
+       "predicted_per_token_ms": 50.56767514677104,
+       "predicted_per_second": 19.77547904066249
+      },
+      "prefill": {
+       "tok_s": 333.36,
+       "seconds": 20.37,
+       "gears_fps_windows": [
+        100.359,
+        101.417,
+        96.8
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 63.82,
+        "AC Input Power": 55.55,
+        "3.8 V Rail Power": 11.69,
+        "Heatpipe Power": 55.17,
+        "Fan 1 rpm": 5274.83,
+        "Fan 2 rpm": 5698.21,
+        "NAND Flash Temperature C": 38.95,
+        "Battery Hotspot C": 32.2,
+        "Charge Regulator Temp C": 57.15,
+        "WiFi/BT Module Temp C": 64.82,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 81
+       }
+      },
+      "decode": {
+       "tok_s": 19.78,
+       "seconds": 25.85,
+       "gears_fps_windows": [
+        114.309,
+        114.708,
+        113.509,
+        112.816,
+        115.108
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 56.54,
+        "AC Input Power": 53.95,
+        "3.8 V Rail Power": 17.84,
+        "Heatpipe Power": 41.49,
+        "Fan 1 rpm": 5395.55,
+        "Fan 2 rpm": 5829.1,
+        "NAND Flash Temperature C": 38.8,
+        "Battery Hotspot C": 32.2,
+        "Charge Regulator Temp C": 56.98,
+        "WiFi/BT Module Temp C": 64.41,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 103
+       }
+      },
+      "other_cpu_cores": 0.67,
+      "server_rss_gb": 2.4,
+      "mem_available_gb": 46.83,
+      "boot": {
+       "boot_s": 49276,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      },
+      "governor": [
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       },
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       }
+      ]
+     },
+     {
+      "server_cpu_cores": 0.71,
+      "first_body_byte_s": 46.173,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 6792,
+       "prompt_ms": 20295.002,
+       "prompt_per_token_ms": 2.9880744994110717,
+       "prompt_per_second": 334.6636772935524,
+       "predicted_n": 512,
+       "predicted_ms": 25856.173,
+       "predicted_per_token_ms": 50.59916438356164,
+       "predicted_per_second": 19.763172221968038
+      },
+      "prefill": {
+       "tok_s": 334.66,
+       "seconds": 20.3,
+       "gears_fps_windows": [
+        105.095,
+        104.633,
+        99.443,
+        83.183
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 63.83,
+        "AC Input Power": 55.68,
+        "3.8 V Rail Power": 11.67,
+        "Heatpipe Power": 49.43,
+        "Fan 1 rpm": 5502.78,
+        "Fan 2 rpm": 5941.4,
+        "NAND Flash Temperature C": 38.72,
+        "Battery Hotspot C": 32.18,
+        "Charge Regulator Temp C": 57.13,
+        "WiFi/BT Module Temp C": 63.96,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 81
+       }
+      },
+      "decode": {
+       "tok_s": 19.76,
+       "seconds": 25.88,
+       "gears_fps_windows": [
+        113.2,
+        114.217,
+        113.886,
+        114.309
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 56.46,
+        "AC Input Power": 53.89,
+        "3.8 V Rail Power": 17.8,
+        "Heatpipe Power": 41.36,
+        "Fan 1 rpm": 5587.07,
+        "Fan 2 rpm": 6034.91,
+        "NAND Flash Temperature C": 38.55,
+        "Battery Hotspot C": 32.14,
+        "Charge Regulator Temp C": 56.47,
+        "WiFi/BT Module Temp C": 63.71,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 102
+       }
+      },
+      "other_cpu_cores": 0.68,
+      "server_rss_gb": 2.4,
+      "mem_available_gb": 46.91,
+      "boot": {
+       "boot_s": 49324,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      },
+      "governor": [
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       },
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       }
+      ]
+     }
+    ]
+   },
+   "candidate": {
+    "name": "2026-12-19-range-small",
+    "router": [
+     "/home/dave/a3i/deps/b7/agent/bin/llama-server",
+     "--models-dir",
+     "/home/dave/models",
+     "--models-preset",
+     "/run/user/1000/a3i-b7-_mn66tl_/models.ini",
+     "--models-max",
+     "1",
+     "-c",
+     "65536",
+     "--parallel",
+     "1",
+     "--flash-attn",
+     "on",
+     "--fit",
+     "off",
+     "--slot-save-path",
+     "/run/user/1000/a3i-b7-_mn66tl_/slots",
+     "--host",
+     "127.0.0.1",
+     "--port",
+     "18733",
+     "-lv",
+     "4"
+    ],
+    "proxy": [
+     "/home/dave/a3i/governor/target/release/a3i-governor",
+     "--listen",
+     "127.0.0.1:18735",
+     "--upstream",
+     "http://127.0.0.1:18733",
+     "--ctl",
+     "/run/user/1000/a3i-gate1-pace",
+     "--slot-dir",
+     "/run/user/1000/a3i-b7-_mn66tl_/slots",
+     "--slot-cache-gb",
+     "0",
+     "--budget-us",
+     "8000",
+     "--idle-s",
+     "0"
+    ],
+    "env": {
+     "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+     "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+     "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+     "GGML_VK_PACE_BUDGET_US": "8000",
+     "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+     "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin",
+     "A3I_DENSE_SHORT": "1"
+    },
+    "preset": "; Written by a3i-presets at every start of a3i-llama: edits here are lost.\nversion = 1\n\n[*]\nngl = -1\n\n[Inkling-2-Mini-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen3.8-27B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen4-35B-A3B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n",
+    "mtp": false,
+    "workers": [
+     {
+      "model": "gemma-4-E4B_q4_0-it",
+      "pid": 386726,
+      "load_s": 2.7627779460017337,
+      "args": [
+       "/home/dave/a3i/deps/b7/agent/bin/llama-server",
+       "--host",
+       "127.0.0.1",
+       "--log-colors",
+       "off",
+       "--port",
+       "48905",
+       "--slot-save-path",
+       "/run/user/1000/a3i-b7-_mn66tl_/slots",
+       "--alias",
+       "gemma-4-E4B_q4_0-it",
+       "--ctx-size",
+       "65536",
+       "--flash-attn",
+       "on",
+       "--fit",
+       "off",
+       "--log-verbosity",
+       "4",
+       "--model",
+       "/home/dave/models/gemma-4-E4B_q4_0-it.gguf",
+       "--n-gpu-layers",
+       "-1",
+       "--parallel",
+       "1"
+      ],
+      "env": {
+       "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+       "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+       "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+       "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin",
+       "A3I_DENSE_SHORT": "1"
+      },
+      "mapped": {
+       "/home/dave/a3i/deps/b7/agent/bin/llama-server": "371c5b010f47e6d0ad34ce44e1c7f495888b0edd0f67400c93608bd24a4f1ef6",
+       "/home/dave/a3i/deps/b7/agent/bin/libggml-cpu-armv8.2_2.so": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+       "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+       "/home/dave/a3i/deps/b7/agent/bin/libggml-vulkan.so": "9d973b1a34b1097a88ecfadd947bc3382041869cb73a9e56f134d5d79554c65a",
+       "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+       "/home/dave/a3i/deps/b7/agent/bin/libggml-base.so.1.2.0": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+       "/home/dave/a3i/deps/b7/agent/bin/libllama.so.1.1.1": "0724d69a363328f176d791a2e0342db21587bde86c003fe07d3fc2d873ca83f8",
+       "/home/dave/a3i/deps/b7/agent/bin/libllama-common.so.1.1.1": "461f705bf0a753d70b8eed4fc2219f2e26d9552ecc99cfaff38da2dbf12c2280",
+       "/home/dave/a3i/deps/b7/agent/bin/libllama-server-impl.so": "5a744401e5905f80fdec75d71870e0e7a7a5b209c5a619128e0b7e7f42c8f833"
+      },
+      "mem_available_gb": 46.92
+     }
+    ]
+   },
+   "server_libs": {
+    "/home/dave/a3i/deps/b7/agent/bin/llama-server": "371c5b010f47e6d0ad34ce44e1c7f495888b0edd0f67400c93608bd24a4f1ef6",
+    "/home/dave/a3i/deps/b7/agent/bin/libggml-cpu-armv8.2_2.so": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+    "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+    "/home/dave/a3i/deps/b7/agent/bin/libggml-vulkan.so": "9d973b1a34b1097a88ecfadd947bc3382041869cb73a9e56f134d5d79554c65a",
+    "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+    "/home/dave/a3i/deps/b7/agent/bin/libggml-base.so.1.2.0": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+    "/home/dave/a3i/deps/b7/agent/bin/libllama.so.1.1.1": "0724d69a363328f176d791a2e0342db21587bde86c003fe07d3fc2d873ca83f8",
+    "/home/dave/a3i/deps/b7/agent/bin/libllama-common.so.1.1.1": "461f705bf0a753d70b8eed4fc2219f2e26d9552ecc99cfaff38da2dbf12c2280",
+    "/home/dave/a3i/deps/b7/agent/bin/libllama-server-impl.so": "5a744401e5905f80fdec75d71870e0e7a7a5b209c5a619128e0b7e7f42c8f833"
+   },
+   "installed": {
+    "name": "small-installed",
+    "env": {
+     "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin",
+     "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+     "GGML_VK_PACE_CTL": "/run/user/1000/a3i-pace",
+     "GGML_VK_PACE_BUDGET_US": "8000",
+     "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+     "A3I_CTX": "65536",
+     "A3I_HYBRID_MIN_GB": "12",
+     "GGML_OP_OFFLOAD_MIN_BATCH": "512"
+    },
+    "workers": [
+     {
+      "model": "gemma-4-E4B_q4_0-it",
+      "pid": 389427,
+      "load_s": 2.259333071997389,
+      "args": [
+       "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+       "--host",
+       "127.0.0.1",
+       "--log-colors",
+       "off",
+       "--port",
+       "55103",
+       "--slot-save-path",
+       "/home/dave/.cache/a3i/slots",
+       "--alias",
+       "gemma-4-E4B_q4_0-it",
+       "--ctx-size",
+       "65536",
+       "--flash-attn",
+       "on",
+       "--fit",
+       "off",
+       "--model",
+       "/home/dave/models/gemma-4-E4B_q4_0-it.gguf",
+       "--n-gpu-layers",
+       "-1",
+       "--parallel",
+       "1"
+      ],
+      "env": {
+       "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin",
+       "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+       "GGML_VK_PACE_CTL": "/run/user/1000/a3i-pace",
+       "GGML_OP_OFFLOAD_MIN_BATCH": "512"
+      },
+      "mapped": {
+       "/home/dave/a3i/lab/llama-paced/bin/llama-server": "4ebaedd1b05e728c0f9fbc25f236eee7b9582013d3847c7b72cd4e2a06da4487",
+       "/home/dave/a3i/lab/llama-paced/bin/libggml-cpu-armv8.2_2.so": "9acfbf78699635ab33dff68013bc800093344730f92bb31267fe2f49d1ffae0c",
+       "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+       "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+       "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+       "/home/dave/a3i/lab/llama-paced/bin/libggml-base.so.1.2.0": "00c67e8b35213136d48bdb4f7f60b37b0356a2e2047d5abeb571ff6d7fdf897e",
+       "/home/dave/a3i/lab/llama-paced/bin/libllama.so.1.1.1": "d0db12283c03d59de40a35ab84a517c1673baf806daf372724dd808e10cccb58",
+       "/home/dave/a3i/lab/llama-paced/bin/libllama-common.so.1.1.1": "2212ee2374fa39f6437d6002a186587cff5b9a122e9c1fcf4bc7bf365ef4415e",
+       "/home/dave/a3i/lab/llama-paced/bin/libllama-server-impl.so": "16747c3f5ecff1ad4ff4e4f136d4eaf5a1a745e9683865d9afe2cfbc7b82f844"
+      },
+      "mem_available_gb": 46.86
+     }
+    ],
+    "before": [
+     [
+      11702273,
+      215354700,
+      1797632922639765027
+     ],
+     [
+      11702317,
+      182703960,
+      1797633116792699546
+     ],
+     [
+      11704709,
+      282725680,
+      1797634688637823659
+     ]
+    ],
+    "server_libs": {
+     "/home/dave/a3i/lab/llama-paced/bin/llama-server": "4ebaedd1b05e728c0f9fbc25f236eee7b9582013d3847c7b72cd4e2a06da4487",
+     "/home/dave/a3i/lab/llama-paced/bin/libggml-cpu-armv8.2_2.so": "9acfbf78699635ab33dff68013bc800093344730f92bb31267fe2f49d1ffae0c",
+     "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+     "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+     "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+     "/home/dave/a3i/lab/llama-paced/bin/libggml-base.so.1.2.0": "00c67e8b35213136d48bdb4f7f60b37b0356a2e2047d5abeb571ff6d7fdf897e",
+     "/home/dave/a3i/lab/llama-paced/bin/libllama.so.1.1.1": "d0db12283c03d59de40a35ab84a517c1673baf806daf372724dd808e10cccb58",
+     "/home/dave/a3i/lab/llama-paced/bin/libllama-common.so.1.1.1": "2212ee2374fa39f6437d6002a186587cff5b9a122e9c1fcf4bc7bf365ef4415e",
+     "/home/dave/a3i/lab/llama-paced/bin/libllama-server-impl.so": "16747c3f5ecff1ad4ff4e4f136d4eaf5a1a745e9683865d9afe2cfbc7b82f844"
+    },
+    "after": [
+     [
+      11702273,
+      215354700,
+      1797632922639765027
+     ],
+     [
+      11702317,
+      182703960,
+      1797633116792699546
+     ],
+     [
+      11704709,
+      282725680,
+      1797634688637823659
+     ]
+    ]
+   },
+   "boot": {
+    "boot_s": 49327,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "gpu_timeouts": 0
+  },
+  "mid": {
+   "setup": {
+    "ngl": "0",
+    "b": "4096",
+    "ub": "4096",
+    "t": "6",
+    "tb": "4",
+    "min_batch": "512",
+    "c": "65536"
+   },
+   "blocks": {
+    "clean": [
+     {
+      "server_cpu_cores": 4.11,
+      "first_body_byte_s": 59.173,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3393,
+       "prompt_ms": 31822.526,
+       "prompt_per_token_ms": 9.378875921013853,
+       "prompt_per_second": 106.62258552322338,
+       "predicted_n": 192,
+       "predicted_ms": 27342.552,
+       "predicted_per_token_ms": 143.154722513089,
+       "predicted_per_second": 6.985448907622082
+      },
+      "prefill": {
+       "tok_s": 106.62,
+       "seconds": 31.82,
+       "gears_fps_windows": [
+        103.551,
+        100.4,
+        97.244,
+        94.581,
+        93.376,
+        96.665
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 72.44,
+        "AC Input Power": 62.28,
+        "3.8 V Rail Power": 13.14,
+        "Heatpipe Power": 58.45,
+        "Fan 1 rpm": 5613.84,
+        "Fan 2 rpm": 6062.22,
+        "NAND Flash Temperature C": 38.07,
+        "Battery Hotspot C": 31.95,
+        "Charge Regulator Temp C": 56.26,
+        "WiFi/BT Module Temp C": 62.51,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 126
+       }
+      },
+      "decode": {
+       "tok_s": 6.99,
+       "seconds": 27.35,
+       "gears_fps_windows": [
+        117.6,
+        118.411,
+        117.694,
+        117.906,
+        118.211
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 57.93,
+        "AC Input Power": 56.75,
+        "3.8 V Rail Power": 14.35,
+        "Heatpipe Power": 44.57,
+        "Fan 1 rpm": 5759.51,
+        "Fan 2 rpm": 6223.84,
+        "NAND Flash Temperature C": 37.86,
+        "Battery Hotspot C": 31.93,
+        "Charge Regulator Temp C": 56.63,
+        "WiFi/BT Module Temp C": 63.9,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 109
+       }
+      },
+      "other_cpu_cores": 0.84,
+      "server_rss_gb": 3.2,
+      "mem_available_gb": 22.14,
+      "boot": {
+       "boot_s": 49432,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     },
+     {
+      "server_cpu_cores": 4.08,
+      "first_body_byte_s": 58.556,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3393,
+       "prompt_ms": 31972.729,
+       "prompt_per_token_ms": 9.423144414972,
+       "prompt_per_second": 106.12168889305633,
+       "predicted_n": 192,
+       "predicted_ms": 26575.441,
+       "predicted_per_token_ms": 139.13843455497383,
+       "predicted_per_second": 7.187086754270606
+      },
+      "prefill": {
+       "tok_s": 106.12,
+       "seconds": 31.97,
+       "gears_fps_windows": [
+        107.6,
+        107.827,
+        103.331,
+        98.563,
+        97.922,
+        101.898
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 72.5,
+        "AC Input Power": 62.09,
+        "3.8 V Rail Power": 12.94,
+        "Heatpipe Power": 59.48,
+        "Fan 1 rpm": 5778.2,
+        "Fan 2 rpm": 6240.46,
+        "NAND Flash Temperature C": 37.8,
+        "Battery Hotspot C": 31.9,
+        "Charge Regulator Temp C": 56.69,
+        "WiFi/BT Module Temp C": 63.84,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 127
+       }
+      },
+      "decode": {
+       "tok_s": 7.19,
+       "seconds": 26.58,
+       "gears_fps_windows": [
+        118.986,
+        118.8,
+        119.0,
+        118.81,
+        118.4
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 57.17,
+        "AC Input Power": 56.27,
+        "3.8 V Rail Power": 14.27,
+        "Heatpipe Power": 45.19,
+        "Fan 1 rpm": 5778.17,
+        "Fan 2 rpm": 6241.37,
+        "NAND Flash Temperature C": 37.79,
+        "Battery Hotspot C": 31.86,
+        "Charge Regulator Temp C": 56.71,
+        "WiFi/BT Module Temp C": 64.08,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 105
+       }
+      },
+      "other_cpu_cores": 0.85,
+      "server_rss_gb": 3.2,
+      "mem_available_gb": 22.17,
+      "boot": {
+       "boot_s": 49493,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     },
+     {
+      "server_cpu_cores": 4.12,
+      "first_body_byte_s": 59.15,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3393,
+       "prompt_ms": 31630.753,
+       "prompt_per_token_ms": 9.322355732390216,
+       "prompt_per_second": 107.26902391479582,
+       "predicted_n": 192,
+       "predicted_ms": 27508.666,
+       "predicted_per_token_ms": 144.02442931937173,
+       "predicted_per_second": 6.943266532808242
+      },
+      "prefill": {
+       "tok_s": 107.27,
+       "seconds": 31.63,
+       "gears_fps_windows": [
+        108.939,
+        105.011,
+        102.718,
+        96.819,
+        97.327,
+        101.939
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 72.47,
+        "AC Input Power": 61.94,
+        "3.8 V Rail Power": 12.93,
+        "Heatpipe Power": 61.76,
+        "Fan 1 rpm": 5779.72,
+        "Fan 2 rpm": 6239.67,
+        "NAND Flash Temperature C": 37.78,
+        "Battery Hotspot C": 31.81,
+        "Charge Regulator Temp C": 56.7,
+        "WiFi/BT Module Temp C": 63.67,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 125
+       }
+      },
+      "decode": {
+       "tok_s": 6.94,
+       "seconds": 27.52,
+       "gears_fps_windows": [
+        119.481,
+        117.6,
+        118.715,
+        118.106,
+        118.8
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 57.09,
+        "AC Input Power": 55.95,
+        "3.8 V Rail Power": 14.27,
+        "Heatpipe Power": 42.92,
+        "Fan 1 rpm": 5779.41,
+        "Fan 2 rpm": 6238.15,
+        "NAND Flash Temperature C": 37.79,
+        "Battery Hotspot C": 31.79,
+        "Charge Regulator Temp C": 56.35,
+        "WiFi/BT Module Temp C": 63.8,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 109
+       }
+      },
+      "other_cpu_cores": 0.83,
+      "server_rss_gb": 3.2,
+      "mem_available_gb": 22.19,
+      "boot": {
+       "boot_s": 49553,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     }
+    ],
+    "scroll": [
+     {
+      "server_cpu_cores": 4.01,
+      "first_body_byte_s": 61.115,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3393,
+       "prompt_ms": 33691.644,
+       "prompt_per_token_ms": 9.929750663129974,
+       "prompt_per_second": 100.7074632511254,
+       "predicted_n": 192,
+       "predicted_ms": 27414.693,
+       "predicted_per_token_ms": 143.53242408376963,
+       "predicted_per_second": 6.967066893654436
+      },
+      "prefill": {
+       "tok_s": 100.71,
+       "seconds": 33.69,
+       "gears_fps_windows": [
+        105.368,
+        104.591,
+        102.809,
+        98.682,
+        100.4,
+        99.121
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.11,
+       "chrome": {
+        "fps": 101.8,
+        "late_pct": 11.7,
+        "late25_pct": 2.3,
+        "max_frame_gap_ms": 66.7,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 72.42,
+        "AC Input Power": 62.46,
+        "3.8 V Rail Power": 13.41,
+        "Heatpipe Power": 58.68,
+        "Fan 1 rpm": 5778.14,
+        "Fan 2 rpm": 6240.66,
+        "NAND Flash Temperature C": 37.5,
+        "Battery Hotspot C": 31.7,
+        "Charge Regulator Temp C": 55.14,
+        "WiFi/BT Module Temp C": 61.5,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 133
+       }
+      },
+      "decode": {
+       "tok_s": 6.97,
+       "seconds": 27.42,
+       "gears_fps_windows": [
+        116.2,
+        117.706,
+        118.705,
+        118.715,
+        115.699
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.24,
+       "chrome": {
+        "fps": 115.4,
+        "late_pct": 3.9,
+        "late25_pct": 0.1,
+        "max_frame_gap_ms": 31.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 60.52,
+        "AC Input Power": 59.15,
+        "3.8 V Rail Power": 15.22,
+        "Heatpipe Power": 46.54,
+        "Fan 1 rpm": 5778.15,
+        "Fan 2 rpm": 6240.17,
+        "NAND Flash Temperature C": 37.38,
+        "Battery Hotspot C": 31.66,
+        "Charge Regulator Temp C": 55.91,
+        "WiFi/BT Module Temp C": 62.98,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 109
+       }
+      },
+      "other_cpu_cores": 1.08,
+      "server_rss_gb": 3.2,
+      "mem_available_gb": 21.46,
+      "boot": {
+       "boot_s": 49628,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     },
+     {
+      "server_cpu_cores": 4.05,
+      "first_body_byte_s": 62.476,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3393,
+       "prompt_ms": 33627.175,
+       "prompt_per_token_ms": 9.91075007368111,
+       "prompt_per_second": 100.90053654521974,
+       "predicted_n": 192,
+       "predicted_ms": 28840.893,
+       "predicted_per_token_ms": 150.9994397905759,
+       "predicted_per_second": 6.62254112589371
+      },
+      "prefill": {
+       "tok_s": 100.9,
+       "seconds": 33.63,
+       "gears_fps_windows": [
+        99.602,
+        102.8,
+        96.8,
+        96.2,
+        95.0,
+        98.302
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.09,
+       "chrome": {
+        "fps": 98.7,
+        "late_pct": 14.2,
+        "late25_pct": 2.6,
+        "max_frame_gap_ms": 58.5,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 74.67,
+        "AC Input Power": 63.0,
+        "3.8 V Rail Power": 13.64,
+        "Heatpipe Power": 60.82,
+        "Fan 1 rpm": 5780.18,
+        "Fan 2 rpm": 6239.94,
+        "NAND Flash Temperature C": 37.49,
+        "Battery Hotspot C": 31.57,
+        "Charge Regulator Temp C": 56.16,
+        "WiFi/BT Module Temp C": 63.23,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 133
+       }
+      },
+      "decode": {
+       "tok_s": 6.62,
+       "seconds": 28.85,
+       "gears_fps_windows": [
+        116.8,
+        116.8,
+        117.412,
+        116.989,
+        117.917
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.21,
+       "chrome": {
+        "fps": 114.7,
+        "late_pct": 4.5,
+        "late25_pct": 0.1,
+        "max_frame_gap_ms": 33.3,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 59.42,
+        "AC Input Power": 58.18,
+        "3.8 V Rail Power": 15.16,
+        "Heatpipe Power": 44.91,
+        "Fan 1 rpm": 5777.52,
+        "Fan 2 rpm": 6238.48,
+        "NAND Flash Temperature C": 37.63,
+        "Battery Hotspot C": 31.52,
+        "Charge Regulator Temp C": 56.53,
+        "WiFi/BT Module Temp C": 64.22,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 114
+       }
+      },
+      "other_cpu_cores": 1.07,
+      "server_rss_gb": 3.2,
+      "mem_available_gb": 21.52,
+      "boot": {
+       "boot_s": 49692,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     },
+     {
+      "server_cpu_cores": 4.07,
+      "first_body_byte_s": 63.712,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3393,
+       "prompt_ms": 33923.495,
+       "prompt_per_token_ms": 9.998082817565576,
+       "prompt_per_second": 100.01917550063753,
+       "predicted_n": 192,
+       "predicted_ms": 29780.467,
+       "predicted_per_token_ms": 155.91867539267017,
+       "predicted_per_second": 6.413599894185675
+      },
+      "prefill": {
+       "tok_s": 100.02,
+       "seconds": 33.92,
+       "gears_fps_windows": [
+        105.053,
+        101.98,
+        100.619,
+        97.765,
+        97.444,
+        103.27
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.09,
+       "chrome": {
+        "fps": 101.3,
+        "late_pct": 11.8,
+        "late25_pct": 2.4,
+        "max_frame_gap_ms": 68.9,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 74.21,
+        "AC Input Power": 62.69,
+        "3.8 V Rail Power": 13.58,
+        "Heatpipe Power": 65.83,
+        "Fan 1 rpm": 5776.69,
+        "Fan 2 rpm": 6239.97,
+        "NAND Flash Temperature C": 37.74,
+        "Battery Hotspot C": 31.5,
+        "Charge Regulator Temp C": 56.67,
+        "WiFi/BT Module Temp C": 63.88,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 134
+       }
+      },
+      "decode": {
+       "tok_s": 6.41,
+       "seconds": 29.79,
+       "gears_fps_windows": [
+        117.318,
+        118.363,
+        117.647,
+        118.681,
+        117.6,
+        118.516
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.22,
+       "chrome": {
+        "fps": 116.3,
+        "late_pct": 3.4,
+        "late25_pct": 0.1,
+        "max_frame_gap_ms": 31.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 57.58,
+        "AC Input Power": 56.36,
+        "3.8 V Rail Power": 14.96,
+        "Heatpipe Power": 43.98,
+        "Fan 1 rpm": 5778.26,
+        "Fan 2 rpm": 6240.68,
+        "NAND Flash Temperature C": 37.77,
+        "Battery Hotspot C": 31.5,
+        "Charge Regulator Temp C": 56.72,
+        "WiFi/BT Module Temp C": 64.42,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 118
+       }
+      },
+      "other_cpu_cores": 1.06,
+      "server_rss_gb": 3.2,
+      "mem_available_gb": 21.55,
+      "boot": {
+       "boot_s": 49757,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     }
+    ],
+    "installed": [
+     {
+      "server_cpu_cores": 4.18,
+      "first_body_byte_s": 57.847,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3393,
+       "prompt_ms": 30687.918,
+       "prompt_per_token_ms": 9.044479221927498,
+       "prompt_per_second": 110.56468542440709,
+       "predicted_n": 192,
+       "predicted_ms": 27150.784,
+       "predicted_per_token_ms": 142.15070157068064,
+       "predicted_per_second": 7.034787651067461
+      },
+      "prefill": {
+       "tok_s": 110.56,
+       "seconds": 30.69,
+       "gears_fps_windows": [
+        78.858,
+        77.092,
+        75.985,
+        73.21,
+        76.954,
+        79.409
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 72.34,
+        "AC Input Power": 62.14,
+        "3.8 V Rail Power": 12.61,
+        "Heatpipe Power": 57.9,
+        "Fan 1 rpm": 5775.46,
+        "Fan 2 rpm": 6240.4,
+        "NAND Flash Temperature C": 37.52,
+        "Battery Hotspot C": 31.41,
+        "Charge Regulator Temp C": 55.69,
+        "WiFi/BT Module Temp C": 62.11,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 121
+       }
+      },
+      "decode": {
+       "tok_s": 7.03,
+       "seconds": 27.16,
+       "gears_fps_windows": [
+        117.788,
+        119.105,
+        118.387,
+        119.033,
+        118.986
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 57.21,
+        "AC Input Power": 56.18,
+        "3.8 V Rail Power": 14.24,
+        "Heatpipe Power": 42.72,
+        "Fan 1 rpm": 5778.33,
+        "Fan 2 rpm": 6243.24,
+        "NAND Flash Temperature C": 37.31,
+        "Battery Hotspot C": 31.39,
+        "Charge Regulator Temp C": 55.78,
+        "WiFi/BT Module Temp C": 63.06,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 108
+       }
+      },
+      "other_cpu_cores": 0.86,
+      "server_rss_gb": 3.25,
+      "mem_available_gb": 22.14,
+      "boot": {
+       "boot_s": 49864,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      },
+      "governor": [
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       },
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       }
+      ]
+     },
+     {
+      "server_cpu_cores": 4.17,
+      "first_body_byte_s": 57.571,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3393,
+       "prompt_ms": 30630.034,
+       "prompt_per_token_ms": 9.02741939286767,
+       "prompt_per_second": 110.773628263031,
+       "predicted_n": 192,
+       "predicted_ms": 26933.314,
+       "predicted_per_token_ms": 141.01211518324607,
+       "predicted_per_second": 7.091589248913076
+      },
+      "prefill": {
+       "tok_s": 110.77,
+       "seconds": 30.63,
+       "gears_fps_windows": [
+        77.352,
+        79.457,
+        75.755,
+        75.325,
+        76.339,
+        80.256
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 72.89,
+        "AC Input Power": 62.22,
+        "3.8 V Rail Power": 12.66,
+        "Heatpipe Power": 61.0,
+        "Fan 1 rpm": 5779.46,
+        "Fan 2 rpm": 6242.96,
+        "NAND Flash Temperature C": 37.3,
+        "Battery Hotspot C": 31.33,
+        "Charge Regulator Temp C": 55.93,
+        "WiFi/BT Module Temp C": 63.03,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 121
+       }
+      },
+      "decode": {
+       "tok_s": 7.09,
+       "seconds": 26.94,
+       "gears_fps_windows": [
+        117.4,
+        117.8,
+        118.4,
+        117.694,
+        118.516
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 56.74,
+        "AC Input Power": 55.53,
+        "3.8 V Rail Power": 14.12,
+        "Heatpipe Power": 42.47,
+        "Fan 1 rpm": 5777.59,
+        "Fan 2 rpm": 6239.02,
+        "NAND Flash Temperature C": 37.29,
+        "Battery Hotspot C": 31.32,
+        "Charge Regulator Temp C": 56.11,
+        "WiFi/BT Module Temp C": 63.43,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 107
+       }
+      },
+      "other_cpu_cores": 0.84,
+      "server_rss_gb": 3.25,
+      "mem_available_gb": 22.2,
+      "boot": {
+       "boot_s": 49923,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      },
+      "governor": [
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       },
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       }
+      ]
+     },
+     {
+      "server_cpu_cores": 4.17,
+      "first_body_byte_s": 57.401,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3393,
+       "prompt_ms": 30473.27,
+       "prompt_per_token_ms": 8.981217211906868,
+       "prompt_per_second": 111.34348233714334,
+       "predicted_n": 192,
+       "predicted_ms": 26911.043,
+       "predicted_per_token_ms": 140.89551308900525,
+       "predicted_per_second": 7.097458095548358
+      },
+      "prefill": {
+       "tok_s": 111.34,
+       "seconds": 30.47,
+       "gears_fps_windows": [
+        77.169,
+        76.877,
+        74.347,
+        75.28,
+        73.541
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 73.09,
+        "AC Input Power": 62.32,
+        "3.8 V Rail Power": 12.67,
+        "Heatpipe Power": 58.33,
+        "Fan 1 rpm": 5777.6,
+        "Fan 2 rpm": 6241.3,
+        "NAND Flash Temperature C": 37.32,
+        "Battery Hotspot C": 31.3,
+        "Charge Regulator Temp C": 56.1,
+        "WiFi/BT Module Temp C": 62.83,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 121
+       }
+      },
+      "decode": {
+       "tok_s": 7.1,
+       "seconds": 26.93,
+       "gears_fps_windows": [
+        117.6,
+        118.762,
+        118.539,
+        119.0,
+        119.489
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 57.06,
+        "AC Input Power": 55.89,
+        "3.8 V Rail Power": 14.21,
+        "Heatpipe Power": 44.5,
+        "Fan 1 rpm": 5778.74,
+        "Fan 2 rpm": 6238.31,
+        "NAND Flash Temperature C": 37.31,
+        "Battery Hotspot C": 31.3,
+        "Charge Regulator Temp C": 56.08,
+        "WiFi/BT Module Temp C": 63.89,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 106
+       }
+      },
+      "other_cpu_cores": 0.89,
+      "server_rss_gb": 3.25,
+      "mem_available_gb": 22.23,
+      "boot": {
+       "boot_s": 49982,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      },
+      "governor": [
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       },
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       }
+      ]
+     }
+    ]
+   },
+   "candidate": {
+    "name": "2026-12-19-range-mid",
+    "router": [
+     "/home/dave/a3i/deps/b7/agent/bin/llama-server",
+     "--models-dir",
+     "/home/dave/models",
+     "--models-preset",
+     "/run/user/1000/a3i-b7-lo6xm4nc/models.ini",
+     "--models-max",
+     "1",
+     "-c",
+     "65536",
+     "--parallel",
+     "1",
+     "--flash-attn",
+     "on",
+     "--fit",
+     "off",
+     "--slot-save-path",
+     "/run/user/1000/a3i-b7-lo6xm4nc/slots",
+     "--host",
+     "127.0.0.1",
+     "--port",
+     "18733",
+     "-lv",
+     "4"
+    ],
+    "proxy": [
+     "/home/dave/a3i/governor/target/release/a3i-governor",
+     "--listen",
+     "127.0.0.1:18735",
+     "--upstream",
+     "http://127.0.0.1:18733",
+     "--ctl",
+     "/run/user/1000/a3i-gate1-pace",
+     "--slot-dir",
+     "/run/user/1000/a3i-b7-lo6xm4nc/slots",
+     "--slot-cache-gb",
+     "0",
+     "--budget-us",
+     "8000",
+     "--idle-s",
+     "0"
+    ],
+    "env": {
+     "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+     "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+     "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+     "GGML_VK_PACE_BUDGET_US": "8000",
+     "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+     "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin",
+     "A3I_DENSE_SHORT": "1"
+    },
+    "preset": "; Written by a3i-presets at every start of a3i-llama: edits here are lost.\nversion = 1\n\n[*]\nngl = -1\n\n[Inkling-2-Mini-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen3.8-27B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen4-35B-A3B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n",
+    "mtp": false,
+    "workers": [
+     {
+      "model": "Inkling-2-Mini-GGUF",
+      "pid": 390359,
+      "load_s": 8.288113199996587,
+      "args": [
+       "/home/dave/a3i/deps/b7/agent/bin/llama-server",
+       "--host",
+       "127.0.0.1",
+       "--log-colors",
+       "off",
+       "--port",
+       "58115",
+       "--slot-save-path",
+       "/run/user/1000/a3i-b7-lo6xm4nc/slots",
+       "--alias",
+       "Inkling-2-Mini-GGUF",
+       "--batch-size",
+       "4096",
+       "--ctx-size",
+       "65536",
+       "--flash-attn",
+       "on",
+       "--fit",
+       "off",
+       "--log-verbosity",
+       "4",
+       "--model",
+       "/home/dave/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf",
+       "--mmproj",
+       "/home/dave/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf",
+       "--n-gpu-layers",
+       "0",
+       "--parallel",
+       "1",
+       "--threads",
+       "6",
+       "--threads-batch",
+       "4",
+       "--ubatch-size",
+       "4096"
+      ],
+      "env": {
+       "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+       "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+       "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+       "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin",
+       "A3I_DENSE_SHORT": "1"
+      },
+      "mapped": {
+       "/home/dave/a3i/deps/b7/agent/bin/llama-server": "371c5b010f47e6d0ad34ce44e1c7f495888b0edd0f67400c93608bd24a4f1ef6",
+       "/home/dave/a3i/deps/b7/agent/bin/libggml-cpu-armv8.2_2.so": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+       "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+       "/home/dave/a3i/deps/b7/agent/bin/libggml-vulkan.so": "9d973b1a34b1097a88ecfadd947bc3382041869cb73a9e56f134d5d79554c65a",
+       "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+       "/home/dave/a3i/deps/b7/agent/bin/libggml-base.so.1.2.0": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+       "/home/dave/a3i/deps/b7/agent/bin/libllama.so.1.1.1": "0724d69a363328f176d791a2e0342db21587bde86c003fe07d3fc2d873ca83f8",
+       "/home/dave/a3i/deps/b7/agent/bin/libllama-common.so.1.1.1": "461f705bf0a753d70b8eed4fc2219f2e26d9552ecc99cfaff38da2dbf12c2280",
+       "/home/dave/a3i/deps/b7/agent/bin/libllama-server-impl.so": "5a744401e5905f80fdec75d71870e0e7a7a5b209c5a619128e0b7e7f42c8f833"
+      },
+      "mem_available_gb": 21.98
+     }
+    ]
+   },
+   "server_libs": {
+    "/home/dave/a3i/deps/b7/agent/bin/llama-server": "371c5b010f47e6d0ad34ce44e1c7f495888b0edd0f67400c93608bd24a4f1ef6",
+    "/home/dave/a3i/deps/b7/agent/bin/libggml-cpu-armv8.2_2.so": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+    "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+    "/home/dave/a3i/deps/b7/agent/bin/libggml-vulkan.so": "9d973b1a34b1097a88ecfadd947bc3382041869cb73a9e56f134d5d79554c65a",
+    "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+    "/home/dave/a3i/deps/b7/agent/bin/libggml-base.so.1.2.0": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+    "/home/dave/a3i/deps/b7/agent/bin/libllama.so.1.1.1": "0724d69a363328f176d791a2e0342db21587bde86c003fe07d3fc2d873ca83f8",
+    "/home/dave/a3i/deps/b7/agent/bin/libllama-common.so.1.1.1": "461f705bf0a753d70b8eed4fc2219f2e26d9552ecc99cfaff38da2dbf12c2280",
+    "/home/dave/a3i/deps/b7/agent/bin/libllama-server-impl.so": "5a744401e5905f80fdec75d71870e0e7a7a5b209c5a619128e0b7e7f42c8f833"
+   },
+   "installed": {
+    "name": "mid-installed",
+    "env": {
+     "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin",
+     "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+     "GGML_VK_PACE_CTL": "/run/user/1000/a3i-pace",
+     "GGML_VK_PACE_BUDGET_US": "8000",
+     "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+     "A3I_CTX": "65536",
+     "A3I_HYBRID_MIN_GB": "12",
+     "GGML_OP_OFFLOAD_MIN_BATCH": "512"
+    },
+    "workers": [
+     {
+      "model": "Inkling-2-Mini-GGUF",
+      "pid": 393515,
+      "load_s": 8.791538402998412,
+      "args": [
+       "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+       "--host",
+       "127.0.0.1",
+       "--log-colors",
+       "off",
+       "--port",
+       "52253",
+       "--slot-save-path",
+       "/home/dave/.cache/a3i/slots",
+       "--alias",
+       "Inkling-2-Mini-GGUF",
+       "--batch-size",
+       "4096",
+       "--ctx-size",
+       "65536",
+       "--flash-attn",
+       "on",
+       "--fit",
+       "off",
+       "--model",
+       "/home/dave/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf",
+       "--mmproj",
+       "/home/dave/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf",
+       "--n-gpu-layers",
+       "0",
+       "--parallel",
+       "1",
+       "--threads",
+       "6",
+       "--threads-batch",
+       "4",
+       "--ubatch-size",
+       "4096"
+      ],
+      "env": {
+       "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin",
+       "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+       "GGML_VK_PACE_CTL": "/run/user/1000/a3i-pace",
+       "GGML_OP_OFFLOAD_MIN_BATCH": "512"
+      },
+      "mapped": {
+       "/home/dave/a3i/lab/llama-paced/bin/llama-server": "4ebaedd1b05e728c0f9fbc25f236eee7b9582013d3847c7b72cd4e2a06da4487",
+       "/home/dave/a3i/lab/llama-paced/bin/libggml-cpu-armv8.2_2.so": "9acfbf78699635ab33dff68013bc800093344730f92bb31267fe2f49d1ffae0c",
+       "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+       "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+       "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+       "/home/dave/a3i/lab/llama-paced/bin/libggml-base.so.1.2.0": "00c67e8b35213136d48bdb4f7f60b37b0356a2e2047d5abeb571ff6d7fdf897e",
+       "/home/dave/a3i/lab/llama-paced/bin/libllama.so.1.1.1": "d0db12283c03d59de40a35ab84a517c1673baf806daf372724dd808e10cccb58",
+       "/home/dave/a3i/lab/llama-paced/bin/libllama-common.so.1.1.1": "2212ee2374fa39f6437d6002a186587cff5b9a122e9c1fcf4bc7bf365ef4415e",
+       "/home/dave/a3i/lab/llama-paced/bin/libllama-server-impl.so": "16747c3f5ecff1ad4ff4e4f136d4eaf5a1a745e9683865d9afe2cfbc7b82f844"
+      },
+      "mem_available_gb": 21.84
+     }
+    ],
+    "before": [
+     [
+      11702273,
+      215354700,
+      1797632922639765027
+     ],
+     [
+      11702317,
+      182703960,
+      1797633116792699546
+     ],
+     [
+      11704709,
+      282725680,
+      1797634688637823659
+     ]
+    ],
+    "server_libs": {
+     "/home/dave/a3i/lab/llama-paced/bin/llama-server": "4ebaedd1b05e728c0f9fbc25f236eee7b9582013d3847c7b72cd4e2a06da4487",
+     "/home/dave/a3i/lab/llama-paced/bin/libggml-cpu-armv8.2_2.so": "9acfbf78699635ab33dff68013bc800093344730f92bb31267fe2f49d1ffae0c",
+     "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+     "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+     "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+     "/home/dave/a3i/lab/llama-paced/bin/libggml-base.so.1.2.0": "00c67e8b35213136d48bdb4f7f60b37b0356a2e2047d5abeb571ff6d7fdf897e",
+     "/home/dave/a3i/lab/llama-paced/bin/libllama.so.1.1.1": "d0db12283c03d59de40a35ab84a517c1673baf806daf372724dd808e10cccb58",
+     "/home/dave/a3i/lab/llama-paced/bin/libllama-common.so.1.1.1": "2212ee2374fa39f6437d6002a186587cff5b9a122e9c1fcf4bc7bf365ef4415e",
+     "/home/dave/a3i/lab/llama-paced/bin/libllama-server-impl.so": "16747c3f5ecff1ad4ff4e4f136d4eaf5a1a745e9683865d9afe2cfbc7b82f844"
+    },
+    "after": [
+     [
+      11702273,
+      215354700,
+      1797632922639765027
+     ],
+     [
+      11702317,
+      182703960,
+      1797633116792699546
+     ],
+     [
+      11704709,
+      282725680,
+      1797634688637823659
+     ]
+    ]
+   },
+   "boot": {
+    "boot_s": 49986,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "gpu_timeouts": 0
+  },
+  "qwen4": {
+   "setup": {
+    "ngl": "0",
+    "b": "4096",
+    "ub": "4096",
+    "t": "6",
+    "tb": "4",
+    "min_batch": "512",
+    "c": "65536"
+   },
+   "blocks": {
+    "clean": [
+     {
+      "server_cpu_cores": 4.18,
+      "first_body_byte_s": 27.315,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3046,
+       "prompt_ms": 15191.381,
+       "prompt_per_token_ms": 4.98732140512147,
+       "prompt_per_second": 200.50843303844465,
+       "predicted_n": 192,
+       "predicted_ms": 12119.446,
+       "predicted_per_token_ms": 63.45259685863874,
+       "predicted_per_second": 15.75979628111714
+      },
+      "prefill": {
+       "tok_s": 200.51,
+       "seconds": 15.19,
+       "gears_fps_windows": [
+        103.634,
+        103.834,
+        105.61
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 67.39,
+        "AC Input Power": 59.77,
+        "3.8 V Rail Power": 12.61,
+        "Heatpipe Power": 63.26,
+        "Fan 1 rpm": 5779.03,
+        "Fan 2 rpm": 6242.4,
+        "NAND Flash Temperature C": 38.11,
+        "Battery Hotspot C": 31.25,
+        "Charge Regulator Temp C": 53.16,
+        "WiFi/BT Module Temp C": 58.99,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 60
+       }
+      },
+      "decode": {
+       "tok_s": 15.76,
+       "seconds": 12.13,
+       "gears_fps_windows": [
+        118.282,
+        117.412
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 59.84,
+        "AC Input Power": 56.73,
+        "3.8 V Rail Power": 15.79,
+        "Heatpipe Power": 44.78,
+        "Fan 1 rpm": 5776.96,
+        "Fan 2 rpm": 6240.62,
+        "NAND Flash Temperature C": 37.4,
+        "Battery Hotspot C": 31.23,
+        "Charge Regulator Temp C": 53.53,
+        "WiFi/BT Module Temp C": 59.61,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 48
+       }
+      },
+      "other_cpu_cores": 0.84,
+      "server_rss_gb": 12.61,
+      "mem_available_gb": 16.69,
+      "boot": {
+       "boot_s": 50053,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     },
+     {
+      "server_cpu_cores": 4.19,
+      "first_body_byte_s": 27.181,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3046,
+       "prompt_ms": 15132.679,
+       "prompt_per_token_ms": 4.968049573210768,
+       "prompt_per_second": 201.2862362308749,
+       "predicted_n": 192,
+       "predicted_ms": 12044.483,
+       "predicted_per_token_ms": 63.06012041884817,
+       "predicted_per_second": 15.857882816555927
+      },
+      "prefill": {
+       "tok_s": 201.29,
+       "seconds": 15.13,
+       "gears_fps_windows": [
+        104.2,
+        101.918,
+        107.2
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 69.76,
+        "AC Input Power": 60.32,
+        "3.8 V Rail Power": 12.74,
+        "Heatpipe Power": 62.53,
+        "Fan 1 rpm": 5782.68,
+        "Fan 2 rpm": 6240.63,
+        "NAND Flash Temperature C": 37.02,
+        "Battery Hotspot C": 31.2,
+        "Charge Regulator Temp C": 53.94,
+        "WiFi/BT Module Temp C": 60.48,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 60
+       }
+      },
+      "decode": {
+       "tok_s": 15.86,
+       "seconds": 12.05,
+       "gears_fps_windows": [
+        116.707,
+        119.481
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 59.02,
+        "AC Input Power": 56.21,
+        "3.8 V Rail Power": 15.79,
+        "Heatpipe Power": 43.35,
+        "Fan 1 rpm": 5775.3,
+        "Fan 2 rpm": 6241.87,
+        "NAND Flash Temperature C": 36.93,
+        "Battery Hotspot C": 31.2,
+        "Charge Regulator Temp C": 54.38,
+        "WiFi/BT Module Temp C": 61.19,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 47
+       }
+      },
+      "other_cpu_cores": 0.83,
+      "server_rss_gb": 12.61,
+      "mem_available_gb": 16.76,
+      "boot": {
+       "boot_s": 50081,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     },
+     {
+      "server_cpu_cores": 4.18,
+      "first_body_byte_s": 26.852,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3046,
+       "prompt_ms": 15083.741,
+       "prompt_per_token_ms": 4.951983256730138,
+       "prompt_per_second": 201.939293441859,
+       "predicted_n": 192,
+       "predicted_ms": 11764.302,
+       "predicted_per_token_ms": 61.59320418848167,
+       "predicted_per_second": 16.2355573666844
+      },
+      "prefill": {
+       "tok_s": 201.94,
+       "seconds": 15.08,
+       "gears_fps_windows": [
+        107.735,
+        105.8
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 69.05,
+        "AC Input Power": 60.22,
+        "3.8 V Rail Power": 12.54,
+        "Heatpipe Power": 54.23,
+        "Fan 1 rpm": 5781.57,
+        "Fan 2 rpm": 6241.08,
+        "NAND Flash Temperature C": 36.83,
+        "Battery Hotspot C": 31.16,
+        "Charge Regulator Temp C": 54.24,
+        "WiFi/BT Module Temp C": 61.31,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 60
+       }
+      },
+      "decode": {
+       "tok_s": 16.24,
+       "seconds": 11.77,
+       "gears_fps_windows": [
+        117.893,
+        119.314
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 59.64,
+        "AC Input Power": 56.77,
+        "3.8 V Rail Power": 15.9,
+        "Heatpipe Power": 43.31,
+        "Fan 1 rpm": 5780.07,
+        "Fan 2 rpm": 6241.43,
+        "NAND Flash Temperature C": 36.89,
+        "Battery Hotspot C": 31.13,
+        "Charge Regulator Temp C": 54.41,
+        "WiFi/BT Module Temp C": 61.85,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 46
+       }
+      },
+      "other_cpu_cores": 0.81,
+      "server_rss_gb": 12.61,
+      "mem_available_gb": 16.69,
+      "boot": {
+       "boot_s": 50110,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     }
+    ],
+    "scroll": [
+     {
+      "server_cpu_cores": 4.09,
+      "first_body_byte_s": 28.278,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3046,
+       "prompt_ms": 16045.109,
+       "prompt_per_token_ms": 5.267599803020355,
+       "prompt_per_second": 189.83978232868344,
+       "predicted_n": 192,
+       "predicted_ms": 12228.946,
+       "predicted_per_token_ms": 64.02589528795812,
+       "predicted_per_second": 15.618680465184816
+      },
+      "prefill": {
+       "tok_s": 189.84,
+       "seconds": 16.05,
+       "gears_fps_windows": [
+        104.129,
+        104.549,
+        106.608
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.12,
+       "chrome": {
+        "fps": 106.7,
+        "late_pct": 10.0,
+        "late25_pct": 1.8,
+        "max_frame_gap_ms": 37.5,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 68.74,
+        "AC Input Power": 60.18,
+        "3.8 V Rail Power": 13.09,
+        "Heatpipe Power": 57.37,
+        "Fan 1 rpm": 5778.73,
+        "Fan 2 rpm": 6244.64,
+        "NAND Flash Temperature C": 36.75,
+        "Battery Hotspot C": 31.1,
+        "Charge Regulator Temp C": 53.34,
+        "WiFi/BT Module Temp C": 59.79,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 64
+       }
+      },
+      "decode": {
+       "tok_s": 15.62,
+       "seconds": 12.23,
+       "gears_fps_windows": [
+        118.176
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.23,
+       "chrome": {
+        "fps": 116.6,
+        "late_pct": 2.6,
+        "late25_pct": 0.1,
+        "max_frame_gap_ms": 31.5,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 61.66,
+        "AC Input Power": 58.79,
+        "3.8 V Rail Power": 16.63,
+        "Heatpipe Power": 45.46,
+        "Fan 1 rpm": 5778.62,
+        "Fan 2 rpm": 6242.71,
+        "NAND Flash Temperature C": 36.69,
+        "Battery Hotspot C": 31.1,
+        "Charge Regulator Temp C": 53.85,
+        "WiFi/BT Module Temp C": 60.46,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 48
+       }
+      },
+      "other_cpu_cores": 1.04,
+      "server_rss_gb": 12.61,
+      "mem_available_gb": 16.23,
+      "boot": {
+       "boot_s": 50151,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     },
+     {
+      "server_cpu_cores": 4.08,
+      "first_body_byte_s": 28.456,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3046,
+       "prompt_ms": 16012.555,
+       "prompt_per_token_ms": 5.256912344057781,
+       "prompt_per_second": 190.22573224572844,
+       "predicted_n": 192,
+       "predicted_ms": 12440.402,
+       "predicted_per_token_ms": 65.1329947643979,
+       "predicted_per_second": 15.353201608758301
+      },
+      "prefill": {
+       "tok_s": 190.23,
+       "seconds": 16.01,
+       "gears_fps_windows": [
+        106.124,
+        105.746,
+        107.2
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.09,
+       "chrome": {
+        "fps": 107.9,
+        "late_pct": 8.8,
+        "late25_pct": 1.4,
+        "max_frame_gap_ms": 41.7,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 71.34,
+        "AC Input Power": 61.29,
+        "3.8 V Rail Power": 13.31,
+        "Heatpipe Power": 61.12,
+        "Fan 1 rpm": 5780.67,
+        "Fan 2 rpm": 6240.48,
+        "NAND Flash Temperature C": 36.7,
+        "Battery Hotspot C": 31.1,
+        "Charge Regulator Temp C": 54.18,
+        "WiFi/BT Module Temp C": 60.82,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 63
+       }
+      },
+      "decode": {
+       "tok_s": 15.35,
+       "seconds": 12.44,
+       "gears_fps_windows": [
+        117.0,
+        118.576
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.28,
+       "chrome": {
+        "fps": 116.1,
+        "late_pct": 3.3,
+        "late25_pct": 0.1,
+        "max_frame_gap_ms": 31.4,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 62.23,
+        "AC Input Power": 59.26,
+        "3.8 V Rail Power": 16.63,
+        "Heatpipe Power": 46.9,
+        "Fan 1 rpm": 5777.9,
+        "Fan 2 rpm": 6239.1,
+        "NAND Flash Temperature C": 36.74,
+        "Battery Hotspot C": 31.1,
+        "Charge Regulator Temp C": 55.23,
+        "WiFi/BT Module Temp C": 62.07,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 49
+       }
+      },
+      "other_cpu_cores": 1.05,
+      "server_rss_gb": 12.61,
+      "mem_available_gb": 16.06,
+      "boot": {
+       "boot_s": 50181,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     },
+     {
+      "server_cpu_cores": 4.09,
+      "first_body_byte_s": 28.338,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3046,
+       "prompt_ms": 15985.275,
+       "prompt_per_token_ms": 5.247956336178595,
+       "prompt_per_second": 190.55036588360224,
+       "predicted_n": 192,
+       "predicted_ms": 12348.369,
+       "predicted_per_token_ms": 64.65114659685864,
+       "predicted_per_second": 15.467629773616256
+      },
+      "prefill": {
+       "tok_s": 190.55,
+       "seconds": 15.99,
+       "gears_fps_windows": [
+        104.4,
+        107.029,
+        107.827
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.1,
+       "chrome": {
+        "fps": 108.1,
+        "late_pct": 8.6,
+        "late25_pct": 1.7,
+        "max_frame_gap_ms": 41.7,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 72.29,
+        "AC Input Power": 61.49,
+        "3.8 V Rail Power": 13.46,
+        "Heatpipe Power": 61.41,
+        "Fan 1 rpm": 5777.73,
+        "Fan 2 rpm": 6240.22,
+        "NAND Flash Temperature C": 36.83,
+        "Battery Hotspot C": 31.02,
+        "Charge Regulator Temp C": 54.95,
+        "WiFi/BT Module Temp C": 62.14,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 63
+       }
+      },
+      "decode": {
+       "tok_s": 15.47,
+       "seconds": 12.35,
+       "gears_fps_windows": [
+        117.295,
+        118.093
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.22,
+       "chrome": {
+        "fps": 115.9,
+        "late_pct": 3.5,
+        "late25_pct": 0.1,
+        "max_frame_gap_ms": 28.8,
+        "video_fps": 0.0,
+        "video_dropped": 0,
+        "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+       },
+       "power": {
+        "Total System Power": 62.34,
+        "AC Input Power": 59.18,
+        "3.8 V Rail Power": 16.66,
+        "Heatpipe Power": 48.5,
+        "Fan 1 rpm": 5778.39,
+        "Fan 2 rpm": 6241.33,
+        "NAND Flash Temperature C": 36.94,
+        "Battery Hotspot C": 31.02,
+        "Charge Regulator Temp C": 55.21,
+        "WiFi/BT Module Temp C": 62.87,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 49
+       }
+      },
+      "other_cpu_cores": 0.99,
+      "server_rss_gb": 12.61,
+      "mem_available_gb": 16.19,
+      "boot": {
+       "boot_s": 50211,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      }
+     }
+    ],
+    "installed": [
+     {
+      "server_cpu_cores": 4.26,
+      "first_body_byte_s": 27.238,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3046,
+       "prompt_ms": 15031.575,
+       "prompt_per_token_ms": 4.934857189757059,
+       "prompt_per_second": 202.64010923672336,
+       "predicted_n": 192,
+       "predicted_ms": 12202.513,
+       "predicted_per_token_ms": 63.887502617801054,
+       "predicted_per_second": 15.652513543726608
+      },
+      "prefill": {
+       "tok_s": 202.64,
+       "seconds": 15.03,
+       "gears_fps_windows": [
+        82.918,
+        81.259,
+        83.067
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 67.42,
+        "AC Input Power": 64.82,
+        "3.8 V Rail Power": 12.48,
+        "Heatpipe Power": 56.71,
+        "Fan 1 rpm": 5781.73,
+        "Fan 2 rpm": 6240.98,
+        "NAND Flash Temperature C": 37.98,
+        "Battery Hotspot C": 31.05,
+        "Charge Regulator Temp C": 53.92,
+        "WiFi/BT Module Temp C": 59.06,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 59
+       }
+      },
+      "decode": {
+       "tok_s": 15.65,
+       "seconds": 12.21,
+       "gears_fps_windows": [
+        117.412,
+        117.682
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 60.43,
+        "AC Input Power": 64.84,
+        "3.8 V Rail Power": 15.77,
+        "Heatpipe Power": 43.97,
+        "Fan 1 rpm": 5779.27,
+        "Fan 2 rpm": 6237.67,
+        "NAND Flash Temperature C": 37.34,
+        "Battery Hotspot C": 31.05,
+        "Charge Regulator Temp C": 54.39,
+        "WiFi/BT Module Temp C": 60.18,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 49
+       }
+      },
+      "other_cpu_cores": 0.84,
+      "server_rss_gb": 12.6,
+      "mem_available_gb": 16.87,
+      "boot": {
+       "boot_s": 50279,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      },
+      "governor": [
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       },
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       }
+      ]
+     },
+     {
+      "server_cpu_cores": 4.26,
+      "first_body_byte_s": 27.015,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3046,
+       "prompt_ms": 14907.609,
+       "prompt_per_token_ms": 4.894159225213395,
+       "prompt_per_second": 204.32518722485943,
+       "predicted_n": 192,
+       "predicted_ms": 12104.251,
+       "predicted_per_token_ms": 63.37304188481676,
+       "predicted_per_second": 15.779580248294586
+      },
+      "prefill": {
+       "tok_s": 204.33,
+       "seconds": 14.91,
+       "gears_fps_windows": [
+        84.265,
+        85.731
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 70.25,
+        "AC Input Power": 64.82,
+        "3.8 V Rail Power": 12.58,
+        "Heatpipe Power": 57.69,
+        "Fan 1 rpm": 5778.07,
+        "Fan 2 rpm": 6237.98,
+        "NAND Flash Temperature C": 36.99,
+        "Battery Hotspot C": 31.01,
+        "Charge Regulator Temp C": 54.84,
+        "WiFi/BT Module Temp C": 60.5,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 59
+       }
+      },
+      "decode": {
+       "tok_s": 15.78,
+       "seconds": 12.11,
+       "gears_fps_windows": [
+        119.4,
+        119.019
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 60.32,
+        "AC Input Power": 64.83,
+        "3.8 V Rail Power": 15.73,
+        "Heatpipe Power": 43.11,
+        "Fan 1 rpm": 5780.6,
+        "Fan 2 rpm": 6240.48,
+        "NAND Flash Temperature C": 36.86,
+        "Battery Hotspot C": 31.01,
+        "Charge Regulator Temp C": 55.05,
+        "WiFi/BT Module Temp C": 61.73,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 48
+       }
+      },
+      "other_cpu_cores": 0.87,
+      "server_rss_gb": 12.6,
+      "mem_available_gb": 16.79,
+      "boot": {
+       "boot_s": 50307,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      },
+      "governor": [
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       },
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       }
+      ]
+     },
+     {
+      "server_cpu_cores": 4.28,
+      "first_body_byte_s": 26.944,
+      "timings": {
+       "cache_n": 0,
+       "prompt_n": 3046,
+       "prompt_ms": 14807.467,
+       "prompt_per_token_ms": 4.861282665791202,
+       "prompt_per_second": 205.70702605651593,
+       "predicted_n": 192,
+       "predicted_ms": 12132.863,
+       "predicted_per_token_ms": 63.52284293193717,
+       "predicted_per_second": 15.742368474777967
+      },
+      "prefill": {
+       "tok_s": 205.71,
+       "seconds": 14.81,
+       "gears_fps_windows": [
+        85.281,
+        85.4
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 70.29,
+        "AC Input Power": 64.82,
+        "3.8 V Rail Power": 12.3,
+        "Heatpipe Power": 58.17,
+        "Fan 1 rpm": 5777.36,
+        "Fan 2 rpm": 6239.29,
+        "NAND Flash Temperature C": 36.87,
+        "Battery Hotspot C": 31.01,
+        "Charge Regulator Temp C": 54.9,
+        "WiFi/BT Module Temp C": 61.44,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 59
+       }
+      },
+      "decode": {
+       "tok_s": 15.74,
+       "seconds": 12.14,
+       "gears_fps_windows": [
+        118.834,
+        118.093
+       ],
+       "cpufreq_mhz": [
+        2064,
+        3036,
+        3036
+       ],
+       "chrome_cpu_cores": 0.0,
+       "power": {
+        "Total System Power": 60.59,
+        "AC Input Power": 64.84,
+        "3.8 V Rail Power": 15.71,
+        "Heatpipe Power": 44.89,
+        "Fan 1 rpm": 5783.31,
+        "Fan 2 rpm": 6245.67,
+        "NAND Flash Temperature C": 36.89,
+        "Battery Hotspot C": 31.0,
+        "Charge Regulator Temp C": 55.03,
+        "WiFi/BT Module Temp C": 61.84,
+        "Backlight apple-panel-bl %": 6.2,
+        "samples": 48
+       }
+      },
+      "other_cpu_cores": 0.79,
+      "server_rss_gb": 12.6,
+      "mem_available_gb": 16.84,
+      "boot": {
+       "boot_s": 50336,
+       "suspended_s": 0,
+       "suspends": 0,
+       "gpu_halts": 4,
+       "oom_kills": 0
+      },
+      "governor": [
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       },
+       {
+        "desktop": "idle",
+        "pace_budget_us": 16000
+       }
+      ]
+     }
+    ]
+   },
+   "candidate": {
+    "name": "2026-12-19-range-qwen4",
+    "router": [
+     "/home/dave/a3i/deps/b7/agent/bin/llama-server",
+     "--models-dir",
+     "/home/dave/models",
+     "--models-preset",
+     "/run/user/1000/a3i-b7-817lmzin/models.ini",
+     "--models-max",
+     "1",
+     "-c",
+     "65536",
+     "--parallel",
+     "1",
+     "--flash-attn",
+     "on",
+     "--fit",
+     "off",
+     "--slot-save-path",
+     "/run/user/1000/a3i-b7-817lmzin/slots",
+     "--host",
+     "127.0.0.1",
+     "--port",
+     "18733",
+     "-lv",
+     "4"
+    ],
+    "proxy": [
+     "/home/dave/a3i/governor/target/release/a3i-governor",
+     "--listen",
+     "127.0.0.1:18735",
+     "--upstream",
+     "http://127.0.0.1:18733",
+     "--ctl",
+     "/run/user/1000/a3i-gate1-pace",
+     "--slot-dir",
+     "/run/user/1000/a3i-b7-817lmzin/slots",
+     "--slot-cache-gb",
+     "0",
+     "--budget-us",
+     "8000",
+     "--idle-s",
+     "0"
+    ],
+    "env": {
+     "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+     "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+     "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+     "GGML_VK_PACE_BUDGET_US": "8000",
+     "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+     "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin",
+     "A3I_DENSE_SHORT": "1"
+    },
+    "preset": "; Written by a3i-presets at every start of a3i-llama: edits here are lost.\nversion = 1\n\n[*]\nngl = -1\n\n[Inkling-2-Mini-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen3.8-27B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen4-35B-A3B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n",
+    "mtp": false,
+    "workers": [
+     {
+      "model": "Qwen4-35B-A3B-GGUF",
+      "pid": 394795,
+      "load_s": 17.5701577630025,
+      "args": [
+       "/home/dave/a3i/deps/b7/agent/bin/llama-server",
+       "--host",
+       "127.0.0.1",
+       "--log-colors",
+       "off",
+       "--port",
+       "57633",
+       "--slot-save-path",
+       "/run/user/1000/a3i-b7-817lmzin/slots",
+       "--alias",
+       "Qwen4-35B-A3B-GGUF",
+       "--batch-size",
+       "4096",
+       "--ctx-size",
+       "65536",
+       "--flash-attn",
+       "on",
+       "--fit",
+       "off",
+       "--log-verbosity",
+       "4",
+       "--model",
+       "/home/dave/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+       "--n-gpu-layers",
+       "0",
+       "--parallel",
+       "1",
+       "--threads",
+       "6",
+       "--threads-batch",
+       "4",
+       "--ubatch-size",
+       "4096"
+      ],
+      "env": {
+       "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+       "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+       "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+       "LD_LIBRARY_PATH": "/home/dave/a3i/deps/b7/agent/bin",
+       "A3I_DENSE_SHORT": "1"
+      },
+      "mapped": {
+       "/home/dave/a3i/deps/b7/agent/bin/llama-server": "371c5b010f47e6d0ad34ce44e1c7f495888b0edd0f67400c93608bd24a4f1ef6",
+       "/home/dave/a3i/deps/b7/agent/bin/libggml-cpu-armv8.2_2.so": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+       "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+       "/home/dave/a3i/deps/b7/agent/bin/libggml-vulkan.so": "9d973b1a34b1097a88ecfadd947bc3382041869cb73a9e56f134d5d79554c65a",
+       "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+       "/home/dave/a3i/deps/b7/agent/bin/libggml-base.so.1.2.0": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+       "/home/dave/a3i/deps/b7/agent/bin/libllama.so.1.1.1": "0724d69a363328f176d791a2e0342db21587bde86c003fe07d3fc2d873ca83f8",
+       "/home/dave/a3i/deps/b7/agent/bin/libllama-common.so.1.1.1": "461f705bf0a753d70b8eed4fc2219f2e26d9552ecc99cfaff38da2dbf12c2280",
+       "/home/dave/a3i/deps/b7/agent/bin/libllama-server-impl.so": "5a744401e5905f80fdec75d71870e0e7a7a5b209c5a619128e0b7e7f42c8f833"
+      },
+      "mem_available_gb": 16.65
+     }
+    ]
+   },
+   "server_libs": {
+    "/home/dave/a3i/deps/b7/agent/bin/llama-server": "371c5b010f47e6d0ad34ce44e1c7f495888b0edd0f67400c93608bd24a4f1ef6",
+    "/home/dave/a3i/deps/b7/agent/bin/libggml-cpu-armv8.2_2.so": "6136c4d3909be01052cd72540062d994ff83e6b4e0110cc18518099cfd8c5626",
+    "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+    "/home/dave/a3i/deps/b7/agent/bin/libggml-vulkan.so": "9d973b1a34b1097a88ecfadd947bc3382041869cb73a9e56f134d5d79554c65a",
+    "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+    "/home/dave/a3i/deps/b7/agent/bin/libggml-base.so.1.2.0": "63f4f0b0d45696f7850f3964059218aeacae78fc9479d8efc1827a3d4cf94d8d",
+    "/home/dave/a3i/deps/b7/agent/bin/libllama.so.1.1.1": "0724d69a363328f176d791a2e0342db21587bde86c003fe07d3fc2d873ca83f8",
+    "/home/dave/a3i/deps/b7/agent/bin/libllama-common.so.1.1.1": "461f705bf0a753d70b8eed4fc2219f2e26d9552ecc99cfaff38da2dbf12c2280",
+    "/home/dave/a3i/deps/b7/agent/bin/libllama-server-impl.so": "5a744401e5905f80fdec75d71870e0e7a7a5b209c5a619128e0b7e7f42c8f833"
+   },
+   "installed": {
+    "name": "qwen4-installed",
+    "env": {
+     "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin",
+     "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+     "GGML_VK_PACE_CTL": "/run/user/1000/a3i-pace",
+     "GGML_VK_PACE_BUDGET_US": "8000",
+     "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+     "A3I_CTX": "65536",
+     "A3I_HYBRID_MIN_GB": "12",
+     "GGML_OP_OFFLOAD_MIN_BATCH": "512"
+    },
+    "workers": [
+     {
+      "model": "Qwen4-35B-A3B-GGUF",
+      "pid": 396787,
+      "load_s": 15.066409965002094,
+      "args": [
+       "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+       "--host",
+       "127.0.0.1",
+       "--log-colors",
+       "off",
+       "--port",
+       "41313",
+       "--slot-save-path",
+       "/home/dave/.cache/a3i/slots",
+       "--alias",
+       "Qwen4-35B-A3B-GGUF",
+       "--batch-size",
+       "4096",
+       "--ctx-size",
+       "65536",
+       "--flash-attn",
+       "on",
+       "--fit",
+       "off",
+       "--model",
+       "/home/dave/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+       "--n-gpu-layers",
+       "0",
+       "--parallel",
+       "1",
+       "--threads",
+       "6",
+       "--threads-batch",
+       "4",
+       "--ubatch-size",
+       "4096"
+      ],
+      "env": {
+       "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin",
+       "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+       "GGML_VK_PACE_CTL": "/run/user/1000/a3i-pace",
+       "GGML_OP_OFFLOAD_MIN_BATCH": "512"
+      },
+      "mapped": {
+       "/home/dave/a3i/lab/llama-paced/bin/llama-server": "4ebaedd1b05e728c0f9fbc25f236eee7b9582013d3847c7b72cd4e2a06da4487",
+       "/home/dave/a3i/lab/llama-paced/bin/libggml-cpu-armv8.2_2.so": "9acfbf78699635ab33dff68013bc800093344730f92bb31267fe2f49d1ffae0c",
+       "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+       "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+       "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+       "/home/dave/a3i/lab/llama-paced/bin/libggml-base.so.1.2.0": "00c67e8b35213136d48bdb4f7f60b37b0356a2e2047d5abeb571ff6d7fdf897e",
+       "/home/dave/a3i/lab/llama-paced/bin/libllama.so.1.1.1": "d0db12283c03d59de40a35ab84a517c1673baf806daf372724dd808e10cccb58",
+       "/home/dave/a3i/lab/llama-paced/bin/libllama-common.so.1.1.1": "2212ee2374fa39f6437d6002a186587cff5b9a122e9c1fcf4bc7bf365ef4415e",
+       "/home/dave/a3i/lab/llama-paced/bin/libllama-server-impl.so": "16747c3f5ecff1ad4ff4e4f136d4eaf5a1a745e9683865d9afe2cfbc7b82f844"
+      },
+      "mem_available_gb": 16.6
+     }
+    ],
+    "before": [
+     [
+      11702273,
+      215354700,
+      1797632922639765027
+     ],
+     [
+      11702317,
+      182703960,
+      1797633116792699546
+     ],
+     [
+      11704709,
+      282725680,
+      1797634688637823659
+     ]
+    ],
+    "server_libs": {
+     "/home/dave/a3i/lab/llama-paced/bin/llama-server": "4ebaedd1b05e728c0f9fbc25f236eee7b9582013d3847c7b72cd4e2a06da4487",
+     "/home/dave/a3i/lab/llama-paced/bin/libggml-cpu-armv8.2_2.so": "9acfbf78699635ab33dff68013bc800093344730f92bb31267fe2f49d1ffae0c",
+     "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+     "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e",
+     "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+     "/home/dave/a3i/lab/llama-paced/bin/libggml-base.so.1.2.0": "00c67e8b35213136d48bdb4f7f60b37b0356a2e2047d5abeb571ff6d7fdf897e",
+     "/home/dave/a3i/lab/llama-paced/bin/libllama.so.1.1.1": "d0db12283c03d59de40a35ab84a517c1673baf806daf372724dd808e10cccb58",
+     "/home/dave/a3i/lab/llama-paced/bin/libllama-common.so.1.1.1": "2212ee2374fa39f6437d6002a186587cff5b9a122e9c1fcf4bc7bf365ef4415e",
+     "/home/dave/a3i/lab/llama-paced/bin/libllama-server-impl.so": "16747c3f5ecff1ad4ff4e4f136d4eaf5a1a745e9683865d9afe2cfbc7b82f844"
+    },
+    "after": [
+     [
+      11702273,
+      215354700,
+      1797632922639765027
+     ],
+     [
+      11702317,
+      182703960,
+      1797633116792699546
+     ],
+     [
+      11704709,
+      282725680,
+      1797634688637823659
+     ]
+    ]
+   },
+   "boot": {
+    "boot_s": 50339,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 4,
+    "oom_kills": 0
+   },
+   "gpu_timeouts": 0
+  }
+ },
+ "rounds": 3,
+ "budget_us": 8000,
+ "icd": null,
+ "driver": {
+  "driverVersion": "26.3.2",
+  "deviceName": "Apple M1 Max (G13C C0)",
+  "driverName": "Honeykrisp",
+  "driverInfo": "Mesa 26.3.2"
+ },
+ "router": "agent"
+}
