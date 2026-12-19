@@ -1,0 +1,86 @@
+{
+ "boot": {
+  "boot_s": 28311,
+  "suspended_s": 0,
+  "suspends": 0,
+  "gpu_halts": 2,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 5,
+ "power": "AC",
+ "build": [
+  "b13019 7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2",
+  "7a169060524de98af2685dc4fa1f787a221de4c95aa5e76a03356f21325dd7a0  patch/ggml-vulkan-pace.patch",
+  "761a92c113c3dd52598ad94bae1c379c81fb42243e571f53c3a86befe6abf945  patch/ggml-vulkan-low-priority.patch",
+  "6e3be90bba493620d76d4eeba011bd9e52f4c21bfb82c4799d7646a684f21d12  patch/ggml-vulkan-honeykrisp-tiles.patch",
+  "e725b4a6fd4a9a910da558f65428e6927bea8d255cadb5d26308a5b405197a4a  patch/llama-server-cache.patch",
+  "a65b554c627cd345ac2ba396e6a85a93612a828211392abf5a55c7b47e13d7b5  lab/perop/b7.patch",
+  "75568bbc6d1a66343ba442383a48f5bf42c6495196d1dd2a0360245f7e352b21  lab/perop/export-test.patch",
+  "4fb97b5fed765fd857b7c75a31e8ed30faaaf390163312c3aa664ec0f3f32dff  lab/perop/export-counts.patch",
+  "0f603834ac6130f9e381825624dc50a9cc43ffa20d656091e4037b7cba209f31  lab/perop/profile.patch",
+  "63a89d55a3a53a2d54b72cc3ad2a2841ad95073519a20083d0f509ce794232df  deps/b7/server/bin/llama-server",
+  "7d10c7ec41d36f6d6e2fc41e3651511a59ae03f01ad83474e05932f87e153920  deps/b7/server/bin/libllama-server-impl.so",
+  "4c764d23003975fae76934d2ddb9f2cbc9a1c22bb00f8d722d01b87d5eb9322c  deps/b7/server/bin/test-backend-ops",
+  "09bbd1528dd1d13ff5680f89aaeb297e9bcb670b4e13c6959d5b3e141719e7b6  deps/b7/server/bin/test-export-graph-ops",
+  "474ae96504c7f7a1db7681da03d31d9a01f8fa3fc281531fbcc1e82ade1dc283  deps/b7/server/bin/libggml-base.so",
+  "5275fbe95646bdea4ad64632cf70b16c671c9fd13539cbe089fdb89a09ac7555  deps/b7/server/bin/libggml-vulkan.so"
+ ],
+ "runs": [
+  {
+   "name": "widths",
+   "started": "2026-12-19T00:43:06-0500",
+   "mapped": {
+    "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+    "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e"
+   },
+   "exit": 0,
+   "shapes": 132,
+   "passed": 132,
+   "boot": {
+    "boot_s": 28451,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 2,
+    "oom_kills": 0
+   },
+   "wall_s": 139.44,
+   "power": {
+    "Total System Power": 34.3,
+    "AC Input Power": 34.44,
+    "3.8 V Rail Power": 8.45,
+    "Heatpipe Power": 24.99,
+    "Fan 1 rpm": 3238.91,
+    "Fan 2 rpm": 3498.55,
+    "NAND Flash Temperature C": 37.35,
+    "Battery Hotspot C": 32.13,
+    "Charge Regulator Temp C": 50.65,
+    "WiFi/BT Module Temp C": 57.71,
+    "Backlight apple-panel-bl %": 6.2,
+    "samples": 553
+   },
+   "other_cpu_cores": 0.27,
+   "gpu_timeouts": 0
+  }
+ ],
+ "widths": [
+  64,
+  92,
+  128,
+  511
+ ],
+ "harness": "4c764d23003975fae76934d2ddb9f2cbc9a1c22bb00f8d722d01b87d5eb9322c",
+ "env": {
+  "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+  "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+  "GGML_VK_PACE_BUDGET_US": "8000",
+  "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin",
+  "TEST_ARG_PARALLEL_WORKERS": "1"
+ },
+ "driver": {
+  "driverVersion": "26.3.2",
+  "deviceName": "Apple M1 Max (G13C C0)",
+  "driverName": "Honeykrisp",
+  "driverInfo": "Mesa 26.3.2"
+ },
+ "harness_dir": "/home/dave/a3i/deps/b7/host-check/bin"
+}

@@ -4725,6 +4725,74 @@ The last column includes pairs skipping over discarded updates.
   attribution, no extra decode fences or private driver. Keep the hybrid
   and examine §4.57's 4.8 versus 3.3 CPU-generated t/s on matched work.
 
+### 4.70 B7: the short read, not the token, differed with CPU packing
+
+2026-12-19 00:37–00:43. `lab/b7_cpu.py qwen38-host`, AC, 0.55–0.67
+other cores, both Tern dashboard panes shown before and after, Reduce
+Motion on. Same installed binaries in six fresh lab servers; CPU variant
+`armv8.2_2` (`9acfbf786996…`), Fedora 26.3.2. One slot at 65,536,
+six threads generating, four reading. Hybrid, CPU, CPU without repacking,
+then reverse. 96 uncached tokens of the long corpus, 64 sampled ignoring
+EOS at temperature zero. Two rounds, es2gears, no scrolling workload.
+Wall from send to reply, not including load. No new GPU halt, timeout or
+fault, suspend or OOM kill. Logs, per-process mappings, prompt and sampled
+ids in `lab/results/b7/qwen38-host/`.
+
+| Weight placement | Read t/s | Generate t/s | Wall s | Lowest FPS reading / generating |
+|---|---|---|---|---|
+| Shipped hybrid, 16,501 MiB Vulkan_Host | 4.79 / 4.79 | 4.58 / 4.52 | 33.83 / 34.00 | 114.8 / 114.6 |
+| CPU, 12,059 MiB CPU_REPACK | 8.15 / 8.17 | 4.48 / 4.74 | 25.85 / 25.04 | 118.3 / 116.7 |
+| CPU, mmap without repack | 4.81 / 4.81 | 4.41 / 4.56 | 34.27 / 33.77 | 117.7 / 117.7 |
+
+- §4.57's generation difference is **not** here on matched short work.
+  Do not generalise to generation at 3,046 tokens. Repacking alone against
+  CPU mmap saved 8.20 s of reading; that is also where CPU alone saved
+  24–26% wall against the hybrid. Not a reason to give up the much faster
+  GPU read on a long prompt. The 64 greedy ids repeated within each arm
+  but not between them: hybrid and CPU repack first differed at token 52,
+  plain CPU and both others at token 13. Not a correctness gate.
+- All six read 92 tokens and a four-token tail. **No paced submissions.**
+  The hybrid's 512-token floor keeps a short turn on the same CPU path
+  as plain weights. §4.54 had 110 of 159 agent requests below 512 new
+  tokens. Try offloading that dense read, preserving CPU generation and
+  the routed models' placement. No change of shader or dispatch cut.
+
+### 4.71 B7: offload the 92-token read, keep generation on CPU
+
+2026-12-19 00:43–00:47, AC, both Tern dashboards shown before and after
+each run. No change to driver, shader, grid cut or CPU kernel. `lab/b7_widths.py
+qwen38-short-check 64 92 128 511`: 33 distinct products for the 493 wide
+prompt nodes of §4.59 at each width, adjusting only the activation length,
+its plane strides and the result width. §4.59's sentinel-initializing
+harness against the **shipped** backend `342d569400c5…` and Fedora
+`9db58d81fd7d…`. 132/132 CPU matches, 0.27 other cores.
+
+`lab/b7_cpu.py qwen38-floor --floor qwen38-short-check`. Two more
+servers, after §4.70's controls. Same binaries and request, only
+`GGML_OP_OFFLOAD_MIN_BATCH` changed from 512 to 64 in these two children.
+0.71 / 0.63 other cores, 31.35 / 31.38 GiB available. No halt, timeout,
+fault, suspend or OOM kill in either run. Both directories under
+`lab/results/b7/`.
+
+| Floor | Prompt s | Generation s | End s | Paced submits | Worst FPS read / generation |
+|---|---|---|---|---|---|
+| 512 (§4.70) | 20.06 / 20.05 | 13.77 / 13.95 | 33.83 / 34.00 | 0 / 0 | 114.8 / 114.6 |
+| 64 | 4.72 / 4.62 | 15.37 / 15.85 | 20.09 / 20.47 | 794 / 786 | 115.6 / 114.8 |
+
+- **13.74 / 13.53 s saved, 40.6 / 39.8%** of time to finish this
+  short request. Not a decode gain. The new 64 greedy ids repeated but
+  diverged at token 9 from the hybrid; as in §4.70 the input and output
+  count match, not the sampled path.
+- No whole five-second window fits the faster read. The table uses
+  `bench.py`'s 80% overlap, one such reading window in each new arm.
+  The first server's last fully idle window was already 115.1 FPS.
+  No scrolling workload. Neither a quality result nor a frame pass.
+- Try this only for the dense hybrid: actual GGUF layout and preset in
+  the router, no name matching, and no override for the next model it
+  loads. Test a **fixed cached tool exchange** through the governor for
+  useful answers, scrolling and time to finish. Include both sides of
+  the floor. Keep 512 on the installed setup.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -4821,6 +4889,8 @@ decode runs unpaced (§4.9).
 | M. Qwen3.8 27B | **Done 2026-12-18** (§4.55, §4.57). Same GGUF on Metal and paced Vulkan. All GPU finished sooner than hybrid but lost frames during generation. | None: a side-by-side | n/a |
 | B7. All-GPU Qwen3.8 | **Product and generation speed passed, desktop failed** (§4.59–§4.68). Packed q5_K generated 11.0% / 10.9% faster on the PR; worst 48.4 / 48.7 FPS. Separate native trace with original q5_K: 113.7 FPS worst generating, 0.34% of time between commands within steps, no long generation gaps. Not an A/B. | 1.3× on prompt products to try a server; ≥5% generation gain in both orders to pursue packing; §12.5 to ship | Keep hybrid and the installed driver. |
 | B7. Frame cycle | **Sent before predicted refresh, still under 118 FPS** (§4.69). The probe sent all 281 late generation updates at least 4.14 ms early. No long generation gaps. | Join commit, send and feedback; no assumed compositor deadline | No client or pacing change. |
+| B7. Host layouts | **Short CPU read faster packed, not generation** (§4.70). Two orders; 96 tokens are below the hybrid floor. | ≥5% less time to finish | Test the dense read separately from generation. |
+| B7. Short dense read | **132 CPU checks passed, time passed, frames did not** (§4.71). 96 in / 64 out, about 40% sooner. | ≥5% on the request, 118 FPS | Test real tools through the router; no global change. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
