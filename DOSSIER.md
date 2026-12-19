@@ -4823,6 +4823,36 @@ dashboards were absent at an earlier preflight: no worker started then.
   Selection and reversal only. No throughput or desktop claim; no unit
   change or installation.
 
+### 4.73 B7: the short path runs at the intended widths
+
+2026-12-19 01:00–01:05, AC, M1 Max, both Tern dashboards shown, Reduce
+Motion on. `lab/results/b7/dense-tool-check/` and `dense-edges/`. Same
+private candidate `7d062f2dfcda…` and Fedora driver as §4.72. No change
+of kernel, shader or dispatch cut. 0.34 other cores checking products,
+0.39 at the router. No new halt, fault, timeout, suspend or OOM kill.
+
+- In the first control conversation below the server split the first
+  380 tokens at 305 (first user) and 376 (four before the end), then
+  read batches of 276 and 233 before four-token tails on the two returns.
+  Check those four widths as well as 64, 511 and 512 against the CPU
+  on the **rebuilt** Vulkan backend, not §4.71's binary. 33 shapes each,
+  **231/231** passed. `check.ops`, `widths.json`, `test.log`, `test.stderr`.
+- Through the selected worker of §4.72, one fresh request a width, 8 ms
+  on heavy graphs, 65,536 context, one output. The additional four tokens
+  in each input are intentional. Check the actual checkpoint behind the
+  last batch, not just the length of the HTTP input. `boundary.json` and
+  the router and governor logs:
+
+  | Input | Checkpoint | Paced submits | Light graphs |
+  |---:|---:|---:|---:|
+  | 67 | 63 | 0 | 224 |
+  | 68 | 64 | 230 | 768 |
+  | 515 | 511 | 2,198 | 608 |
+  | 516 | 512 | 2,326 | 608 |
+
+A light graph can contain copies and other GPU work. Zero paced submits
+does not certify zero Vulkan calls. No speed comparison or frame gate.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -4922,6 +4952,7 @@ decode runs unpaced (§4.9).
 | B7. Host layouts | **Short CPU read faster packed, not generation** (§4.70). Two orders; 96 tokens are below the hybrid floor. | ≥5% less time to finish | Test the dense read separately from generation. |
 | B7. Short dense read | **132 CPU checks passed, time passed, frames did not** (§4.71). 96 in / 64 out, about 40% sooner. | ≥5% on the request, 118 FPS | Test real tools through the router; no global change. |
 | B7. Dense router | **Selection passed** (§4.72), six worker environments including switch, off and custom threshold. | Change only the opted-in dense hybrid | Do not select by filename. |
+| B7. Worker boundary | **231 CPU checks and both edges passed** (§4.73). | No paced submits at 63; paced at 64, 511 and 512 | Check the four-token tail and actual worker. |
 | 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,

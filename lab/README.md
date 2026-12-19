@@ -760,6 +760,8 @@ python3 b7_cpu.py <new-label>       # hybrid, CPU, CPU without repacking and rev
 python3 b7_widths.py <check-label> 64 92 128 511  # §4.59's 33 wide products per width, CPU agreement
 python3 b7_cpu.py <new-label> --floor <check-label>  # 64 instead of 512 in a hybrid lab child
 python3 b7_router.py <new-label>    # after ./b7-server --dense: six loads, selection and fallback only
+python3 b7_widths.py <check-label> --dense 64 71 233 276 305 511 512  # actual candidate, tool widths and edges
+python3 b7_boundary.py <new-label> <check-label>  # check the two sides of 64 and 512 at the worker
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
@@ -937,6 +939,7 @@ says where.
 | `results/b7/qwen38-host/` | 12-19 00:37–00:43 | B7 (`../DOSSIER.md` §4.70). `cpu.json`, six server logs and `run.log`. AC, 0.55–0.67 other cores. Hybrid / CPU repack / plain CPU, then reverse. CPU repack saved 8.2 s of prompt work on 96 tokens, no similar gain generating. Same greedy ids within but not across arms |
 | `results/b7/qwen38-short-check/`, `results/b7/qwen38-floor/` | 12-19 00:43–00:47 | B7 (`../DOSSIER.md` §4.71). AC, 0.27 other cores on 132 CPU checks, 0.71 / 0.63 on 96 uncached in, 64 out. Hybrid offloading from 64: 20.09 / 20.47 s, 40.6 / 39.8% sooner, worst 114.8 FPS. `widths.json`, `check.ops`, `cpu.json` and logs |
 | `results/b7/dense-select/` | 12-19 00:53–00:55 | B7 (`../DOSSIER.md` §4.72). AC, 0.31–1.55 other cores. Actual private router workers: 64 for the opted-in Qwen3.8 hybrid, 512 for all three shipped models and with the option off, 256 with a custom threshold. `selection.json` and logs. No speed comparison |
+| `results/b7/dense-tool-check/`, `results/b7/dense-edges/` | 12-19 01:00–01:05 | B7 (`../DOSSIER.md` §4.73). AC, 0.34 / 0.39 other cores. 231 CPU matches on the new binary including all four wide tool batches. Checkpoint and pace counts for 63, 64, 511 and 512 in the selected worker. `widths.json`, `boundary.json`, test inputs and logs |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

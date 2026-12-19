@@ -37,8 +37,9 @@ LIBS = ('libggml-', 'libvulkan_asahi', 'libllama', 'llama-server', 'libomp')
 
 
 def begin(label, models, count):
-    run.RES = run.LAB / 'results/b7' / label
-    run.RES.mkdir(parents=True)
+    if label is not None:
+        run.RES = run.LAB / 'results/b7' / label
+        run.RES.mkdir(parents=True)
     for sig in (signal.SIGALRM, signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, b7_queue.interrupt)
     b7_profile.watched()
@@ -122,10 +123,10 @@ def router(data, row, root, enabled, floor=512, budget=bench.BUDGET_US):
     b7_profile.check(data)
 
 
-def model_state(name, target):
+def model_state(url, name, target):
     deadline = time.monotonic() + 150
     while True:
-        models = run.http_json(GOV + '/v1/models', timeout=5)['data']
+        models = run.http_json(url + '/v1/models', timeout=5)['data']
         state, = [m['status'] for m in models if m['id'] == name]
         if state['value'] == target:
             return state
@@ -134,16 +135,16 @@ def model_state(name, target):
         time.sleep(.25)
 
 
-def load(data, row, proc, key, expected):
+def load(data, row, router_pid, key, expected, url=GOV):
     b7_profile.watched()
     b7_profile.check(data)
     name = bench.router_name(key)
-    progress.note(f"{row['name']} · loading {name} through the lab governor")
+    progress.note(f"{row['name']} · loading {name} through {url}")
     started = time.monotonic()
-    run.http_json(GOV + '/models/load', dict(model=name), timeout=180)
-    state = model_state(name, 'loaded')
+    run.http_json(url + '/models/load?autoload=false', dict(model=name), timeout=180)
+    state = model_state(url, name, 'loaded')
     elapsed = time.monotonic() - started
-    pid, = subprocess.check_output(['pgrep', '-P', str(proc.pid), '-x', 'llama-server'], text=True).split()
+    pid, = subprocess.check_output(['pgrep', '-P', str(router_pid), '-x', 'llama-server'], text=True).split()
     wanted = {FLOOR, 'GGML_VK_PACE_CTL', 'GGML_VK_QUEUE_PRIORITY_LOW', 'A3I_DENSE_SHORT', 'LD_LIBRARY_PATH'}
     env = {k: v for item in Path(f'/proc/{pid}/environ').read_bytes().split(b'\0')
            for k, _, v in [item.decode(errors='replace').partition('=')] if k in wanted}
@@ -151,7 +152,7 @@ def load(data, row, proc, key, expected):
                   mem_available_gb=bench.mem_available_gb())
     row['workers'].append(worker)
     print(time.strftime('%T'), row['name'], key, 'floor', env.get(FLOOR), 'loaded in', round(elapsed, 2), 's', flush=True)
-    if env.get(FLOOR) != str(expected) or env.get('GGML_VK_PACE_CTL') != str(gate1.CTL):
+    if env.get(FLOOR) != str(expected) or env.get('GGML_VK_PACE_CTL') != row['env']['GGML_VK_PACE_CTL']:
         raise RuntimeError(f'unexpected worker configuration: {env}')
     lib = Path(row['env']['LD_LIBRARY_PATH']) / 'libggml-vulkan.so'
     if (worker['mapped'].get(str(lib)) != run.sha256(lib) or not all(worker['mapped'].values())
@@ -161,17 +162,18 @@ def load(data, row, proc, key, expected):
     return int(pid)
 
 
-def unload(data, key, pid):
+def unload(data, key, pid, url=GOV):
     name = bench.router_name(key)
     # The model may vanish from the live list before the worker frees its buffers.
     fd = os.pidfd_open(pid)
     try:
-        run.http_json(GOV + '/models/unload', dict(model=name), timeout=60)
+        # Never save a benchmark over the user's conversation.
+        run.http_json(url + '/models/unload?autoload=false', dict(model=name), timeout=60)
         if not select.select([fd], [], [], 60)[0]:
             raise RuntimeError(f'{name}: worker still alive after unload')
     finally:
         os.close(fd)
-    model_state(name, 'unloaded')
+    model_state(url, name, 'unloaded')
     b7_profile.check(data)
 
 
@@ -183,7 +185,7 @@ def selection(label):
             with router(data, row, DENSE, enabled, floor) as proc:
                 for model in models:
                     expected = 64 if name == 'enabled' and model == 'qwen38' else floor
-                    pid = load(data, row, proc, model, expected)
+                    pid = load(data, row, proc.pid, model, expected)
                     unload(data, model, pid)
         b7_profile.capture(data, name, 'selection', check)
     progress.note('Dense selection checked; other models, custom threshold and rollback left on the original path.')

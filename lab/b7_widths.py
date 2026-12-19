@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""python3 b7_widths.py LABEL WIDTH...  (Qwen3.8 host-weighted products)
+"""python3 b7_widths.py LABEL [--dense] WIDTH...  (Qwen3.8 host-weighted products)
 
 For each new width, test all 33 distinct wide products from §4.59 against
 CPU, with the same quantization and strides. Require every match before
 server timing. No new tile, no speed comparison. Fedora, the shipped Vulkan
-backend and the §4.59 harness with initialized sentinels. Router empty.
+backend (or --dense: the private router's backend) and the §4.59 harness
+with initialized sentinels. Router empty.
 """
 import json
 import re
@@ -44,7 +45,7 @@ def products(widths):
     return inputs
 
 
-def main(label, widths):
+def main(label, widths, dense):
     run.RES = run.LAB / 'results/b7' / label
     run.RES.mkdir(parents=True)
     b7_profile.watched()
@@ -55,14 +56,17 @@ def main(label, widths):
     path.write_text(''.join(f'{spec} {name}\n' for name, spec in inputs.items()))
     # Dynamic backend discovery starts beside the executable. Use the harness
     # in isolation; never place a test binary beside the live model server.
-    root = b7_profile.BIN.parents[1] / 'host-check/bin'
+    builds = b7_profile.BIN.parents[1]
+    root = builds / ('dense-check' if dense else 'host-check') / 'bin'
     root.mkdir(parents=True, exist_ok=True)
     exe = root / 'test-backend-ops'
     shutil.copy2(b7_profile.BIN / exe.name, exe)
     data['harness'] = run.sha256(exe)
     if not any(line.startswith(data['harness'] + '  ') and line.endswith('/bin/test-backend-ops') for line in data['build']):
         raise RuntimeError('test harness does not match §4.59')
-    installed = gate1.PACED_DIR / 'bin'
+    installed = (builds / 'dense' if dense else gate1.PACED_DIR) / 'bin'
+    if dense:
+        data['dense'] = (installed.parent / 'build.txt').read_text().splitlines()
     for lib in installed.glob('libggml-*.so'):
         link = root / lib.name
         if not link.is_symlink():
@@ -84,12 +88,14 @@ def main(label, widths):
         row['passed'] = sum(line.startswith('  MUL_MAT(name=') and line.endswith('): OK') for line in lines)
         if row['passed'] != len(inputs) or 'queue global priority LOW' not in log.with_suffix('.stderr').read_text():
             raise RuntimeError('incomplete CPU agreement or missing LOW queue')
-        print(row['passed'], 'CPU matches on the shipped backend')
+        print(row['passed'], 'CPU matches on', backend)
 
     b7_profile.capture(data, 'widths', 'widths', check)
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 3 or not re.fullmatch(r'\w[\w-]*', sys.argv[1]) or not all(s.isdigit() and 1 <= int(s) <= 512 for s in sys.argv[2:]):
+    dense = sys.argv[2:3] == ['--dense']
+    values = sys.argv[3:] if dense else sys.argv[2:]
+    if not values or not re.fullmatch(r'\w[\w-]*', sys.argv[1]) or not all(s.isdigit() and 1 <= int(s) <= 512 for s in values):
         sys.exit(__doc__)
-    main(sys.argv[1], list(map(int, sys.argv[2:])))
+    main(sys.argv[1], list(map(int, values)), dense)
