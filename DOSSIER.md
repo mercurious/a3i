@@ -1,9 +1,8 @@
 # a3i feasibility dossier
 
-**[B7 handoff](#132-b7-dense-products-and-the-driver).** Greedy IDs matched.
-Qwen3.8 read faster with cooperative products, but neither driver kept
-the desktop (§4.61). Next: generation and presentation times. Keep B6
-on Fedora with the hybrid preset.
+**[Fresh session: continue B7](#132-b7-dense-products-and-the-driver).**
+Start with the missing trace of Qwen3.8 generation, not another benchmark.
+The private driver stays in the lab. Keep B6 on Fedora with the hybrid preset.
 
 2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536; §4.54–§4.57, agent sessions and Qwen3.8 on both boots; §13, B6–B9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
@@ -5334,150 +5333,154 @@ of §11.5 is separate.
 
 ### 13.2 B7. Dense products and the driver
 
-**Handoff, 2026-12-18. First build done (§4.58).** `lab/honeykrisp.py`,
-`lab/b7-server` and `lab/b7.py` reproduce the private driver pair, the current
-server with native and scalar products and the correctness check. See
-`lab/README.md` “Build”. **Both graphs profiled (§4.59); prompt products
-passed (§4.60); greedy IDs matched, desktop failed (§4.61).** Continue
-at **Generation and desktop** below. Keep scalar attention.
-No new parity campaign, driver installation or release authorised by this
-handoff. The owner wants to use the machine
-throughout. The question is whether we can shorten a real turn **and** keep
-the desktop, not how fast one shader can run.
+**Fresh-session handoff, 2026-12-18, through `5fa224e7b1`.** On “Continue B7”,
+start in `lab/`. **Build a diagnostic that joins Qwen3.8's unpaced generation
+submissions and existing waits to actual Wayland presentations.** Establish
+where the lost frames occur before changing scheduling, shaders or Mesa.
+No need to rerun the build experiments, profile or server comparison. Read
+§4.59–§4.61 for the evidence and §4.41–§4.42 for the method and its limits.
+`lab/README.md` “Build” has the recipes. The rest of the dossier is reference.
 
-**Starting state.** `01873e6609` is B6, built and running locally, not a
-release tag. Keep the local commits. `install.sh` without a ref follows the
-newest release, not local HEAD. The installed build is b13019 (`7f6ead1`)
-with the three Vulkan patches **and** `patch/llama-server-cache.patch`.
-Keep the latter in every new server build: the governor on 8088 and the
-model server use `A3I_EVENTS` for B6 (§13.1); the 176-byte Vulkan pace file
-is unchanged. Fedora Mesa 26.3.2, kernel preemption on, LOW queue, 8 ms
-active / 16 ms idle. No change to the installed hybrid split, kernel or
-desktop driver. Read §4.57, §4.34–§4.36 and §12.4 before choosing code;
-the rest of the dossier is reference.
+#### Why this is next
 
-#### What we know, and what we do not
+The owner wants a shorter turn **and** a usable desktop. Fedora Honeykrisp
+already runs GPU inference. The private driver adds native cooperative
+matrices, not GPU support itself. On this M1 Max, **reading and producing
+a token take different paths**. Dense Qwen3.8 27B UD-Q4_K_XL (`qwen38`,
+`~/models/Qwen3.8-27B-GGUF/`), not the routed Qwen4, is the target.
 
-- **Dense Qwen3.8 27B, not routed Qwen4.** The verified UD-Q4_K_XL is in
-  `~/models/Qwen3.8-27B-GGUF/` (§11.6). Same file and 3,046 in / 192 out
-  at 8,192: Metal 80.0 / 7.3 t/s, Asahi hybrid 36.5 / 3.4, Asahi all GPU
-  35.9 / 5.0. All GPU finished 12.2% sooner but **every** generation window
-  on the two 512-token answers was below 85 FPS. At 23,184 tokens Chrome
-  counted 71.8 / 73.6% late while generating. The prompt and the token need
-  separate fixes. The 65,536 hybrid row is capacity, not a 65,536-token read.
-  `lab/results/bench/tune-qwen38.json` and `lab/results/metal/qwen38.json`
-  are the controls. Metal was on AC except about two minutes at startup,
-  no measurable effect (§4.55). Splash is not a matched control (§4.54).
-- **There is a hardware path.** §4.34's disassembly has
-  `simd_matrix_fmadd16`. Gemma's weighted products gained 1.36× over
-  Fedora, 1.26× over the same private driver with matrices off. Four warps
-  lost to that driver's scalar path on both routed models. §4.36's server
-  gain included the tile and was against a slow control (Tern animations,
-  §4.50), not a gain over today's shipped setup. §4.59 confirms that
-  dense products dominate Qwen3.8. Its 19 dominant prompt products gained
-  1.338× over Fedora (§4.60); the one-column path is a separate question.
-  The server gained 21.3% / 13.6% in reading without / with a scrolling
-  Chrome workload. The PR ran beside more CPU work, and all generation
-  windows on both drivers were below 85 FPS (§4.61).
+| Local commit | What is established | Evidence under `lab/results/` |
+|---|---|---|
+| `01873e6609` | B6 cache decisions, event socket and dashboard running locally, not a release (§13.1) | `slots/b6-smoke.log` |
+| `1fdac02b75` | §4.58: one lab server, four driver settings. Native `simd_matrix_fmadd16` in the PR disassembly. **Scalar attention** on all four | `b7/traced/smoke.json`, `b7/traced/coop8-small.log.gz` |
+| `0f59e77ce7` | §4.59: 142/142 CPU checks. Products are 88.8% of the isolated Vulkan prompt sum and 78.4% of the token. Hybrid sends 493 wide prompt products to Vulkan and generates entirely on CPU. All GPU sends all 497 one-column generation products to Vulkan's `ggml_vk_mul_mat_vec_q_f16`, **not** the cooperative tile | `perop/qwen38/{asahi.json,table.md,placement.json,gpu.nodes,hybrid.nodes}`; input `lab/perop/qwen38.ops` |
+| `2b9e4a0334` | §4.60: 19 shapes, 95.4% of prompt product time. Weighted 1.338× Fedora, 1.234× PR scalar. Passed the 1.3× **product** gate only | `b7/qwen38-products/{products.json,products.csv}` |
+| `5fa224e7b1` | §4.61: greedy 27/27 IDs through EOS. Prompt +21.3% without / +13.6% with scrolling; generation −6.2% / −10.8%. **Neither driver passed desktop** | `b7/qwen38-turn/turn.json`, `run.log` and `gate1-*.log` in that directory |
 
-#### First build: one server, two driver choices
+§4.61 was all GPU, context 8,192, 3,046 uncached in, 192 out. All 64
+generation windows below 85 FPS, even on Fedora. Chrome late generating:
+40.2 / 46.7% Fedora, 67.1 / 61.4% PR. **Not an isolated driver regression:**
+0.42–0.67 other cores on Fedora vs 2.67–4.18 on the PR, AC throughout.
+§4.57 saw the generation loss too (`bench/tune-qwen38.json`, `gpu8k`).
+The PR's faster prompt is real in these rows; neither the product gain nor
+the slower token explains the frame loss. §4.61 did not capture queue or
+presentation timestamps. Do not infer GPU occupancy from FPS or host time.
 
-1. **Make the private build repeatable.** Turn `lab/README.md` “Build”,
-   the A2 recipe starting at `For mesa.py`, into an idempotent lab builder.
-   Use [omacom/mesa #6](https://github.com/omacom/mesa/pull/6)'s measured
-   revisions, not a moving branch or the PR's different CTS comparison.
-   The PR is unqualified. The two source archives, extracted trees, venv,
-   unpacked RPMs, `sys/`, build dirs and prefixes were still under
-   `deps/a2/` at handoff. These are ignored local inputs, not a dependency
-   a new checkout can assume. Reuse verified inputs; build changed candidates
-   separately. Verify archive SHA-256 against `lab/results/mesa/preconditions.txt`,
-   record compiler, Meson flags, revision, ICD path and library hash. No sudo.
+#### First change: see the stock path
 
-   | A2 prefix | Revision | Purpose |
-   |---|---|---|
-   | `deps/a2/base` | `7cda7850edd103ace21aac37d416d2fdf7a282e1` | Same fork before the change |
-   | `deps/a2/pr6` | `f852e0958ec85bdfb77239c2912abaff3ab227a4` | Cooperative matrices, compiler and barrier changes |
+1. **Keep the control.** `lab/b7-server` builds b13019 `7f6ead1` in a
+   disposable `ovnfs` checkout with the three Vulkan patches,
+   `patch/llama-server-cache.patch` **and** `lab/perop/{b7,export-test,export-counts,profile}.patch`.
+   Add a separate lab trace overlay and output under `deps/b7/`, not over
+   `deps/b7/server/bin`. Regenerate against that stack. Leave `build-src`,
+   `lab/llama-paced/bin`, the 176-byte pace ABI and B6's independent
+   `A3I_EVENTS` channel alone. Do not use the pre-B6 A2 or A3 server.
+2. **Instrument actual submits, not estimates.** Start with
+   `lab/perop/waits.patch`. Its `S` excludes `graph_stock`, `F` records
+   only FINE dispatches and `P` is paced. In `ggml-vulkan-pace.cpp`,
+   `ggml_vk_pace_begin_graph` sets `graph_stock` and increments `light_graphs`
+   when `HEAVY_GRAPHS` finds no heavy node. That is not a token boundary.
+   In `ggml-vulkan.cpp` follow `ggml_backend_vk_graph_compute` →
+   `ggml_vk_compute_forward` → `ggml_vk_submit`. Include the pre-node
+   flush, almost-ready submission and tail. `ggml_vk_synchronize` can
+   submit a fence **directly** on the queue and `ggml_vk_wait_for_fence`
+   can sleep then spin. The graph can return before synchronization.
+   Record graph/submit IDs, path, dispatch groups and actual queue-call
+   and wait boundaries on `CLOCK_MONOTONIC`. Separate compute, transfers
+   and empty fence submits. No new fences, GPU queries or per-dispatch
+   printing on the hot path. Opt in only; no change to submission policy.
+3. **Know which work is generation.** Record actual microbatch widths
+   (`llama_context::process_ubatch`) and the first sample/next decode
+   boundary (`server-context.cpp`, `report_sample`). Do not classify a
+   short prompt tail, warm-up, graph reservation or every light graph as
+   generation. The first sample uses prompt logits. `A3I_PLACEMENT` in
+   `lab/perop/profile.patch` gives actual scheduler splits, not dispatches.
+   Keep host enqueue time, time waiting for already-issued work and
+   observations of completion distinct. **None is per-shader GPU time.**
+4. **Join to the display.** Extend `lab/waits.py` and `lab/waitstats.py`
+   or reuse their helpers in the B7 runner. As shipped, `waits.py record`
+   is Gemma at 32k with `deps/a3/waits-server`, not the command to run.
+   `waitstats.queue()` currently drops graphs without `P` and reconciles
+   only `P` with the pace file. Keep that check; count stock submits
+   separately and reconcile light graphs with the control delta.
+   Use `lab/wlvsync.c` built with `-DWLV_TRACE` per `lab/README.md`:
+   `wp_presentation` timestamps and periods are **ns**, queue trace **µs**.
+   Keep the 96 × 96 probe and es2gears visible. The probe is not KWin's
+   render trace. Require increasing feedback covering idle and both phases.
+   Reuse §4.41's one expected refresh per interval, late >1.5 periods,
+   long >2.75, and lead-time sensitivity check. Report denominators and
+   intervals outside the trace; correlation is not proof of preemption.
 
-2. **Build the capability path in a lab overlay.** Start from
-   `lab/perop/coop8.patch` over the current shipped patches, not the old
-   `deps/a2/server/bin` (pre-B6). The shipped
-   `patch/ggml-vulkan-honeykrisp-tiles.patch` selects eight warps only
-   with `!device->coopmat_support`. On Honeykrisp with subgroup 32 and
-   native 8×8×8 matrices, keep the 64×64 medium block, eight warps of
-   16×32 and the native matrix dimensions. Retain the existing scalar
-   path when unsupported or disabled. Leave other drivers alone. Keep
-   cooperative **attention off** on Honeykrisp independently of matmul.
-   Regenerate patches against b13019; leave `build-src` on the shipped
-   patches, put the candidate binaries under `deps/b7/`, and leave
-   `lab/llama-paced/bin` alone.
-3. **Select per process, prove which ran.** Reuse `lab/mesa.py`'s
-   `variants()` and `lab/bench.py`'s `lib=`, `VK_DRIVER_FILES=` and
-   `MESA_SHADER_CACHE_DIR=` variant keys. The relative ICD path under
-   each prefix is `share/vulkan/icd.d/asahi_icd.aarch64.json`. Give the
-   full path only to the test process or its lab server. Never export it
-   to the session, the governor, KWin or Chrome. Record `run.mapped()`'s
-   library hashes and the **selected** shader path, not just advertised
-   extension support. With the override removed the same binary must work
-   on Fedora. No silent driver fallback in a comparison.
+**First stopping point:** preserve the old analyzer on the archived
+`lab/results/waits/eight.{json,queue.gz,frames.gz}` (compare against
+`eight-stats.json` without overwriting it). Build the new probe. For a
+short authorised smoke, use Fedora first, one slot, `setup=gpu,c=8192`,
+LOW, 8 ms, zero gap, heavy graphs only. Use a short uncached prompt and
+enough generated tokens for multiple whole five-second windows. Keep
+idle, prompt and decode separate. Show nonempty stock dispatch/submit
+and synchronization records, the count checks, presentation coverage and
+the late/long rates during and outside the observed intervals. Reject a
+missing phase rather than reporting zero. Save raw logs, counts and the
+finding before proposing a fix. No need for a depth ladder.
 
-**First stopping point:** a reproducible private build, a current lab
-server with both paths, explicit path reporting, and a small correct
-product on each. No need for another depth ladder to get here. Keep the
-installer, presets and systemd defaults unchanged. A distributable opt-in
-driver, rollback switch and dashboard indication of the loaded driver and
-active acceleration path come only after qualification and the owner's
-go-ahead. An ICD path is not evidence a given op used matrix instructions.
+#### Follow the evidence
 
-#### Where the next code goes
+- **Driver vs vector work.** §4.35 measured Gemma's small ops, not Qwen3.8.
+  Use `tiles.ops("qwen38", "generation")` (20 shapes, 95.3% of token
+  product time), not `mesa.token_ops()` or the 19 prompt shapes. For a
+  separate approved barrier comparison use the **same PR binary**,
+  matrix setting and launch policy. Compare the normal non-sparse G13X
+  word `0x17f` (override unset) with `HK_CDM_BARRIER_MASK=1048575`
+  (`0xfffff`) on the test child alone. Keep `HK_PERFTEST` fixed. Check
+  `hk_cdm_cache_flush` and `libagx_dgc.h` in the pinned source. An
+  explicit mask precedes the sparse-resource safety check; do not force
+  a reduced mask or infer correctness from speed. No blanket decode
+  pacing, extra FINE fences, or repeat of §4.42's failed fixed gap.
+- **Driver delivery is later.** An optional private Honeykrisp for the
+  inference process alone, Fedora fallback, rollback and visible loaded
+  driver/path are a possible destination, not approval to ship. Prefer
+  upstream support (§12.4). [omacom/mesa #6](https://github.com/omacom/mesa/pull/6)
+  remains unqualified. Keep cooperative attention off: `node_1208` on
+  Gemma crashed the host compiler in `agx_preprocess_nir`, not the GPU
+  (§4.36, `lab/results/mesa/attention-trace.log`). Reproducer and compiler
+  fix separate. B8 drafting waits for §13.3's width evidence.
 
-- **Profile done on Fedora (§4.59).** `perop.py` registers Qwen3.8 only
-  when named. Use `tiles.ops("qwen38")` for its prompt or
-  `tiles.ops("qwen38", "generation")` for its token. The parity set and
-  `mesa.py:token_ops` (Gemma's small ops) are not those graphs. Keep the
-  private ICD per process and the CPU and path checks of §4.58.
-- **Generation and desktop.** First separate driver synchronisation from
-  shader cost. Cross the G13X barrier word (`0x17f` versus `0xfffff`)
-  with launch policy held fixed (§4.35); do not transplant a reduced
-  barrier mask on timing alone. Join submission intervals to actual
-  `wp_presentation` timestamps as in §4.41. `lab/waits.py` is hardwired
-  to Gemma and `lab/perop/waits.patch` excludes `graph_stock` from its
-  unwaited submit trace: extend coverage to unpaced decode, without
-  adding fences. A host submit duration is not GPU execution time. No
-  blanket pacing of generation, extra FINE fences or repeat of §4.42's gap.
-- **Compiler fix, separately.** `lab/results/mesa/attention-trace.log`:
-  `node_1208` on unpaced b13019 crashes the host in `_mesa_set_search`
-  via `agx_preprocess_nir` at pipeline creation, not a GPU halt. The
-  reproducer is `test-backend-ops test -b Vulkan0 -o FLASH_ATTN_EXT
-  -p 'name=node_1208,' --test-file perop/small.ops` from `lab/` with
-  the private ICD and **unmasked** cooperative attention. The scalar
-  workaround passing is not a compiler fix. Keep the minimal reproducer
-  and upstream patch separate from the product work. B8 drafting waits
-  for the width-cost evidence in §13.3.
+#### Run contract
 
-#### Guardrails and decision
+- Work locally. Do not run `install.sh` (it follows release tags), change
+  the installed driver, kernel, units, hybrid presets or governor, push
+  or tag. Local ignored inputs at handoff: `deps/b7/drivers.json`,
+  `deps/b7/server/build.txt`, `deps/b7/server/bin/`. If missing see
+  `lab/README.md` “B7”: `python3 honeykrisp.py` and `./b7-server` from
+  `lab/`. Reuse verified inputs. Measured Mesa base `7cda7850ed`, PR
+  `f852e0958e`; never follow a moving branch.
+- `parity.register("qwen38")` first. `bench.py tune qwen38` defaults to
+  **hybrid**. Reuse `b7_turn.py`'s `arms()` and `b7_profile.py`'s guards,
+  `bench.server`, `gate1.desktop` and `progress` for the lab. `arms()`
+  includes `GGML_VK_B7_TRACE` for greedy checks; remove it for timing.
+  Pin the instrumented backend's own hash, not the unmodified control's.
+  Verify `run.mapped()` and selected shader paths. Only the child gets
+  `VK_DRIVER_FILES` and its private shader cache; never export them to
+  the session, governor, KWin or Chrome. Fedora gets no ICD override.
+- Check live state, not yesterday's PIDs. Keep the governor up and
+  `http://127.0.0.1:8088/a3i/dashboard` open in Tern, Reduce Motion on.
+  For a lab server reuse or start `python3 console.py` from `lab/` and
+  open `http://127.0.0.1:18737/` before running; 8088 cannot see lab
+  requests. Tell the owner. Check for active requests. Unload an idle
+  router model through the governor first and restore it on exit, including
+  failure. Inkling was loaded again at handoff. Never interrupt live work.
+- This handoff authorises no new benchmark. Start with code and archived
+  evidence. Get the owner's go before a watched run or long comparison.
+  Use fresh labels, keep failures, record AC/battery, concurrent work,
+  driver hashes and boot counters. No repeats to remove confounds. Halt,
+  GPU fault, timeout or OOM ends the arm. For a runaway write budget zero
+  to **the lab's** `gate1.CTL` before stopping it, never the installed file.
+- New shapes need CPU agreement before timing. For any later speed claim
+  use §11.4 and §12.5: at least 5% on the named workload, correctness,
+  worst-window 118 FPS and at most 1.1% late Chrome frames reading,
+  cold bench and measured changelog. Keep results and logs with
+  `lab/README.md`, the next §4 entry and this handoff; commit locally.
 
-- Keep the governor up and the dashboard open in Tern with Reduce Motion
-  on. For a lab server use `python3 console.py` from `lab/` and open
-  `http://127.0.0.1:18737/` before the run; 8088 does not see `tune`.
-  Unload the router's model first (§4.51), restore its state afterwards.
-  Do not run a long comparison without the owner's word. Use new result
-  labels, keep failures, record power and concurrent work; no repeats
-  to clean up conditions.
-- New path: small CPU-reference `MUL_MAT` first, then relevant exported
-  shapes, including scalar attention. Use `lab/perop/export-test.patch`'s
-  initialised guards and 32-repeat graph limit for product timings.
-  Never time a wrong or unsupported shape (§4.25, §4.34). A GPU halt,
-  fault or OOM ends the arm. For a runaway paced server write budget
-  zero to **its** control file before stopping it (§4.29).
-- Compare Fedora, private scalar and private cooperative with the same
-  eight-warp tile; use the private base to isolate the fork. Require
-  1.3× on graph-weighted products before a server performance run.
-  `bench.py tune qwen38` defaults to **hybrid**; `setup=gpu,c=8192`
-  selects §4.57's all-GPU control. Check a short greedy answer before
-  timing. A faster isolated op or combined throughput alone never ships.
-  §11.4 and §12.5 govern release: ≥5% on the intended work, correctness,
-  desktop and cold-bench gates, and a measured changelog. Do not change
-  the installed driver or tag a release as part of B7 development.
 
 ### 13.3 B8. What a verification pass costs
 

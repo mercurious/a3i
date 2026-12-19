@@ -104,6 +104,8 @@ Note: README "Build" mirrors `install.sh`; change both together. `patch/README.m
 
 ## Important Files
 
+- **“Continue B7” from a fresh session:** start at `DOSSIER.md` §13.2, the current handoff. It names the next lab task, evidence, build and run limits. The private driver is not installed; the completed benchmarks are not startup commands.
+
 - `governor/src/main.rs` — the whole governor (`Config`, `pattern()`, `ctl_*`, `Governor`, `idle_watch`, `forward`, `run`).
 - `patch/README.md` — env knobs (`GGML_VK_PACE_CTL`, `_BUDGET_US`, `_GAP_US`, `_ALL`, `_HEAVY_GRAPHS`, `_TRACE_US`, `_ROUND_WGS`, `_PROBE_MIN_US`, `GGML_VK_QUEUE_PRIORITY_LOW`) and control-block table.
 - `systemd/a3i-presets` — run by the unit before each start; writes `$XDG_RUNTIME_DIR/a3i-models.ini`, the router's preset file: `-ngl -1` for all, and `-ngl 0 -b 4096 -ub 4096 -t <performance cores less two> -tb <half of the performance cores>` for each model under `~/models` of `A3I_HYBRID_MIN_GB` GiB or more (hybrid, DOSSIER §4.16, §4.28; `HYBRID` in `lab/bench.py` mirrors it).
