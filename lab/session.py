@@ -45,7 +45,7 @@ PROMPTS = ["Write a long C tutorial on sorting arrays with examples.\n\n",
            "Write a long Python tutorial on searching trees with examples.\n\n"]
 
 
-def stream(body, started=None, *, port=run.PORT):
+def stream(body, started=None, *, port=run.PORT, timeout=180):
     """b13019 sends progress at SLOT_STATE_STARTED, then a role-only delta on the first
     sampled token, possibly well before the chat parser can emit a tool name. Time both."""
     chat = "messages" in body
@@ -53,7 +53,7 @@ def stream(body, started=None, *, port=run.PORT):
     data = json.dumps(body).encode()
     r = {}
     message = {"role": "assistant", "content": ""}
-    with contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=180)) as conn:
+    with contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)) as conn:
         t0 = time.monotonic()
         conn.request("POST", path, data, {"Content-Type": "application/json"})
         resp = conn.getresponse()
@@ -128,6 +128,14 @@ def frames(r):
     r.update(gears_fps_windows=run.GEARS.within(t0, end), **gate0.window_stats(t0, end))
 
 
+def common_tokens(a, b):
+    """Length of the exact shared input, before the server's checkpoint decision."""
+    for i, (x, y) in enumerate(zip(a, b)):
+        if x != y:
+            return i
+    return min(len(a), len(b))
+
+
 def render(body):
     text = run.http_json(f"{gate1.URL}/apply-template", body)["prompt"]
     return run.http_json(f"{gate1.URL}/tokenize", {"content": text, "add_special": True, "parse_special": True})["tokens"]
@@ -158,7 +166,7 @@ def turn(server, r, body, tokens, previous=None):
     r.update(prompt_tokens=len(tokens), prompt_sha256=hashlib.sha256(json.dumps(tokens).encode()).hexdigest(),
              common_n=0, rendered_common_n=0)
     if previous is not None:
-        r["rendered_common_n"] = len(os.path.commonprefix([previous, tokens]))
+        r["rendered_common_n"] = common_tokens(previous, tokens)
         # At -lv 4 server-slot-sched.cpp prints the exact LCP against the *slot*, including
         # generated tokens, before checkpoint rollback. Re-tokenizing a tool call is not equivalent.
         with log.open("rb") as f:

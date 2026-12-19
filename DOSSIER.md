@@ -5742,6 +5742,73 @@ rounds each in `lab/results/b7/agent-panel-{clean,scroll}{1,2,3}/`.
   Less scrolling loss than §4.93's fast path here, still **not a pass**.
   Keep the stock threshold and no draft as the preview's default.
 
+### 4.98 Gate 4: what the compacted history must still say
+
+12-19 05:14–05:43. §4.89 worker with short offload, no draft or disk
+restore, 65,536, active 8 ms. AC, Tern Reduce Motion, both dashboards.
+0.73–0.94 other cores, no further GPU event, OOM kill or suspend.
+`lab/b6_replay.py`, `lab/results/b7/{gate4-*,receipts-*}/`. Fixed
+client messages with the same two file calls, a 558-token side title,
+a revision to the *earlier* file, a handoff and two follow-ups. The
+client did not feed sampled replies into subsequent requests. No model
+or governor rewriting of input. Individual diagnostic observations.
+
+- The system says to use `read_source` once per file. The short handoff
+  said that had been done and gave the correct new answer `32 MiB; 96x96`.
+  **Failed at resume, both with reuse and without** (`gate4-warm`,
+  `gate4-cold`). Identical rendered ids. Both asked for `cpuprobe.c`
+  again. One reused 305 tokens of 354, the other read all 354. A cache
+  fix cannot supply evidence the client removed.
+- `--keep-tools`: retain both tool calls with their IDs and just the
+  relevant line of each result in the shortened history. Same system,
+  tools, first six requests, last user question and answer tests. Resume
+  now 492 tokens. **Correct in all five nine-request sequences below**,
+  including the follow-ups asking separately for size and dimensions.
+  Same rendered ids and 119 generated tokens in each sequence. A finding
+  for these inputs, not an automatic compactor.
+
+  | Replay | Reused / read | Handoff send to resumed content s | Whole task s | Worst FPS |
+  |---|---:|---:|---:|---:|
+  | Warm | 3,579 / 2,024 | 19.50 | 104.08 | 109.4 |
+  | Cache disabled | 0 / 5,603 | 50.33 | 223.36 | 103.0 |
+  | Title during first call | 3,579 / 2,024 | 18.66 | 105.02 | 108.6 |
+  | Cache disabled, scroll | 0 / 5,603 | 55.93 | 236.81 | 105.3 |
+  | Warm, scroll | 3,579 / 2,024 | 20.17 | 112.60 | 109.0 |
+
+- A warm title between turns left the main history in RAM: 407 reused
+  on return. A title sent **5.668 s before** the first call finished
+  waited 5.665 s in the server queue. Title first content / finish
+  21.56 / 22.35 s against 15.73 / 16.37 between turns. First tool
+  itself finished in 18.57 vs 18.42 s. No concurrent throughput claim.
+- Replacing the first file's result by `#define MEM_BYTES (32u << 20)`
+  matched 414 tokens, resumed at 407, evaluated 294. The handoff reused
+  712 of 747; compaction matched 313, resumed at checkpoint 305; the last
+  two requests read 24 and 29. Warm Chrome reads 1.7–6.6% late, cold
+  4.7–7.6%. ≥26.50 GiB available during these five runs, system swap
+  used up to 1,196 MiB. Desktop failed in both orders.
+
+**B9: appended vs fresh.** `receipts-{append,fresh}-frames`, separate
+runs with §4.69's actual Wayland surface as well as gears. Only the
+handoff request differed: append to the conversation or send the history
+as JSON in a fresh question. Both completed all nine requests correctly.
+AC, 0.77 / 0.74 other cores. All 13,477 / 14,604 updates joined to
+socket sends. 11,604 / 12,592 shown, 1,871 / 2,010 discarded, two
+outstanding each. Compare just the handoff read:
+
+| Handoff | Input / reused / read | Paced submits | Prompt s | Through resumed content s | Late / long / intervals | Largest gap ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Appended | 747 / 712 / 35 | 0 | 4.07 | 19.62 | 16 / 0 / 463 | 20.89 |
+| Fresh | 551 / 0 / 551 | 2,452 | 15.90 | 31.28 | 344 / 47 / 1,398 | 50.07 |
+
+A **shorter input caused more work**. After the fresh handoff the main
+thread came back from RAM at the same 305-token checkpoint. Of the 47
+long gaps on the fresh read, 23 crossed discarded updates. In the other
+24 the next update was already sent ≥12.80 ms before predicted refresh.
+The title had 51 / 48 long gaps, loaded idle one / zero. Avoiding a
+rebuild removed the long gaps during that read; it did not fix the
+other phases. Neither a proof of compositor receipt nor a reason to
+put fixed gaps into attention.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -5866,7 +5933,7 @@ decode runs unpaced (§4.9).
 | Agent recovery | **Passed** (§4.95). | Corrupt and truncated extra data ignored, latest thread unaffected, cold fallback on changed prompt, exact 64 ids without options | No claim beyond a matching prefix with usable state. |
 | Agent saved return | **35.9 / 35.7% less wall, desktop failed** (§4.96). | Three rounds, both orders, save, reload, 407 reused and matching tool | Separate opt-in cache only. |
 | ARM alone, fixed tools | **48.8 / 46.9% less wall, desktop failed** (§4.97). | Same input, evaluated and generated counts with neither switch | Preview default only. |
-| 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
+| 4. Agent continuity | **Short replay completed** (§4.98). Summary alone failed with reuse both on and off. Retaining the tool records worked. | Actual inputs, changed file, appended and fresh handoff, overlapping title, scroll and presentation feedback | No new client policy imposed by the proxy. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened

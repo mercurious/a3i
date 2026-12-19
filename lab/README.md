@@ -831,6 +831,8 @@ python3 b6_return.py <new-label> title --agent --branch   # compare without --br
 python3 b6_return.py <new-label> latest damaged truncated changed --agent --branch --short
 # Both services already running and idle, no model loaded. Does not manage units or touch saved slots.
 BENCH_ROUTER=agent python3 bench.py run <new-label>  # candidate clean + scroll; installed is live 8088
+python3 b6_replay.py <new-label> warm --keep-tools  # warm|cold|fresh|race, optionally --scroll or --frames
+# Omit --keep-tools for the failed summary-only control. --frames adds the cycle probe of §4.69.
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
@@ -1034,6 +1036,7 @@ says where.
 | `results/b7/engine-{continuity,one-slot,safe,state-eject,greedy}/` | 12-19 04:26–04:40 | `../DOSSIER.md` §4.95. AC, 0.60–0.85 other cores. Final fallback, title continuation, changed question, two damaged records, comparison to RAM and exact greedy control. `return.json`, `cpu.json` and logs |
 | `results/b7/fast-{single,double}{,-scroll}{1,2,3}/` | 12-19 04:41–04:59 | `../DOSSIER.md` §4.96. AC, 0.65–0.86 other cores. Three matched returns each, title then eject on the final MTP + short setup. 407 reused with both states, zero with the primary alone. `return.json` and logs |
 | `results/b7/agent-panel-{clean,scroll}{1,2,3}/` | 12-19 04:59–05:14 | `../DOSSIER.md` §4.97. AC, 0.70–0.97 other cores. Same tool inputs and counts, final ARM products alone, original threshold, no draft. `agent.json` and logs |
+| `results/b7/gate4-{warm,cold}/`, `receipts-*/` | 12-19 05:14–05:43 | Gate 4 and B9 (`../DOSSIER.md` §4.98). AC, 0.73–0.94 other cores. Missing tool evidence, fixed replay, concurrent title, Chrome and the two handoff shapes. `replay.json`, logs, raw `cycles.gz` and `frames.gz` with the probe |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 
