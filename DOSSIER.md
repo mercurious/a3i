@@ -1,6 +1,6 @@
 # a3i feasibility dossier
 
-2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
+2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536; §4.54–§4.57, agent sessions and Qwen3.8 on both boots; §13, B6–B9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
 
 ## 1. Verdict
@@ -3727,11 +3727,11 @@ before Pi's run included: 164 requests, 92.0% reused, 1,604 s and 2,335 s.
   KV cache and bf16 activations. The thermal state went between nominal and fair 20 times and no
   further. a3i reads its three models at 110–331 t/s (§11.1), and reading a full window of 23,184
   tokens took the Mac 150 s too. What is out of reach is the rest: a dense 27B model generating at
-  24.5 t/s on average, where the only row for that model under Asahi is Ollama on the CPU at 18.0
+  24.5 t/s on average, where the only row then for that model under Asahi was Ollama on the CPU at 18.0
   and 3.0 t/s (§4.2): 8.7× and 8.2×. Two of the three models a3i ships have 3–4B parameters active
   a token by their names; the three generate at 7.6–20.2 t/s. On the two models both systems ran, Splash is 3.1–3.9×
   a3i's prompt and 4.7–6.7× its generation (§4.15, §11.1; another engine and quantisation). No
-  Vulkan row for the 27B exists: it is the first matched number to take.
+  Vulkan row for the 27B on that boot: the matched run back under Asahi is §4.57.
 - **Why drafting pays there and not here.** The warm-up measured a decode step at 107.8 ms for 2
   rows, 132.5 ms for 8 and 208.3 ms for 16 (`Decode step costs of 1 lane`; the reading of its
   fields is `[INFERENCE]`): four times the rows for 23% more time. Under a3i a verification pass of
@@ -3792,7 +3792,7 @@ before Pi's run included: 164 requests, 92.0% reused, 1,604 s and 2,335 s.
   token split into its own prefill, another request's prefill and decode, tokens a second and a
   cycle, a hash of the tool set that tells the clients apart, and the thermal state. Every finding
   above is read from those lines. llama-server returns `cache_n` and `prompt_n` with a reply and
-  the governor forwards it unread.
+  the governor now records both (§12.7), not the reason reuse ended.
 
 **llama.cpp's Metal on the same model is §4.55:** 80.0 and 7.3 t/s, so Splash reads that model
 at about twice Metal's speed and generates at 3.3×.
@@ -3864,6 +3864,77 @@ No frame counter ran; the desktop was in use, the owner answering the sudo promp
 The machine was in use the whole time and the task was one a user would otherwise take to
 a network model or a forum: a firmware setting outside the operating system, behind root. It was
 done on the machine, by the machine, at 15 t/s.
+
+### 4.57 B6: Qwen3.8 27B on Asahi, faster answers on the GPU at the expense of frames
+
+2026-12-18 17:58–20:21, M1 Max, AC, Mesa 26.3.2, preemption on. Tern with Reduce Motion on and
+the lab dashboard open throughout. §11.6's file checked by SHA-256, b13019 `7f6ead1` with the
+three shipped patches, LOW queue, fixed 8 ms, one slot. `bench.py tune` on the lab server,
+not through the router. The installed governor stayed up; its loaded model was unloaded first.
+`lab/results/bench/tune-qwen38.json`, `qwen38-preconditions.txt`, `qwen38-asahi.log` and
+`gate1-qwen38-tune-*.log`. Two rounds a cell, 22 requests excluding warm-ups. `cache_n` zero
+and the token counts as asked in every one. No GPU timeout, fault or OOM kill; two halts on
+the boot before and after, no suspend.
+
+**Placement.** The CPU load check (`--device none`, four batch threads) passed: 466 in, 16 out,
+8.1 / 4.8 t/s. Not a parity row. Below: §4.55's 3,046 tokens, no Chrome workload. Hybrid is
+the unit's split for this 16.4 GiB file: batches of 512 or more can go to the GPU, generation
+on six CPU threads. All GPU is `-ngl -1`. Medians of server timings, read plus generation for
+the total, no load. Frames: lowest 5 s es2gears window reading / generating. Other cores:
+work beside the server. For comparison Metal was on battery, three rounds, `macos/frames`.
+
+| Setup | Context | Out | Prompt / generation t/s | Read / total s | Worst FPS | Other cores |
+|---|---:|---:|---:|---:|---:|---:|
+| Metal (§4.55) | 8,192 | 192 | 80.0 / 7.3 | 38.1 / 64.3 | 110 / 117 | – |
+| Hybrid | 8,192 | 192 | 36.5 / 3.4 | 83.4 / 139.8 | 93 / 114 | 0.41–0.58 |
+| All GPU | 8,192 | 192 | 35.9 / 5.0 | 84.9 / 122.7 | 110 / 75 | 0.33–0.37 |
+| All GPU | 8,192 | 512 | 36.1 / 5.0 | 84.5 / 186.3 | 95 / 60 | 0.30 |
+| Hybrid as shipped | 65,536 | 192 | 36.6 / 3.3 | 83.2 / 140.3 | 82 / 117 | 0.54–0.62 |
+
+- **All GPU finished 12.2% sooner at 8,192, entirely in generation.** Reading took 1.5 s
+  longer. Every one of the 14 generation windows was below 84 FPS. With the answer extended
+  to 512, all 40 were below 85 FPS. The worst window was not typical (59.6); the second
+  round alone ran at 81.5–83.9 FPS. This is a sustained cost of generation on this path,
+  unlike §4.15's three models. Not a reason to put the routed models' generation on the GPU.
+- Hybrid at 65,536 took within 1% of its 8,192 total and left 27.9 GB available or more at
+  request end. Its 82 FPS was the first window of the second prompt. Neither setup met
+  §11.4's frame bar. GPU generation drew 79.6 W for the machine against hybrid's 66.6 W on
+  the 192-token request at 8,192.
+
+**The agent's lengths, not the agent's history.** Faster setup by total time, all GPU, at
+32,768. The first tokens of the long corpus from an empty prefix, 64 generated. The 12,795
+of Splash request 132 followed 6,400 reused tokens; this one, like Metal's, starts at zero.
+Chrome late: share of its intervals over 12.5 ms, median of the two rounds per phase.
+
+| Input | Desktop | Prompt / generation t/s | Read s | Worst FPS, prompt / generation | Chrome late %, prompt / generation | Other cores |
+|---|---|---:|---:|---:|---:|---:|
+| 6,575 | No Chrome workload | 34.5 / 4.7 | 190.6 | 93 / 55 | – | 0.30–0.35 |
+| 12,795 | No Chrome workload | 31.6 / 4.4 | 405.5 | 100 / 71 | – | 0.31–0.36 |
+| 23,184 | No Chrome workload | 27.5 / 3.8 | 842.4 | 99 / 58 | – | 0.33–0.38 |
+| 6,575 | Scrolling | 32.0 / 4.6 | 205.9 | 83 / 68 | 8.0 / 44.5 | 0.50–0.73 |
+| 12,795 | Scrolling | 28.7 / 4.2 | 447.3 | 33 / 53 | 12.2 / 49.7 | 0.50–0.58 |
+| 23,184 | Scrolling | 25.2 / 3.6 | 922.0 | 33 / 42 | 13.5 / 72.7 | 0.54–0.59 |
+
+- Without Chrome the 23,184-token read took **843.5 / 841.4 s**, against 320.0 s on Metal.
+  That is 38% of Metal's prompt rate, after 45% on the short request. At this depth generation
+  was 54% of Metal's. Splash's 150.4 s was a different engine and input (§4.54).
+- **Chrome saw the loss too.** At 23,184 it counted 71.8 / 73.6% late during generation.
+  During prefill the rounds differed: 8.0 / 19.0% late, es2gears minimum 71 / 33 FPS.
+  The second pass also read slower at every length. Both stand. The GPU mailbox read 560
+  interrupts/s over ten seconds **after** Chrome and the server exited, not during those
+  windows; it cannot say what else was drawing then. At least 27.8 GB available at request end.
+- **First body byte is not first token.** On the long streamed requests it arrived at
+  30.005–30.143 s on Asahi and 30.109–30.669 s on Metal. b13019 sends a `:` SSE comment after 30 s
+  of silence (`server-context.cpp`, `sse_ping_interval`). On the unstreamed parity request
+  the first byte arrived at the end. The read column is `prompt_ms`, not a measured time
+  to first visible output. B6 must time the first useful delta separately.
+
+**Decision.** Keep the hybrid preset. The faster GPU token loses the desktop, even at short
+context. The next performance measurement is the dense model's prompt and one-token graphs
+separately (§11.6), with actual placement and submission times beside presentations for
+generation. Do not infer a kernel or driver cause from FPS, or enable a draft. For §13.1's
+recorder keep the first useful delta apart from server time and the ping. This cold comparison
+does not measure a cache policy or pass Gate 4.
 
 ## 5. Prior art
 
@@ -3958,6 +4029,8 @@ decode runs unpaced (§4.9).
 | 2. Governor | **Phase switching done 2026-12-07, pass 16 of 16 cells** (§4.10): `governor/`, `lab/gate2.py`. The backend makes the same switch by itself and matched it (§4.11); the governor now sets that and no longer polls `/slots`, and passed that way too, 16 of 16 (§4.12). On the 8 GB MacBook Air at 60 Hz, 12 of 16: the frame rate held in every cell, and generation beside Chromium failed on speed that drifted with or without the governor (§4.14). Again with the setup of 12-12, 12 of 16: every prompt cell passed, gemma's generation failed on the gate's order, and Qwen's prompt beside Chromium held 54–56 FPS, which 3 ms and 8 ms taking turns did not reproduce (59–60 both, §4.19). **Idle detection done 2026-12-07** (§4.12); the idle desktop gets a 16 ms budget by default (§4.13, `lab/idle.py`). CPU-decode routing shipped on 12-11 as the hybrid setup (§4.16). Not built, and not in §12 (§12.6): closed-loop duty on frame pacing, Ollama endpoints. | Holds ≥105 FPS beside `gate0.py`'s WebGL page by backing off unaided; you work through an agent loop on the 17 GB model without noticing it | |
 | 3. Kernel | **Done 2026-12-07, pass up to 4 ms jobs** (§4.9). Boot argument `asahi.debug_flags=281474976710656`; `run.py synthetic`, `gate1.py`, `gate1.py gap0`. Jobs of 8 and 16 ms still cost frames (87–91 and 48–51 FPS), so stock decode is smooth and stock prefill is not. | Compute probe p99 and es2gears FPS become independent of job length | Record and move on. |
 | M. macOS parity | **Done 2026-12-11** (§4.15). `lab/parity.py`: the same three models and request on the M1 Max under Asahi (stock, LOW queue unpaced, governor) and macOS (stock Metal, Splash). Hybrid rows added the same day (§4.16); with the patched server built like the bundle, the governor's prompt at 158% (Inkling) and 148% (Qwen4) of §4.15's governor, generation at 106% and 95%; gemma 103% and 82%. | None: a side-by-side | n/a |
+| M. Qwen3.8 27B | **Done 2026-12-18** (§4.55, §4.57). Same GGUF on Metal and paced Vulkan. All GPU finished sooner than hybrid but lost frames during generation. | None: a side-by-side | n/a |
+| 4. Agent continuity | Planned (§11.5, §13.1). Compare the same turns including compaction, side requests and return. | Time to resume and finish, tool correctness and frames (§12.5) | Separate changed input from matching tokens lost on rollback. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
@@ -4515,10 +4588,10 @@ Do not reinstate `/slots` polling. If a rebuild needs a different budget, the ea
 useful signal is the matched prefix after tokenization and before prefill, not the previous
 request's hit rate. Compare at equal desktop responsiveness under §11.4.
 
-### 11.6 Qwen3.8 27B under Asahi: the run for the next boot
+### 11.6 Qwen3.8 27B under Asahi: matching the macOS boot
 
-2026-12-18, planned under macOS; nothing here has run. `bench.py` has the key `qwen38` for
-`tune`, written and not started on the machine it is for.
+2026-12-18, planned under macOS and run under Asahi (§4.57). `bench.py` has the key `qwen38`
+for `tune` alone. All GPU won step 2 on total time and went to steps 3 and 4, not into the unit.
 
 **Question.** What the shipped setup does with the model of §4.54: prompt and generation t/s on
 the parity request, the first token of that trace's long reads, and the frames beside them, which
@@ -4559,8 +4632,8 @@ Record the boot's age, suspends and halts, and what else was at work beside the 
 
 **Steps**, from `lab/`, two rounds a cell (§11.4), each read before the next is started:
 
-1. **Does b13019 load it.** No row of ours has this architecture on llama.cpp: §4.2's was Ollama's
-   engine. `python3 bench.py tune qwen38 cpu:device=none,ngl=0,c=8192,chars=2000,n=16`. If it does
+1. **Does b13019 load it.** The previous Asahi row (§4.2) was Ollama's engine.
+   `python3 bench.py tune qwen38 cpu:device=none,ngl=0,c=8192,chars=2000,n=16`. If it does
    not load, the run ends there and is written up; the llama.cpp reference is not moved for a lab
    model.
 2. **The matched number, small first.** The parity request, 3,046 tokens of prompt by Qwen4's
@@ -4572,15 +4645,14 @@ Record the boot's age, suspends and halts, and what else was at work beside the 
 3. **Generation long enough for its frames.** The faster setup of step 2 (both, if within 5%):
    `python3 bench.py tune qwen38 gen:c=8192,n=512` (with `setup=gpu` if that won).
 4. **The trace's reads at the trace's window**, clean and beside Chrome, on that setup:
-   `BENCH_BLOCKS=clean,scroll python3 bench.py tune qwen38 r6k:c=32768,tokens=6575,n=64 r13k:c=32768,tokens=12795,n=64 r23k:c=32768,tokens=23184,n=64`.
+   `BENCH_BLOCKS=clean,scroll python3 bench.py tune qwen38 r6k:setup=gpu,c=32768,tokens=6575,n=64 r13k:setup=gpu,c=32768,tokens=12795,n=64 r23k:setup=gpu,c=32768,tokens=23184,n=64`.
    These are read from nothing. The Mac's 12,795 were read from 6,400 to 19,195, so that rung
    compares by rate and the other two by seconds as well.
 5. **The unit's context**, if step 4 left memory: `python3 bench.py tune qwen38 shipped`, the
    parity request at 65,536.
 
-`[INFERENCE]` At 100 t/s step 4 is about 7 minutes of reading in each of its four passes, and
-the whole run under two hours after the download. Step 1 warms up with the parity prompt on the
-CPU: minutes, at §4.2's 18 t/s.
+Step 4 took 1 h 46 min for the four passes, with warm-up and the two idle readings. Step 1
+warms up with the full parity prompt on the CPU before its two short requests.
 
 **Stop.** A GPU halt or a kill for want of memory ends the arm it came in; the other arm goes on.
 A server that has run away gets a budget of 0 in the control file before it is stopped (§4.29). A
@@ -4958,7 +5030,7 @@ in prefill. Sixteen of 159 requests accounted for 61% of it (§4.54). In the
 Asahi boot repair, generation alone took 74% of elapsed time (§4.56). A
 cache percentage cannot tell those workloads apart.
 
-1. **Qwen3.8 parity (§11.6).** Match §4.55's b13019, GGUF, corpus, lengths
+1. **Qwen3.8 parity (§11.6), measured §4.57.** Match §4.55's b13019, GGUF, corpus, lengths
    and contexts. Compare hybrid against all GPU: the size rule that picks
    hybrid for this dense 27B was measured on two routed models. Choose by
    time to finish the same request, with prompt and generation shown apart,
