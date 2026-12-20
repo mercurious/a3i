@@ -9,7 +9,7 @@ struct work_drift {
     int width = 0;
     std::map<std::string, std::vector<float>> reference;
     std::map<std::string, unsigned> seen;
-    std::vector<float> scratch;
+    std::vector<float> scratch, interleaved;
 
     static bool tap(ggml_tensor * t, bool ask, void * context) {
         auto & self = *static_cast<work_drift *>(context);
@@ -47,7 +47,16 @@ struct work_drift {
         auto & ref = self.reference[key];
         auto & dest = w == 1 ? ref : self.scratch;
         dest.resize(n);
-        ggml_backend_tensor_get(t, dest.data(), 0, n*sizeof(float));
+        if (t->op == GGML_OP_MUL_MAT && t->ne[2] > 1) {
+            // The PLE depthwise convolution is [1,tokens,channels,1]
+            // before its permutation. A prefix here compares different tokens.
+            GGML_ASSERT(t->ne[0]==1 && t->ne[1]==w && t->ne[2]==n);
+            self.interleaved.resize(n*w);
+            ggml_backend_tensor_get(t, self.interleaved.data(), 0, n*w*sizeof(float));
+            for (int64_t i=0; i<n; ++i) dest[i]=self.interleaved[i*w];
+        } else {
+            ggml_backend_tensor_get(t, dest.data(), 0, n*sizeof(float));
+        }
         if (w==1) return true;
         if (ref.size() != dest.size()) {
             fprintf(stderr,"unpaired %d %zu %zu %s\n",w,ref.size(),dest.size(),key.c_str());
