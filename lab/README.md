@@ -805,6 +805,36 @@ to the frozen submission and retains the diff or scene archive.
 trials by mode, including observed depth ranges. A trial can run out of
 time even when its last saved revision passes the independent checks.
 
+### Private generation comparison
+
+`workplan.py` freezes the sampler, widget body and original scheduling
+task. `python3 workbench.py SESSION LABEL qwen4 pair --pair ID` uses a
+fresh worker, first the private widget reproduction and then a complete
+new answer with Chrome scrolling. Match `ID` with `--build NAME` for
+the other arm. Use three distinct IDs in AB, BA, AB order. The first
+arm records the timestamp in a pair; verify equal request bytes.
+The governor's server rate and total generation ms / all delivered
+tokens use different denominators. `workloads/checks/schedule.py` runs
+only inside a separate offline box.
+
+`python3 workbuild.py NAME PATCH...` takes `perop/work-PATCH.patch`
+over the shipped `build-src` in a temporary ovnfs. Needs the corresponding
+`build-a3i` with its generated commands and objects. Require an exact
+relink of the original CPU library first. The new module and the same
+server and other libraries go to `../deps/work/NAME/bin/`, never the
+installed directory. `python3 workops.py SESSION LABEL NAME [--stream]`
+compares the graphs bitwise before any streaming microbenchmark. Then
+`python3 workbench.py SESSION LABEL qwen4 greedy` on the shipped arm
+and `--build NAME --reference SHIPPED_LABEL` on the candidate. Keep
+all the checks and both dashboards in the approved session.
+
+For §4.112, `workbuild.py trace trace`, the same CPU check, then
+`workbench.py SESSION LABEL qwen4 profile --build trace --reference
+SHIPPED_LABEL` with §4.69's `../deps/b7/cycle/frames` present.
+`python3 worktrace.py SESSION LABEL` checks the graph and worker times,
+archives the marks as `decode.bin.gz` and computes `profile.json`. The
+presentation join is private to this diagnostic, not in either timed arm.
+
 ### Workloads and gates
 
 ```sh
@@ -1136,6 +1166,7 @@ says where.
 | `results/work/asahi-1220/{stop-proof,pinned-inputs,chrome-proof,feedback-proof,qwen-proof,qwen-wire,flint-wire}/` | 12-19 23:07–23:22 | §4.109: real cancellation and recovery, pinned files, empty catalog failure before inference, both Pi witnesses. Chrome calibration PNGs and console reports including a stale check. |
 | `results/work/asahi-1220/{qwen,flint}-devops/` | 12-19 23:23–23:32 | §4.110: Harbor. Both diagnosed, repaired and independently passed. AC, 1.18 / 1.34 other cores. Worst 75.2 / 75.1 FPS. |
 | `results/work/asahi-1220/{flint,qwen}-coding/` | 12-19 23:33–12-20 00:16 | §4.111: Relay. AC, 1.33 / 1.10 other cores. Two 20 min timeouts; both exact submissions passed four original and five independent checks. Flint's post-cutoff grade is in `receipts.json`. |
+| `results/work/asahi-1220/{trace-cpu,qwen-reference,qwen-greedy,qwen-decode}/` | 12-20 00:16–00:22 | §4.112. AC, 0.66–1.12 other cores over requests. Private widget and original program reference, CPU correctness, 65 matching greedy IDs, six-worker marks and real Wayland update join. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

@@ -6341,6 +6341,85 @@ timed out. The independent boxes used the captured reader unchanged.
   The memory figures include shared buffers in system headroom, not in
   worker RSS. Neither met the frame requirement.
 
+### 4.112 One Qwen4 token on six ARM workers
+
+12-20 00:16–00:22, AC, `lab/results/work/asahi-1220/`. Same private
+hybrid, files, 65,536 capacity and dashboard conditions as §4.110.
+No new halt, driver fault/timeout, OOM kill or suspend. **Primary for
+the change:** median generation ms per delivered token on three completed
+replies of at least 512 tokens to the fixed original-code task per arm.
+Require at least 5% less time at equal correctness. No speed from a
+trace, a cache hit or an unfinished reply. Retain the §11.4 desktop
+bar, including missing coverage.
+
+- `qwen-reference` is **one reference**, not one of the three matched
+  comparisons. Private governor, Chrome scrolling and gears; 1.12
+  other cores, 66.19 W mean over work and ≥15.20 GiB available.
+  `runBenchmark()` reproduction, 525 uncached in and 128 out:
+  **16.60 t/s** as the widget displays it, 59.78 ms per delivered
+  token. No widget state read or written. Then 245 uncached in and
+  3,324 tokens of original Python, greedy through stop: **15.79 t/s,
+  63.35 ms/token** over 210.56 s generating, 7.00 s reading. 23/23
+  tests written by the model and 137/137 independent scheduling cases
+  passed on unedited source in separate offline boxes. Worst eligible
+  99.74 FPS overall, 116.59 / 103.32 generating; neither read had an
+  eligible window. 0.8 / 6.5% late reading. The program request had
+  **zero** paced submits. Need 23.35 / 30.01 ms saved to reach 25 / 30.
+- `trace-cpu`, `qwen-greedy`, `qwen-decode`: the installed CPU objects
+  relink to the shipped module's SHA-256. Recompile only `ggml-cpu.c`
+  with the clock overlay. 182,751 bitwise matches against the shipped
+  ARM library before use. 222 uncached tokens in, 65 greedy ids out,
+  **65/65 identical**, no paced submits. No Chrome, 0.67 / 0.66 other
+  cores. Shipped 3.711 s generating, instrumented 3.892 s. The first
+  sample is from the read. 64 complete six-worker graphs in the
+  measured generation interval. No whole eligible generation window.
+
+Per graph, in the trace. For each of 3,047 executed nodes take the
+first worker entry through the last worker finish. Count the gap until
+the next first entry separately. Work is mean worker time inside the
+node less internal barriers. Slack includes late starts, imbalance
+and descheduling. **These are partitions, not six additive timelines.**
+Bytes are occupied rows including the selected experts only, not
+traffic counters. GB/s is logical weight payload / node span.
+
+| Operation | Nodes | MB | Span ms | Work ms | Payload GB/s |
+|---|---:|---:|---:|---:|---:|
+| Dense Q8_0 | 412 | 1,860.85 | 24.79 | 23.13 | 75.1 |
+| Dense BF16 | 22 | 68.16 | 5.70 | 5.46 | 12.0 |
+| Q6_K output | 1 | 417.18 | 5.26 | 5.25 | 79.4 |
+| Routed Q5_K | 48 | 276.82 | 4.74 | 4.20 | 58.4 |
+| Routed Q4_K | 48 | 226.49 | 3.81 | 3.25 | 59.5 |
+| Routed Q6_K | 24 | 165.15 | 3.04 | 2.87 | 54.3 |
+| Gated delta state | 30 | – | 2.43 | 2.12 | – |
+| Flash attention | 10 | – | 0.80 | 0.54 | – |
+
+- 50.81 ms work + 1.25 ms internal barriers + 5.47 ms slack =
+  57.53 ms node spans. 1.82 ms inter-node gaps; 59.36 ms in the
+  graph, 1.44 ms outside including trace writes and sampling. 5.91
+  cores over the graphs. 383 of 384 worker starts on performance
+  cores. Not evidence for changing affinity or blaming four-column
+  panel selection. One 2,048 × 12,288 Q8_0 shape takes 9.35 ms over
+  30 occurrences. BF16 multiplies in single precision but its eight
+  consecutive double adds feed **one** accumulator. `[INFERENCE]` At
+  100 GB/s Q8_0 would save 6.18 ms, BF16 at 40 GB/s another 4.00.
+  Try independent output rows in parallel, sharing the activation
+  and keeping the reduction order. Even these gains leave a gap.
+- Adjacent real routes share 19.04% / 29.11% / 35.78% of selected
+  expert bytes at widths 2 / 3 / 4 relative to separate reads. A
+  three-token pass still touches 2.13× one token's expert payload.
+  This is **not** draft acceptance. §4.31 measured 154 ms target time
+  and 2.51 delivered per pass before including draft cost, not the
+  100 ms total needed. No blanket MTP. The GPU's isolated output
+  projection took 2.90 ms (`lab/results/perop/asahi-qwen4.log`):
+  only 2.36 ms below this CPU head before crossings, less than 5%
+  of a token. Not a case for moving generation wholesale (§4.25).
+- §4.69's client join beside the trace: 1,400 updates sent, 1,390
+  presented, seven discarded, three pending. 8/759 late intervals
+  reading, 8/456 generating, longest 25.09 ms generating. All eight
+  late generation updates had left the client at the predicted refresh.
+  No compositor deadline timestamp. No assertion of where the
+  compositor stalled and no pacer change.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6479,6 +6558,7 @@ decode runs unpaced (§4.9).
 | Private agent observation | **Two real tool witnesses; browser controls passed** (§4.109). | Cold catalog repaired in the lab. The same animation without input cannot pass the camera check. | Check the exact revision twice, retain negative evidence. |
 | Onboard DevOps | **Both restored Harbor; frames failed** (§4.110). | Flint healthy sooner, Qwen4 reported sooner. | Separate time to restoration from time through the report. |
 | Agentic coding | **Both patches passed, both handoffs timed out** (§4.111). | Qwen4 reached green first but repeated the same passing call 113 times. | Grade the delivered revision and the ability to finish separately. |
+| Hybrid generation profile | **64 complete graphs, exact greedy IDs** (§4.112). | 24.79 ms dense Q8_0, 11.59 routed, 5.70 BF16; client already sent the eight late decode updates. | Compare exact single-column ARM products; not a pacing or draft decision. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
