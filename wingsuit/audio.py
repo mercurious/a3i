@@ -25,12 +25,23 @@ def _pactl(*args):
 
 def _microphone():
     name = _pactl("get-default-source").decode().strip()
-    sources = json.loads(_pactl("--format=json", "list", "sources"))
+    return _select_microphone(name, json.loads(_pactl("--format=json", "list", "sources")))
+
+
+def _select_microphone(name, sources):
     for source in sources:
         if not name or source["name"] != name:
             continue
         props = source["properties"]
-        if source["monitor_of_sink"] not in (None, "n/a", 0xffffffff) or source["mute"]:
+        # pactl can report the monitored sink's name in monitor_source
+        # (empty for microphones), rather than a monitor_of_sink index.
+        media = props.get("media.class")
+        if media is not None and media not in ("Audio/Source", "Audio/Source/Virtual"):
+            break
+        if not media and "monitor_source" not in source and "monitor_of_sink" not in source:
+            break
+        if source["mute"] or any(source.get(key) not in (None, "", "n/a", 0xffffffff)
+                                 for key in ("monitor_source", "monitor_of_sink")):
             break
         # PipeWire loopbacks may expose themselves as ordinary sources, not sink monitors.
         labels = (name, source["description"], source["driver"], props.get("device.class", ""),

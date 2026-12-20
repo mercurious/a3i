@@ -50,7 +50,7 @@ def refused(fn, *args):
 def offline():
     import controller
     import policy
-    from audio import _audible
+    from audio import _audible, _select_microphone
     from desktop import Frame, frame_from_png
     from model import Model, logical, parse
     from turn import Turn, Destination, unobscured
@@ -136,6 +136,18 @@ def offline():
     assert not turn.actions and not turn.live(gen)
     print('Policy: navigation, manual controls, approval binding, duplicate, interruption and stale-scene refusals passed')
 
+    mic = dict(name='effect_output.mic', index=117, driver='PipeWire', mute=False,
+               description='Built-in Microphone', monitor_source='',
+               properties={'media.class': 'Audio/Source', 'object.serial': '117'})
+    assert _select_microphone(mic['name'], [mic]) == (mic['name'], 117, '117')
+    for change in (dict(monitor_source='speakers'), dict(monitor_of_sink=0),
+                   dict(properties={'media.class': 'Audio/Sink'}), dict(mute=True),
+                   dict(description='Loopback'), dict(name='other')):
+        try:
+            _select_microphone(mic['name'], [dict(mic, **change)])
+        except OSError:
+            continue
+        raise AssertionError('Unsafe or missing default source accepted')
     assert not _audible(bytes(32000)) and _audible(b'\x00\x10\x00\xf0' * 4000)
     # Exercise the actual playback cancellation path without opening a stream.
     session = controller.Controller(False)
