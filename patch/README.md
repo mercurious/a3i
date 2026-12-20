@@ -34,6 +34,11 @@ the parts of model memory that cannot simply be rolled back, including recurrent
 The inspector reports where the server actually resumed, not an estimate from comparing two
 clients' message lists. See `../governor/README.md`, Server observations.
 
+The router and each worker parse `--slot-save-path` separately. A missing directory
+is allowed: loading a worker is not a disk save, and the governor can recreate
+the path on its next enabled save. This does not enable storage or create a
+directory in llama.cpp. An empty argument or existing non-directory is still invalid.
+
 Where the model needs checkpoints and the template identifies the first user message, keep
 the checkpoint before it (the preceding system and tools) within the existing per-slot limit.
 On a branch, compare the tokens actually resumable on each compatible RAM entry against the

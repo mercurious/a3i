@@ -39,6 +39,20 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 | 2026-12-12 | 109.1 (118%) / 10.4 | 60.1 (105%) / 9.1 |
 | Before | 92.8 / 12.0 | 57.4 / 9.5 |
 
+## 2026-12-20
+
+### Added
+
+- Agents can identify tool-result turns, first tool output, matching tokens reread
+  and disk restore outcomes in [the local request history](governor/README.md#why-was-my-last-tool-turn-slow),
+  even with dashboard texts off.
+
+### Fixed
+
+- Clearing the slot directory no longer prevents a model loading. With persistence
+  enabled, a3i recreates the private directory and leaves a cleanup warning. Deleted
+  conversations are not recovered. Failed saves are reported, not counted as saved.
+
 ## 2026-12-19
 
 ### Added

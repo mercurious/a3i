@@ -226,6 +226,15 @@ What to expect:
   the cache, and the desktop kept 115–117 FPS where reading it cold dropped Gemma's to 28
   (`DOSSIER.md` §4.53). A saved conversation takes 0.3–3 GB of disk. An edit can reuse only
   a matching prefix with usable model state. The disk cache is off by default.
+- **Don't purge `~/.cache/a3i/slots` as downloadable files.** It holds private,
+  recoverable conversation state, not weights. With disk caching on, a3i recreates
+  a missing directory on startup or the next save, not its deleted contents.
+  Keep the chat history so the model can rebuild. Use the widget to inspect,
+  limit or clear saves. `GET /a3i/status` reports the directory and saved bytes.
+- [Audit a tool turn](governor/README.md#why-was-my-last-tool-turn-slow) with
+  `GET /a3i/requests`: time to first output, first tool delta and finish, disk
+  restore outcome and matching tokens reread. A restored file can supply zero
+  tokens. These observations also work with dashboard texts off.
 
 ```sh
 systemctl --user status a3i-llama a3i-governor

@@ -1,3 +1,24 @@
+diff --git a/common/arg.cpp b/common/arg.cpp
+index 7b9db42..e102652 100644
+--- a/common/arg.cpp
++++ b/common/arg.cpp
+@@ -3683,10 +3683,14 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
+         {"--slot-save-path"}, "PATH",
+         "path to save slot kv cache (default: disabled)",
+         [](common_params & params, const std::string & value) {
+-            params.slot_save_path = value;
+-            if (!fs_is_directory(params.slot_save_path)) {
++            // Each router worker parses this option again. A cache purge between
++            // loads must not disable inference. The governor creates the private
++            // directory on save, not on model load (persistence may be off).
++            const auto status = std::filesystem::symlink_status(value);
++            if (value.empty() || (std::filesystem::exists(status) && !fs_is_directory(value))) {
+                 throw std::invalid_argument("not a directory: " + value);
+             }
++            params.slot_save_path = value;
+             // if doesn't end with DIRECTORY_SEPARATOR, add it
+             if (!params.slot_save_path.empty() && params.slot_save_path[params.slot_save_path.size() - 1] != DIRECTORY_SEPARATOR) {
+                 params.slot_save_path += DIRECTORY_SEPARATOR;
 diff --git a/common/common.cpp b/common/common.cpp
 index 9ea6b51..124acdc 100644
 --- a/common/common.cpp

@@ -107,10 +107,17 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   also used for texts). The response includes the most recent `memory` snapshots by model and
   up to 64 cache `events`. All in memory, including with `--no-texts` (no texts in these records).
 - `wall_ms` runs from the governor receiving the request headers to the response body's end.
-  `first_ms` is the first streamed text, reasoning or tool delta; `null` for nonstreamed answers
-  or no such delta. Neither HTTP headers nor SSE pings count. `load_ms`, `queue_ms`, `save_ms`,
-  `restore_ms` and the server's own `timings` are separate observations, not an additive breakdown.
-  Slot saves include sync; disk restore time is the server's, excluding the router's model load.
+  `first_ms` is the first nonblank streamed text, reasoning or tool delta; `null` for nonstreamed
+  answers or no such delta. Neither HTTP headers, SSE pings nor a role alone count. `first_kind`
+  names it (`text`, `reasoning`, `tool`). `first_tool_ms` is the first tool name or argument
+  fragment (or Anthropic tool start), **not** time to a complete, validated call. `tool_result`
+  says the last input message has role `tool` or is a user message with a `tool_result` block;
+  absent without a last message. No tool name or arguments are kept in these records.
+  `load_ms`, `queue_ms`, `save_ms`, `restore_ms` and the server's own `timings`
+  are separate observations, not an additive breakdown.
+  `cache_wait_ms` times entry to the governor's serialized cache operations, not disk I/O.
+  `save_ms` times a save attempt (including sync on success); `restore_ms` is the server's
+  successful disk restore time, excluding the router's model load.
   `router_queue_ms` is a wait for a model slot, `queue_ms` for admission at the worker, and
   `ram_restore_ms` measures a successful state transfer out of the RAM prompt cache.
 - `session` groups requests to one model. The chat page supplies a fresh `X-A3i-Session` on
@@ -157,6 +164,44 @@ RAM is the server's prompt cache, not process memory or the whole live KV alloca
 checkpoint bytes are shown separately. These are snapshots, not a continuous memory sampler.
 Loading a saved slot does not mean a single token matched. See `../patch/README.md`.
 
+### Why was my last tool turn slow?
+
+Use the local API, including with `--no-texts`. Restrict to your model and `session` when
+other clients are active. `?since=` filters completions, not the separate rolling event list.
+The following selects the last tool-result turn with a recorded completion:
+
+```sh
+curl -fsS http://127.0.0.1:8088/a3i/requests | jq '
+  [.requests[] | select(.tool_result)] | last | select(.) |
+  {request,model,session,first_ms,first_kind,first_tool_ms,wall_ms,
+   input,matched,reused,read,reread,source,reason,disk_restore,
+   cache_wait_ms,save_ms,router_queue_ms,load_ms,restore_ms,queue_ms,ram_restore_ms,
+   prompt_ms:.timings.prompt_ms,generate_ms:.timings.predicted_ms}'
+```
+
+`reread` counts matching positions evaluated again: `max(0, matched − cache_n)`, as on
+the dashboard, falling back to observed `reused` without a final `timings.cache_n`.
+Unavailable without a measured match and reuse, or if prompt reuse was disabled.
+Not all rereads are avoidable: one may be needed for logits on a full match. For the final
+counts prefer `timings.prompt_n` and `timings.cache_n` to a partial progress snapshot.
+The query above shows missing observations as `null`, not zero.
+
+| `disk_restore` on this request | What the governor observed |
+|---|---|
+| `disabled` | No persistent cache enabled. Live or RAM reuse can still work. |
+| `skipped` | No lookup needed or allowed, e.g. a warm worker or `autoload=false`. |
+| `missing` | No compatible file at lookup. Could be a first visit, changed key, eviction or cleanup. No restore attempted. |
+| `unavailable` | Could not check the router, slot or path safely. No restore attempted. |
+| `rejected` | Restore attempted; server refused the file (400). The governor tries to remove it. |
+| `failed` | Other restore error, including a lost response. No confirmed restore. |
+| `restored` | Server accepted the file. Check `source` **and** `reused` before crediting it with saved work. |
+
+`source` describes the server-selected state (`cold`, `live`, `ram`, `disk`), not the
+outcome of the governor's file lookup. A disk branch can also pass through RAM. A request
+other than the completion can trigger restoration. For a session, sum the final cached
+tokens and divide by the sum of cached plus evaluated tokens over **the same** measured
+requests. Report sample counts; don't count every warm turn as a disk hit.
+
 ## Slot cache
 
 With `--slot-cache-gb` above 0 (the unit: `A3I_SLOT_CACHE_GB`, root README "Configure") the
@@ -170,6 +215,19 @@ another model or a restart reads only what is new (`../DOSSIER.md` §4.52). Off 
 - The first request for a model that is not running restores its file, which loads the model.
   A model loaded with `/models/load` gets its file on its first request, if its slot has had no
   task yet. A warm conversation never touches the disk.
+- The governor creates a missing private directory (0700) on enabled startup, enable or
+  save. Removing the directory does not prevent a new model loading. A missing file
+  is a miss, not a reason to discard live state. Resend the chat history: only that
+  input can rebuild deleted state. An unwritable cache doesn't stop inference.
+  Use a private directory you own, without symlink components. The governor creates
+  `README.txt` (0600) without replacing an existing entry. It contains no conversation
+  and is not counted, evicted or removed by the cache controls.
+- `POST /a3i/slots/save` reports `saved` (files actually retained) and `failed` (save
+  errors, including failure to list models). Empty slots and immediate eviction do
+  not count as retained. Check `GET /a3i/requests` → `events` for `save_failed`,
+  `reject`, `restore_failed`, `unavailable`, saves, restores, evictions and clears.
+  `GET /a3i/status` → `slot_cache.directory` is `present`, `missing` or `unavailable`.
+  Unavailable counts are null. Presence is not a write test.
 - A file is good only for the arguments the router starts that model with and the files they
   name (weights, shards, projector, server binary and the libraries beside it), by size, inode
   and modification time. Anything else changed and the file is not found; the model's next save

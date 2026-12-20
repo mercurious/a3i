@@ -124,6 +124,13 @@ const SLOTS_SAVE_PATH: &str = "/a3i/slots/save";
 const SLOTS_LIMIT_PATH: &str = "/a3i/slots/limit";
 /// The most `--slot-cache-gb` and the limit endpoint take.
 const SLOTS_MAX_GB: u64 = 9999;
+const SLOT_NOTICE: &[u8] = b"Private a3i conversation state, NOT downloadable model weights.
+.slot and .part files may contain recoverable conversation text. Keep them private.
+Deleting saved state can force an expensive prompt rebuild. a3i can recreate this
+directory, not deleted conversations. Keep the original chat history separately.
+Inspect GET /a3i/status (slot_cache) and /a3i/requests on your local governor.
+Use the a3i widget to limit or disable saves. DELETE /a3i/slots clears saved state.
+";
 /// How long a stop waits for the slots to be saved. The server saves a slot only once the task on
 /// it ends, which on a cold hybrid prompt takes minutes; systemd aborts a stop after 45 s, and an
 /// aborted governor neither puts the control file back nor ends cleanly.
@@ -197,6 +204,7 @@ impl Config {
             (_, gb) if gb > SLOTS_MAX_GB => return Err(format!("--slot-cache-gb: at most {SLOTS_MAX_GB}")),
             (None, 0) => None,
             (None, _) => return Err("--slot-cache-gb needs --slot-dir".into()),
+            (Some(dir), _) if dir.as_os_str().is_empty() => return Err("--slot-dir needs a directory".into()),
             (Some(dir), gb) => Some((dir, gb)),
         };
         if budget_us == 0 {
@@ -452,6 +460,7 @@ struct Observation {
     id: u64,
     found: Option<(Value, Value)>,
     first: bool,
+    tool: bool,
 }
 
 impl Observation {
@@ -460,22 +469,36 @@ impl Observation {
         requests.next += 1;
         let id = requests.next;
         let session = requests.session(headers, body);
-        let row = json!({"request": id, "path": path, "model": body["model"].as_str(), "session": session,
-                         "phase": "receiving", "started": now() - started.elapsed().as_secs_f64(), "first_ms": null});
+        let mut row = json!({"request": id, "path": path, "model": body["model"].as_str(), "session": session,
+                             "phase": "receiving", "started": now() - started.elapsed().as_secs_f64(), "first_ms": null});
+        if let Some(last) = body["messages"].as_array().and_then(|messages| messages.last()) {
+            let tool_result = last["role"] == "tool" || (last["role"] == "user" && last["content"].as_array()
+                .is_some_and(|blocks| blocks.iter().any(|b| b["type"] == "tool_result")));
+            row["tool_result"] = json!(tool_result);
+        }
         requests.active.insert(id, Flight { started, row });
         drop(requests);
         if gov.cfg.texts {
             gov.live_begin(id, path, prompt_text(body));
         }
-        Self { gov, id, found: None, first: false }
+        Self { gov, id, found: None, first: false, tool: false }
     }
 
-    fn first_delta(&mut self) {
-        self.first = true;
+    fn delta(&mut self, kind: &str) {
+        let tool = kind == "tool";
         self.gov.update(self.id, |f| {
-            f.row["first_ms"] = json!(millis(f.started));
-            f.row["phase"] = json!("generating");
+            let ms = millis(f.started);
+            if !self.first {
+                f.row["first_ms"] = json!(ms);
+                f.row["first_kind"] = json!(kind);
+                f.row["phase"] = json!("generating");
+            }
+            if tool {
+                f.row["first_tool_ms"] = json!(ms);
+            }
         });
+        self.first = true;
+        self.tool |= tool;
     }
 }
 
@@ -500,6 +523,14 @@ impl Drop for Observation {
         row["id"] = json!(requests.last);
         row["t"] = json!(now());
         row["wall_ms"] = json!(millis(started));
+        // Same measure as the dashboard. Disabled reuse never measured a match;
+        // a one-token reread on a full match can be necessary for logits.
+        if row["reason"] != "disabled"
+            && let Some(matched) = row["matched"].as_u64()
+            && let Some(reused) = timings["cache_n"].as_u64().or_else(|| row["reused"].as_u64())
+        {
+            row["reread"] = json!(matched.saturating_sub(reused));
+        }
         row["timings"] = timings;
         row.as_object_mut().unwrap().remove("phase");
         for (field, action) in [("ram_saved", "save"), ("ram_restored", "restore"), ("ram_evicted", "evict")] {
@@ -564,14 +595,14 @@ impl Watched {
     }
 
     /// A ping, progress event or role alone isn't an answer. Nonstreaming replies have no
-    /// observable time to first delta. With texts off, stop inspecting deltas after the first.
+    /// observable time to first delta. A tool name can arrive long after reasoning.
     fn read_line(&mut self, line: &[u8]) {
-        const KEY: &[u8] = b"\"timings\"";
         let obs = &mut self.observation;
         let data = line.strip_prefix(b"data:");
         let json = data.map_or(line, |s| s.trim_ascii_start());
+        let contains = |key: &[u8]| json.windows(key.len()).any(|w| w == key);
         if !json.starts_with(b"{") || (!obs.gov.cfg.texts && (obs.first || data.is_none())
-            && !json.windows(KEY.len()).any(|w| w == KEY)) {
+            && !contains(b"\"timings\"") && (obs.tool || data.is_none() || !(contains(b"tool_") || contains(b"partial_json")))) {
             return;
         }
         let Ok(mut event) = serde_json::from_slice::<Value>(json) else { return };
@@ -580,15 +611,19 @@ impl Watched {
         } else {
             Default::default()
         };
-        if data.is_some() && !obs.first {
+        if data.is_some() && !obs.tool {
             let delta = &event["choices"][0]["delta"];
             let tool = delta["tool_calls"].as_array().is_some_and(|calls| calls.iter().any(|c| {
                 let f = &c["function"];
-                [&f["name"], &f["arguments"]].iter().any(|s| s.as_str().is_some_and(|s| !s.is_empty()))
+                [&f["name"], &f["arguments"]].iter().any(|s| s.as_str().is_some_and(|s| !s.trim().is_empty()))
             })) || event["content_block"]["type"] == "tool_use"
-                || event["delta"]["partial_json"].as_str().is_some_and(|s| !s.is_empty());
-            if !reasoning.is_empty() || !answer.is_empty() || tool {
-                obs.first_delta();
+                || event["delta"]["partial_json"].as_str().is_some_and(|s| !s.trim().is_empty());
+            if tool {
+                obs.delta("tool");
+            } else if !obs.first && !reasoning.trim().is_empty() {
+                obs.delta("reasoning");
+            } else if !obs.first && !answer.trim().is_empty() {
+                obs.delta("text");
             }
         }
         if obs.gov.cfg.texts {
@@ -845,8 +880,13 @@ fn slot_stem(id: &str) -> String {
 /// old file or the new one. Then drops the model's files of other keys, and the least recently
 /// used of all until the cache is within its limit, the new one too if it alone is over. Returns
 /// the names it dropped.
-fn slot_commit(dir: &Path, part: &str, file: &str, stem: &str, limit: u64) -> io::Result<Vec<String>> {
-    File::open(dir.join(part))?.sync_all()?;
+fn slot_commit(dir: &Path, part: &str, output: File, file: &str, stem: &str, limit: u64) -> io::Result<Vec<String>> {
+    output.sync_all()?;
+    let saved = output.metadata()?;
+    let current = dir.join(part).symlink_metadata()?;
+    if (saved.dev(), saved.ino()) != (current.dev(), current.ino()) {
+        return Err(io::Error::other("temporary slot replaced while saving"));
+    }
     std::fs::rename(dir.join(part), dir.join(file))?;
     File::open(dir)?.sync_all()?;
     let own = format!("{stem}.");
@@ -971,19 +1011,57 @@ impl SlotCache {
         self.names.lock().unwrap_or_else(PoisonError::into_inner).get(stem).cloned().unwrap_or_else(|| stem.to_string())
     }
 
-    fn inventory(&self) -> (Vec<Value>, usize, u64) {
-        let mut by_model = BTreeMap::new();
-        let (mut files, mut bytes) = (0, 0);
-        for entry in std::fs::read_dir(&self.dir).into_iter().flatten().flatten() {
-            if let Ok(file) = entry.file_name().into_string() && file.ends_with(".slot")
-                && let Ok(meta) = entry.metadata()
-            {
-                *by_model.entry(self.owner(&file)).or_insert(0u64) += meta.len();
-                files += 1;
-                bytes += meta.len();
+    /// A cleanup can remove the parent as well as the slots. Never follow a replacement
+    /// link or chmod somebody else's directory. Only an enabled writer creates anything.
+    fn directory(&self, create: bool) -> io::Result<()> {
+        let mut path = PathBuf::new();
+        for part in self.dir.components() {
+            path.push(part);
+            let meta = match path.symlink_metadata() {
+                Err(e) if create && e.kind() == io::ErrorKind::NotFound => {
+                    DirBuilder::new().mode(0o700).create(&path)?;
+                    continue;
+                }
+                result => result?,
+            };
+            if !meta.is_dir() || (path == self.dir && (meta.mode() & 0o077 != 0 || meta.uid() != rustix::process::geteuid().as_raw())) {
+                return Err(io::Error::new(io::ErrorKind::PermissionDenied, "need a private slot directory owned by this user, not a link"));
             }
         }
-        (by_model.into_iter().map(|(model, bytes)| json!({"model":model,"bytes":bytes})).collect(), files, bytes)
+        Ok(())
+    }
+
+    fn prepare(&self, gov: &Governor) -> io::Result<()> {
+        self.directory(true)?;
+        // Exclusive create: don't replace a user's note or follow a link. A failed
+        // notice is not grounds for discarding a conversation.
+        let notice = OpenOptions::new().write(true).create_new(true).mode(0o600)
+            .open(self.dir.join("README.txt")).and_then(|f| f.write_all_at(SLOT_NOTICE, 0));
+        if let Err(e) = notice && e.kind() != io::ErrorKind::AlreadyExists {
+            gov.log(format_args!("slot cache: cannot write notice: {e}"));
+        }
+        Ok(())
+    }
+
+    fn inventory(&self) -> io::Result<(Vec<Value>, usize, u64)> {
+        self.directory(false)?;
+        let mut by_model = BTreeMap::new();
+        let (mut files, mut bytes) = (0, 0);
+        for entry in std::fs::read_dir(&self.dir)? {
+            let entry = entry?;
+            if let Ok(file) = entry.file_name().into_string() && file.ends_with(".slot") {
+                let meta = match entry.metadata() {
+                    Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+                    result => result?,
+                };
+                if meta.is_file() {
+                    *by_model.entry(self.owner(&file)).or_insert(0u64) += meta.len();
+                    files += 1;
+                    bytes += meta.len();
+                }
+            }
+        }
+        Ok((by_model.into_iter().map(|(model, bytes)| json!({"model":model,"bytes":bytes})).collect(), files, bytes))
     }
 
     fn dropped(&self, gov: &Governor, file: &str) {
@@ -1018,39 +1096,55 @@ impl SlotCache {
     /// model that is not running makes the router unload the loaded one: save that first, then
     /// restore the requested model's slot, which loads it. A model that was loaded some other
     /// way gets its slot restored on its first request, if the slot is still empty.
-    async fn before(&self, gov: &Governor, method: &Method, path: &str, name: &str, id: Option<u64>) {
+    async fn before(&self, gov: &Governor, method: &Method, path: &str, name: &str, id: Option<u64>) -> &'static str {
+        let waiting = Instant::now();
         let mut checked = self.checked.lock().await;
+        if let Some(id) = id {
+            gov.update(id, |f| f.row["cache_wait_ms"] = json!(millis(waiting)));
+        }
+        if !self.on() {
+            return "disabled";
+        }
         let models = match self.models(gov).await {
             Ok(models) => models,
-            Err(e) => return gov.log(format_args!("slot cache: {e}")),
+            Err(e) => {
+                gov.log(format_args!("slot cache: {e}"));
+                return "unavailable";
+            }
         };
         let Some(target) = models.iter().find(|m| m.id == name || m.aliases.iter().any(|a| a == name)) else {
-            return;
+            return "skipped";
         };
         if *method == Method::POST && path == "/models/unload" {
             if target.status == "loaded" {
-                self.save(gov, target, id).await;
+                let _ = self.save(gov, target, id).await;
             }
-            return;
+            return "skipped";
         }
         if target.running() {
-            if target.status == "loaded" && !checked.contains(&(target.id.clone(), target.port())) {
-                checked.retain(|(id, _)| *id != target.id);
-                checked.insert((target.id.clone(), target.port()));
-                if self.dir.join(Self::file(target).0).is_file() && self.slot_fresh(gov, &target.id).await {
-                    self.restore(gov, target, id).await;
-                }
+            if target.status != "loaded" || checked.contains(&(target.id.clone(), target.port())) {
+                return "skipped";
             }
-            return;
+            checked.retain(|(id, _)| *id != target.id);
+            checked.insert((target.id.clone(), target.port()));
+            return match self.slot_fresh(gov, &target.id).await {
+                Ok(true) => self.restore(gov, target, id).await,
+                Ok(false) => "skipped",
+                Err(e) => {
+                    gov.log(format_args!("slot cache: {e}"));
+                    "unavailable"
+                }
+            };
         }
         for model in models.iter().filter(|m| m.status == "loaded") {
-            self.save(gov, model, id).await;
+            let _ = self.save(gov, model, id).await;
         }
         // The widget's load returns before the model is there; its first request restores.
-        if path == "/models/load" || !self.dir.join(Self::file(target).0).is_file() {
-            return;
+        if path == "/models/load" {
+            return "skipped";
         }
-        if self.restore(gov, target, id).await {
+        let outcome = self.restore(gov, target, id).await;
+        if outcome == "restored" {
             match self.models(gov).await {
                 Ok(models) => {
                     if let Some(loaded) = models.iter().find(|m| m.id == target.id) {
@@ -1061,81 +1155,111 @@ impl SlotCache {
                 Err(e) => gov.log(format_args!("slot cache: {e}")),
             }
         }
+        outcome
     }
 
     /// The loaded model's slot has had no task since the model was loaded.
-    async fn slot_fresh(&self, gov: &Governor, id: &str) -> bool {
+    async fn slot_fresh(&self, gov: &Governor, id: &str) -> Result<bool, String> {
         let path = format!("/slots?model={}&autoload=false", encode(id));
-        match upstream_json(gov, Method::GET, &path, None, None).await {
-            Ok((status, slots)) if status.is_success() => {
-                slots.as_array().and_then(|s| s.first()).is_some_and(|slot| slot.get("id_task").is_none())
-            }
-            Ok((status, answer)) => {
-                gov.log(format_args!("slot cache: {id}: slots: {status}: {}", error_message(&answer)));
-                false
-            }
-            Err(e) => {
-                gov.log(format_args!("slot cache: {e}"));
-                false
-            }
+        let (status, slots) = upstream_json(gov, Method::GET, &path, None, None).await?;
+        if !status.is_success() {
+            return Err(format!("{id}: slots: {status}: {}", error_message(&slots)));
         }
+        slots.as_array().and_then(|s| s.first()).map(|slot| slot.get("id_task").is_none())
+            .ok_or_else(|| format!("{id}: no slot"))
     }
 
     /// Saves a loaded model's slot. The server writes it under a temporary name and waits for a
     /// task on the slot to end first; an empty slot leaves the model's last file as it was.
-    async fn save(&self, gov: &Governor, model: &Model, request: Option<u64>) {
+    async fn save(&self, gov: &Governor, model: &Model, request: Option<u64>) -> Result<bool, ()> {
         gov.phase(request, "saving");
-        let (file, part, stem) = Self::file(model);
         let id = &model.id;
         let started = Instant::now();
+        let result = self.write_slot(gov, model, started).await;
+        let ms = millis(started);
+        if let Some(request) = request {
+            gov.update(request, |f| f.row["save_ms"] = json!(ms));
+        }
+        result.map_err(|e| {
+            gov.log(format_args!("slot cache: {id}: not saved: {e}"));
+            gov.disk_event(json!({"model":id, "action":"save_failed", "request":request, "ms":ms}));
+        })
+    }
+
+    async fn write_slot(&self, gov: &Governor, model: &Model, started: Instant) -> Result<bool, BoxError> {
+        self.prepare(gov)?;
+        let (file, part, stem) = Self::file(model);
+        let id = &model.id;
+        // The server opens this name with "wb". Reserve it privately, never through
+        // an existing link, and sync the very same inode before committing it.
+        let path = self.dir.join(&part);
+        // An interrupted request can leave a partial file even without a restart.
+        // Saves hold `checked` for their entire duration.
+        if path.symlink_metadata().is_ok_and(|m| m.is_file()) {
+            std::fs::remove_file(&path)?;
+        }
+        let output = OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path)?;
         let body = json!({"model": id, "filename": part});
-        let answer = upstream_json(gov, Method::POST, "/slots/0?action=save&autoload=false", Some(&body), None).await;
-        let saved = match answer {
+        let response = upstream_json(gov, Method::POST, "/slots/0?action=save&autoload=false", Some(&body), None).await;
+        let saved = match response {
             Ok((status, answer)) if status.is_success() => answer,
-            Ok((status, answer)) => {
-                let _ = std::fs::remove_file(self.dir.join(&part));
-                return gov.log(format_args!("slot cache: {id}: not saved: {status}: {}", error_message(&answer)));
+            other => {
+                let _ = std::fs::remove_file(path);
+                let (status, answer) = other?;
+                return Err(format!("{status}: {}", error_message(&answer)).into());
             }
-            Err(e) => return gov.log(format_args!("slot cache: {id}: not saved: {e}")),
         };
-        let tokens = saved["n_saved"].as_u64().unwrap_or(0);
+        let Some(tokens) = saved["n_saved"].as_u64() else {
+            let _ = std::fs::remove_file(path);
+            return Err("server did not report a saved token count".into());
+        };
         if tokens == 0 {
-            let _ = std::fs::remove_file(self.dir.join(&part));
-            return gov.log(format_args!("slot cache: {id}: slot empty, nothing saved"));
+            std::fs::remove_file(path)?;
+            gov.log(format_args!("slot cache: {id}: slot empty, nothing saved"));
+            return Ok(false);
         }
         let written = Instant::now();
         let (dir, limit) = (self.dir.clone(), self.limit());
         let commit = {
             let file = file.clone();
-            tokio::task::spawn_blocking(move || slot_commit(&dir, &part, &file, &stem, limit)).await
+            tokio::task::spawn_blocking(move || slot_commit(&dir, &part, output, &file, &stem, limit)).await?
         };
-        match commit.map_err(io::Error::other).and_then(|r| r) {
-            Ok(dropped) => {
-                let ms = millis(started);
-                if let Some(request) = request {
-                    gov.update(request, |f| f.row["save_ms"] = json!(ms));
-                }
-                gov.disk_event(json!({"model": id, "action":"save", "bytes":saved["n_written"], "tokens":tokens, "ms":ms}));
-                gov.log(format_args!(
-                    "slot cache: {id}: saved {tokens} tokens, {:.1} MiB, in {:.2} s, {:.2} s of it to disk",
-                    mib(saved["n_written"].as_u64().unwrap_or(0)),
-                    started.elapsed().as_secs_f64(),
-                    written.elapsed().as_secs_f64(),
-                ));
-                for name in dropped {
-                    self.dropped(gov, &name);
-                }
-            }
-            Err(e) => gov.log(format_args!("slot cache: {id}: {file}: {e}")),
+        let dropped = commit.inspect_err(|_| { let _ = std::fs::remove_file(path); })?;
+        gov.disk_event(json!({"model": id, "action":"save", "bytes":saved["n_written"], "tokens":tokens, "ms":millis(started)}));
+        gov.log(format_args!(
+            "slot cache: {id}: saved {tokens} tokens, {:.1} MiB, in {:.2} s, {:.2} s of it to disk",
+            mib(saved["n_written"].as_u64().unwrap_or(0)), started.elapsed().as_secs_f64(), written.elapsed().as_secs_f64(),
+        ));
+        for name in &dropped {
+            self.dropped(gov, name);
         }
+        Ok(!dropped.contains(&file))
     }
 
     /// Restores a model's slot from its file, which loads the model if it is not. A file the
     /// server refuses goes; the request then runs as it would have without one.
-    async fn restore(&self, gov: &Governor, model: &Model, request: Option<u64>) -> bool {
-        gov.phase(request, "restoring");
+    async fn restore(&self, gov: &Governor, model: &Model, request: Option<u64>) -> &'static str {
+        use rustix::fs::{Mode, OFlags, open};
         let (file, _, _) = Self::file(model);
         let id = &model.id;
+        let source = self.directory(false).and_then(|()| {
+            let fd = open(self.dir.join(&file), OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC, Mode::empty())?;
+            let source = File::from(fd);
+            let meta = source.metadata()?;
+            if !meta.is_file() || meta.nlink() != 1 {
+                return Err(io::Error::other("expected a regular slot with one link"));
+            }
+            Ok(source)
+        });
+        let source = match source {
+            Ok(source) => source,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return "missing",
+            Err(e) => {
+                gov.log(format_args!("slot cache: {file}: {e}"));
+                return "unavailable";
+            }
+        };
+        gov.phase(request, "restoring");
         let started = Instant::now();
         let body = json!({"model": id, "filename": file});
         match upstream_json(gov, Method::POST, "/slots/0?action=restore", Some(&body), request).await {
@@ -1144,9 +1268,9 @@ impl SlotCache {
                 if let Some(request) = request {
                     gov.update(request, |f| f.row["restore_ms"] = ms.clone());
                 }
-                gov.disk_event(json!({"model":id, "action":"restore", "bytes":answer["n_read"],
+                gov.disk_event(json!({"model":id, "action":"restore", "request":request, "bytes":answer["n_read"],
                                       "tokens":answer["n_restored"], "ms":ms}));
-                if let Err(e) = File::options().write(true).open(self.dir.join(&file)).and_then(|f| f.set_modified(SystemTime::now())) {
+                if let Err(e) = source.set_modified(SystemTime::now()) {
                     gov.log(format_args!("slot cache: {file}: {e}"));
                 }
                 gov.log(format_args!(
@@ -1155,47 +1279,55 @@ impl SlotCache {
                     mib(answer["n_read"].as_u64().unwrap_or(0)),
                     started.elapsed().as_secs_f64(),
                 ));
-                true
+                "restored"
             }
             Ok((status, answer)) => {
-                gov.disk_event(json!({"model":id, "action":"reject"}));
-                if status == StatusCode::BAD_REQUEST {
-                    let _ = std::fs::remove_file(self.dir.join(&file));
-                }
                 gov.log(format_args!("slot cache: {id}: not restored: {status}: {}", error_message(&answer)));
-                false
+                if status == StatusCode::BAD_REQUEST {
+                    gov.disk_event(json!({"model":id, "action":"reject", "request":request}));
+                    let _ = std::fs::remove_file(self.dir.join(&file));
+                    "rejected"
+                } else {
+                    gov.disk_event(json!({"model":id, "action":"restore_failed", "request":request}));
+                    "failed"
+                }
             }
             Err(e) => {
                 gov.log(format_args!("slot cache: {id}: not restored: {e}"));
-                false
+                gov.disk_event(json!({"model":id, "action":"restore_failed", "request":request}));
+                "failed"
             }
         }
     }
 
-    /// Saves the slots of every loaded model; returns how many. Nothing while the cache is off.
-    async fn save_loaded(&self, gov: &Governor) -> u64 {
+    /// A deferred task, an empty slot and a file evicted on commit are not saved state.
+    async fn save_loaded(&self, gov: &Governor) -> Value {
         let _checked = self.checked.lock().await;
-        if !self.on() {
-            return 0;
-        }
-        let models = match self.models(gov).await {
-            Ok(models) => models,
-            Err(e) => {
-                gov.log(format_args!("slot cache: {e}"));
-                return 0;
+        let (mut saved, mut failed) = (0, 0);
+        if self.on() {
+            match self.models(gov).await {
+                Ok(models) => {
+                    for model in models.iter().filter(|m| m.status == "loaded") {
+                        match self.save(gov, model, None).await {
+                            Ok(true) => saved += 1,
+                            Ok(false) => {}
+                            Err(()) => failed += 1,
+                        }
+                    }
+                }
+                Err(e) => {
+                    gov.log(format_args!("slot cache: {e}"));
+                    gov.disk_event(json!({"action":"save_failed"}));
+                    failed += 1;
+                }
             }
-        };
-        let mut saved = 0;
-        for model in models.iter().filter(|m| m.status == "loaded") {
-            self.save(gov, model, None).await;
-            saved += 1;
         }
-        saved
+        json!({"saved":saved, "failed":failed})
     }
 
     async fn clear(&self, gov: &Governor) -> io::Result<u64> {
         let _checked = self.checked.lock().await;
-        let removed = match slot_remove(&self.dir, &[".slot", ".part"]) {
+        let removed = match self.directory(false).and_then(|()| slot_remove(&self.dir, &[".slot", ".part"])) {
             Err(e) if e.kind() == io::ErrorKind::NotFound => 0,
             result => result?,
         };
@@ -1207,13 +1339,13 @@ impl SlotCache {
     /// Sets the limit; a lower one drops the least recently used files at once. Returns how many.
     async fn set_limit(&self, gov: &Governor, gb: u64) -> io::Result<usize> {
         let _checked = self.checked.lock().await;
-        self.limit_gb.store(gb, Ordering::Relaxed);
         let dropped = if gb > 0 {
-            DirBuilder::new().recursive(true).mode(0o700).create(&self.dir)?;
+            self.prepare(gov)?;
             slot_evict(&self.dir, gb << 30)?
         } else {
             Vec::new()
         };
+        self.limit_gb.store(gb, Ordering::Relaxed);
         gov.log(format_args!("slot cache: {}", self.setting()));
         for name in &dropped {
             self.dropped(gov, name);
@@ -1223,8 +1355,10 @@ impl SlotCache {
 
     /// The limit, for the log.
     fn setting(&self) -> String {
-        let (_, files, bytes) = self.inventory();
-        let held = format!("{files} files of {:.1} MiB in {}", mib(bytes), self.dir.display());
+        let held = match self.inventory() {
+            Ok((_, files, bytes)) => format!("{files} files of {:.1} MiB in {}", mib(bytes), self.dir.display()),
+            Err(e) => format!("{}: {e}", self.dir.display()),
+        };
         match self.limit_gb.load(Ordering::Relaxed) {
             0 => format!("off, {held}"),
             gb => format!("up to {gb} GiB, {held}"),
@@ -1349,9 +1483,14 @@ fn status(gov: &Governor) -> Response<BoxedBody> {
         "in use"
     };
     let slot_cache = gov.slots.as_ref().map_or(Value::Null, |cache| {
-        let (entries, files, bytes) = cache.inventory();
-        json!({"dir": cache.dir, "limit_gb": cache.limit_gb.load(Ordering::Relaxed),
-               "files": files, "bytes": bytes, "entries":entries})
+        let mut status = match cache.inventory() {
+            Ok((entries, files, bytes)) => json!({"directory":"present","files":files,"bytes":bytes,"entries":entries}),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => json!({"directory":"missing","files":0,"bytes":0,"entries":[]}),
+            Err(_) => json!({"directory":"unavailable","files":null,"bytes":null,"entries":[]}),
+        };
+        status["dir"] = json!(cache.dir);
+        status["limit_gb"] = json!(cache.limit_gb.load(Ordering::Relaxed));
+        status
     });
     let hist: Vec<u64> = (0..CTL_HIST).map(|i| u64_at(CTL_HEAD + 8 * i)).collect();
     let body = format!(
@@ -1440,7 +1579,7 @@ async fn slots(gov: &Governor, action: SlotsAction) -> Response<BoxedBody> {
         return plain(StatusCode::NOT_FOUND, "a3i-governor: no slot cache (--slot-dir)\n".into());
     };
     let result = match action {
-        SlotsAction::Save => return json_response(json!({"saved": cache.save_loaded(gov).await})),
+        SlotsAction::Save => return json_response(cache.save_loaded(gov).await),
         SlotsAction::Clear => cache.clear(gov).await.map(|removed| json!({"removed": removed})),
         SlotsAction::Limit(request) => {
             let gb = match request.into_body().collect().await {
@@ -1483,7 +1622,8 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
     // `autoload=false` it loads nothing (the panel widget polls `/slots` so), so nothing is saved for
     // it either, and nothing restored: a restore would load the model.
     let autoload = query_param(&parts.uri, "autoload").is_none_or(|a| a == "true" || a == "1");
-    let cache = gov.slots.as_ref().filter(|cache| cache.on() && autoload);
+    let enabled = gov.slots.as_ref().filter(|cache| cache.on());
+    let cache = enabled.filter(|_| autoload);
     let watch = parts.method == Method::POST && completion_path(parts.uri.path());
     // The original bytes go upstream. Only the optional text view retains the prompt.
     let mut sent = None;
@@ -1500,17 +1640,15 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
                                                  sent.as_ref().unwrap_or(&Value::Null), started));
     let id = watch.as_ref().map(|obs| obs.id);
     parts.headers.remove("x-a3i-session");
+    let mut disk_restore = if enabled.is_some() { "skipped" } else { "disabled" };
     if let Some(cache) = cache {
-        let name = if parts.method == Method::POST {
-            sent.as_ref().and_then(|v| v.get("model")?.as_str().map(str::to_string))
-        } else if parts.method == Method::GET {
-            query_param(&parts.uri, "model")
-        } else {
-            None
-        };
-        if let Some(name) = name {
-            cache.before(&gov, &parts.method, parts.uri.path(), &name, id).await;
+        let model = (parts.method == Method::GET).then(|| query_param(&parts.uri, "model")).flatten();
+        if let Some(name) = model.as_deref().or_else(|| sent.as_ref()?.get("model")?.as_str()) {
+            disk_restore = cache.before(&gov, &parts.method, parts.uri.path(), name, id).await;
         }
+    }
+    if let Some(id) = id {
+        gov.update(id, |f| f.row["disk_restore"] = json!(disk_restore));
     }
     if model_change && let Some(model) = sent.as_ref().and_then(|s| s["model"].as_str()) {
         gov.requests.lock().unwrap_or_else(PoisonError::into_inner).memory.retain(|m| m["model"] != model);
@@ -1577,25 +1715,12 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
     let listener = TcpListener::bind(cfg.listen).await.map_err(|e| format!("{}: {e}", cfg.listen))?;
     let mut connector = HttpConnector::new();
     connector.set_nodelay(true);
-    let mut dropped = Vec::new();
-    let slots = match &cfg.slots {
-        Some((dir, gb)) => {
-            let at = |e: io::Error| format!("{}: {e}", dir.display());
-            DirBuilder::new().recursive(true).mode(0o700).create(dir).map_err(at)?;
-            // What a save cut short left behind, and what a lower limit than the last one drops.
-            slot_remove(dir, &[".part"]).map_err(at)?;
-            if *gb > 0 {
-                dropped = slot_evict(dir, gb << 30).map_err(at)?;
-            }
-            Some(SlotCache {
-                dir: dir.clone(),
-                limit_gb: AtomicU64::new(*gb),
-                checked: tokio::sync::Mutex::new(HashSet::new()),
-                names: Mutex::new(HashMap::new()),
-            })
-        }
-        None => None,
-    };
+    let slots = cfg.slots.as_ref().map(|(dir, gb)| SlotCache {
+        dir: dir.clone(),
+        limit_gb: AtomicU64::new(*gb),
+        checked: tokio::sync::Mutex::new(HashSet::new()),
+        names: Mutex::new(HashMap::new()),
+    });
     let gov = Arc::new(Governor {
         client: Client::builder(TokioExecutor::new()).build(connector),
         started: Instant::now(),
@@ -1612,6 +1737,19 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
     ctl_write(&gov.cfg.ctl, &paced).map_err(|e| format!("{}: {e}", gov.cfg.ctl.display()))?;
     gov.log(format_args!("listening on {}, upstream {}, control {}", gov.cfg.listen, gov.cfg.upstream, gov.cfg.ctl.display()));
     if let Some(cache) = &gov.slots {
+        // Failure of an optional cache must not take the proxy down.
+        let mut dropped = Vec::new();
+        if cache.on() {
+            match cache.prepare(&gov).and_then(|()| slot_remove(&cache.dir, &[".part"]))
+                .and_then(|_| slot_evict(&cache.dir, cache.limit()))
+            {
+                Ok(files) => dropped = files,
+                Err(e) => {
+                    gov.log(format_args!("slot cache: {}: {e}", cache.dir.display()));
+                    gov.disk_event(json!({"action":"unavailable"}));
+                }
+            }
+        }
         gov.log(format_args!("slot cache: {}", cache.setting()));
         let gov = gov.clone();
         tokio::spawn(async move {
