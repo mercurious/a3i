@@ -840,6 +840,7 @@ if [ "$CHECK" = 1 ]; then
     fi
     if [ "$WINGSUIT" = 1 ]; then
         say "verify the Qwen4 shards, projector and four speech assets; build $DIR/deps/wingsuit"
+        say "register Wingsuit with Plasma for global shortcuts"
     fi
     if [ "$AUTO_UPDATE" = 0 ]; then
         say "auto-update off: disable a3i-update.timer"
@@ -955,6 +956,7 @@ if [ "$WINGSUIT" != 0 ]; then
     step "Wingsuit · Experimental"
     model_info qwen4
     "$DIR/wingsuit/setup.sh" "$WINGSUIT" "${model_files[@]}"
+    python3 -B "$DIR/wingsuit/register.py"
 fi
 
 # ---- the kernel argument --------------------------------------------------

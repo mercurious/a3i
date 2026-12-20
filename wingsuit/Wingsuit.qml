@@ -10,7 +10,7 @@ Window {
     color: "transparent"
     property var view: host.view
     property alias markerWindow: marker
-    readonly property bool consent: view.phase === "consent"
+    readonly property bool consent: view.phase === "consent" || opening
     readonly property bool proposal: view.phase === "proposal"
     readonly property bool opening: view.phase === "opening"
     property bool bottom: false
@@ -140,8 +140,8 @@ Window {
         Line {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            color: root.muted
-            text: !host.single && root.view.enabled ? "Control requires one connected display." : root.view.message
+            color: root.opening ? root.accent : root.danger
+            text: root.view.message || (!host.single && root.view.enabled ? "Control requires one connected display." : "")
             Layout.minimumHeight: 18
         }
         RowLayout {
@@ -159,7 +159,7 @@ Window {
                 onClicked: host.send("control")
             }
             Item { Layout.fillWidth: true }
-            Command { objectName: "closeButton"; text: "Close"; onClicked: host.send("close") }
+            Command { objectName: "closeButton"; text: root.opening ? "Cancel" : "Close"; onClicked: host.send("close") }
         }
     }
 

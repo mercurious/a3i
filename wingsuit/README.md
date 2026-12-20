@@ -22,6 +22,8 @@ python3 -B wingsuit/check.py "$T/app"
 
 These checks need neither weights nor access to your desktop. Omitting the output directory builds `deps/wingsuit`; only that location under `~/a3i` enables **Open Wingsuit** in the widget. Close the companion before rebuilding. Run `a3i-wingsuit` from the output directory for the default governor (8088); `--preview` uses only the private governor (18735). Closing the widget does not end sharing.
 
+Plasma needs the installed Wingsuit desktop entry to grant global shortcuts, even for command-line launches. The installer registers it for the current user. To repair the entry for an existing `deps/wingsuit` build, run `python3 -B wingsuit/register.py` and reopen Wingsuit. Allow a global **Stop** binding in the shortcut dialog; without one only guidance is available.
+
 ## Before sharing
 
 The four speech assets must already pass `"$T/llamatalk/models.sh" check asr tts` in the shared directory or `LLAMATALK_MODELS`. Both CPU servers run only for the session, on loopback ports 8091 and 8093, separate from the model router. The default microphone must not be a monitor or loopback. English only.

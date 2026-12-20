@@ -47,6 +47,7 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   speech, a separate Qwen4 vision entry and experimental Plasma guidance and confirmed actions.
 - `install.sh --local` uses the current a3i checkout without switching releases.
 - **Open Wingsuit** below Activity in the panel widget launches the installed companion.
+- Plasma can identify Wingsuit for the global Stop shortcut. **Share and control** keeps the consent panel visible and explains a refused request.
 - Wingsuit recognizes the default MacBook microphone on PipeWire while rejecting speaker monitors.
 - Hold to ask can point to an unchanged control even if the clock or another part of the screen changed while the model answered.
 

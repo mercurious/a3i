@@ -218,12 +218,12 @@ static int render(Host &host, QQuickWindow *window, const QString &path)
 {
     if (!QDir().mkpath(path)) return 1;
     for (bool dark : {false, true}) {
-        for (const QString state : {"consent", "disabled", "listening", "proposal", "stopped"}) {
+        for (const QString state : {"consent", "disabled", "opening", "denied", "listening", "proposal", "stopped"}) {
             const bool proposal = state == "proposal";
             auto &v = host.view;
             v["dark"] = dark;
-            v["phase"] = state == "disabled" ? "consent" : state;
-            v["enabled"] = state != "disabled";
+            v["phase"] = state == "disabled" || state == "denied" ? "consent" : state;
+            v["enabled"] = state != "disabled" && state != "opening";
             v["cache"] = "32 GiB";
             v["mode"] = state == "listening" ? "ask" : proposal ? "act" : "";
             v["control"] = true;
@@ -233,6 +233,8 @@ static int render(Host &host, QQuickWindow *window, const QString &path)
             v["proposal"] = proposal ? "sample" : "";
             v["box"] = proposal ? QVariant(QVariantList{10, 200, 50, 230}) : QVariant{};
             v["message"] = state == "disabled" ? "Load a vision model in a3i"
+                : state == "opening" ? "Checking global shortcuts…"
+                : state == "denied" ? "Plasma did not grant global shortcuts. Control needs Stop. Try Share display."
                 : state == "listening" ? "Listening"
                 : proposal ? "Turn on Night Light for this display."
                 : state == "stopped" ? "Stopped. I didn’t change the setting because the window moved. Open the display settings again and hold to ask where to find Night Light." : "";

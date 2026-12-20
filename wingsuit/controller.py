@@ -266,7 +266,7 @@ class Controller:
         self.work(lambda: model.admit(stop), lambda _: self.open_portal(), startup=True)
 
     def open_portal(self):
-        self.show(message='Choose the display to share')
+        self.show(message='Checking global shortcuts…')
         self.desktop = Desktop(self.ready, self.shortcut, self.bindings, self.loss)
         self.desktop.start(self.control, self.screens)
 
@@ -308,6 +308,8 @@ class Controller:
         if self.view['control'] and not allowed:
             self.fail('Global Stop unavailable')
         self.show(shortcuts=shortcuts, control=allowed)
+        if self.view['phase'] == 'opening' and not self.geometry:
+            self.show(message='Choose the display to share')
         if self.view['phase'] == 'ready' and not self.turn.mode:
             self.show(message=self.hint())
 

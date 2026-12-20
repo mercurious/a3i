@@ -328,6 +328,11 @@ if [ ${#targets[@]} -gt 0 ]; then
         say "$t"
     done
     if ask "remove these?"; then
+        desktop=io.github.mercurious.a3i.Wingsuit.desktop
+        launcher=${XDG_DATA_HOME:-$HOME/.local/share}/applications/$desktop
+        if [ -L "$launcher" ] && [ "$(readlink "$launcher")" = "$DIR/deps/$desktop" ]; then
+            rm -- "$launcher"
+        fi
         rm -rf -- "${targets[@]}"
         say "removed"
     elif [ "$CHECK" = 1 ]; then

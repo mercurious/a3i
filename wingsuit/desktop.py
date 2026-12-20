@@ -211,6 +211,8 @@ ROOT = '/org/freedesktop/portal/desktop'
 CAST = 'org.freedesktop.portal.ScreenCast'
 REMOTE = 'org.freedesktop.portal.RemoteDesktop'
 KEYS = 'org.freedesktop.portal.GlobalShortcuts'
+REGISTRY = 'org.freedesktop.host.portal.Registry'
+APP_ID = 'io.github.mercurious.a3i.Wingsuit'
 SESSION = 'org.freedesktop.portal.Session'
 REQUEST = 'org.freedesktop.portal.Request'
 SAVER = 'org.freedesktop.ScreenSaver'
@@ -250,6 +252,10 @@ class Desktop:
 
 
 class _Session:
+    # Registry.Register is allowed only before the first portal call on a
+    # connection. A new sharing session can reuse Gio's existing connection.
+    registered = None
+
     def __init__(self, client, control, screens):
         self.client = client
         self.control = control
@@ -354,8 +360,30 @@ class _Session:
             return
         if locked:
             self._loss('Screen locked')
-        else:
+            return
+        self.identity = (self.bus.get_unique_name(), self.owners[PORTAL])
+        if self.identity == _Session.registered:
             self._create(KEYS)
+            return
+        # The controller runs under Python, not necessarily in an app scope.
+        # Register on the same connection that will own the shortcut session.
+        self.bus.call(self.owners[PORTAL], ROOT, REGISTRY, 'Register',
+                      V('(sa{sv})', (APP_ID, {})), GLib.VariantType.new('()'),
+                      Gio.DBusCallFlags.NONE, 3000, self.cancel, self._registered)
+
+    def _registered(self, bus, result):
+        if self.cancel.is_cancelled():
+            return
+        try:
+            bus.call_finish(result)
+        except GLib.Error:
+            if self.control:
+                self._loss('Plasma could not identify Wingsuit. Reinstall Wingsuit or choose Share display.')
+            else:
+                self._create(CAST)
+            return
+        _Session.registered = self.identity
+        self._create(KEYS)
 
     def _closed(self, path, event, args):
         if path in (self.keys, self.display):
@@ -369,6 +397,7 @@ class _Session:
         self.request = f'{ROOT}/request/{self.sender}/{token}'
         self.done = done
         self.key_request = interface == KEYS
+        self.method = method
         self.accepted = False
         self.response = None
         self.bus.call(self.owners[PORTAL], ROOT, interface, method,
@@ -410,10 +439,18 @@ class _Session:
         if self.key_request:
             self._dismiss(self.keys, SESSION)
             self.keys = None
-            self._bound({})
+            if self.control:
+                self._loss('Plasma did not grant global shortcuts. Control needs Stop. Try Share display.')
+            else:
+                self._bound({})
+        elif self.control:
+            reason = {'CreateSession': 'Remote desktop unavailable.',
+                      'SelectDevices': 'Pointer access unavailable.',
+                      'SelectSources': 'Display selection unavailable.',
+                      'Start': 'Screen control was cancelled or denied.'}
+            self._loss(reason[self.method] + ' Try Share display.')
         else:
-            self._loss('Control unavailable. Try Share display.' if self.control
-                       else 'Display sharing unavailable')
+            self._loss('Display sharing unavailable')
 
     def _create(self, interface):
         token = 's' + secrets.token_hex(16)
