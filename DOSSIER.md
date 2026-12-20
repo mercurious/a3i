@@ -1,9 +1,8 @@
 # a3i feasibility dossier
 
-**[Fresh session: continue B7, full steam ahead](#132-b7-dense-products-and-the-driver).**
-The native timing trace is complete (§4.68). The owner has approved all
-runs for the next session through a product ready to ship. Start at the
-handoff, not by repeating the trace.
+**[Current direction: close the gap to macOS on Metal](#13-roadmap-after-the-dashboard-working-with-an-agent).**
+Choose the model for the work. Desktop responsiveness comes next (§13.2, §13.4).
+The B7 run approval is spent.
 
 2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536; §4.54–§4.57, agent sessions and Qwen3.8 on both boots; §13, B6–B9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
@@ -7347,7 +7346,27 @@ only), and frame counting on an installation.
 
 ## 13. Roadmap after the dashboard: working with an agent
 
-2026-12-18. **B6 first.** The time from a tool result to the next useful
+**Direction, 2026-12-19.** Make local inference on Asahi competitive with
+macOS on the same Mac, while keeping the desktop usable. Qwen3.8 was
+chosen for a particular comparison (§11.6). Neither its availability on
+both boots nor Splash's tuning for it gives it priority.
+
+- **Which setup should someone use?** Hold the task and acceptance criteria
+  fixed. Each platform can use its best model and runtime. For an agent,
+  count time to the first usable result and to correct completion, including
+  reasoning, tools, retries and reloads. Record failures and desktop impact.
+  A faster wrong answer loses (§4.56). A model without a Metal row can win.
+- **What costs Asahi time?** Hold weights, quantisation, context and work
+  fixed where possible to isolate the platform gap (§11.1). Use these
+  comparisons to choose what to fix, not which models may compete. A win
+  from switching models is useful, but is not a backend speedup.
+
+Choose the next change by time or missed frames it could save on real work.
+Prefer a fix that helps several models when the benefit is comparable.
+A model-specific path earns its place by a better result on Asahi, not by
+matching the way another engine gets there. Keep the gates in §11.4 and §12.5.
+
+**Original order, 2026-12-18. B6 first.** The time from a tool result to the next useful
 answer, and the frames the desktop loses while waiting. The cold numbers
 stay cold: they measure the cost of a read, not how often an agent pays it.
 B7 and B8 start from the same model profile; neither is a prerequisite for
@@ -7459,6 +7478,12 @@ change (§13.4). Keep the same completed tasks, foreground work and
 cold regression. Track §4.88's two halts separately; no client was
 identified.
 
+Start with the misses across Gemma, Inkling and Qwen4 (§4.101) as well
+as Qwen3.8. Pick the workload that best isolates the delay. For example,
+a long read on GPU-resident Gemma and a hybrid turn with no paced submits
+exercise different paths. Check a proposed common fix on both before
+calling it general. The B7 work order below is historical.
+
 #### Original qualification decision
 
 **Handback, 2026-12-19. The one-session run approval is spent.**
@@ -7561,7 +7586,7 @@ native trace, and `lab/README.md` “B7 native compute timestamps”. The table 
 is an index, **not a list of runs to repeat**. Use the existing local
 builds.
 
-#### Why this is next
+#### Why the original B7 brief chose this path
 
 The owner wants a shorter turn **and** a usable desktop. Fedora Honeykrisp
 already runs GPU inference. The private driver adds native cooperative
