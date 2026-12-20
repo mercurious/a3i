@@ -808,6 +808,9 @@ Select a task name to put its two timelines side by side. **Generation
 comparisons** links the two original-code answers of each pair. A trial
 can run out of time even when its last saved revision passes the independent
 checks. Publication doesn't change the owner's verdict or notes.
+`stream_bytes` uses the recorded Pi deltas and final replacements, not a
+token estimate. `last_observed_context` can include the unfinished turn;
+`depth` and the quoted rates use only completed, timed requests.
 
 For §4.121 use `--build team --focused` on `atwork.py ... witness`
 and then `creative`, separately for both models. Require the corresponding

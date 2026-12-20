@@ -83,11 +83,14 @@ def case(data):
     check=proof.get('validation',data.get('validation',{}))
     return dict(label=data['label'],state=proof.get('state',data['state']),mode=data['meta']['mode'],model=data['meta']['key'],
                 arm=data['meta']['arm'],agent_s=data.get('agent_wall_s'),awake_s=data.get('agent_awake_s'),
-                times=timings,proof=proof,requests=len(rows),tools=len(tools),observed_tool_union_s=round(seconds,3),
+                times=timings,proof=proof,requests=len(rows),unfinished=len(data.get('calls',[]))-len(rows),
+                tools=len(tools),observed_tool_union_s=round(seconds,3),
                 nonzero_tools=sum(t.get('ok') is False for t in tools),longest_repeat=repetition(tools),
                 after_working_s=(round(data['agent_wall_s']-timings['firstWorking'],3)
                                  if 'firstWorking' in timings else None),
                 queue_ms=round(sum(r['observed'].get('queue_ms',0) for r in rows),3),
+                proposed=sum(r['observed']['timings'].get('draft_n',0) for r in rows),
+                accepted=sum(r['observed']['timings'].get('draft_n_accepted',0) for r in rows),
                 reasoning_bytes=sum(r.get('thinking_bytes',0) for r in data.get('messages',[])),
                 answer_bytes=sum(r.get('answer_bytes',0) for r in data.get('messages',[])),
                 retried=data.get('event_counts',{}).get('auto_retry_start',0),
@@ -133,6 +136,8 @@ def pairs(runs):
                    code_prompt_s=[r['observed']['timings']['prompt_ms']/1000 for r in code],
                    code_ms_per_token=[r['cost_ms'] for r in code],
                    code_generated=[r['observed']['timings']['predicted_n'] for r in code],
+                   code_proposed=[r['observed']['timings'].get('draft_n',0) for r in code],
+                   code_accepted=[r['observed']['timings'].get('draft_n_accepted',0) for r in code],
                    code_equal=code[0]['answer_sha256']==code[1]['answer_sha256'],
                    generation_s=[r['observed']['timings']['predicted_ms']/1000 for r in code],
                    fps=[r['aggregate']['worst'] for r in (a,b)],
@@ -171,12 +176,40 @@ def comparison(rows):
         yield out
 
 
+def streams(session, trials):
+    """Pi may never send message_end on a timeout. Count all emitted bytes
+    using the same replacement semantics as the UI. Do not read the text out
+    of SQLite or extrapolate token rates for an interrupted model request."""
+    if not (witness.directory(session)/'trials.db').exists():
+        return
+    with contextlib.closing(witness.connect(session)) as db:
+        for t in trials:
+            run=t['label']
+            row=db.execute('select metrics from runs where id=? and ended is not null',(run,)).fetchone()
+            if not row:
+                continue
+            metrics=json.loads(row[0])
+            t['last_observed_context']=metrics.get('context')
+            blocks=defaultdict(int)
+            for kind,turn,block,replace,n in db.execute("""
+                    select kind,turn,json_extract(data,'$.block'),json_extract(data,'$.replace'),
+                           length(cast(text as blob)) from events
+                    where run=? and kind in ('thinking','answer','draft') order by seq""",(run,)):
+                key=(kind,turn,block)
+                if replace:
+                    blocks[key]=0
+                blocks[key]+=n
+            t['stream_bytes']={k:sum(n for (kind,_,_),n in blocks.items() if kind==k)
+                               for k in ('thinking','answer','draft')}
+
+
 def publish(session, summary):
     """Attach review fields to finished runs only. Never touch the stream or the owner's assessment."""
     updates=defaultdict(dict)
     for r in summary['trials']:
         updates[r['label']]['review']={k:r[k] for k in ('requests','tools','observed_tool_union_s','queue_ms',
-            'reasoning_bytes','browser_attempts','independent','nonzero_tools','longest_repeat')}
+            'stream_bytes','last_observed_context','unfinished','browser_attempts','independent',
+            'nonzero_tools','longest_repeat')}
     for r in summary['medians']:
         if r['completed']:
             updates[r['labels'][0][0]]['comparison']=r
@@ -195,6 +228,7 @@ def main(session):
     root=workguard.OUT/witness.identifier(session)
     runs=[json.loads(p.read_text()) for p in sorted(root.glob('*/result.json'))]
     trials=[case(r) for r in runs if r['meta']['mode'] in ('devops','coding','creative')]
+    streams(session,trials)
     paired=list(pairs(runs))
     summary=dict(trials=trials,pairs=paired,medians=list(comparison(paired)))
     workguard.save(root/'summary.json',summary)

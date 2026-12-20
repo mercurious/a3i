@@ -6495,7 +6495,8 @@ for the last interrupted turn. Tool counts are execution starts.
   It wrote its own `probe.py` to feed revisions to the checker. Never
   built the subject or added controls. Its last check and the clean
   browser agree on `864a93e66c02…`, preserved in `scene.tar.gz`.
-  No passing render. 41,722 bytes of reasoning. 12.76 t/s across
+  No passing render. 41,722 bytes of reasoning on completed messages,
+  44,298 including the last unfinished stream. 12.76 t/s across
   five completed replies entirely below 8K, 6.46 over three within
   8,297–16,225 and 4.21 over one at 17,180–17,817. Not a controlled
   context-length sweep.

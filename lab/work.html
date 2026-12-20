@@ -309,6 +309,8 @@
       `First tool ${at(m.firstTool)} · usable ${at(m.firstWorking)} · finish ${at(m.verified)}`,
       `${review.tools} tools (${stat(review.observed_tool_union_s,2)} s) · ${review.requests} timed replies`,
       `${at(m.prompt_s)} reading · ${at(m.generation_s)} generating · ${stat(review.queue_ms,1)} ms queued`,
+      review.stream_bytes?.thinking?`${fmt(review.stream_bytes.thinking)} B thinking`:'',
+      review.unfinished?`Interrupted request excluded from speed · last context ${fmt(review.last_observed_context)}`:'',
       review.longest_repeat?`${review.longest_repeat.count} identical command starts in a row`:'',
       r.meta.mode==='creative'?`${review.browser_attempts} browser checks · ${m.selfCheck||'no self-check'}`:'',
       paired?`${stat(m.cost)} ms/token · ${stat(m.worst)} FPS worst · ${stat(m.rss)} GiB peak RSS`:''
