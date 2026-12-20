@@ -903,6 +903,13 @@ together: monotonic ns before the reads, then CPU ns, runnable wait ns,
 schedule count for each `schedule.names` entry in order, then ns after.
 Neither client send nor a scheduler sample supplies a compositor deadline.
 
+For the §4.131 rejected policy use `workbuild.py adaptive --policy packed`
+and qualify `adaptive` with its own three-proposal greedy run first.
+`workpolicy.py SESSION LABEL SHIPPED_GREEDY` collects the prose control.
+Append `BUILD PROSE_CONTROL` for the same two requests on `packed` and
+`adaptive`. No agent input or cached text. The worker's changes of policy
+and native counts are separate from the delivered-token timing.
+
 For §4.112, `workbuild.py trace trace`, the same CPU check, then
 `workbench.py SESSION LABEL qwen4 profile --build trace --reference
 SHIPPED_LABEL` with §4.69's `../deps/b7/cycle/frames` present.
@@ -1258,6 +1265,9 @@ says where.
 | `results/work/asahi-1220/{quartet-*,mixed-rollback3,mtp3-greedy}/` | 12-20 03:49–03:50, 03:54–03:57 | §4.126. AC, 0.54–0.76 other cores. Four-position scales, serial scores, live and serialized rejection, three-proposal greedy check. No application verdict from those. |
 | `results/work/asahi-1220/qwen-mtp3-{A,B}{1,2,3}/` | 12-20 03:57–04:19 | §4.127. AC, 1.06–1.18 other cores, scrolling. Six identical tested programs. 15.67 → 25.90 tok/s median; widget 16.93 → 18.02 with one loss. 101.6 FPS worst on candidate, 8.8% late reading. Private only. |
 | `results/work/asahi-1220/packed-cache/` | 12-20 04:19–04:20 | §4.128. AC, 1.00 other core. All 65 shipped ids cold, live and after exit and disk restore. No installed slot access. |
+| `results/work/asahi-1220/{packed-frames,packed-dispatch}/` | 12-20 04:20–04:21, 04:29–04:30 | §4.129. AC, 0.97 / 1.09 other cores, Chrome. First probe followed the stdin reader. Actual dispatch: 135/2,415 generation intervals late. 116 comparable sends all early. No compositor deadline. |
+| `results/work/asahi-1220/{quartet-flint-greedy,flint-quartet-harbor,qwen-mtp3-harbor}/` | 12-20 04:21–04:29 | §4.130. AC, 0.73–1.12 other cores. Correct second restarts on both models, Qwen4 with three proposals. 19.38 / 24.10 tok/s on different autonomous turns. |
+| `results/work/asahi-1220/{adaptive-greedy,prose-serial,prose-fixed,prose-yield}/` | 12-20 04:30–04:33 | §4.131. AC, 0.78–1.38 other cores. Draft pauses on low acceptance: 257 identical ids. One prose gain, code loss; rejected. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

@@ -7095,6 +7095,114 @@ the last one. Both returns matched 222 positions and kept 218. No
 claim about restoring a different model, format or deep context. The
 temporary slots were removed, not installed.
 
+### 4.129 Client, compositor and panel thread beside Qwen4
+
+12-20 04:20–04:21 / 04:29–04:30. `lab/results/work/asahi-1220/{packed-frames,packed-dispatch}/`.
+§4.127 B, **diagnostic**, same first 512 code tokens. Scrolling Chrome,
+gears, Tern. AC, 0.97 / 1.09 other cores, ≥11.92 GiB available,
+≤83.8 MiB swap. No new halt, fault, driver timeout, OOM or suspend.
+Five paced submits over each request. No inference from their aggregate
+count about an individual gap.
+
+- `workframes.py`: §4.69's socket and presentation join plus read-only
+  `/proc/TID/schedstat` from just the sampler on CPU 0. The first
+  probe followed the client's **stdin thread**. Its zero work was not
+  zero dispatch delay. 6/894 read and 49/2,505 generation gaps above
+  1½ periods, 42 of those 49 sent by predicted refresh and seven across
+  intervening updates. 116.2 FPS worst window. Kept this run.
+- `packed-dispatch` follows the actual Wayland dispatch thread. It also
+  brackets sent-to-displayed intervals because submission can precede
+  even the **previous** presentation. 13,535 samples, 2.08 ms median
+  spacing, 2.44 ms p95, **20.56 ms max**; 0.412 s CPU in 29.22 s.
+  Use the complete sample immediately before and immediately after.
+  They can include earlier work; intervals overlap. Counter increments
+  are observed on scheduling in, not a record of every wakeup.
+- 7/876 read gaps late, **135/2,415** generating, 21 above 2¾ periods;
+  longest 41.75 ms. Of 135, 19 cross intervening updates. On all
+  116 consecutive pairs the later update had left the socket at least
+  **15.03 ms before the predicted refresh**. Median send-to-display
+  22.87 ms on time, 32.54 late and 39.24 long. Chrome 0.6 / 6.0% late
+  reading / generating. Worst eligible gears window **102.8 FPS**.
+
+| Thread | Runnable wait over generation ms | Wait p95 in 116 late sends to display ms | p95 in 2,278 on time ms |
+|---|---:|---:|---:|
+| KWin main | 3.51 | 0.012 | 0.020 |
+| eDP-1 | 0.12 | 0.003 | 0.002 |
+| Client dispatch | 976.36 | 9.86 | 3.82 |
+| Gears leader | 541.59 | 4.94 | 2.38 |
+
+KWin and eDP-1 already run at round-robin priority 1. No change to
+priority, affinity of measured tasks or pacing. The measured runnable
+wait of those two threads cannot account for gaps of tens of ms.
+Ordinary clients do wait, but a delayed wake **after** send is not
+evidence of sending the update late. No renderer completion, compositor
+deadline or scanout sequence (feedback sequence 0). Do not infer a
+GPU or CPU pacing fix. Keep the desktop gate open.
+
+### 4.130 Transfer and real service calls
+
+12-20 04:21–04:29, `lab/results/work/asahi-1220/{quartet-flint-greedy,flint-quartet-harbor,qwen-mtp3-harbor}/`.
+Flint first, same two fresh private boxes and Harbor assignment as
+§14.2. No conversation, slot or answer shared. CPU `80e858dc…` in
+both. Flint matched its own 65/65 control ids before the live task;
+no speculative worker on Flint. Thinking as in the baselines. AC,
+Tern and gears, no scrolling load; 0.73 other cores on qualification,
+1.01 / 1.12 in the cases. ≤83.8 MiB swap, no new halt, fault, driver
+timeout, OOM or suspend.
+
+| Case | First tool / repair observed / verified s | Read / generate s | Generated | tok/s | ms/token | Worst FPS |
+|---|---:|---:|---:|---:|---:|---:|
+| Flint, shipped | 9.72 / 109.06 / 262.97 | 74.81 / 186.80 | 2,241 | 12.00 | 83.35 | 75.1 |
+| Flint, quartet | 9.00 / 116.10 / 210.80 | 77.85 / 131.58 | 2,550 | 19.38 | 51.60 | 92.7 |
+| Qwen4, shipped | 10.73 / 134.46 / 219.85 | 95.57 / 123.11 | 1,761 | 14.30 | 69.91 | 75.2 |
+| Qwen4, packed, three proposals | 10.76 / 106.13 / 165.39 | 93.31 / 70.87 | 1,708 | 24.10 | 41.49 | 96.1 |
+
+- **Both worked.** Only the station changed. Live probes and a second
+  independent restart preserved the unrelated beacon and returned health
+  and data. Flint used 17 tools, including an expected nonzero `diff`;
+  Qwen4 used 19. Observed union of completed tool intervals 0.319 /
+  0.288 s. Queue 0.68 / 1.67 ms, load 9.29 / 13.82 s separately.
+  All 10 / 12 subsequent requests hit live state, 44,190 / 60,246 total
+  positions reused. No retries or compactions. Peak RSS 3.00 / 14.84
+  GiB, ≥23.64 / 9.72 GiB available, 59.59 / 63.22 W system.
+- Qwen4: 1,208/1,479 proposals accepted. On six turns sample + accept
+  calls + accepts exceeds delivered by one; no cycle estimate for those.
+  11 requests wholly below 8,192: 1,034 tokens at **25.71 tok/s**.
+  Two from 8,250 to 9,138: 674 at **21.99**, below the 24 goal.
+  The final 638-token report alone ran at 21.75. Flint reached 8,095.
+- These are **cases**, not fixed-turn speed attributions. In particular
+  Flint's shipped case had the healthy service sooner than its optimized
+  case. The CPU path transfers technically; the numbers alone do not
+  establish the general size of a Flint gain. No desktop pass.
+
+### 4.131 Selective drafting can stand down too long
+
+12-20 04:30–04:33, `lab/results/work/asahi-1220/{adaptive-greedy,prose-serial,prose-fixed,prose-yield}/`.
+One diagnostic sequence per arm: §4.31 lighthouse prose at 192 greedy
+tokens, then the unrelated 65-token greedy code control on the same
+worker. Both cold, ignore EOS. Same 257 output ids on all three.
+AC, Tern, gears, 0.78–1.38 other cores including a private build,
+≥12.49 GiB available, ≤83.7 MiB swap. No new halt, fault, driver timeout,
+OOM or suspend. Not a speedometer or sustained comparison.
+
+| Worker | Prose ms/token | Code ms/token | Prose accepted / proposed | Calls with no proposal, prose / code | Worst FPS |
+|---|---:|---:|---:|---:|---:|
+| Shipped | 60.02 | 59.13 | – | – | 103.2 |
+| Packed | 68.31 | 43.71 | 85 / 314 | 0 / 0 | 108.0 |
+| Packed with pauses | 56.89 | 49.48 | 42 / 120 | 108 / 32 | 110.3 |
+
+At 130 ms for four positions against 52 ms for one, a cycle needs
+2.5 delivered. In a single-sequence private MTP worker, after eight
+complete four-position groups with fewer than 12 of 24 proposals
+accepted, skip proposals for 32 positions. Continue processing the
+true history and clear the counters on each new prompt. Unchanged
+sampler and target. Five pauses requested (8, 5, 9, 8, 8 accepted),
+not five complete 32-token intervals. The shorter code control
+independently triggered a pause on a fresh worker too (`adaptive-greedy`,
+19/36 accepted and 32 calls without proposals). **Reject as a default.**
+It can save poor drafts but misses profitable work even with reset.
+The one run with pauses is not a three-round speed claim.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -7250,6 +7358,9 @@ decode runs unpaced (§4.9).
 | Four positions | **Qualification passed** (§4.126). | 834,445 CPU outputs, exact scores including all four trims and 65 greedy ids. | Compare full replies, not an isolated pass. |
 | Qwen4 original program | **Speed pass, desktop fail** (§4.127). | 15.67 → 25.90 tok/s, 63.82 → 38.62 ms/token. Three byte-identical pairs. Worst 101.6 FPS on candidate, up to 8.8% late reading. | Keep private. Widget lost one pair; 30 needs 18.33 ms less per cycle at this acceptance. |
 | Return with three proposals | **Checked** (§4.128). | 65/65 cold, live and disk. Both returns kept 218 of 222 positions. | Not evidence at 60K. |
+| Desktop timing | **Miss** (§4.129). | 116 late consecutive generation updates already sent, little runnable delay on the two measured compositor threads. | Missing compositor deadlines. No pacing change. |
+| Harbor on both architectures | **Both repairs passed** (§4.130). | Qwen4 24.10 tok/s, Flint 19.38 in these cases; 96.1 / 92.7 FPS. | Different actions, not attribution. |
+| Selective drafting | **Rejected** (§4.131). | Better on one weak-acceptance case, worse on the next short code request. | Keep the timings and exact-id checks. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
