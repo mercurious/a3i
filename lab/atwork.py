@@ -28,11 +28,18 @@ import workbridge
 import workguard
 import workloads
 import workplan
+import workruntime
 import workspace
 
 LAB = workbox.LAB
 PI = Path.home() / '.pi/agent'
 THINKING = {'qwen4':'Thinking off', 'flint':'Template controlled · no off switch'}
+SCENE_SYSTEM = (' The workspace starts empty. You have 30 minutes including browser checks. '
+                'Use write to create your scene, then scene-check directly after the files are written. '
+                'It handles serving, opening and exercising the page outside your box. You have no shell '
+                'or browser installation to locate. After verifying your final version, give your report.')
+SCENE_WITNESS = ('Call scene-check exactly once on the current files. Do not read or edit them. '
+                 'Reply with only the missing JavaScript filename reported by the browser.')
 
 
 def setup(g, key, mode, brief, work, sockets):
@@ -56,20 +63,28 @@ def setup(g, key, mode, brief, work, sockets):
     provider = dict(baseUrl=workbridge.IN_BOX+'/v1', api='openai-completions', apiKey='local', models=[entry])
     workguard.save(setup/'settings.json',config)
     workguard.save(setup/'models.json',{'providers':{'llama.cpp':provider}})
-    (setup/'system').write_text(workplan.SYSTEM)
+    focused = g.t.meta.get('focused', False)
+    system = workplan.SYSTEM + (SCENE_SYSTEM if focused and mode=='creative' else '')
+    (setup/'system').write_text(system)
     (setup/'brief').write_text(brief)
     g.data.update(pi=version, agent=config, compatibility=entry, provider=model, thinking=THINKING[key],
                   sampler=workplan.SAMPLER, shell_timeout_s=90, workspace_limit=workspace.MAX_BUNDLE,
-                  brief_sha256=workbridge.digest(brief), launcher=run.sha256(LAB/'pi-box'))
-    argv = workbox.base('a3i-pi')
+                  system_sha256=workbridge.digest(system), brief_sha256=workbridge.digest(brief), launcher=run.sha256(LAB/'pi-box'))
+    allowed = workplan.TOOLS.split(',')
+    argv = workbox.base('a3i-pi', runtime=workruntime.mounts() if focused else None)
+    if focused:
+        allowed = ['read','edit','write','scene-check']
+        argv += ['--ro-bind',str(LAB/'scene-check.ts'),'/opt/lab/scene-check.ts']
+        g.data.update(runtime=run.sha256(LAB/'workruntime.py'),extension=run.sha256(LAB/'scene-check.ts'))
+    g.data['allowed_tools'] = allowed
     for source, target in [(PI/'bin','/opt/pi/bin'),(PI/'install/current-version','/opt/pi/install/current-version'),
                            (release,'/opt/pi/install/releases/'+version), (setup,'/run/setup'),(sockets,'/run/pi-box')]:
         argv += ['--ro-bind',str(source),target]
-    for name in ['pi-box','pi-bash','boundaries.py']+(['scene-check'] if mode=='creative' else []):
+    for name in ['pi-box','pi-bash','boundaries.py']+(['scene-check'] if mode=='creative' or focused else []):
         argv += ['--ro-bind',str(LAB/name),'/opt/lab/'+name]
     if mode=='devops':
         argv += ['--ro-bind',str(workloads.ROOT/'devops/ctl.py'),'/run/ctl.py']
-    for name,value in dict(PI_BOX_MODEL=model, PI_CODING_AGENT_DIR='/home/lab/.pi/agent',
+    for name,value in dict(PI_BOX_MODEL=model, PI_CODING_AGENT_DIR='/home/lab/.pi/agent', PI_TASK_TOOLS=','.join(allowed),
                            LLAMA_BASE_URL=workbridge.IN_BOX, PI_SKIP_VERSION_CHECK='1',
                            NODE_OPTIONS='--max-old-space-size=512',PATH='/opt/lab:/usr/bin').items():
         argv += ['--setenv',name,value]
@@ -103,7 +118,8 @@ class Events:
                     or report['pids']==os.readlink('/proc/self/ns/pid')):
                 raise RuntimeError('box identity mismatch')
             self.g.data['isolation'] = report
-            t.update(sandbox=f"Bubblewrap · {report['network']} · model-only bridge",action='Discovering the private worker in Pi')
+            policy = 'file tools + isolated browser' if t.meta.get('focused') else 'model-only bridge'
+            t.update(sandbox=f"Bubblewrap · {report['network']} · {policy}",action='Discovering the private worker in Pi')
             t.emit('check',json.dumps(report,indent=1),fold='Inspect namespace and route probes',title='Isolation verified',**{'pass':True})
             return
         if line.startswith((b'BEFORE ',b'AFTER ')):
@@ -166,6 +182,8 @@ class Events:
         elif kind=='tool_execution_start':
             t.mark('firstTool')
             args=e['args']; name=e['toolName']
+            if name not in self.g.data['allowed_tools']:
+                raise RuntimeError('unexpected Pi tool')
             info=dict(tool=name,turn=t.turn,at=t.elapsed(),id=e['toolCallId'])
             self.by_id[info['id']]=info
             self.tools.append(info)
@@ -281,11 +299,18 @@ def evaluate(events,bundle,nonce):
     if events.mode=='witness':
         tools=events.tools
         answer=events.answer.strip().strip('`').strip().rstrip('.')
-        checks={'one real bash':len(tools)==1 and tools[0].get('command')=='cat nonce.txt' and tools[0].get('ok'),
-                'answer reflects unseen file':answer==nonce, 'normal finish':events.messages[-1]['stop']=='stop',
-                'tool streamed':bool(events.counts.get('toolcall_delta')), 'history':len(g.data['calls'])==2 and
-                    g.data['calls'][-1]['tool_results']==1 and g.data['calls'][-1]['prior_replayed'],
+        checks={'answer reflects unseen file':answer==nonce, 'normal finish':events.messages[-1]['stop']=='stop',
+                'history':len(g.data['calls'])==2 and g.data['calls'][-1]['tool_results']==1
+                    and g.data['calls'][-1]['prior_replayed'],
                 'no Qwen4 thinking':events.key!='qwen4' or not any(m['thinking_bytes'] for m in events.messages)}
+        if t.meta.get('focused'):
+            attempts=events.files.attempts
+            checks.update(browser_call=len(tools)==1 and tools[0]['tool']=='scene-check',
+                          expected_failure=len(attempts)==1 and not attempts[0]['pass']
+                          and 'HTTP 404 '+nonce in attempts[0]['text'] and 'index.html:' in attempts[0]['text'])
+        else:
+            checks['one real bash']=len(tools)==1 and tools[0].get('command')=='cat nonce.txt' and tools[0].get('ok')
+            checks['tool streamed']=bool(events.counts.get('toolcall_delta'))
         return {'pass':all(checks.values()),'text':json.dumps(checks,indent=1),'checks':checks}
     if events.mode=='creative':
         return events.files.verify(bundle)
@@ -309,7 +334,12 @@ def trial(g,key,mode,root):
     nonce=''
     work=t.root/'work'
     work.mkdir(mode=0o700)
-    if mode=='witness':
+    focused=t.meta['focused']
+    if mode=='witness' and focused:
+        nonce='missing-'+secrets.token_hex(4)+'.js'
+        (work/'index.html').write_text(f'<canvas width="640" height="360"></canvas>\n<script type="module" src="{nonce}"></script>')
+        brief=SCENE_WITNESS
+    elif mode=='witness':
         word='quay-'+secrets.token_hex(3)
         a,b=secrets.randbelow(40)+10,secrets.randbelow(40)+10
         (work/'nonce.txt').write_text(f'{word} {a} {b}\n')
@@ -324,6 +354,10 @@ def trial(g,key,mode,root):
             feedback=json.loads((t.root.parent/'feedback.json').read_text())
             if proof['checker']!=run.sha256(Path(scene.__file__)) or feedback['tool']!=run.sha256(LAB/'scene-check'):
                 raise RuntimeError('verify this browser and command before timing')
+            if focused:
+                wire=json.loads((t.root.parent/(key+'-scene-wire.json')).read_text())
+                if wire['extension']!=run.sha256(LAB/'scene-check.ts') or wire['runtime']!=run.sha256(LAB/'workruntime.py'):
+                    raise RuntimeError('prove the current focused runtime and browser tool first')
             brief=workplan.CREATIVE.split('\n\n')[0]+'\n\n'+scene.INSTRUCTIONS
         else:
             workloads.seed(mode,work)
@@ -337,7 +371,7 @@ def trial(g,key,mode,root):
             sockets=Path(tmp)
             argv=setup(g,key,mode,brief,work,sockets)
             with workbridge.serve(g,key,sockets) as bridge, \
-                    revisions.server(sockets) if mode=='creative' else contextlib.nullcontext():
+                    revisions.server(sockets) if mode=='creative' or focused else contextlib.nullcontext():
                 try:
                     drive(g,argv,events,bridge)
                 except witness.Limit:
@@ -359,7 +393,11 @@ def trial(g,key,mode,root):
             t.emit('check',result['text'],title='Independent verification',**{'pass':result['pass']})
             g.data.update(timing={k:v for k,v in t.metrics.items() if k in ('load','firstStream','firstTool','firstFile','firstRender','firstWorking','settled','verified')})
             if mode=='witness' and result['pass'] and not g.data.get('verdict'):
-                workguard.save(t.root.parent/(key+'-witness.json'),dict(result,label=t.id))
+                if focused:
+                    workguard.save(t.root.parent/(key+'-scene-wire.json'),
+                                   dict(label=t.id,extension=g.data['extension'],runtime=g.data['runtime']))
+                else:
+                    workguard.save(t.root.parent/(key+'-witness.json'),dict(result,label=t.id))
             t.update(action='Draining private clients')
 
 
@@ -370,10 +408,18 @@ def main():
     parser.add_argument('key',choices=workplan.MODELS)
     parser.add_argument('mode',choices=workplan.LIMIT)
     parser.add_argument('--build')
+    parser.add_argument('--balanced',action='store_true')
+    parser.add_argument('--focused',action='store_true',help='creative revisit: runtime only, direct Pi scene-check')
     args=parser.parse_args()
+    if args.balanced and not args.build:
+        parser.error('the shipped control must be unmodified')
+    if args.focused and (args.mode not in ('creative','witness') or not args.build):
+        parser.error('focused is only for the candidate creative revisit and its tool check')
     root=LAB.parent/'deps/work'/witness.identifier(args.build) if args.build else svc.SHIPPED
     with workguard.action(args.session,args.label,mode=args.mode,key=args.key,model=workplan.MODELS[args.key],
-                          thinking=THINKING[args.key],arm=args.build or 'baseline',limit=workplan.LIMIT[args.mode]) as g:
+                          focused=args.focused,balanced=args.balanced,thinking=THINKING[args.key],build=args.build,
+                          arm=(args.build or 'baseline')+('-3x3' if args.balanced else ''),
+                          limit=workplan.LIMIT[args.mode]) as g:
         trial(g,args.key,args.mode,root)
     if g.data['state']!='passed':
         sys.exit(1)

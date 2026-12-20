@@ -10,13 +10,16 @@ from pathlib import Path
 LAB = Path(__file__).resolve().parent
 
 
-def base(name):
+def base(name, *, runtime=None):
     # The root is a tmpfs too: bound scratch space outside /tmp. Don't use
     # --share-net, --dev-bind, a host /run or the launcher's /etc mount.
     args = ['bwrap', '--unshare-all', '--unshare-user', '--die-with-parent', '--new-session',
             '--disable-userns', '--assert-userns-disabled', '--cap-drop', 'ALL',
-            '--hostname', name, '--clearenv', '--size', str(16 << 20), '--tmpfs', '/',
-            '--ro-bind', '/usr', '/usr', '--tmpfs', '/usr/local', '--remount-ro', '/usr/local']
+            '--hostname', name, '--clearenv', '--size', str(16 << 20), '--tmpfs', '/']
+    if runtime is None:
+        args += ['--ro-bind', '/usr', '/usr', '--tmpfs', '/usr/local', '--remount-ro', '/usr/local']
+    else:
+        args += runtime
     for directory in ('bin', 'sbin', 'lib', 'lib64'):
         args += ['--symlink', 'usr/' + directory, '/' + directory]
     for name in ('ld.so.cache', 'localtime', 'fonts'):

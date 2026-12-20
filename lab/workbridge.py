@@ -192,7 +192,8 @@ class Bridge:
         prior = [m for m in messages if m['role']=='assistant']
         replay = prior[-1].get('reasoning_content', '') if prior else ''
         tools = [x['function']['name'] for x in body.get('tools', [])]
-        if not set(tools) <= set(workplan.TOOLS.split(',')):
+        allowed = set(self.g.data['allowed_tools'])
+        if not set(tools) <= allowed or (not self.calls and set(tools)!=allowed):
             raise RuntimeError('unexpected tools on private request')
         args = {k:data[k] for k in ('model','temperature','seed','stream','chat_template_kwargs','max_tokens') if k in data}
         call = dict(incoming=args, tools=tools, messages=len(messages),

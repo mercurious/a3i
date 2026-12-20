@@ -17,6 +17,10 @@ socat TCP-LISTEN:8088,bind=127.0.0.1,fork,reuseaddr,max-children=6 UNIX-CONNECT:
 python3 -IBS /opt/lab/boundaries.py
 pi=(/opt/pi/bin/pi --offline --no-extensions --no-mcp --no-approve --no-skills
     --no-context-files --no-prompt-templates --no-themes)
+if [[ -r /opt/lab/scene-check.ts ]]; then
+    [[ ($1 == creative || $1 == witness) && $PI_TASK_TOOLS == read,edit,write,scene-check ]] || exit 125
+    pi+=(-e /opt/lab/scene-check.ts)
+fi
 # Pi's metadata command does not refresh an empty llama.cpp catalog.
 # boundaries.py checks /models and /props before publishing the single entry.
 "${pi[@]}" --list-models "${PI_BOX_MODEL#*/}" > /tmp/catalog
@@ -29,7 +33,7 @@ fi
 printf 'BOX READY\n'
 status=0
 "${pi[@]}" --mode json --no-session --model "$PI_BOX_MODEL" --thinking off \
-    --tools read,bash,edit,write --system-prompt "$(cat /run/setup/system)" "$(cat /run/setup/brief)" || status=$?
+    --tools "${PI_TASK_TOOLS:?}" --system-prompt "$(cat /run/setup/system)" "$(cat /run/setup/brief)" || status=$?
 if [[ $1 == devops ]]; then
     printf 'AFTER '
     python3 -IB /run/ctl.py inspect
