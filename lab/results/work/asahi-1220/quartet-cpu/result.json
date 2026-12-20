@@ -1,0 +1,777 @@
+{
+ "boot": {
+  "boot_s": 41018,
+  "suspended_s": 3853,
+  "suspends": 3,
+  "gpu_halts": 0,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 0,
+ "power": "AC",
+ "before": {
+  "available_gib": 52.75,
+  "swap_mib": 83.8
+ },
+ "installed": {
+  "instance": 1797715594742176,
+  "last": 6,
+  "loaded": 0,
+  "active": 0
+ },
+ "start": "2026-12-20T03:49:42-0500",
+ "session": "asahi-1220",
+ "run": "quartet-cpu",
+ "meta": {
+  "mode": "qualify",
+  "arm": "quartet",
+  "limit": 180
+ },
+ "requests": [],
+ "governor": "483531a76cb3c8ab0b2e13a0463da28b19f9c5a09877e901d233439b82a1f9e9",
+ "presets": "d0308f48e488f68c2cfd44f14f03bbe21d55b5c97007875d06b3ab51ca273efb",
+ "build": {
+  "patch": {
+   "work-team.patch": "0fbbbd0384cd3ddeee6635ccf9027cda72ede0ae5f550a78d5c990e7f2564c79",
+   "work-columns.patch": "a6c99d85895f99d4a86ce67ea06b35035190c615b49a66369ff24e0cd8c058ea",
+   "work-attention.patch": "ce6e5acc811e65311a21a44d57190d941f652c5116c119e73a76d5a221678da0",
+   "work-gqa.patch": "c7e3782287a7452a1a048d31002ebb72273ea9d89618934283fa118bf8238573",
+   "work-quad.patch": "5347fdccea07a4411740faeb7cac151d3eb3cfaa6a12514f3066bf7839cabd88"
+  },
+  "commands": [
+   [
+    "/usr/lib64/ccache/clang",
+    "-DGGML_BACKEND_BUILD",
+    "-DGGML_BACKEND_DL",
+    "-DGGML_BACKEND_SHARED",
+    "-DGGML_SCHED_MAX_COPIES=4",
+    "-DGGML_SHARED",
+    "-DGGML_USE_CPU_REPACK",
+    "-DGGML_USE_DOTPROD",
+    "-DGGML_USE_FP16_VECTOR_ARITHMETIC",
+    "-DGGML_USE_LLAMAFILE",
+    "-DGGML_USE_OPENMP",
+    "-D_GNU_SOURCE",
+    "-D_XOPEN_SOURCE=600",
+    "-Dggml_cpu_armv8_2_2_EXPORTS",
+    "-I/home/dave/checkouts/a3i-arm-quartet/ggml/src/..",
+    "-I/home/dave/checkouts/a3i-arm-quartet/ggml/src/.",
+    "-I/home/dave/checkouts/a3i-arm-quartet/ggml/src/ggml-cpu",
+    "-I/home/dave/checkouts/a3i-arm-quartet/ggml/src/../include",
+    "-O3",
+    "-DNDEBUG",
+    "-std=gnu11",
+    "-fPIC",
+    "-Xclang",
+    "-fno-pch-timestamp",
+    "-Wshadow",
+    "-Wstrict-prototypes",
+    "-Wpointer-arith",
+    "-Wmissing-prototypes",
+    "-Werror=implicit-int",
+    "-Werror=implicit-function-declaration",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wcast-qual",
+    "-Wno-unused-function",
+    "-Wunreachable-code-break",
+    "-Wunreachable-code-return",
+    "-Wdouble-promotion",
+    "-march=armv8.2-a+dotprod+fp16",
+    "-fopenmp=libomp",
+    "-o",
+    "/home/dave/a3i/deps/work/quartet/8.o",
+    "-c",
+    "/home/dave/checkouts/a3i-arm-quartet/ggml/src/ggml-cpu/ggml-cpu.c",
+    "-I/home/dave/a3i/lab",
+    "-ffile-prefix-map=/home/dave/checkouts/a3i-arm-quartet=/home/dave/a3i/build-src"
+   ],
+   [
+    "/usr/lib64/ccache/clang++",
+    "-DGGML_BACKEND_BUILD",
+    "-DGGML_BACKEND_DL",
+    "-DGGML_BACKEND_SHARED",
+    "-DGGML_SCHED_MAX_COPIES=4",
+    "-DGGML_SHARED",
+    "-DGGML_USE_CPU_REPACK",
+    "-DGGML_USE_DOTPROD",
+    "-DGGML_USE_FP16_VECTOR_ARITHMETIC",
+    "-DGGML_USE_LLAMAFILE",
+    "-DGGML_USE_OPENMP",
+    "-D_GNU_SOURCE",
+    "-D_XOPEN_SOURCE=600",
+    "-Dggml_cpu_armv8_2_2_EXPORTS",
+    "-I/home/dave/checkouts/a3i-arm-quartet/ggml/src/..",
+    "-I/home/dave/checkouts/a3i-arm-quartet/ggml/src/.",
+    "-I/home/dave/checkouts/a3i-arm-quartet/ggml/src/ggml-cpu",
+    "-I/home/dave/checkouts/a3i-arm-quartet/ggml/src/../include",
+    "-O3",
+    "-DNDEBUG",
+    "-std=gnu++17",
+    "-fPIC",
+    "-Xclang",
+    "-fno-pch-timestamp",
+    "-Wmissing-declarations",
+    "-Wmissing-noreturn",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wcast-qual",
+    "-Wno-unused-function",
+    "-Wunreachable-code-break",
+    "-Wunreachable-code-return",
+    "-Wmissing-prototypes",
+    "-Wextra-semi",
+    "-march=armv8.2-a+dotprod+fp16",
+    "-fopenmp=libomp",
+    "-o",
+    "/home/dave/a3i/deps/work/quartet/21.o",
+    "-c",
+    "/home/dave/checkouts/a3i-arm-quartet/ggml/src/ggml-cpu/ops.cpp",
+    "-I/home/dave/a3i/lab",
+    "-ffile-prefix-map=/home/dave/checkouts/a3i-arm-quartet=/home/dave/a3i/build-src"
+   ]
+  ],
+  "sources": {
+   "ggml/src/ggml-cpu/ggml-cpu.c": [
+    "5e39049e8f0c104f274f0a85ca8d5eab04f0ebc5afebfff3f28ccb5b711de8ed",
+    "1e861f33d7d19b34848ef979b8f2a215979316d59acfd0119abbbca3e1c009e3"
+   ],
+   "ggml/src/ggml-cpu/ops.cpp": [
+    "7df8c8fe58afd7344a20c83a77e911afb9b81ffd1bcb028ba2f68d0867c30d03",
+    "8bd16bc7ad9c3d72fc9b3a78ca669ae108e5e99df388a5767b1277c8390a6c8a"
+   ]
+  },
+  "link": [
+   "/usr/lib64/ccache/clang++",
+   "-fPIC",
+   "-O3",
+   "-DNDEBUG",
+   "-shared",
+   "-o",
+   "/home/dave/a3i/deps/work/quartet/bin/libggml-cpu-armv8.2_2.so",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2-feats.dir/ggml-cpu/arch/arm/cpu-feats.cpp.o",
+   "/home/dave/a3i/deps/work/quartet/8.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/ggml-cpu.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/repack.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/hbm.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/quants.c.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/traits.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/amx/amx.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/amx/mmq.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/tiled/tiled.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/tiled/tiled-kernel.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/binary-ops.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/unary-ops.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/vec.cpp.o",
+   "/home/dave/a3i/deps/work/quartet/21.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/llamafile/sgemm.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/arch/arm/quants.c.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/arch/arm/repack.cpp.o",
+   "-Wl,-rpath,/home/dave/a3i/build-a3i/bin:",
+   "bin/libggml-base.so.1.2.0",
+   "/usr/lib64/libomp.so",
+   "/usr/lib64/libpthread.a"
+  ],
+  "headers": {
+   "work-matvec.h": "5bf54244d85f84d55d316d7c5c4ca7b941f123b08b600dc9865e092fc3307326",
+   "work-columns.h": "9a98d0e054470b8247dc825b20e5daeb5044648cfecee24f2108783f960b9497",
+   "work-quad.h": "3e1c4374a6bf72d04d0f3d1593c1dcfad89f2120b13b369ad6ed53cd90ee0969",
+   "work-gqa.h": "4b598d7b4dcedbf37cf90edb2d7d628bad39684185ab29ed3d80245fff71f8b5"
+  },
+  "cpu": "80e858dc0d6dedc8c360e2e08816989d2c977342deb05f3a51bd09eda77c7086",
+  "shipped_cpu": "97b883f4c3ace3a6e15f0d34da18e55347bc497a970cc1aade32a466894e95bd"
+ },
+ "command": [
+  "clang",
+  "-std=gnu11",
+  "-O3",
+  "-Wall",
+  "-Wextra",
+  "-Werror",
+  "-fopenmp=libomp",
+  "-march=armv8.2-a+dotprod+fp16",
+  "-I/home/dave/a3i/build-src/ggml/include",
+  "-I/home/dave/a3i/build-src/ggml/src",
+  "/home/dave/a3i/lab/workops.c",
+  "-o",
+  "/home/dave/a3i/lab/results/.progress-work/asahi-1220/quartet-cpu/workops",
+  "-L/home/dave/a3i/lab/llama-paced/bin",
+  "-l:libggml-cpu-armv8.2_2.so",
+  "-lggml-base",
+  "-ldl"
+ ],
+ "source": "374b248c7b19aaa705b8ec1fd05cf6b4a5e14076dbfbb9fe48ab304e272cc86a",
+ "checker": "5fd738126bea06da2d5e2305211680674e2b8baa2fcd68d8526e6c5012e2d697",
+ "serial_columns": true,
+ "attention": true,
+ "min_available_gib": 52.42,
+ "peak_swap_mib": 83.8,
+ "conditions": {
+  "release": {
+   "seconds": 2.1080705830027,
+   "child_cores": 5.8382461665346606,
+   "other_cores": 0.4376347772456421
+  },
+  "candidate": {
+   "seconds": 2.078651025003637,
+   "child_cores": 5.815041512309095,
+   "other_cores": 0.3860955929259277
+  },
+  "1-mixed-kv": {
+   "seconds": 0.10112577000109013,
+   "child_cores": 5.829651531885933,
+   "other_cores": 0.10355421774003076,
+   "cpus": [
+    8,
+    2,
+    9,
+    4,
+    7,
+    3
+   ]
+  },
+  "1-quartet": {
+   "seconds": 0.10181981899950188,
+   "child_cores": 5.818886792588968,
+   "other_cores": 0.17208830420446097,
+   "cpus": [
+    6,
+    9,
+    5,
+    8,
+    4,
+    3
+   ]
+  },
+  "2-quartet": {
+   "seconds": 0.09964337899873499,
+   "child_cores": 5.8196139655938515,
+   "other_cores": 0.1015019773329516,
+   "cpus": [
+    7,
+    4,
+    8,
+    6,
+    9,
+    5
+   ]
+  },
+  "2-mixed-kv": {
+   "seconds": 0.1011330200053635,
+   "child_cores": 5.809319250713987,
+   "other_cores": 0.3212205076316654,
+   "cpus": [
+    2,
+    8,
+    5,
+    7,
+    3,
+    6
+   ]
+  },
+  "3-mixed-kv": {
+   "seconds": 0.10171594200073741,
+   "child_cores": 5.800467344595047,
+   "other_cores": 0.9831300584288168,
+   "cpus": [
+    9,
+    6,
+    7,
+    4,
+    8,
+    5
+   ]
+  },
+  "3-quartet": {
+   "seconds": 0.10019655199721456,
+   "child_cores": 5.834232699107753,
+   "other_cores": 0.5532126493375499,
+   "cpus": [
+    4,
+    0,
+    3,
+    5,
+    8,
+    7
+   ]
+  }
+ },
+ "matches": 834445,
+ "reference": "d8e7c60d8042db5dd63b337ae9df342a815e22cb6afe5e851e0d1bd508c1d99e",
+ "rounds": [
+  {
+   "mixed-kv": {
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 425.303,
+     "GBs": 62.87
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 143.3166,
+     "GBs": 62.19
+    },
+    "q8_0 2048x8192 top=0": {
+     "weight_bytes": 17825792,
+     "us": 288.0135,
+     "GBs": 61.892
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 38.0789,
+     "GBs": 59.43
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 75.9359,
+     "GBs": 29.343
+    },
+    "q8_0 2048x512 top=0": {
+     "weight_bytes": 1114112,
+     "us": 25.7778,
+     "GBs": 43.22
+    },
+    "q8_0 512x2048 top=0": {
+     "weight_bytes": 1114112,
+     "us": 41.8586,
+     "GBs": 26.616
+    },
+    "q8_0 2048x64 top=0": {
+     "weight_bytes": 139264,
+     "us": 9.3017,
+     "GBs": 14.972
+    }
+   },
+   "quartet": {
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 397.6708,
+     "GBs": 67.238
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 125.3346,
+     "GBs": 71.113
+    },
+    "q8_0 2048x8192 top=0": {
+     "weight_bytes": 17825792,
+     "us": 264.9246,
+     "GBs": 67.286
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 38.7032,
+     "GBs": 58.472
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 74.7446,
+     "GBs": 29.811
+    },
+    "q8_0 2048x512 top=0": {
+     "weight_bytes": 1114112,
+     "us": 24.044,
+     "GBs": 46.336
+    },
+    "q8_0 512x2048 top=0": {
+     "weight_bytes": 1114112,
+     "us": 30.532,
+     "GBs": 36.49
+    },
+    "q8_0 2048x64 top=0": {
+     "weight_bytes": 139264,
+     "us": 10.206,
+     "GBs": 13.645
+    }
+   }
+  },
+  {
+   "quartet": {
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 425.3587,
+     "GBs": 62.862
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 131.6524,
+     "GBs": 67.7
+    },
+    "q8_0 2048x8192 top=0": {
+     "weight_bytes": 17825792,
+     "us": 287.102,
+     "GBs": 62.089
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 41.4338,
+     "GBs": 54.618
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 73.8211,
+     "GBs": 30.184
+    },
+    "q8_0 2048x512 top=0": {
+     "weight_bytes": 1114112,
+     "us": 24.8894,
+     "GBs": 44.763
+    },
+    "q8_0 512x2048 top=0": {
+     "weight_bytes": 1114112,
+     "us": 30.1171,
+     "GBs": 36.993
+    },
+    "q8_0 2048x64 top=0": {
+     "weight_bytes": 139264,
+     "us": 9.4684,
+     "GBs": 14.708
+    }
+   },
+   "mixed-kv": {
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 452.4007,
+     "GBs": 59.104
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 142.1682,
+     "GBs": 62.693
+    },
+    "q8_0 2048x8192 top=0": {
+     "weight_bytes": 17825792,
+     "us": 293.7844,
+     "GBs": 60.676
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 37.9219,
+     "GBs": 59.676
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 76.7385,
+     "GBs": 29.037
+    },
+    "q8_0 2048x512 top=0": {
+     "weight_bytes": 1114112,
+     "us": 25.5939,
+     "GBs": 43.53
+    },
+    "q8_0 512x2048 top=0": {
+     "weight_bytes": 1114112,
+     "us": 41.259,
+     "GBs": 27.003
+    },
+    "q8_0 2048x64 top=0": {
+     "weight_bytes": 139264,
+     "us": 9.1931,
+     "GBs": 15.149
+    }
+   }
+  },
+  {
+   "mixed-kv": {
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 457.1437,
+     "GBs": 58.491
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 145.3453,
+     "GBs": 61.322
+    },
+    "q8_0 2048x8192 top=0": {
+     "weight_bytes": 17825792,
+     "us": 303.7532,
+     "GBs": 58.685
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 42.4255,
+     "GBs": 53.342
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 77.382,
+     "GBs": 28.795
+    },
+    "q8_0 2048x512 top=0": {
+     "weight_bytes": 1114112,
+     "us": 27.2782,
+     "GBs": 40.843
+    },
+    "q8_0 512x2048 top=0": {
+     "weight_bytes": 1114112,
+     "us": 39.696,
+     "GBs": 28.066
+    },
+    "q8_0 2048x64 top=0": {
+     "weight_bytes": 139264,
+     "us": 9.2748,
+     "GBs": 15.015
+    }
+   },
+   "quartet": {
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 439.4352,
+     "GBs": 60.848
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 132.2566,
+     "GBs": 67.391
+    },
+    "q8_0 2048x8192 top=0": {
+     "weight_bytes": 17825792,
+     "us": 265.6537,
+     "GBs": 67.102
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 38.3726,
+     "GBs": 58.975
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 74.1388,
+     "GBs": 30.055
+    },
+    "q8_0 2048x512 top=0": {
+     "weight_bytes": 1114112,
+     "us": 23.919,
+     "GBs": 46.579
+    },
+    "q8_0 512x2048 top=0": {
+     "weight_bytes": 1114112,
+     "us": 30.3151,
+     "GBs": 36.751
+    },
+    "q8_0 2048x64 top=0": {
+     "weight_bytes": 139264,
+     "us": 10.1586,
+     "GBs": 13.709
+    }
+   }
+  }
+ ],
+ "control": {
+  "patch": {
+   "work-team.patch": "0fbbbd0384cd3ddeee6635ccf9027cda72ede0ae5f550a78d5c990e7f2564c79",
+   "work-columns.patch": "a6c99d85895f99d4a86ce67ea06b35035190c615b49a66369ff24e0cd8c058ea",
+   "work-attention.patch": "ce6e5acc811e65311a21a44d57190d941f652c5116c119e73a76d5a221678da0",
+   "work-gqa.patch": "c7e3782287a7452a1a048d31002ebb72273ea9d89618934283fa118bf8238573"
+  },
+  "commands": [
+   [
+    "/usr/lib64/ccache/clang",
+    "-DGGML_BACKEND_BUILD",
+    "-DGGML_BACKEND_DL",
+    "-DGGML_BACKEND_SHARED",
+    "-DGGML_SCHED_MAX_COPIES=4",
+    "-DGGML_SHARED",
+    "-DGGML_USE_CPU_REPACK",
+    "-DGGML_USE_DOTPROD",
+    "-DGGML_USE_FP16_VECTOR_ARITHMETIC",
+    "-DGGML_USE_LLAMAFILE",
+    "-DGGML_USE_OPENMP",
+    "-D_GNU_SOURCE",
+    "-D_XOPEN_SOURCE=600",
+    "-Dggml_cpu_armv8_2_2_EXPORTS",
+    "-I/home/dave/checkouts/a3i-arm-mixed-kv/ggml/src/..",
+    "-I/home/dave/checkouts/a3i-arm-mixed-kv/ggml/src/.",
+    "-I/home/dave/checkouts/a3i-arm-mixed-kv/ggml/src/ggml-cpu",
+    "-I/home/dave/checkouts/a3i-arm-mixed-kv/ggml/src/../include",
+    "-O3",
+    "-DNDEBUG",
+    "-std=gnu11",
+    "-fPIC",
+    "-Xclang",
+    "-fno-pch-timestamp",
+    "-Wshadow",
+    "-Wstrict-prototypes",
+    "-Wpointer-arith",
+    "-Wmissing-prototypes",
+    "-Werror=implicit-int",
+    "-Werror=implicit-function-declaration",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wcast-qual",
+    "-Wno-unused-function",
+    "-Wunreachable-code-break",
+    "-Wunreachable-code-return",
+    "-Wdouble-promotion",
+    "-march=armv8.2-a+dotprod+fp16",
+    "-fopenmp=libomp",
+    "-o",
+    "/home/dave/a3i/deps/work/mixed-kv/8.o",
+    "-c",
+    "/home/dave/checkouts/a3i-arm-mixed-kv/ggml/src/ggml-cpu/ggml-cpu.c",
+    "-I/home/dave/a3i/lab",
+    "-ffile-prefix-map=/home/dave/checkouts/a3i-arm-mixed-kv=/home/dave/a3i/build-src"
+   ],
+   [
+    "/usr/lib64/ccache/clang++",
+    "-DGGML_BACKEND_BUILD",
+    "-DGGML_BACKEND_DL",
+    "-DGGML_BACKEND_SHARED",
+    "-DGGML_SCHED_MAX_COPIES=4",
+    "-DGGML_SHARED",
+    "-DGGML_USE_CPU_REPACK",
+    "-DGGML_USE_DOTPROD",
+    "-DGGML_USE_FP16_VECTOR_ARITHMETIC",
+    "-DGGML_USE_LLAMAFILE",
+    "-DGGML_USE_OPENMP",
+    "-D_GNU_SOURCE",
+    "-D_XOPEN_SOURCE=600",
+    "-Dggml_cpu_armv8_2_2_EXPORTS",
+    "-I/home/dave/checkouts/a3i-arm-mixed-kv/ggml/src/..",
+    "-I/home/dave/checkouts/a3i-arm-mixed-kv/ggml/src/.",
+    "-I/home/dave/checkouts/a3i-arm-mixed-kv/ggml/src/ggml-cpu",
+    "-I/home/dave/checkouts/a3i-arm-mixed-kv/ggml/src/../include",
+    "-O3",
+    "-DNDEBUG",
+    "-std=gnu++17",
+    "-fPIC",
+    "-Xclang",
+    "-fno-pch-timestamp",
+    "-Wmissing-declarations",
+    "-Wmissing-noreturn",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wcast-qual",
+    "-Wno-unused-function",
+    "-Wunreachable-code-break",
+    "-Wunreachable-code-return",
+    "-Wmissing-prototypes",
+    "-Wextra-semi",
+    "-march=armv8.2-a+dotprod+fp16",
+    "-fopenmp=libomp",
+    "-o",
+    "/home/dave/a3i/deps/work/mixed-kv/21.o",
+    "-c",
+    "/home/dave/checkouts/a3i-arm-mixed-kv/ggml/src/ggml-cpu/ops.cpp",
+    "-I/home/dave/a3i/lab",
+    "-ffile-prefix-map=/home/dave/checkouts/a3i-arm-mixed-kv=/home/dave/a3i/build-src"
+   ]
+  ],
+  "sources": {
+   "ggml/src/ggml-cpu/ggml-cpu.c": [
+    "5e39049e8f0c104f274f0a85ca8d5eab04f0ebc5afebfff3f28ccb5b711de8ed",
+    "0c3ba5fa27cf8db1f84019c18a1ff409a29046843f5ee8d2e45f61e04bdbceca"
+   ],
+   "ggml/src/ggml-cpu/ops.cpp": [
+    "7df8c8fe58afd7344a20c83a77e911afb9b81ffd1bcb028ba2f68d0867c30d03",
+    "8bd16bc7ad9c3d72fc9b3a78ca669ae108e5e99df388a5767b1277c8390a6c8a"
+   ]
+  },
+  "link": [
+   "/usr/lib64/ccache/clang++",
+   "-fPIC",
+   "-O3",
+   "-DNDEBUG",
+   "-shared",
+   "-o",
+   "/home/dave/a3i/deps/work/mixed-kv/bin/libggml-cpu-armv8.2_2.so",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2-feats.dir/ggml-cpu/arch/arm/cpu-feats.cpp.o",
+   "/home/dave/a3i/deps/work/mixed-kv/8.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/ggml-cpu.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/repack.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/hbm.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/quants.c.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/traits.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/amx/amx.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/amx/mmq.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/tiled/tiled.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/tiled/tiled-kernel.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/binary-ops.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/unary-ops.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/vec.cpp.o",
+   "/home/dave/a3i/deps/work/mixed-kv/21.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/llamafile/sgemm.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/arch/arm/quants.c.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/arch/arm/repack.cpp.o",
+   "-Wl,-rpath,/home/dave/a3i/build-a3i/bin:",
+   "bin/libggml-base.so.1.2.0",
+   "/usr/lib64/libomp.so",
+   "/usr/lib64/libpthread.a"
+  ],
+  "headers": {
+   "work-matvec.h": "5bf54244d85f84d55d316d7c5c4ca7b941f123b08b600dc9865e092fc3307326",
+   "work-columns.h": "9a98d0e054470b8247dc825b20e5daeb5044648cfecee24f2108783f960b9497",
+   "work-gqa.h": "4b598d7b4dcedbf37cf90edb2d7d628bad39684185ab29ed3d80245fff71f8b5"
+  },
+  "cpu": "2117897d82b44957a3ef115d5df5180e04782245aad946b04e8234099fb402aa",
+  "shipped_cpu": "97b883f4c3ace3a6e15f0d34da18e55347bc497a970cc1aade32a466894e95bd"
+ },
+ "medians": {
+  "q8_0 2048x12288 top=0": [
+   452.4007,
+   425.3587
+  ],
+  "q8_0 4096x2048 top=0": [
+   143.3166,
+   131.6524
+  ],
+  "q8_0 2048x8192 top=0": [
+   293.7844,
+   265.6537
+  ],
+  "q8_0 8192x260 top=0": [
+   38.0789,
+   38.7032
+  ],
+  "q8_0 256x8192 top=0": [
+   76.7385,
+   74.1388
+  ],
+  "q8_0 2048x512 top=0": [
+   25.7778,
+   24.044
+  ],
+  "q8_0 512x2048 top=0": [
+   41.259,
+   30.3151
+  ],
+  "q8_0 2048x64 top=0": [
+   9.2748,
+   10.1586
+  ]
+ },
+ "after": {
+  "available_gib": 52.48,
+  "swap_mib": 83.8
+ },
+ "end_boot": {
+  "boot_s": 41023,
+  "suspended_s": 3853,
+  "suspends": 3,
+  "gpu_halts": 0,
+  "oom_kills": 0
+ },
+ "end_timeouts": 0,
+ "end": "2026-12-20T03:49:47-0500",
+ "power_mean": {
+  "Total System Power": 36.61,
+  "AC Input Power": 41.81,
+  "3.8 V Rail Power": 8.81,
+  "Heatpipe Power": 32.41,
+  "Fan 1 rpm": 5775.38,
+  "Fan 2 rpm": 6231.67,
+  "NAND Flash Temperature C": 36.05,
+  "Battery Hotspot C": 29.4,
+  "Charge Regulator Temp C": 50.59,
+  "WiFi/BT Module Temp C": 58.37,
+  "Backlight apple-panel-bl %": 35.2,
+  "samples": 21
+ },
+ "other_cpu_cores": 0.54,
+ "state": "passed",
+ "label": "quartet-cpu"
+}

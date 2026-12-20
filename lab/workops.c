@@ -289,14 +289,22 @@ int main(int argc, char ** argv) {
     Dl_info info;
     if (!dladdr(dlsym(RTLD_NEXT,"ggml_graph_compute"),&info)) return 2;
     printf("CPU %s\n",info.dli_fname);
-    const bool gqa=!strcmp(argv[1],"gqa");
-    if (gqa || !strcmp(argv[1],"stream")) {
+    const bool gqa=!strcmp(argv[1],"gqa"), quad=!strcmp(argv[1],"quad");
+    if (gqa || quad || !strcmp(argv[1],"stream")) {
         int cpu[6] = {-1,-1,-1,-1,-1,-1};
         #pragma omp parallel num_threads(6)
         {
             cpu[omp_get_thread_num()] = sched_getcpu();
         }
         printf("placement %d %d %d %d %d %d\n",cpu[0],cpu[1],cpu[2],cpu[3],cpu[4],cpu[5]);
+        if (quad) {
+            const int dims[][2]={{2048,12288},{4096,2048},{2048,8192},{8192,260},
+                                 {256,8192},{2048,512},{512,2048},{2048,64}};
+            for (size_t i=0; i<sizeof(dims)/sizeof(dims[0]); ++i) {
+                exercise(NULL,false,GGML_TYPE_Q8_0,dims[i][0],dims[i][1],0,4,false,6,false,false);
+            }
+            return 0;
+        }
         if (gqa) {
             attention(NULL,false,512,1,256,0);
             attention(NULL,false,3568,1,256,0);
@@ -378,8 +386,6 @@ int main(int argc, char ** argv) {
         for (size_t i=0; i<sizeof(depths)/sizeof(depths[0]); ++i) {
             for (int n=2; n<=4; ++n) total += attention(file,record,depths[i],n,256,0);
         }
-    }
-    if (deep) {
         total += attention(file,record,512,1,256,0);
         total += attention(file,record,3568,1,256,0);
         total += attention(file,record,4863,1,128,513);

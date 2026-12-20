@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 workops.py SESSION LABEL BUILD [--stream|--clusters|--columns|--attention|--gqa]
+"""python3 workops.py SESSION LABEL BUILD [--stream|--clusters|--columns|--attention|--gqa|--quad CONTROL]
 
 Compare single-column ARM results against the actual release module, including
 noncontiguous activations, unaligned tails, routed and skipped ids and scales.
@@ -73,12 +73,12 @@ def run_case(g,exe,root,label,action,ref=None,cores=None):
             rows[f'{k} channels {m} positions window={top}']=dict(us=float(us))
         else:
             rows[f'{dtype} {k}x{m} top={top}']=dict(weight_bytes=int(size),us=float(us),GBs=float(speed))
-    if len(rows)!=(5 if action=='gqa' else 13):
+    if len(rows)!={'gqa':5,'quad':8,'stream':13}[action]:
         raise RuntimeError('incomplete stream cases')
     return rows
 
 
-def main(session,label,build,mode):
+def main(session,label,build,mode,control=None):
     root=workbuild.BASE/'deps/work'/witness.identifier(build)
     with workguard.action(session,label,mode='qualify',arm=build,limit=180) as g:
         t=g.t
@@ -95,7 +95,7 @@ def main(session,label,build,mode):
         g.data.update(command=command,source=run.sha256(src),checker=run.sha256(exe))
         ref=t.root/'release.f32'
         t.update(action='Comparing every output bit of dense and routed products')
-        deep=mode in ('--attention','--gqa')
+        deep=mode in ('--attention','--gqa','--quad')
         serial=deep or mode=='--columns'
         g.data.update(serial_columns=serial,attention=deep)
         if deep:
@@ -114,6 +114,17 @@ def main(session,label,build,mode):
         g.data['rounds']=[]
         cpu={'shipped':svc.SHIPPED,build:root}
         layouts={}
+        action='stream'
+        if mode=='--gqa':
+            action='gqa'
+        if mode=='--quad':
+            action='quad'
+            prior=root.parent/witness.identifier(control)
+            g.data['control']=validate(prior)
+            receipt=json.loads((t.root.parent/(control+'-cpu-check.json')).read_text())
+            if control==build or receipt['backend']!=g.data['control']['cpu']:
+                raise ValueError('need the checked parent CPU implementation')
+            cpu={control:prior,build:root}
         if mode=='--clusters':
             # The trace observed four Firestorms on one cluster and two on
             # the other. Change only the split of those six workers.
@@ -124,7 +135,7 @@ def main(session,label,build,mode):
             for arm in order:
                 name=f'{i+1}-{arm}'
                 t.update(action='Six-thread streaming graph · '+name)
-                pair[arm]=run_case(g,exe,cpu[arm],name,'gqa' if deep else 'stream',cores=layouts.get(arm))
+                pair[arm]=run_case(g,exe,cpu[arm],name,action,cores=layouts.get(arm))
             g.data['rounds'].append(pair)
         summary=g.data['medians']={}
         for op in g.data['rounds'][0][next(iter(cpu))]:
@@ -135,6 +146,9 @@ def main(session,label,build,mode):
 
 
 if __name__=='__main__':
-    if len(sys.argv) not in (4,5) or sys.argv[4:] not in ([],['--stream'],['--clusters'],['--columns'],['--attention'],['--gqa']):
+    if len(sys.argv)==6 and sys.argv[4]=='--quad':
+        main(*sys.argv[1:])
+    elif len(sys.argv) in (4,5) and sys.argv[4:] in ([],['--stream'],['--clusters'],['--columns'],['--attention'],['--gqa']):
+        main(*sys.argv[1:4],sys.argv[4] if len(sys.argv)==5 else None)
+    else:
         sys.exit(__doc__)
-    main(*sys.argv[1:4],sys.argv[4] if len(sys.argv)==5 else None)
