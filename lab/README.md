@@ -7,10 +7,12 @@ See [`../DOSSIER.md` §13.2](../DOSSIER.md#132-b7-dense-products-and-the-driver)
 for the 12-19 release exception and the remaining desktop work. The
 commands below record the method, not permission to start another run.
 
-[Next session: Qwen4 at work on Asahi](../DOSSIER.md#14-qwen4-at-work-on-asahi)
-is the eight-hour plan for owner-observed DevOps, coding and creative
-trials. Qwen4 leads; Recursive Flint 1.1 challenges it on the same three
-tasks. The three-mode runner and its controls are proposed, not installed.
+[Qwen4 at work on Asahi](../DOSSIER.md#14-qwen4-at-work-on-asahi)
+uses the shared dashboard, private router and fresh bubblewrap namespaces.
+The six agent cases are local lab work, not an installed service. Reopen
+the retained observation without running a model: `cd lab && python3
+console.py --work asahi-1220` at `http://127.0.0.1:18737/` if it isn't
+already open. `/?bench` is the ordinary bench view.
 
 The optional `flint` key uses [Unsloth's pinned UD-Q4_K_XL](https://huggingface.co/unsloth/flint-v1.1-GGUF/blob/3a53d35c54c9cc25c24d535df4d262e10ab04b33/flint-v1.1-UD-Q4_K_XL.gguf)
 under `~/models/flint-v1.1-GGUF/`. Use `parity.register("flint")` before
@@ -748,6 +750,51 @@ and write access to `/dev/uinput`.
 
 ## Runs
 
+### Private Pi work (§14)
+
+**Review does not authorize a run.** The machine that ran a session keeps
+the texts, workspace snapshots, private server and Pi logs, and assessments
+in `results/.progress-work/SESSION/` (owner only, not versioned). The
+dashboard takes `?run=LABEL&compare=LABEL` or follows new trials. Select
+a row to hold the view. Scroll the timeline to stop following text. The
+comparison, assessment, stop and pause controls are outside the boxes.
+Images are inert PNGs; don't open a generated HTML file in a host browser.
+For an interactive inspection with an isolated renderer use
+`python3 scene.py preview results/.progress-work/SESSION/LABEL/final NEW_OUT`.
+This accepts real `drag X Y TO_X TO_Y`, `key r` and `shot` commands and
+prints the path of each still. No display, GPU or network access is given
+to the page. `scene.py check BUNDLE NEW_OUT` runs the controlled checks.
+
+On this Linux host a session is named once (`python3 progress.py work
+new SESSION UTC_CUTOFF`, an ISO timestamp, **before** the handback
+reserve). Start `console.py --work SESSION` in place of a plain lab
+console, without restarting either installed unit. Open both dashboards
+in Tern, Reduce Motion on. `python3 progress.py work SESSION status`
+shows the current ID. `pause RUN` blocks the next admission, `resume RUN`
+opens it, `stop RUN` cancels that trial, `end RUN` also cancels pending
+work, `finish -` closes a drained session. Use `-` between trials. These
+are suffixes after `python3 progress.py work SESSION`. Use `note TEXT`
+for a decision. Labels are single-use. No auto-retry. No installed worker
+is unloaded by this runner. Confirm the installed router is idle and
+empty first; new installed activity stops the private run.
+
+After separate approval, from `lab/`, with a fresh session, the checks
+are `python3 workcheck.py SESSION LABEL cancel` (stop it from the page),
+then `inputs`, `scenes` and `feedback`, each with a new label. The latter
+runs the model-facing `scene-check` through the private socket and proves
+a stale self-check cannot pass. `python3 atwork.py SESSION LABEL MODEL
+witness` for `qwen4` and `flint` precedes their cases. Watch the tool
+arguments during generation and reload before accepting the witness.
+Replace `witness` by `devops`, `coding` or `creative` in `workplan.TRIALS`
+order. The task clock excludes load and independent verification. The
+Pi release is mounted read-only; `pi-box` is the lab adaptation, **not**
+the personal launcher. Only the selected model's discovery and streamed
+chat go through 18738 to 18735; port 8088 in the box is private loopback.
+No personal Pi state is used. Executed code and reviewers run in separate
+offline boxes. `result.json` has timings and grades, not a conversation.
+`workloads/` separates the seed files from the independent checks.
+
+
 ```sh
 python3 run.py synthetic        # job length, priority, queue depth, crude duty cycles
 python3 run.py gaps             # job length x idle gap
@@ -1074,6 +1121,8 @@ says where.
 | `results/b7/{route-crossover,route-router,route-batches}/` | 12-19 07:48–08:05 | B3 (`../DOSSIER.md` §4.106). AC, 0.69–1.03 other cores during calls. Qwen4 recorded routes, greedy check, two early stops and both orders through 2,048. `route.json`, worker logs and `gate1-qwen4-placement.gz` |
 | `results/b7/range-{cold,warm}{,-scroll}/`, `results/b7/gate4-turns.jsonl` | 12-19 08:05–08:19 | `../DOSSIER.md` §4.107. AC, 0.78–0.95 other cores. Nine fixed turns with and without reuse, with and without scrolling. `replay.json` and logs; offline ledger includes earlier Gate 4 cases and failures |
 | `results/b7/range-mtp-edit{,-scroll}/`, `results/b7/preview-exit/live.log` | 12-19 08:19–08:26 | `../DOSSIER.md` §4.108. AC, 0.66–1.02 other cores. Six exact edits with embedded drafting alone. No paced submits, frames below the bar. Last live service and slot metadata check |
+| `results/work/asahi-1220/{stop-proof,pinned-inputs,chrome-proof,feedback-proof,qwen-proof,qwen-wire,flint-wire}/` | 12-19 23:07–23:22 | §4.109: real cancellation and recovery, pinned files, empty catalog failure before inference, both Pi witnesses. Chrome calibration PNGs and console reports including a stale check. |
+| `results/work/asahi-1220/{qwen,flint}-devops/` | 12-19 23:23–23:32 | §4.110: Harbor. Both diagnosed, repaired and independently passed. AC, 1.18 / 1.34 other cores. Worst 75.2 / 75.1 FPS. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

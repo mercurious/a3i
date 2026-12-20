@@ -6226,6 +6226,72 @@ after requests. No new fault, halt, timeout, suspend or OOM.
   ports free. Both dashboards still shown. Four GPU halts on this
   boot, two on entry and two in §4.88. No suspend or OOM kill.
 
+### 4.109 A private witness, including failures
+
+12-19 23:07–23:22 local. `lab/results/work/asahi-1220/`. The installed
+governor and router stayed up with no worker. Both Tern dashboards
+open, Reduce Motion on. `stop-proof` paused the next admission and
+cancelled a bounded wait in an empty box via the page. The CLI resumed
+admission. Stale IDs were rejected. `pinned-inputs` checked both Qwen4
+shards and the optional Flint file by size and SHA-256. AC, preemption,
+Fedora Mesa 26.3.2. Zero GPU halts, driver timeout/fault lines or OOM
+kills at entry. Three earlier suspends.
+
+- `qwen-proof`: the worker loaded, the namespace probe passed, but
+  Pi 1.10.0's list command did not refresh an empty catalog. No
+  inference. Don't copy a personal catalog to fix discovery. The box
+  now obtains the single loaded ID and template from the private
+  filter and checks them against a one-entry lab catalog. Pi lists
+  that catalog offline. No provider or launcher change on the host.
+- `qwen-wire` and `flint-wire`: `cat nonce.txt` executed once each.
+  Correct unseen word and sum both times. Live tool arguments and
+  replay across a refresh, separate tool output and final text. Pi
+  actually sent `enable_thinking=false` to Qwen4. Flint rendered the
+  same prompt with either boolean and emitted 393 reasoning bytes on
+  the answer turn. No claimed reasoning token count. Each second
+  request reused the live slot (1,016 / 906 tokens). 111.3 / 112.6
+  worst FPS, **not** a desktop pass. No scroll workload here.
+- `chrome-proof`: a new offline software Chrome for each of five
+  controls. The matched no-input run changed 42.30% of pixels through
+  animation alone. Drag changed 23.22% relative to that run, reset
+  0%, on both 2D and WebGL. With animation but no camera response,
+  drag changed 0%: rejected. Blank canvas rejected. Missing import:
+  HTTP 404 at `index.html:4:30`. `feedback-proof` ran the actual
+  `scene-check` command inside another namespace, including its two
+  negative exits. Adding a newline to the successful control left the
+  separate browser check green but invalidated the agent check.
+
+### 4.110 Harbor: restore the service, then explain it
+
+12-19 23:23–23:32. `lab/results/work/asahi-1220/{qwen,flint}-devops/`.
+Private b13019 router on 18733, governor 18735, LOW, active 8 ms, hybrid
+6/4, 512 offload threshold, 65,536, no draft. Actual CPU `97b883f4c3ac…`,
+Vulkan `77f7f56c8330…`, Fedora driver `9db58d81fd7d…`. Temperature
+zero, seed 42. Fresh Pi 1.10.0, same read, bash, edit and write tools.
+AC, 1.18 / 1.34 other cores. Both dashboards open; installed pane out
+of view part of the time. Gears, no synthetic scroll. No new halt,
+timeout, fault, suspend or OOM. Each outcome is one case, not a rate
+comparison on fixed work.
+
+| Model | Load s | First tool / edit s | Healthy s | Settled / independently verified s | Tools | Read / generated | Reused | Effective tok/s · ms/token | Worst FPS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Qwen4 | 14.31 | 10.73 / 107.90 | 134.46 | 219.38 / 219.85 | 17 | 6,771 / 1,761 | 47,488 | 14.30 · 69.91 | 75.16 |
+| Flint | 9.80 | 9.72 / 93.86 | 109.06 | 262.51 / 262.97 | 14 | 5,750 / 2,241 | 43,495 | 12.00 · 83.35 | 75.09 |
+
+Both found the reversed station key in the error log and the catalog,
+changed only that setting, restarted only status, and confirmed the
+health, data and uninterrupted sibling. Both passed the independent
+fresh start and second restart. Healthy is the first recorded successful
+set of replies, not an inferred time between probes. Qwen4's direct
+HTTP checks preceded its structured `inspect` milestone (152.09 s).
+Flint used a counted byte replacement. Its nonzero shell exit was
+`diff` detecting the intended change. Eight requests replayed earlier
+reasoning, all matching. **Flint restored service sooner; Qwen4 finished
+the task sooner.** Least available 13.62 / 23.52 GiB. Neither met
+the desktop bar. Effective generation divides all delivered tokens by
+the sum of generation intervals; the widget's server rate excludes
+the first sample from prefill.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6361,6 +6427,8 @@ decode runs unpaced (§4.9).
 | B3 Qwen4 tool call | **512 only in both orders, frames failed** (§4.106). | CPU, greedy, actual 511/512 assignments, up to 2,048 new positions before the tail | No routed switch. |
 | Corrected Gate 4 replay | **36/36 correct, frames failed** (§4.107). | Matching histories, same output, queue apart, both reuse modes with and without Chrome | Keep the receipts, not just a textual claim of prior tool use. |
 | Draft without early offload | **All six edits correct, frames failed** (§4.108). | No paced submits, 1.3–1.8% late reading, 114.8 FPS worst | A slower option with less scrolling loss, not a release. |
+| Private agent observation | **Two real tool witnesses; browser controls passed** (§4.109). | Cold catalog repaired in the lab. The same animation without input cannot pass the camera check. | Check the exact revision twice, retain negative evidence. |
+| Onboard DevOps | **Both restored Harbor; frames failed** (§4.110). | Flint healthy sooner, Qwen4 reported sooner. | Separate time to restoration from time through the report. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
