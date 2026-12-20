@@ -6549,6 +6549,63 @@ actual worker. **65/65** ids identical to `qwen-greedy`, 222 uncached
 tokens in, 0.65 other cores. No eligible generation window. No change
 to the installed presets or desktop processes.
 
+### 4.116 A fast scan did not buy a faster answer
+
+12-20 01:27–01:53, AC. `lab/results/work/asahi-1220/qwen-balance-{A,B}{1,2,3}/`.
+A is the unmodified release, B is `ordered-3x3` (§4.115). AB / BA / AB.
+Private router and governor, Tern dashboards, Chrome scrolling and
+gears. 1.06–1.17 other cores, 60.57–62.07 W system mean by arm,
+≥14.63 GiB available, ≤84.0 MiB swap used. No new halt, fault,
+driver timeout, OOM or suspend. No instrumentation in the kernels.
+
+The private speedometer sent the widget request unchanged, same
+timestamp in a pair, 525 uncached tokens in and 128 out. Use the
+server's `predicted_per_second` for that column. Original program:
+245 uncached tokens in and **3,324 out** through stop, same answer
+bytes `739c4064eb57…` six times. In six fresh pairs of offline boxes
+all 23 own and 137 independent cases passed. That column divides the
+generation interval by *all* delivered tokens. No proposal or cache hit.
+
+| Pair | Widget A / B tok/s | Code A / B ms/token | Worst A / B FPS | Chrome late reading code A / B | Late generating code A / B |
+|---|---:|---:|---:|---:|---:|
+| 1 | 16.86 / 16.94 | 62.42 / 63.63 | 95.7 / 103.4 | 7.2 / 5.2% | 3.8 / 1.8% |
+| 2 | 17.19 / 17.13 | 62.53 / 62.91 | 98.5 / 103.2 | 3.6 / 4.1% | 4.0 / 1.7% |
+| 3 | 17.08 / 17.32 | 62.48 / 62.54 | 95.0 / 103.2 | 8.9 / 7.3% | 3.2 / 1.8% |
+
+**Reject for speed.** Median code 16.00 / 15.90 t/s, 62.48 / 62.91
+ms/token, 207.70 / 209.11 s generating, 7.00 / 6.99 s reading.
+0.68% **more** time, below the magnitude needed for an attribution
+either way. Median widget 17.08 / 17.13. The worker's thread masks
+matched the preset. Neither assignment of cores nor BF16 timing
+in isolation predicts the application result. Keep the recovery in
+frames on record. Even the better arm missed 118 FPS and ≤1.1% late
+reading; no eligible five-second window on the reads. All six code
+requests ran with **zero paced submissions**. Do not change the GPU
+pacer to treat this loss.
+
+### 4.117 Paying for the team between nodes
+
+12-20 01:53, `lab/results/work/asahi-1220/{team-cpu,team-sync}/`.
+AC, 0.50 / 0.52 other cores, both dashboards. No loaded model or
+frame test. No halt, fault, timeout in the driver, suspend or OOM.
+`team` (`7a6055f5…`): ordered BF16, **no pinning**, six-worker CPU
+rendezvous. One cache line with a single writer per thread. Each
+publishes the next generation with release and observes each other
+thread's progress with acquire. The enclosing OpenMP team resets
+all six before work. Other team sizes keep OpenMP's barrier.
+
+214,583 bitwise matches against the release, including 96 dependent
+pairs of row normalisation and transpose-copy over 48 × 48 values.
+Change the input and reuse the same graph and pool four times on
+four threads and again on six. First timing stopped: a literal `\n`
+in the checker joined two measurements. Kept `team-cpu`, fixed
+the line break and checked again. On six workers, three paired means
+of 20 executions each, **446 / 399 / 424 µs** original against
+**340 / 330 / 347** on `team`. The median fell 19.7%. Not a per-token
+estimate: the chain exercises synchronization but doesn't contain a
+single product. The largest Q8_0 product still took 310 µs on both.
+On the model, test the combined change against the original again.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6691,6 +6748,8 @@ decode runs unpaced (§4.9).
 | ARM rows and routes | **Exact, mixed speed** (§4.113). | Eight BF16 rows helped; four Q8_0 streams hurt. Expert gains below the bar. | Keep only the measured wins in the candidate. |
 | Creative baseline | **Neither delivered** (§4.114). | No file from Qwen4; six tests but no camera or pagoda from Flint. | File tools and a direct browser tool on the candidate, no rescue edits. |
 | Ordered rows and 3+3 decode | **Qualified** (§4.115). | Exact CPU outputs and greedy IDs; 93.9 vs 72.4 GB/s on the scan. | Compare finished code with scrolling Chrome, in both orders. |
+| Qwen4 with 3+3 | **Reject** (§4.116). | Same 3,324 tokens six times. 0.68% more time per token, 95 → 103 FPS worst. | Keep normal placement. Neither desktop passes. |
+| Six-worker synchronization | **Exact CPU outputs** (§4.117). | 424 → 340 µs median on dependent operations. | Check greedy IDs and a real answer. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened

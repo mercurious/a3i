@@ -70,7 +70,7 @@ def run_case(g,exe,root,label,action,ref=None,cores=None):
     for line in lines:
         dtype,k,m,top,size,us,speed=line.split()
         rows[f'{dtype} {k}x{m} top={top}']=dict(weight_bytes=int(size),us=float(us),GBs=float(speed))
-    if len(rows)!=12:
+    if len(rows)!=13:
         raise RuntimeError('incomplete stream cases')
     return rows
 

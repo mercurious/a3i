@@ -145,6 +145,41 @@ static size_t exercise(FILE * ref, bool record, enum ggml_type type, int k, int 
     return count;
 }
 
+// Interleave many narrow operations with real cross-thread dependencies:
+// normalise several rows, then transpose into the next set of rows. Reuse
+// the same pool and graph over multiple executions to exercise epoch reset.
+static size_t rendezvous(FILE * ref, bool record, int threads) {
+    const int side = 48, steps = 96, runs = ref ? 4 : 20;
+    struct ggml_context * ctx = ggml_init((struct ggml_init_params){.mem_size=12u<<20});
+    struct ggml_tensor * x = ggml_new_tensor_2d(ctx,GGML_TYPE_F32,side,side);
+    float * values = x->data;
+    for (int i = 0; i < side*side; ++i) values[i] = ((int)(draw()%131071)-65535)*3e-5f;
+    struct ggml_tensor * y = x;
+    for (int i = 0; i < steps; ++i) {
+        y = ggml_cont(ctx, ggml_transpose(ctx, ggml_rms_norm(ctx, y, 1e-5f)));
+    }
+    struct ggml_cgraph * graph = ggml_new_graph(ctx);
+    ggml_build_forward_expand(graph,y);
+    struct ggml_threadpool_params params = ggml_threadpool_params_default(threads);
+    struct ggml_threadpool * pool = ggml_threadpool_new(&params);
+    struct ggml_cplan plan = ggml_graph_plan(graph,threads,pool);
+    if (!pool || plan.n_threads!=threads) abort();
+    plan.work_data = plan.work_size ? malloc(plan.work_size) : NULL;
+    if (plan.work_size && !plan.work_data) abort();
+    double start = 0;
+    for (int i = -1; i < runs; ++i) {
+        if (i == 0) start = now();
+        values[i+1] = (i+1)*.25f;
+        if (ggml_graph_compute(graph,&plan)!=GGML_STATUS_SUCCESS) abort();
+        if (ref && i>=0) compare(ref,record,y->data,side*side);
+    }
+    if (!ref) printf("sync 0 0 0 0 %.4f 0\n", (now()-start)*1e6/runs);
+    free(plan.work_data);
+    ggml_threadpool_free(pool);
+    ggml_free(ctx);
+    return runs * side * side;
+}
+
 static uint64_t scan(const uint8_t * p, size_t bytes) {
     uint64_t sum = 0;
     #pragma omp parallel for num_threads(6) schedule(static) reduction(^:sum)
@@ -187,6 +222,7 @@ int main(int argc, char ** argv) {
         }
         printf("placement %d %d %d %d %d %d\n",cpu[0],cpu[1],cpu[2],cpu[3],cpu[4],cpu[5]);
         bandwidth();
+        rendezvous(NULL,false,6);
         exercise(NULL,false,GGML_TYPE_Q8_0,2048,12288,0,1,false,6,false,false);
         exercise(NULL,false,GGML_TYPE_Q8_0,4096,2048,0,1,false,6,false,false);
         exercise(NULL,false,GGML_TYPE_Q8_0,8192,260,0,1,false,6,false,false);
@@ -234,6 +270,8 @@ int main(int argc, char ** argv) {
         total += exercise(file,record,GGML_TYPE_BF16,bf16[i],519,0,1,false,6,false,false);
     }
     total += exercise(file,record,GGML_TYPE_BF16,2048,8192,0,1,false,6,false,false);
+    total += rendezvous(file,record,4);
+    total += rendezvous(file,record,6);
     if ((!record && (fgetc(file)!=EOF || ferror(file))) || fclose(file)) abort();
     printf("%s %zu\n",record?"recorded":"matched",total);
     return 0;
