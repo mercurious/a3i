@@ -18,7 +18,7 @@ A GPU runs each job to its end before it draws a frame, so a3i throttles inferen
 ## Proven Use Cases
 
 - **Sysop: disk cleanup.** Asked to find space to reclaim, Qwen4 running locally on a3i
-  quickly identified about **50 GB** of cleanup candidates and started the cleanup.
+  quickly identified about **40 GB** of cleanup candidates and started the cleanup.
   The desktop felt responsive throughout the search. That’s one user’s experience,
   not a timed benchmark or a count of bytes freed.
 - **Sysop: macOS update recovery.** After a macOS system update the default boot is usually switched back to the factory drive. Once rebooted in Asahi Linux, Qwen4 running locally on a3i responded to a help prompt in Pi by finding `asahi-bless` and using ASKPASS to get `sudo` and fix the default Asahi Linux default boot.
