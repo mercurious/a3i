@@ -22,8 +22,10 @@ int main(int argc, char ** argv) {
     const int capacity = argc == 8 ? std::atoi(argv[6]) : 8192;
     const int split = argc == 8 ? std::atoi(argv[7]) : 0;
     constexpr int length = 16;
-    if (prefix < 1 || prefix > 4096 || capacity < prefix + length || capacity > 65536 ||
-            split < 0 || split >= prefix) return 2;
+    const bool boundary = strcmp(argv[4], "boundary") == 0;
+    const int prompt = prefix - (boundary ? 32 : 0);
+    if (prompt < 1 || prefix > 4096 || capacity < prefix + length || capacity > 65536 ||
+            split < 0 || split >= prompt) return 2;
     const bool gpu = strcmp(argv[3], "gpu") == 0;
     const bool placement = strcmp(argv[4], "layout") == 0;
     const bool rollback = strcmp(argv[4], "rollback") == 0;
@@ -66,7 +68,7 @@ int main(int argc, char ** argv) {
             const llama_pos at = pos + j;
             GGML_ASSERT(llama_batch_ext_add_token(batch, 0, tokens[at]) == j);
             GGML_ASSERT(llama_batch_ext_set_pos(batch, j, &at));
-            GGML_ASSERT(llama_batch_ext_set_output_logits(batch, j, all || (j == n - 1 && pos+n >= prefix)));
+            GGML_ASSERT(llama_batch_ext_set_output_logits(batch, j, all || (j == n - 1 && pos+n >= prompt)));
         }
         GGML_ASSERT(llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch) == 0);
         llama_synchronize(ctx);
@@ -74,7 +76,11 @@ int main(int argc, char ** argv) {
     // The router stops before its checkpoint tail. With a recurrent
     // model the same ids in a single wide prompt can change the logits.
     if (split) decode(0, split, false);
-    decode(split, prefix - split, false);
+    decode(split, prompt - split, false);
+    for (int i = prompt; i < prefix; ++i) {
+        GGML_ASSERT(top(llama_get_logits_ith(ctx,-1),vocab) == tokens[i]);
+        decode(i,1,true);
+    }
     const int first = top(llama_get_logits_ith(ctx, -1), vocab);
     std::vector<uint8_t> checkpoint(llama_state_seq_get_size(ctx, 0));
     GGML_ASSERT(!checkpoint.empty());

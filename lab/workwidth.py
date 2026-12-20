@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 workwidth.py SESSION LABEL GREEDY_LABEL [--locate|--rollback WIDTH_LABEL]
+"""python3 workwidth.py SESSION LABEL GREEDY_LABEL [--boundary | --locate|--rollback WIDTH_LABEL]
 
 Diagnostic on the qualified Qwen4 host worker's libraries, not an endpoint
 or an application-speed result. Reuse b8.cpp's restore and every-position
@@ -10,6 +10,8 @@ must fit the delivered-token target even before draft and rejection costs.
 Require unobserved logits unchanged by observation and by a different suffix.
 --rollback: after a three-position verification, keep one, two or three,
 then require live, serialized and serial logits to agree on a new continuation.
+--boundary: advance 32 genuine greedy positions, then check all logits while
+the padded KV length first switches from the head to the split reduction.
 """
 from collections import Counter
 import gzip
@@ -136,7 +138,10 @@ def target(g, lib, exe, inputs, n, expected, phase):
                         if tag!='first' or int(width)!=w:
                             raise RuntimeError('missing activation check')
                         detail['rounds'].append(dict(width=w,first=int(first),observer=bool(int(checked)),causal=bool(int(causal))))
-                for i in range(1 if debug else 3 if phase=='time' else 0):
+                if phase=='boundary':
+                    agenda=[(1,4),(2,6),(3,6),(4,6)]
+                repetitions={'layout':1,'time':3,'boundary':1}
+                for i in range(repetitions.get(phase,0)):
                     for width,threads in (agenda if i!=1 else reversed(agenda)):
                         g.check()
                         count=width if debug else (16//width)*width
@@ -199,6 +204,11 @@ def main(session,label,greedy,action=None,control=None):
         if split!=len(prefix)-4:
             raise ValueError('expected the private server’s four-token checkpoint tail')
         g.data['split']=split
+        if action=='boundary':
+            prefix=prefix+expected[:32]
+            expected=expected[32:]
+            if len(prefix)!=254:
+                raise ValueError('need the fixed 222-token replay plus 32 serial positions')
         inputs=prefix+expected[:16]
         worker,=proof['services']['workers']
         g.data['expected_libs']={k:v for k,v in worker['mapped'].items()
@@ -209,6 +219,22 @@ def main(session,label,greedy,action=None,control=None):
             raise RuntimeError('backend differs from greedy check')
         t.emit('note','Fixed token replay on the qualified libraries. No sampling or draft. All logits and synchronization included. No model endpoint.')
         g.data['observer']=run.sha256(run.LAB/'workdrift.h')
+        if action=='boundary':
+            target(g,lib,exe,inputs,len(prefix),expected,action)
+            exact=True
+            for r in g.data[action]['rounds']:
+                row=r['logits']
+                r['peak']=max(x['max_abs'] for x in row)
+                r['first_diff']=next((i for i,x in enumerate(row) if x['max_abs']!=0),None)
+                exact &= r['peak']==0
+                print(r['width'],r['changed'],r['first_diff'],r['peak'])
+            if exact:
+                workguard.save(t.root.parent/(proof['meta']['arm']+'-boundary.json'),
+                               dict(label=t.id,backend=g.data['build']['cpu'],greedy=greedy))
+            else:
+                g.data['verdict']='failed'
+            t.update(outcome='Cache boundary: '+('all logits identical' if exact else 'different logits'))
+            return
         if action:
             prior=json.loads((g.results.parent/witness.identifier(control)/'result.json').read_text())
             if (prior['state']!='passed' or prior['greedy']!=greedy or prior['tokens']!=inputs
@@ -264,6 +290,8 @@ def main(session,label,greedy,action=None,control=None):
 if __name__=='__main__':
     if len(sys.argv)==4:
         main(*sys.argv[1:])
+    elif len(sys.argv)==5 and sys.argv[4]=='--boundary':
+        main(*sys.argv[1:4],'boundary')
     elif len(sys.argv)==6 and sys.argv[4] in ('--locate','--rollback'):
         main(*sys.argv[1:4],sys.argv[4][2:],sys.argv[5])
     else:

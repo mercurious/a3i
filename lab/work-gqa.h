@@ -8,25 +8,31 @@ namespace a3i_gqa {
 constexpr int group = 8;
 constexpr int tile = 16;
 
-// Same four F16 accumulators and final F32 reduction as ggml_vec_dot_f16.
-// Four queries per loop leave registers for the shared key and input rows.
+// F16 keys use ggml_vec_dot_f16_f32: widen before the FMA, reduce 64
+// products as four independent F32 sums, add those reductions in double.
+// Share the widened key across four heads without narrowing the queries.
 template<int D>
-static inline void dots(const ggml_fp16_t * key, const ggml_fp16_t (&query)[group][D], float * scores) {
+static inline void dots(const ggml_fp16_t * key, const float * const * query, float * scores) {
     for (int start = 0; start < group; start += 4) {
-        float16x8_t sum[4][4] = {};
-        for (int i = 0; i < D; i += 32) {
-            for (int part = 0; part < 4; ++part) {
-                const auto k = vld1q_f16((const __fp16 *)(key + i + 8*part));
-                for (int h = 0; h < 4; ++h) {
-                    const auto q = vld1q_f16((const __fp16 *)(query[start+h] + i + 8*part));
-                    sum[h][part] = vfmaq_f16(sum[h][part], k, q);
+        double total[4] = {};
+        for (int base = 0; base < D; base += 64) {
+            float32x4_t sum[4][4] = {};
+            for (int i = base; i < base + 64; i += 16) {
+                for (int part = 0; part < 4; ++part) {
+                    const auto k = vcvt_f32_f16(vld1_f16((const __fp16 *)(key + i + 4*part)));
+                    for (int h = 0; h < 4; ++h) {
+                        const auto q = vld1q_f32(query[start+h] + i + 4*part);
+                        sum[h][part] = vfmaq_f32(sum[h][part], k, q);
+                    }
                 }
             }
+            for (int h = 0; h < 4; ++h) {
+                const auto a = vaddq_f32(sum[h][0],sum[h][2]);
+                const auto b = vaddq_f32(sum[h][1],sum[h][3]);
+                total[h] += vaddvq_f32(vaddq_f32(a,b));
+            }
         }
-        for (int h = 0; h < 4; ++h) {
-            const auto v = vaddq_f16(vaddq_f16(sum[h][0], sum[h][2]), vaddq_f16(sum[h][1], sum[h][3]));
-            scores[start+h] = vaddvq_f32(vaddq_f32(vcvt_f32_f16(vget_low_f16(v)),vcvt_f32_f16(vget_high_f16(v))));
-        }
+        for (int h = 0; h < 4; ++h) scores[start+h] = float(total[h]);
     }
 }
 
@@ -71,13 +77,12 @@ static void chunk(const ggml_tensor * dst, int64_t begin, int64_t end, float * p
     const auto * q=dst->src[0], * k=dst->src[1], * v=dst->src[2];
     const auto * mask=static_cast<const ggml_fp16_t *>(dst->src[3]->data);
     const auto * sinks=dst->src[4] ? static_cast<const float *>(dst->src[4]->data) : nullptr;
-    const auto pack=ggml_get_type_traits_cpu(GGML_TYPE_F16)->from_float;
     for (int64_t kv=0; kv<k->ne[2]; ++kv) {
         const int64_t first=group*kv;
-        ggml_fp16_t query[group][D];
+        const float * query[group];
         float sum[group]={}, maximum[group], out[group][D]={};
         for (int h=0; h<group; ++h) {
-            pack((const float *)((const char *)q->data+(first+h)*q->nb[2]),query[h],D);
+            query[h]=(const float *)((const char *)q->data+(first+h)*q->nb[2]);
             maximum[h]=-INFINITY;
         }
         const char * keys=(const char *)k->data+kv*k->nb[2];
