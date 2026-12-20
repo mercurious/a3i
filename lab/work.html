@@ -244,8 +244,16 @@
     const section=el('engine'), area=section.querySelector('div');
     section.hidden=!results.length; area.replaceChildren();
     for(const m of results) {
+      area.append(line(`${names[m.model]} · ${m.arm} · ${m.completed} complete pairs`,'quiet small'));
+      for(const partial of m.incomplete || []) {
+        const [a,b]=partial.labels;
+        area.append(line('Incomplete pair · excluded from speed comparisons','warn'),
+          line('Shipped: '+partial.reasons[0],'small'),line('Candidate: '+partial.reasons[1],'small'),
+          button('Inspect both attempts',()=>choose(a,b)));
+      }
+      if(!m.completed) continue;
       const target=document.createElement('table');
-      area.append(line(`${names[m.model]} · ${m.arm} · ${m.completed} matched`,'quiet small'), target);
+      area.append(target);
       for(const [title,values] of [['Median',['Shipped','Candidate']],['Widget t/s',m.widget_tps],
             ['Code t/s',m.code_tps],['Code ms/token',m.code_ms_per_token],['Worst FPS',m.worst_fps],['Max late read %',m.late_read_pct]]) {
         const row=target.insertRow(), h=document.createElement('th'); h.textContent=title; row.append(h);
@@ -401,7 +409,7 @@
     el('markers').replaceChildren(...markers.filter(([,v])=>v!=null).flatMap(([key,v])=>[line(key,'quiet'),line(v<60?`${fmt(v,1)} s`:at(v),'num')]));
     text(el('check-title'),m.review?.assignment?'Verification · continuation':'Verification');
     const facts=r.meta.mode==='witness' && m.independent?`Tool and answer check: ${r.state}`:m.independent;
-    text(el('result'),[m.selfCheck,facts,m.outcome,m.artifact].filter(Boolean).join('\n') || 'No independent result yet.');
+    text(el('result'),[m.selfCheck,facts,m.partial || m.outcome,m.artifact].filter(Boolean).join('\n') || 'No independent result yet.');
     const details=JSON.stringify([m.active,m.latest,m.cache]);
     if(details!==detailKey) {
       detailKey=details;el('detail').hidden=!m.active&&!m.latest;

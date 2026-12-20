@@ -8,6 +8,7 @@ the separate desktop gates. Depth means observed occupied tokens, not capacity.
 """
 from collections import defaultdict
 import contextlib
+import hashlib
 import itertools
 import json
 import statistics
@@ -15,6 +16,8 @@ import sys
 
 import witness
 import workguard
+
+EMPTY=hashlib.sha256(b'').hexdigest()
 
 
 def phases(rows):
@@ -130,7 +133,11 @@ def pairs(runs):
                 raise ValueError(f'{ident}: different request bytes')
         widget=[r['requests'][0] for r in (a,b)]
         code=[r['requests'][1] for r in (a,b)]
-        yield dict(result,complete=all(r.get('complete') for r in (a,b)),
+        has_source=[r['answer_sha256']!=EMPTY for r in code]
+        complete=all(r.get('complete') for r in (a,b)) and all(has_source)
+        yield dict(result,complete=complete,
+                   code_source=has_source,code_finish=[r['finish'] for r in code],
+                   code_thinking_bytes=[r['thinking_bytes'] for r in code],
                    verified=[r['state']=='passed' for r in (a,b)],
                    widget_tps=[r['server_rate'] for r in widget],
                    widget_ms_per_token=[r['cost_ms'] for r in widget],
@@ -140,11 +147,11 @@ def pairs(runs):
                    code_generated=[r['observed']['timings']['predicted_n'] for r in code],
                    code_proposed=[r['observed']['timings'].get('draft_n',0) for r in code],
                    code_accepted=[r['observed']['timings'].get('draft_n_accepted',0) for r in code],
-                   code_equal=code[0]['answer_sha256']==code[1]['answer_sha256'],
+                   code_equal=all(has_source) and code[0]['answer_sha256']==code[1]['answer_sha256'],
                    generation_s=[r['observed']['timings']['predicted_ms']/1000 for r in code],
                    fps=[r['aggregate']['worst'] for r in (a,b)],
                    desktop=[phases(r['requests']) for r in (a,b)],
-                   saved_pct=100*(1-code[1]['cost_ms']/code[0]['cost_ms']))
+                   saved_pct=100*(1-code[1]['cost_ms']/code[0]['cost_ms']) if complete else None)
 
 
 def comparison(rows):
@@ -154,7 +161,21 @@ def comparison(rows):
             groups[r['model'],r['arm']].append(r)
     for (key,arm),cases in groups.items():
         complete=[r for r in cases if r['complete']]
-        out=dict(model=key,arm=arm,attempts=len(cases),completed=len(complete),
+        incomplete=[]
+        for r in cases:
+            if r['complete']:
+                continue
+            reasons=[]
+            for i in range(2):
+                if 'code_finish' not in r:
+                    reasons.append('Missing request or timing')
+                    continue
+                stop='token limit' if r['code_finish'][i]=='length' else r['code_finish'][i]
+                material='source returned' if r['code_source'][i] else 'no source returned'
+                reasons.append(f"{r['code_generated'][i]:,} generated · {stop} · {material} · "
+                               f"{r['code_thinking_bytes'][i]:,} thinking bytes")
+            incomplete.append(dict(labels=r['labels'],reasons=reasons))
+        out=dict(model=key,arm=arm,anchor=cases[0]['labels'][0],attempts=len(cases),completed=len(complete),incomplete=incomplete,
                  correct=sum(all(r['verified']) for r in complete))
         if complete:
             for field in ('widget_tps','widget_ms_per_token','code_tps','code_ms_per_token','code_prompt_s','generation_s'):
@@ -241,8 +262,10 @@ def publish(session, summary):
         if 'assignment' in r:
             updates[r['label']]['review']['assignment']=r['assignment']
     for r in summary['medians']:
-        if r['completed']:
-            updates[r['labels'][0][0]]['comparison']=r
+        updates[r['anchor']]['comparison']=r
+        for partial in r['incomplete']:
+            for label,reason in zip(partial['labels'],partial['reasons']):
+                updates[label]['partial']=reason
     with contextlib.closing(witness.connect(session)) as db,db:
         db.execute('begin immediate')
         for label,update in updates.items():
