@@ -7863,14 +7863,38 @@ are replaced. Render text as text, never execute generated HTML on a
 dashboard origin. Use only lab fixtures. Keep raw text local and private;
 commit sanitized evidence, not credentials, personal transcripts or caches.
 
-Base isolation on the owner's bubblewrap approach, **not** the live
-pagoda directory or personal Pi settings. Fresh writable work area,
-read-only inputs, no home, user bus, host GPU devices, Internet or host
-management endpoints. Expose only the required inference API for the
-pinned model via a private bridge. Keep validation and controls out of
-reach; run generated code, tests and previews in isolation too. Show
-static captures in the console, provide a separate safe way to inspect
-the interactive result. No remote service, CDN, package install or sudo.
+#### Mandatory sandbox: pi-box and bubblewrap
+
+**Use `pi-box` (`~/.local/bin/pi-box`) and bubblewrap (`bwrap`) for
+both models in all six trials, tool checks and reruns.** Read the
+launcher first. Adapt it in `lab/` without modifying the owner's copy.
+Keep `--unshare-all`, `--die-with-parent`, the cleared environment,
+read-only Pi runtime and private loopback. Give each trial a new work
+directory and isolated `PI_CODING_AGENT_DIR` with lab-only settings and
+catalog, not the launcher's copies of personal Pi state. Never reuse
+the owner's pagoda directory. Give the agent writable task files, not
+the source fixtures, held-out checks, host home, user bus or GPU devices.
+
+Set `PI_BOX_MODEL` explicitly to `llama.cpp/Qwen4-35B-A3B-GGUF` or
+`llama.cpp/flint-v1.1-GGUF`. Inside the box `127.0.0.1:8088` is the
+launcher's private listener. Set `PI_BOX_PORT` on the host to a
+lab-only, model-restricted bridge in front of the private governor
+on 18735. Never accept the launcher's defaults (Qwen3.8 and the
+installed governor). Allow only required discovery and inference
+requests for the selected model. No management routes, Internet,
+personal credentials, package installs, CDN or sudo.
+
+Run generated code and tests under `bwrap` too. Use a separate offline
+`bwrap` sandbox for browser checks and previews, with a read-only
+artifact snapshot and no inference bridge. Return diagnostics to Pi
+and static captures to the console; keep independent validation and
+owner controls outside the agent's reach. Provide a separate isolated
+way for the owner to inspect the interactive result.
+
+Before timing, verify the sandbox boundaries, actual model and private
+request path. Show the sandbox and model in the console. If isolation
+or routing fails, stop and report the blocker. **Never fall back to
+running the agent or its output directly on the host.**
 
 #### Creative trial: the agent closes the loop
 
@@ -7923,7 +7947,7 @@ and decisions to the console notes. Don't require hourly acknowledgements.
 | Elapsed | Deliverable and decision |
 |---|---|
 | 0:00–0:30 | Record deadline, approvals, live state and available inputs. Read §4.31, §4.56, §4.101, §4.106, §13.2 and §13.4. Freeze the three briefs, generation workload and frame checks. |
-| 0:30–2:30 | Build the sandbox, live observation and three fixtures. Get one real call visible early. Prove stop, reconnect, retention and the agent-facing browser feedback path, including blank and broken scenes. |
+| 0:30–2:30 | Adapt `pi-box` for the lab and prove isolation and routing. Build live observation and three fixtures. Get one real call visible early. Prove stop, reconnect, retention and browser feedback, including blank and broken scenes. |
 | 2:30–5:00 | Six live baselines on the shipped engine, paired by mode. Per model including tools: 15 min DevOps, 20 min coding, 30 min creative. Record sustained rates and occupied context. Reserve 20 min for transitions, validation and the Qwen4 speedometer control. |
 | 5:00–6:15 | Account for Qwen4's time per token on a short fixed replay. Implement one acceleration with the largest credible saving, preferring a shared path if comparable. Verify correctness. |
 | 6:15–7:30 | Compare Qwen4 control and candidate in both orders, including the speedometer and sustained workload below. Revisit the affected live task from a clean workspace. Check desktop and task regressions; test transfer to Flint before claiming a shared gain. |
@@ -8018,7 +8042,7 @@ or `flint-v1.1-GGUF`, never an alias for different weights. Only one model
 resident at a time. Start both controls with hybrid placement, no draft,
 65,536 context and private router/governor on 18733/18735, separate pace
 file, events and slots. Verify actual loaded libraries. Never aim a trial
-at 8088. No changes to installed services, driver, kernel, presets, Pi
+at host port 8088. No changes to installed services, driver, kernel, presets, Pi
 or the owner's launcher. No push, tag or release.
 
 Check installed active requests, model residency, lab ownership and
