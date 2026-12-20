@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Inner half of ~/.local/bin/pi-box. atwork.py supplies the mandatory bwrap,
+# read-only Pi release, empty HOME, Unix sockets and fresh writable /work.
+set -euo pipefail
+[[ $(hostname) == a3i-pi && -S /run/pi-box/gov.sock && $HOME == /home/lab ]] || exit 125
+case ${PI_BOX_MODEL:?} in
+    llama.cpp/Qwen4-35B-A3B-GGUF|llama.cpp/flint-v1.1-GGUF) ;;
+    *) exit 125 ;;
+esac
+cd /work
+umask 077
+ulimit -c 0 -n 512 -f 8192 -u 128
+mkdir -p "$PI_CODING_AGENT_DIR"
+ln -s /opt/pi/bin "$PI_CODING_AGENT_DIR/bin"
+cp /run/setup/settings.json "$PI_CODING_AGENT_DIR/"
+socat TCP-LISTEN:8088,bind=127.0.0.1,fork,reuseaddr,max-children=6 UNIX-CONNECT:/run/pi-box/gov.sock &
+python3 -IBS /opt/lab/boundaries.py
+pi=(/opt/pi/bin/pi --offline --no-extensions --no-mcp --no-approve --no-skills
+    --no-context-files --no-prompt-templates --no-themes)
+# Pi's metadata command does not refresh an empty llama.cpp catalog.
+# boundaries.py checks /models and /props before publishing the single entry.
+"${pi[@]}" --list-models "${PI_BOX_MODEL#*/}" > /tmp/catalog
+cat /tmp/catalog >&2
+grep -Fq "${PI_BOX_MODEL#*/}" /tmp/catalog
+if [[ $1 == devops ]]; then
+    printf 'BEFORE '
+    bash /work/start.sh
+fi
+printf 'BOX READY\n'
+status=0
+"${pi[@]}" --mode json --no-session --model "$PI_BOX_MODEL" --thinking off \
+    --tools read,bash,edit,write --system-prompt "$(cat /run/setup/system)" "$(cat /run/setup/brief)" || status=$?
+if [[ $1 == devops ]]; then
+    printf 'AFTER '
+    python3 -IB /run/ctl.py inspect
+fi
+exit "$status"

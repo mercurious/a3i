@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""Ask the isolated browser to check the current snapshot; return only text."""
+import socket
+import sys
+
+if len(sys.argv) != 1:
+    sys.exit('usage: scene-check')
+with socket.socket(socket.AF_UNIX) as sock:
+    sock.settimeout(48)
+    sock.connect('/run/pi-box/scene.sock')
+    sock.sendall(b'check\n')
+    report = sock.makefile('rb').read(16384).decode()
+print(report)
+sys.exit(0 if report.startswith('PASS\n') else 1)

@@ -70,7 +70,8 @@ def overlay(data, expected, root, patch, *files):
     expected[str(backend)] = hashes[backend]
 
 
-def conditions(requests):
+def preflight(requests):
+    """Shared private-lab interlocks; no dependency on a particular build or model."""
     if parity.PREEMPTION not in pathlib.Path("/proc/cmdline").read_text():
         sys.exit("B7: needs compute preemption")
     if bench.ICD or any(k in os.environ for k in ("VK_DRIVER_FILES", "VK_ADD_DRIVER_FILES", "VK_ICD_FILENAMES",
@@ -83,7 +84,13 @@ def conditions(requests):
     run.POWER = run.Power()
     ac = pathlib.Path("/sys/class/power_supply/macsmc-ac/online").read_text().strip()
     return dict(boot=run.boot_state(), gpu_timeouts=bench.gpu_timeouts(), power="AC" if ac == "1" else "battery",
-                build=(BIN.parent / "build.txt").read_text().splitlines(), runs=[])
+                runs=[])
+
+
+def conditions(requests):
+    data = preflight(requests)
+    data["build"] = (BIN.parent / "build.txt").read_text().splitlines()
+    return data
 
 
 def check(data):
