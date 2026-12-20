@@ -469,14 +469,14 @@ def main():
     parser.add_argument('mode',choices=workplan.LIMIT)
     parser.add_argument('--build')
     parser.add_argument('--balanced',action='store_true')
-    parser.add_argument('--mtp2',action='store_true',help='checked Qwen4 target, two embedded proposals')
+    parser.add_argument('--proposals',type=int,choices=(2,3),default=0,help='checked Qwen4 verification pool')
     parser.add_argument('--focused',action='store_true',help='creative revisit: runtime only, direct Pi scene-check')
     parser.add_argument('--continue-browser',type=witness.identifier,metavar='INTERRUPTED_LABEL')
     args=parser.parse_args()
     if args.continue_browser and (not args.focused or args.mode!='creative'):
         parser.error('continuation requires the original focused creative task')
-    if args.mtp2 and (not args.build or args.balanced or args.key!='qwen4' or args.focused):
-        parser.error('two embedded proposals are only for the separate Qwen4 candidate')
+    if args.proposals and (not args.build or args.balanced or args.key!='qwen4' or args.focused):
+        parser.error('embedded proposals are only for the separate Qwen4 candidate')
     if args.balanced and not args.build:
         parser.error('the shipped control must be unmodified')
     if args.focused and (args.mode not in ('creative','witness') or not args.build):
@@ -485,7 +485,8 @@ def main():
     with workguard.action(args.session,args.label,mode=args.mode,key=args.key,model=workplan.MODELS[args.key],
                           focused=args.focused,balanced=args.balanced,thinking=THINKING[args.key],build=args.build,
                           previous=args.continue_browser,
-                          mtp2=args.mtp2,arm=(args.build or 'baseline')+('-3x3' if args.balanced else '-mtp2' if args.mtp2 else ''),
+                          proposals=args.proposals,arm=(args.build or 'baseline')+(
+                              '-3x3' if args.balanced else f'-mtp{args.proposals}' if args.proposals else ''),
                           limit=workplan.LIMIT[args.mode]) as g:
         trial(g,args.key,args.mode,root)
     if g.data['state']!='passed':

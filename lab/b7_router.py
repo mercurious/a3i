@@ -115,23 +115,23 @@ def native_head(preset):
 
 @contextlib.contextmanager
 def router(data, row, root, enabled, floor=512, budget=bench.BUDGET_US, *, slot_dir=None, mtp=False, branch=False,
-           placement=None, verify_two=False):
+           placement=None, proposals=0):
     b7_profile.watched()
     b7_profile.check(data)
     if mtp and 'qwen38' not in data['files']:
         raise RuntimeError('need a verified Qwen3.8 model for MTP')
-    if verify_two and (mtp or placement or root==SHIPPED or
-                       data['files']!={name:h for name,_,h in parity.FILES['qwen4']}):
+    if proposals and (proposals not in (2,3) or mtp or placement or root==SHIPPED or
+                      data['files']!={name:h for name,_,h in parity.FILES['qwen4']}):
         raise RuntimeError('need a checked private Qwen4 verifier')
     with services(row, root, enabled, floor, budget, slot_dir=slot_dir, mtp=mtp, branch=branch,
-                  placement=placement, verify_two=verify_two) as (proc, _):
+                  placement=placement, proposals=proposals) as (proc, _):
         yield proc
     b7_profile.check(data)
 
 
 @contextlib.contextmanager
 def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=False, slot_dir=None,
-             mtp=False, branch=False, placement=None, verify_two=False):
+             mtp=False, branch=False, placement=None, proposals=0):
     """The measured startup path, also used by a3i-preview without lab telemetry."""
     b7_queue.lab_free()
     with socket.socket() as sock:
@@ -156,11 +156,11 @@ def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=F
                        env=dict(os.environ, A3I_HYBRID_MIN_GB='12', A3I_MTP='0'), check=True)
         if mtp:
             native_head(preset)
-        if placement or verify_two:
-            if verify_two:
+        if placement or proposals:
+            if proposals:
                 model = bench.router_name('qwen4')
-                options = 'spec-type = draft-mtp\nspec-draft-n-max = 2\n'
-                row['verify_two'] = True
+                options = f'spec-type = draft-mtp\nspec-draft-n-max = {proposals}\n'
+                row['proposals'] = proposals
             else:
                 model, cores = placement
                 mask = sum(1 << i for i in cores)
@@ -237,10 +237,10 @@ def load(data, row, router_pid, key, expected, url=GOV):
         if (args[args.index('--spec-type')+1] != 'draft-mtp' or args[args.index('--spec-draft-n-max')+1] != '3'
                 or args[args.index('--model')+1] != str(run.MODELS[key])):
             raise RuntimeError('expected embedded Qwen3.8 MTP, three proposals')
-    elif row.get('verify_two') and key == 'qwen4':
-        if (args[args.index('--spec-type')+1] != 'draft-mtp' or args[args.index('--spec-draft-n-max')+1] != '2'
+    elif row.get('proposals') and key == 'qwen4':
+        if (args[args.index('--spec-type')+1] != 'draft-mtp' or args[args.index('--spec-draft-n-max')+1] != str(row['proposals'])
                 or args[args.index('--model')+1] != str(run.MODELS[key]) or '--model-draft' in args):
-            raise RuntimeError('expected embedded Qwen4 MTP, two proposals')
+            raise RuntimeError('expected the selected embedded Qwen4 proposal count')
     elif '--spec-type' in args or '--spec-draft-n-max' in args:
         raise RuntimeError('unexpected draft on control worker')
     if env.get(FLOOR) != str(expected) or any(env.get(k) != row['env'].get(k) for k in

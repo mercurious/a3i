@@ -1,0 +1,12 @@
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -1879,7 +1879,8 @@
+     // the host, with logits at every position. Do not enlarge the pool used
+     // alongside Vulkan for wide prompts, or change the draft context.
+     const bool host_verify = cparams.n_rs_seq == 3 && ubatch.n_tokens <= cparams.n_rs_seq + 1 &&
+-            n_outputs == ubatch.n_tokens && model.arch == LLM_ARCH_QWEN35 && model.n_gpu_layers() == 0;
++            n_outputs == ubatch.n_tokens && (model.arch == LLM_ARCH_QWEN35 || model.arch == LLM_ARCH_QWEN4EXP) &&
++            model.n_gpu_layers() == 0;
+     const auto status = graph_compute(res->get_gf(), ubatch.n_tokens > 1 && !host_verify);
+     if (status != GGML_STATUS_SUCCESS) {
+         LLAMA_LOG_ERROR("%s: failed to compute graph, compute status: %d\n", __func__, status);

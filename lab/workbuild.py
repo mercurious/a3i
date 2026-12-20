@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """python3 workbuild.py NAME PATCH [PATCH ...]  (e.g. trace trace)
-   python3 workbuild.py NAME --verifier COLUMNS_BUILD
+   python3 workbuild.py NAME --verifier|--verifier3 COLUMNS_BUILD
 
 Patch a temporary ovnfs of the shipped build-src, never that directory. Use
 only the ARM module's generated compile and link commands from build-a3i.
@@ -8,7 +8,7 @@ First relink its unchanged objects and require byte identity with the shipped
 module. Replace only the affected translation units, not the server or GPU.
 The output is a new private deps/work/NAME/bin, never an installed path.
 --verifier retains the chosen CPU module and relinks only libllama with
-the two-proposal Qwen4 host verification pool. Loading it requires separate
+the two- or three-proposal Qwen4 host verification pool. Loading it requires separate
 greedy, CPU-column and serialized rollback proofs in this lab session.
 """
 import json
@@ -36,7 +36,7 @@ def build(name, patches):
     out = BASE/'deps/work'/witness.identifier(name)
     target = out/'bin'
     shipped = svc.SHIPPED/'bin'
-    verifier = patches[0]=='--verifier'
+    verifier = patches[0] in ('--verifier','--verifier3')
     source = svc.SHIPPED
     if verifier:
         if len(patches)!=2:
@@ -46,7 +46,8 @@ def build(name, patches):
         if ('work-columns.patch' not in parent['patch'] or 'verifier' in parent or
                 run.sha256(source/'bin'/CPU)!=parent['cpu']):
             raise ValueError('need the ordered verification columns')
-        patches=['verifier']
+        proposals=3 if patches[0]=='--verifier3' else 2
+        patches=[patches[0][2:]]
     library = (shipped/'libllama.so').resolve().name if verifier else CPU
     inputs = [run.LAB/'perop'/('work-'+witness.identifier(k)+'.patch') for k in patches]
     target.mkdir(parents=True)
@@ -113,7 +114,7 @@ def build(name, patches):
     if digest == original:
         raise RuntimeError(library+' unchanged')
     if verifier:
-        manifest.update(shipped=original,library=library,sha256=digest,cpu_build=source.name,proposals=2)
+        manifest.update(shipped=original,library=library,sha256=digest,cpu_build=source.name,proposals=proposals)
         manifest=dict(parent,verifier=manifest)
     else:
         manifest.update(cpu=digest,shipped_cpu=original)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 workwidth.py SESSION LABEL GREEDY_LABEL [--boundary | --locate|--rollback WIDTH_LABEL]
+"""python3 workwidth.py SESSION LABEL GREEDY_LABEL [--boundary | --locate|--rollback|--rollback3 WIDTH_LABEL]
 
 Diagnostic on the qualified Qwen4 host worker's libraries, not an endpoint
 or an application-speed result. Reuse b8.cpp's restore and every-position
@@ -8,8 +8,9 @@ the private governor replay. No draft or GPU placement experiment. A pass
 must fit the delivered-token target even before draft and rejection costs.
 --locate: compare only first-token activations after the same checkpoint.
 Require unobserved logits unchanged by observation and by a different suffix.
---rollback: after a three-position verification, keep one, two or three,
-then require live, serialized and serial logits to agree on a new continuation.
+--rollback or --rollback3: after a three- or four-position verification,
+require live, serialized and serial logits to agree on a new continuation
+after every valid trim, and reject invalid trims.
 --boundary: advance 32 genuine greedy positions, then check all logits while
 the padded KV length first switches from the head to the split reduction.
 """
@@ -112,9 +113,9 @@ def target(g, lib, exe, inputs, n, expected, phase):
                 agenda=[(w,4) for w in WIDTHS]
                 if not debug:
                     agenda.extend((w,6) for w in (2,3,4))
-                if phase=='rollback':
+                if phase.startswith('rollback'):
                     t.update(action='Checking a different continuation after every allowed trim')
-                    for trim in range(3):
+                    for trim in range(4 if phase=='rollback3' else 3):
                         live=proc.stdout.readline()
                         serial=proc.stdout.readline()
                         out.write(live+serial)
@@ -241,16 +242,17 @@ def main(session,label,greedy,action=None,control=None):
                     or prior['build']['cpu']!=g.data['build']['cpu']):
                 raise ValueError('the activation comparison needs the same checked trajectory')
             g.data['control']=control
-            if action=='rollback':
-                if any(prior['max_abs'][f'{w}x6'] for w in (2,3)):
+            if action.startswith('rollback'):
+                widths=(2,3,4) if action=='rollback3' else (2,3)
+                if any(prior['max_abs'][f'{w}x6'] for w in widths):
                     raise ValueError('cannot qualify rollback while narrow verification changes logits')
-                target(g,lib,exe,inputs,len(prefix),expected,'rollback')
-                for row in g.data['rollback']['rounds']:
+                target(g,lib,exe,inputs,len(prefix),expected,action)
+                for row in g.data[action]['rounds']:
                     t.emit('check',json.dumps(row),title=f"Discard {row['trim']} positions",
                            **{'pass':row['exact']})
                     if not row['exact']:
                         raise RuntimeError('rollback differs from serial computation')
-                workguard.save(t.root.parent/(proof['meta']['arm']+'-rollback.json'),
+                workguard.save(t.root.parent/(proof['meta']['arm']+'-'+action+'.json'),
                                dict(label=t.id,backend=g.data['build']['cpu'],greedy=greedy,widths=control))
                 return
             target(g,lib,exe,inputs,len(prefix),expected,'locate')
@@ -292,7 +294,7 @@ if __name__=='__main__':
         main(*sys.argv[1:])
     elif len(sys.argv)==5 and sys.argv[4]=='--boundary':
         main(*sys.argv[1:4],'boundary')
-    elif len(sys.argv)==6 and sys.argv[4] in ('--locate','--rollback'):
+    elif len(sys.argv)==6 and sys.argv[4] in ('--locate','--rollback','--rollback3'):
         main(*sys.argv[1:4],sys.argv[4][2:],sys.argv[5])
     else:
         sys.exit(__doc__)

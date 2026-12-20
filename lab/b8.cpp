@@ -28,10 +28,11 @@ int main(int argc, char ** argv) {
             split < 0 || split >= prompt) return 2;
     const bool gpu = strcmp(argv[3], "gpu") == 0;
     const bool placement = strcmp(argv[4], "layout") == 0;
-    const bool rollback = strcmp(argv[4], "rollback") == 0;
+    const bool triple = strcmp(argv[4], "rollback3") == 0;
+    const bool rollback = triple || strcmp(argv[4], "rollback") == 0;
     const bool rewind = strcmp(argv[4], "rewind") == 0 || rollback;
     const bool locate = strcmp(argv[4], "locate") == 0;
-    const int verification = rollback ? 3 : 4;
+    const int verification = rollback && !triple ? 3 : 4;
     work_drift drift;
     ggml_backend_load_all_from_path(argv[1]);
     llama_backend_init();
