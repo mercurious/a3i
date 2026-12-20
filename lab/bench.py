@@ -30,6 +30,8 @@ the same binary and boot. The installed block is left out then: the units run th
 
 BENCH_ROUTER=agent runs the cold requests through the isolated candidate router and governor,
 then through the running installed units, without saving a benchmark over a user slot. See b7_cold.py.
+BENCH_ROUTER=local-private runs the three-model clean and scrolling regression on the B3
+short host candidate only. No installed block: not a release qualification.
 
 Every result says what it ran on: `machine` (parity.machine: the driver by vulkaninfo and by rpm, the
 age of the boot with its suspends and GPU halts, the hash of the paced Vulkan backend), `server_libs`

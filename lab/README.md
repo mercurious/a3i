@@ -871,6 +871,7 @@ python3 b3_sysop.py <new-label> scroll control panel panel control
 ./b7-server --local               # short host read without optional weight offload
 python3 b7_panel.py <new-label> --local
 python3 b3_sysop.py <new-label> scroll control local panel panel local control
+BENCH_ROUTER=local-private python3 bench.py run <new-label>  # three models, clean and scroll; NO installed arm
 unset BENCH_GOVERNOR
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
@@ -1118,6 +1119,7 @@ says where.
 | `results/b7/{slot-init,slot-recovery}/` | 12-20, recovery 11:37 | `../DOSSIER.md` §4.112. Startup without inference, then private Gemma on AC, 0.66 other cores. Directory, slot and write access loss, re-enable, damage, disk off, live/RAM/disk reuse versus cold, disabled observations and private dashboard. |
 | `results/b7/sysop-{build,products,select,policies}/` | 12-20 11:38–11:51 | `../DOSSIER.md` §4.113. AC, 0.36–1.11 other cores. Build error then 57 matches, six loads, control / six threads on short reads / earlier offload and reverse. Both faster, Chrome missed. Dashboard tab changed by postflight, still open. |
 | `results/b7/expert-{panel,agreement,screen}/` | 12-20 11:52–12:02 | `../DOSSIER.md` §4.114. AC, 0.12–1.06 other cores. Bad case delimiter stopped the first CPU reference. Corrected: 79,298,560 bitwise matches, faster routed products and sysop returns, missed desktop. |
+| `results/b7/local-{agreement,screen,third}/` | 12-20 12:06–12:19 | `../DOSSIER.md` §4.115. AC, 0.24–1.32 other cores. Decline optional weight offload on the selected short graphs, one CPU split each. 32/32 correct, faster than control, desktop still missed. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

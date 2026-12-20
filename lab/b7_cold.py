@@ -5,6 +5,10 @@ blocks use b7-server --agent through the normal presets and private
 governor. The installed block always measures the unchanged live units.
 No service starts, configuration changes or slot saves. Stop on a hardware
 fault or another client's work. Require 118 FPS and <=1.1% late reading.
+
+BENCH_ROUTER=local-private measures --local on the three shipped models
+without submitting anything through the installation. This is a partial
+regression only, never the installed control or a release pass.
 """
 from pathlib import Path
 import re
@@ -123,22 +127,29 @@ def measure(label, models, variant):
     if (bench.ICD or not re.fullmatch(r'\w[\w-]*', label) or (run.RES / f'{label}.json').exists()
             or not set(models).issubset(bench.SETUP)):
         raise SystemExit('need a fresh label, shipped models and no ICD override')
-    if variant not in ('preview', 'agent'):
+    private = variant == 'local-private'
+    if not private and variant not in ('preview', 'agent'):
         raise SystemExit(f'unknown lab router: {variant}')
-    root = svc.BUILDS[variant]
-    data = svc.begin(None, models, len(models) * (2 + 3 * parity.ROUNDS), root)
+    if private and set(models) != set(bench.SETUP):
+        raise SystemExit('local-private needs all three shipped models')
+    root = svc.LOCAL if private else svc.BUILDS[variant]
+    per_model = (1 + 2 * parity.ROUNDS) if private else (2 + 3 * parity.ROUNDS)
+    data = svc.begin(None, models, len(models) * per_model, root)
+    if private:
+        data['installed_omitted'] = 'private regression only; no requests through installed workers'
     data.update(label=label, models={}, rounds=parity.ROUNDS, budget_us=bench.BUDGET_US,
                 icd=None, driver=run.driver(), router=variant)
     for key in models:
         model = data['models'][key] = dict(setup=dict(bench.SETUP[key], c=str(bench.CTX)), blocks={})
         row = model['candidate'] = dict(name=f'{label}-{key}')
         try:
-            with svc.router(data, row, root, True) as proc:
+            with svc.router(data, row, root, True, policy='local' if private else None) as proc:
                 pid = svc.load(data, row, proc.pid, key, 512)
                 model['server_libs'] = row['workers'][0]['mapped']
                 run_blocks(data, key, model, pid, parity.BLOCKS)
                 svc.unload(data, key, pid)
-            installed(data, key, model)
+            if not private:
+                installed(data, key, model)
         except Exception as e:
             model['error'] = str(e)
             raise

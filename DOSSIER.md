@@ -6480,7 +6480,8 @@ Test the actual CPU expert loop with the original four threads next.
 ### 4.114 Four assignments to the same expert on ARM
 
 12-20 11:52–12:02. AC, Tern Reduce Motion on and both dashboards
-open on a background tab. `lab/results/b7/expert-{panel,agreement,screen}/`.
+open. Background tab for the CPU checks and on entry to the screen,
+shown again at its end. `lab/results/b7/expert-{panel,agreement,screen}/`.
 The dense four-column kernels of §4.75 do **not** handle routed
 `MUL_MAT_ID`. Qwen4's wide dense q8_0 products already have
 llamafile's ARM 3 × 3 kernel. The routed CPU loop instead computes a
@@ -6530,6 +6531,61 @@ off, 60/3,550 on. 0.70–1.06 other cores, ≥16.08 GiB available at
 request ends. No halt, fault, timeout, OOM or suspend. **Still not
 a desktop pass.** The grouped worker still made 738 / 723 paced
 submits on these CPU-product reads.
+
+### 4.115 One CPU split on the short graph
+
+12-20 12:06–12:19, `lab/results/b7/local-{agreement,screen,third}/`.
+Same operator task, Chrome scrolling, 65,536, hybrid 512, six/four
+threads, active 8 ms, disk off. AC, Tern Reduce Motion, both dashboards
+shown at the sampled boundaries. No halt, fault, timeout, OOM or
+suspend. **Private build**, `lab/b7-server --local`.
+`libllama` `1975a61d2c59…`, ARM `eba60022d134…`, Vulkan
+`1ccd2c299273…`, still Fedora `9db58d81fd7d…`. Both ARM paths
+matched §4.114's 79,298,560 reference values again (0.24–0.72
+other cores across the checks).
+
+At 331 positions the original scheduler gave 426 splits to a graph
+and tail whose heavy products were all on CPU (§4.109). `local` adds
+one decision to `panel`: decline **optional host-weight offload** when
+allocating a graph for 2–511 positions on this worker. Respect explicit
+assignments, restore the scheduler's setting after allocation. No new
+shader or dispatch cut. On all three workers the logs show **one
+split, output CPU** at 331, 195, 78 and each four-position tail. Also
+204 and 95 on opening. The wide opening batch still ran hybrid.
+One-position generation did not select this path.
+
+**Comparison.** Same binary with both changes off (`control`), both
+on (`local`), grouping alone (`panel`), then reverse. Finish with
+control and local for three rounds each. **32/32 correct**. All
+eight sequences repeated §4.110's inputs, output lengths, tool
+arguments, final answer, 7,245 matched and reused, zero matching
+rereads. Minimum 15.78 GiB available, swap ≤90.4 MiB in use.
+Worker queue ≤0.24 ms over a sequence's returns.
+
+| Policy | First tool delta s | Returns s | Whole task s | Worst FPS returns / task | Late reading returns by sequence | Other cores |
+|---|---:|---:|---:|---:|---:|---:|
+| Control | 10.96 / 10.33 / 10.43 | 23.50 / 22.58 / 22.61 | 43.09 / 42.41 / 41.78 | 119.01 / 111.42 | 0.54 / 0.42 / 0.67% | 0.76–1.32 |
+| Panel, screen only | 9.05 / 9.21 | 20.32 / 20.22 | 38.16 / 38.46 | 118.63 / 111.40 | 1.62 / 0.77% | 0.72–1.14 |
+| Local | 9.83 / 8.76 / 9.66 | 21.18 / 20.02 / 20.46 | 39.35 / 38.04 / 38.61 | 117.69 / 111.40 | 0.73 / 0.77 / 0.45% | 0.75–0.90 |
+
+- **9.5% shorter loop** on medians (22.61 → 20.46 s), 9.0% on the
+  whole task after load (42.41 → 38.61 s). First delta 10.43 →
+  9.66 s, usable arguments 11.51 → 10.68 s, first return finished
+  11.64 → 10.80 s. Reading 18.87 → 16.83 s (32.7 → 36.6 t/s),
+  generating 3.56 → 3.53 s (15.8 → 15.9 t/s). No consistent extra
+  time saving over the panel alone. This is not §4.110's control:
+  the latter took 24.36 s scrolling, versus 22.61 on this build.
+- The work starts warm. Even the median sum of measured model load
+  and whole task, excluding fixture preparation and frame calibration,
+  was 55.14 → 53.36 s, **only 3.2% less**. One pair went the other
+  way. Loads ranged 12.06–14.06 s on control, 14.06–18.08 on local.
+  Do not credit a cold-start win.
+- **Missed desktop.** Return reads pooled 31/5,739 late (0.54%) →
+  31/4,779 (0.65%), but the state-file read alone had 4/237, 5/116,
+  0/120 late on local. The 117.694 FPS window was wholly inside the
+  returns, with zero paced submissions. Across the entire task, late
+  while reading **293/11,499 → 304/9,947** (2.55 → 3.06%).
+  No rounding the frame gate and no permission to ship.
 
 ## 5. Prior art
 
@@ -6672,6 +6728,7 @@ decode runs unpaced (§4.9).
 | B6 storage loss | **Private restart, failure, recovery, source and missing data passed** (§4.112). | No lost inference, honest retention counts, disk off respected, no diagnostic texts | Deleted state cannot be reconstructed without history. |
 | B3 private worker selection | **Six loads correct, 57 CPU matches, neither faster policy met Chrome** (§4.113). | Same sysop task on selected 128 and six-thread short host reads | No global threshold or thread change. |
 | B3 routed ARM products | **79,298,560 bitwise matches, speed screen passed; desktop failed** (§4.114). | Same 59 output tokens on the returns with four batch threads | Check the remaining non-product GPU work separately. |
+| B3 local graph | **32/32 correct; 9.5% shorter returns, desktop failed** (§4.115). | Check actual CPU splits, complete tool arguments, full task, pooled and individual Chrome reads | 117.694 FPS without paced work is not 118. Keep lab-only. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
