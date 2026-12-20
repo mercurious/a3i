@@ -6420,6 +6420,51 @@ traffic counters. GB/s is logical weight payload / node span.
   No compositor deadline timestamp. No assertion of where the
   compositor stalled and no pacer change.
 
+### 4.113 Parallel rows, active experts and the cost of changing streams
+
+12-20 00:53, `lab/results/work/asahi-1220/{neon,direct}-cpu/`.
+AC, Tern dashboards open. CPU only, no loaded model, no frame test.
+`workops.py --stream`: release ARM module vs one private replacement,
+three rounds (AB, BA, AB), one column on six threads. Change the weight
+region or selected experts between calls. Read is a contiguous XOR
+reduction over 256 MiB, not a DRAM counter or hard bandwidth ceiling.
+The machine was not reserved. The early `other_cpu_cores` field includes
+the checker itself (5.89 / 5.88 cores over the run); do not report it as
+competing work. No new GPU halt, fault, suspend or OOM.
+
+**196,151 floats matched bitwise on each** before timing. Includes
+odd block counts, row tails, noncontiguous input, expert ids repeated
+or skipped, scaling and wider fallback. The shipped objects relinked
+unchanged first. Only the ARM library differs. `neon` (`e69858ea…`)
+runs the single-column BF16 matrix eight rows at once, interleaving
+pairs of float products before widening each to double and adding in
+original order. It also shares Q8_0 activation loads across four rows
+at a time. `direct` (`9c277fe5…`) adds Q4_K scale reduction in vectors
+and one queue for the selected expert rows rather than 256 counters.
+It splits all the active input blocks among threads instead of each
+two-block input column separately.
+
+| Graph, k × rows | First release / neon µs | Second release / direct µs |
+|---|---:|---:|
+| Q8_0 2,048 × 12,288 | 311.38 / 366.17 | 310.31 / 360.90 |
+| Q8_0 4,096 × 2,048 | 109.04 / 139.86 | 109.25 / 135.93 |
+| BF16 2,048 × 8,192 | 2,730.67 / 713.36 | 2,733.36 / 737.94 |
+| BF16 2,048 × 512 | 177.77 / 60.73 | 175.78 / 71.70 |
+| Q4_K 2,048 × 512, eight experts | 85.48 / 71.80 | 72.04 / 70.82 |
+| Q5_K 512 × 2,048, eight experts | 113.32 / 105.40 | 107.96 / 102.82 |
+| Q6_K 512 × 2,048, eight experts | 127.78 / 118.94 | 120.83 / 118.84 |
+
+**Keep the ordered BF16 reduction; reject both combined builds.**
+60–74% less time on the two largest BF16 shapes, but *more* on Q8_0
+despite loading and converting the activation once for four outputs.
+The second comparison saved only 1.7–4.8% on the routed cases. In
+the first, those cases differed more than that without changing
+their implementation. The independent read varied from 72 to 94 GB/s;
+the original 2,048 × 12,288 already reached 86 GB/s in the token
+trace. Test one sequential weight stream per worker, including the
+actual 4+2 split across performance-core clusters from §4.112. No
+inference speed claim from these graph measurements.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6559,6 +6604,7 @@ decode runs unpaced (§4.9).
 | Onboard DevOps | **Both restored Harbor; frames failed** (§4.110). | Flint healthy sooner, Qwen4 reported sooner. | Separate time to restoration from time through the report. |
 | Agentic coding | **Both patches passed, both handoffs timed out** (§4.111). | Qwen4 reached green first but repeated the same passing call 113 times. | Grade the delivered revision and the ability to finish separately. |
 | Hybrid generation profile | **64 complete graphs, exact greedy IDs** (§4.112). | 24.79 ms dense Q8_0, 11.59 routed, 5.70 BF16; client already sent the eight late decode updates. | Compare exact single-column ARM products; not a pacing or draft decision. |
+| ARM rows and routes | **Exact, mixed speed** (§4.113). | Eight BF16 rows helped; four Q8_0 streams hurt. Expert gains below the bar. | Keep only the measured wins in the candidate. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
