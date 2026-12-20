@@ -822,11 +822,18 @@ over the shipped `build-src` in a temporary ovnfs. Needs the corresponding
 `build-a3i` with its generated commands and objects. Require an exact
 relink of the original CPU library first. The new module and the same
 server and other libraries go to `../deps/work/NAME/bin/`, never the
-installed directory. `python3 workops.py SESSION LABEL NAME [--stream]`
+installed directory. `python3 workops.py SESSION LABEL NAME [--stream|--clusters]`
 compares the graphs bitwise before any streaming microbenchmark. Then
 `python3 workbench.py SESSION LABEL qwen4 greedy` on the shipped arm
 and `--build NAME --reference SHIPPED_LABEL` on the candidate. Keep
 all the checks and both dashboards in the approved session.
+
+For §4.115, `workbuild.py ordered ordered`, then `workops.py SESSION
+LABEL ordered --clusters` to compare 4+2 with 3+3 on the same CPU
+library. On this M1 Max only, `--build ordered --balanced` in both the
+greedy check and candidate requests adds strict 3+3 placement to
+the private hybrid preset, checked on the loaded threads. Without
+`--balanced` the preset is unchanged. The control never gets the flag.
 
 For §4.112, `workbuild.py trace trace`, the same CPU check, then
 `workbench.py SESSION LABEL qwen4 profile --build trace --reference
@@ -1168,6 +1175,8 @@ says where.
 | `results/work/asahi-1220/{flint,qwen}-coding/` | 12-19 23:33–12-20 00:16 | §4.111: Relay. AC, 1.33 / 1.10 other cores. Two 20 min timeouts; both exact submissions passed four original and five independent checks. Flint's post-cutoff grade is in `receipts.json`. |
 | `results/work/asahi-1220/{trace-cpu,qwen-reference,qwen-greedy,qwen-decode}/` | 12-20 00:16–00:22 | §4.112. AC, 0.66–1.12 other cores over requests. Private widget and original program reference, CPU correctness, 65 matching greedy IDs, six-worker marks and real Wayland update join. |
 | `results/work/asahi-1220/{neon,direct}-cpu/` | 12-20 00:53 | §4.113. `workbuild.py neon matvec`, `workbuild.py direct matvec routes q4`, `workops.py --stream`. AC, CPU only. Each exact on 196,151 outputs; keep the BF16 direction, reject both mixed builds. |
+| `results/work/asahi-1220/{qwen,flint}-creative/` | 12-20 00:23–01:24 | §4.114. AC, Tern and gears, 1.07 / 1.18 other cores. Both timed out. No Qwen4 file, six Flint attempts, final test pattern failed camera independently. `attempt-*/`, `final/`, `receipts.json`, Flint's `scene.tar.gz`. |
+| `results/work/asahi-1220/{stream-cpu,balanced-cpu,balanced-greedy}/` | 12-20 01:24–01:27 | §4.115. AC. `workbuild.py stream stream`, `workops.py --stream`: reject prefetch. `ordered`, 4+2 versus 3+3, 196,151 exact, 65/65 greedy, verified masks. No full generation frame window. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

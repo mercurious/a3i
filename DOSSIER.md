@@ -6465,6 +6465,90 @@ trace. Test one sequential weight stream per worker, including the
 actual 4+2 split across performance-core clusters from §4.112. No
 inference speed claim from these graph measurements.
 
+### 4.114 Two creative timeouts, different failures
+
+12-20 00:23–01:24. `lab/results/work/asahi-1220/{qwen,flint}-creative/`.
+Shipped hybrid, private governor, Tern and gears as §4.110. AC,
+1.07 / 1.18 other cores, 60.19 / 60.41 W system mean over work,
+≤84.1 MiB swap used. No new GPU halt, fault, timeout in the driver,
+OOM or suspend. No synthetic scroll. Same empty workspace, brief,
+browser command, limits and four Pi tools. Each had 1,800 s awake;
+no steering. Rates cover completed private requests, not an estimate
+for the last interrupted turn. Tool counts are execution starts.
+
+| Model | Load s | First tool / file / nonblank s | Timed requests / tools | Generated / reused | Effective tok/s · ms/token | Peak RSS / least available GiB | Worst FPS |
+|---|---:|---|---:|---:|---:|---:|---:|
+| Qwen4 | 12.30 | 21.84 / – / – | 72 / 72 | 20,814 / 1,363,776 | 13.91 · 71.86 | 14.54 / 13.01 | 86.83 |
+| Flint | 9.54 | 14.64 / 241.37 / 364.81 | 11 / 18 | 10,943 / 75,406 | 7.05 · 141.76 | 3.07 / 23.89 | 77.06 |
+
+- **Qwen4** found `scene-check` on its first command and read the
+  client on the next one. It went looking for the browser itself
+  inside the wrong box. Eventually 29 identical command starts in
+  succession, no write, no launch. The independent browser on the
+  frozen directory recorded 404 for `index.html`. Nothing to preview.
+  Seven replies wholly at 33,096–35,999 occupied positions delivered
+  13.92 t/s, not a scene. No sample at 60K.
+- **Flint** used the actual isolated browser six times, at 243, 325,
+  365, 1,309, 1,486 and 1,644 s. The first two and fourth and fifth
+  were blank or uniform. The others were a gradient, two squares
+  and a disk: nonblank pixels but **0%** change after dragging.
+  It wrote its own `probe.py` to feed revisions to the checker. Never
+  built the subject or added controls. Its last check and the clean
+  browser agree on `864a93e66c02…`, preserved in `scene.tar.gz`.
+  No passing render. 41,722 bytes of reasoning. 12.76 t/s across
+  five completed replies entirely below 8K, 6.46 over three within
+  8,297–16,225 and 4.21 over one at 17,180–17,817. Not a controlled
+  context-length sweep.
+- No creative winner, no subjective verdict inferred. A working
+  command does not mean a model knows when to use it. The separate
+  candidate comparison will expose the **same** command as a direct
+  Pi tool with file tools, no shell or unrelated installed GUI
+  software. Fresh proofs and workspaces, same briefs and limits on
+  both sides. Not another attempt on either original submission, not
+  an attribution of better task performance to a CPU change.
+
+### 4.115 Six Firestorms on two clusters
+
+12-20 01:24–01:27, `lab/results/work/asahi-1220/`. AC, both
+dashboards open. `stream-cpu` and `balanced-cpu`: §4.113's micrographs,
+each candidate exact on all 196,151 outputs. 0.60 / 0.51 other cores
+over the runs, including setup but subtracting the checker. No new
+halt, fault, timeout, suspend or OOM. No frame verdict on these graphs.
+
+- `stream` (`1e592b81…`): retain the ordered BF16 reduction, read
+  Q8_0 one row at a time with explicit prefetch. The two dominant
+  Q8_0 shapes saved **0.8% / 1.8%**, 312.18 → 309.66 and 108.26 →
+  106.32 µs. Smaller ones saved 5–6% but unchanged expert shapes
+  changed by up to 19%. Reject this addition. BF16 2,048 × 8,192
+  took 680 versus 2,732 µs.
+- `ordered` (`b9a1c09c…`): only the BF16 change. The earlier trace
+  put **four** performance cores on one shared L2 and **two** on
+  the other. Check whether the distribution matters, not just core
+  type. Same library, same data, six workers, pin one thread per
+  CPU in both arms. Replace CPU 5 by 6, verify `sched_getcpu()`
+  in each thread. Medians, AB / BA / AB. Retain the 13 GB/s first
+  Q8_0 sample on 4+2. Not a DRAM counter.
+
+| µs per graph | 2,3,4,5,8,9 | 2,3,4,6,8,9 |
+|---|---:|---:|
+| 256 MiB read | 3,706.79 | 2,858.24 |
+| Q8_0 2,048 × 12,288 | 338.82 | 309.45 |
+| Q8_0 4,096 × 2,048 | 104.43 | 106.06 |
+| Q6_K output | 5,125.55 | 4,943.97 |
+| Q4_K routed up | 76.21 | 67.51 |
+| Q5_K routed up | 91.94 | 79.21 |
+| Q5_K routed down | 111.39 | 104.20 |
+| Q6_K routed down | 125.52 | 115.56 |
+
+The read went from 72.4 to 93.9 GB/s, selected expert graphs took
+6–14% less time. Test `ordered-3x3`: ordered BF16 and 3+3 decode
+placement **together** against the unmodified control, not a claim
+that each makes an application faster. `balanced-greedy` uses only a
+private temporary preset; six distinct one-CPU masks observed on the
+actual worker. **65/65** ids identical to `qwen-greedy`, 222 uncached
+tokens in, 0.65 other cores. No eligible generation window. No change
+to the installed presets or desktop processes.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6605,6 +6689,8 @@ decode runs unpaced (§4.9).
 | Agentic coding | **Both patches passed, both handoffs timed out** (§4.111). | Qwen4 reached green first but repeated the same passing call 113 times. | Grade the delivered revision and the ability to finish separately. |
 | Hybrid generation profile | **64 complete graphs, exact greedy IDs** (§4.112). | 24.79 ms dense Q8_0, 11.59 routed, 5.70 BF16; client already sent the eight late decode updates. | Compare exact single-column ARM products; not a pacing or draft decision. |
 | ARM rows and routes | **Exact, mixed speed** (§4.113). | Eight BF16 rows helped; four Q8_0 streams hurt. Expert gains below the bar. | Keep only the measured wins in the candidate. |
+| Creative baseline | **Neither delivered** (§4.114). | No file from Qwen4; six tests but no camera or pagoda from Flint. | File tools and a direct browser tool on the candidate, no rescue edits. |
+| Ordered rows and 3+3 decode | **Qualified** (§4.115). | Exact CPU outputs and greedy IDs; 93.9 vs 72.4 GB/s on the scan. | Compare finished code with scrolling Chrome, in both orders. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
