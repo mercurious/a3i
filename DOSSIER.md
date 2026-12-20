@@ -6851,6 +6851,74 @@ drag and reset input. Inspect the art separately. Use the continuation's
 `scene.tar.gz`, not the earlier bundle. Nothing from this trial changes
 the six shipped-worker outcomes or measures an engine speedup.
 
+### 4.123 Keep the serial cache split, share its reads
+
+12-20 02:59 and 03:23–03:27. `lab/results/work/asahi-1220/`.
+AC, Tern dashboards, no synthetic scroll, 0.38–0.86 other cores.
+≥12.95 GiB available during model work, ≤83.8 MiB swap used.
+No new halt, fault, driver timeout, suspend or OOM.
+
+**The first 256 positions were not enough.** The cache grows in
+multiples of 256; a single query on CPU splits a cache of 512 cells
+or more between the workers. Several queries ordinarily reduce one
+head at a time without that split. `columns-boundary` advanced **32**
+more of the same 65 checked ids, no fabricated filler. Compare all
+logits after the same 254-position checkpoint. Widths 2–4 still
+agreed at 255 and 256, **all** differed starting at 257. Same winners,
+maximum absolute difference 1.618. A winner-only check would miss it.
+
+`serial-attention-cpu`: give each verification position its own
+query, mask and output view, keeping its own visible padded extent
+and the single-token reduction. No copy of weights or KV. Include
+the 256/512 crossing with a later row in the next extent. **834,445**
+floats bit-identical to separate reference graphs, including masks,
+sinks and non-contiguous views. No change to wide prompts or Vulkan.
+
+**Eight queries need the same keys and values.** On the previous
+Flint trace the request at 17,180 occupied positions cost 237.77
+ms/token. Its 14 full attention layers and 35 layers with a 513
+window have 32 query heads to four KV. Qwen4 has 16 to two and a
+sparse mask. Group those eight on the original CPU chunk. In a tile
+of 16 unmasked keys, compute the weights in chronological order, then
+reuse each widened V across the queries. Keep the same online rescaling
+and the original final reduction. `shared-attention-cpu` **failed**
+comparison at output index 8,192; never timed. An F16 key does not
+imply an F16 query. The release widens the key, uses the original
+F32 query and four F32 accumulators per 64 values, and adds their
+reductions in double. Keep those precise rounding points.
+
+`mixed-attention-cpu` with that correction (`2117897d…`) passed all
+834,445 values. Three rounds of single-position CPU graphs, two orders,
+median µs per layer. Synthetic operands, **not** a generated token.
+Qwen4 at 3,569 masks alternate groups except for the tail; 4,864 is
+Flint's allocated windowed length, only 513 live. Includes the outlier
+of 877 µs with grouped queries in the last windowed sample.
+
+| Head width | Positions | Original | Grouped |
+|---:|---:|---:|---:|
+| 256 | 513 | 201.73 | 63.01 |
+| 256 | 3,569 | 530.36 | 125.00 |
+| 128 | 4,864 windowed | 504.77 | 230.95 |
+| 128 | 8,192 | 2,081.80 | 580.05 |
+| 128 | 17,408 | 4,388.72 | 1,174.51 |
+
+`mixed-greedy`, `mixed-boundary`, `mixed-widths`, `mixed-rollback`:
+65/65, every logit identical through the first cache growth at widths
+2–4, all the §4.120 short comparisons and alternate continuations
+exact on six workers. 50.68 / 72.92 / 92.23 / 108.81 ms for 1 / 2 /
+3 / 4 positions. The old four-worker paths still diverge. Worst
+117.81 FPS including load in the width timing, not a gate.
+
+`mtp2-greedy`: private libllama `c950db29…` selects the six-worker
+pool only on the host Qwen4 target with two rollback positions and
+all logits requested for up to three tokens. Wide reads and draft
+keep their own pools. Native head, **38/51** proposed tokens accepted,
+26 calls, 65/65 identical to the shipped no-draft worker. 2,851.49 ms
+generating, 43.87 ms per delivered token. 6,617.29 ms reading. The
+governor saw 9,470.81 ms wall, 2.02 ms beyond the sum. No eligible
+generation window. **Only a qualification.** Require a complete new
+program and real tool use before inferring anything about agent work.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -7000,6 +7068,7 @@ decode runs unpaced (§4.9).
 | Ordered verifier | **Fixed logit comparison passed** (§4.120). | Six workers, three positions 92.41 ms. Exact even after trimming and branching. | No speed claim without delivered output and all draft work. |
 | Direct scene tool | **Both identified the missing import** (§4.121). | Live result and answer after reload. Flint also matched 65 greedy IDs. | Keep the separate creative harness comparison distinct from engine attribution. |
 | Candidate creative | **Qwen4 technical pass** (§4.122). | Exceptions, drag and reset checked by the agent; final revision independently verified. Flint timed out without writing. | Owner judges craft and interaction separately. |
+| Grouped queries and padded KV | **Exact across the first growth** (§4.123). | The old verifier diverged at 257. F32 queries and serial reductions matched at all checked widths; 38/51 accepted with the head. | Require sustained code and tool evidence. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
