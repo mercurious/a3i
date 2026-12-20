@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""python3 workops.py SESSION LABEL BUILD [--stream|--clusters|--columns|--attention|--gqa|--head|--quad CONTROL]
+"""python3 workops.py SESSION LABEL BUILD [--stream|--clusters|--columns|--attention|--gqa|--head|--quad CONTROL|--routed CONTROL PROFILE]
 
 Compare single-column ARM results against the actual release module, including
 noncontiguous activations, unaligned tails, routed and skipped ids and scales.
 Require byte equality before any kernel timings. A streaming microbenchmark
 measures payload rate, never a full model speed or the desktop gate.
 """
+from collections import Counter, defaultdict
+import gzip
 import json
 import os
 import resource
 import statistics
+import struct
 import subprocess
 import sys
 import time
@@ -20,6 +23,7 @@ import run
 import witness
 import workbuild
 import workguard
+import worktrace
 
 
 def validate(root):
@@ -33,10 +37,51 @@ def validate(root):
     return manifest
 
 
+def replay(g,label):
+    """Four adjacent serial samples, never a draft trajectory or a throughput estimate."""
+    root=g.results.parent/witness.identifier(label)
+    profile=json.loads((root/'result.json').read_text())
+    if (profile['state']!='passed' or profile['meta']['key']!='qwen4'
+            or 'work-trace.patch' not in profile['overlay']['patch']):
+        raise ValueError('expected the shipped decode trace')
+    a,b=profile['requests'][0]['generation']['span']
+    steps=[]
+    with gzip.open(root/'decode.bin.gz') as f:
+        for start,end,_,nodes in worktrace.graphs(f):
+            if a*1e9<=end<=b*1e9:
+                steps.append([n for n in nodes if n['op']=='MUL_MAT_ID'])
+    if len(steps)!=64 or any(len(s)!=120 for s in steps):
+        raise ValueError('need all 64 graphs of the fixed serial replay')
+    cases=defaultdict(list)
+    for i in range(0,len(steps),4):
+        for group in zip(*steps[i:i+4]):
+            key,={(n['dtype'],n['k'],n['m']) for n in group}
+            route=[x for n in group for x in n['ids']]
+            if len(route)!=32 or min(route)<0 or max(route)>=256:
+                raise ValueError('unexpected routes')
+            cases[key].append(route)
+    path=g.t.root/'routes.bin'
+    histograms={}
+    with path.open('xb') as f:
+        for key in [('q4_K',2048,512),('q5_K',2048,512),('q5_K',512,2048),('q6_K',512,2048)]:
+            rows=cases[key]
+            if len(rows)<96:
+                raise ValueError('missing recorded expert choices')
+            hits=Counter()
+            for i in range(96):
+                ids=rows[i*len(rows)//96]
+                hits.update(Counter(ids).values())
+                f.write(struct.pack('<32i',*ids))
+            histograms[str(key)]=hits
+    g.data['routes']=dict(label=label,cases=96,sha256=run.sha256(path),hits=histograms)
+
+
 def run_case(g,exe,root,label,action,ref=None,cores=None):
     g.check()
     lib=root/'bin'
     cmd=[exe,action]+([ref] if ref else [])
+    if action=='routed':
+        cmd.append(g.t.root/'routes.bin')
     log=g.results/(label+'.log')
     env=dict(os.environ,LD_LIBRARY_PATH=str(lib))
     if cores:
@@ -73,12 +118,12 @@ def run_case(g,exe,root,label,action,ref=None,cores=None):
             rows[f'{k} channels {m} positions window={top}']=dict(us=float(us))
         else:
             rows[f'{dtype} {k}x{m} top={top}']=dict(weight_bytes=int(size),us=float(us),GBs=float(speed))
-    if len(rows)!={'gqa':5,'quad':8,'stream':13}[action]:
+    if len(rows)!={'gqa':5,'quad':8,'stream':13,'routed':4}[action]:
         raise RuntimeError('incomplete stream cases')
     return rows
 
 
-def main(session,label,build,mode,control=None):
+def main(session,label,build,mode,control=None,profile=None):
     root=workbuild.BASE/'deps/work'/witness.identifier(build)
     with workguard.action(session,label,mode='qualify',arm=build,limit=180) as g:
         t=g.t
@@ -106,7 +151,7 @@ def main(session,label,build,mode,control=None):
             print(count,'proposal scores checked',flush=True)
             return
         t.update(action='Comparing every output bit of dense and routed products')
-        deep=mode in ('--attention','--gqa','--quad')
+        deep=mode in ('--attention','--gqa','--quad','--routed')
         serial=deep or mode=='--columns'
         g.data.update(serial_columns=serial,attention=deep)
         if deep:
@@ -128,8 +173,10 @@ def main(session,label,build,mode,control=None):
         action='stream'
         if mode=='--gqa':
             action='gqa'
-        if mode=='--quad':
-            action='quad'
+        if mode in ('--quad','--routed'):
+            action=mode[2:]
+            if profile:
+                replay(g,profile)
             prior=root.parent/witness.identifier(control)
             g.data['control']=validate(prior)
             receipt=json.loads((t.root.parent/(control+'-cpu-check.json')).read_text())
@@ -157,7 +204,7 @@ def main(session,label,build,mode,control=None):
 
 
 if __name__=='__main__':
-    if len(sys.argv)==6 and sys.argv[4]=='--quad':
+    if (len(sys.argv)==6 and sys.argv[4]=='--quad') or (len(sys.argv)==7 and sys.argv[4]=='--routed'):
         main(*sys.argv[1:])
     elif len(sys.argv) in (4,5) and sys.argv[4:] in ([],['--stream'],['--clusters'],['--columns'],['--attention'],['--gqa'],['--head']):
         main(*sys.argv[1:4],sys.argv[4] if len(sys.argv)==5 else None)

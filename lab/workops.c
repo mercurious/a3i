@@ -81,8 +81,10 @@ static void compare(FILE * ref, bool record, const float * result, size_t count)
     free(expected);
 }
 
-static size_t exercise(FILE * ref, bool record, enum ggml_type type, int k, int m, int top,
-                       int batch, bool down, int threads, bool pad, bool scale) {
+enum { ROUTE_STEPS = 96, ROUTE_IDS = 4*8 };
+
+static size_t matrix_case(FILE * ref, bool record, enum ggml_type type, int k, int m, int top,
+                          int batch, bool down, int threads, bool pad, bool scale, const int32_t * replay) {
     const size_t matrix = ggml_row_size(type,k) * m;
     const int experts = top ? (ref ? 12 : 256) : 1;
     const size_t stride = matrix*experts;
@@ -106,6 +108,14 @@ static size_t exercise(FILE * ref, bool record, enum ggml_type type, int k, int 
         int32_t * route = ids->data;
         for (int j = 0; j < top*batch; ++j) {
             route[j] = (j*7+5)%experts;
+        }
+        if (ref && batch==4 && top==8) {
+            // Experts hit four, three, two and one times. Repeated slots
+            // and omissions on padded input exercise scatter and scaling.
+            const int32_t pattern[ROUTE_IDS]={
+                0,1,2,3,4,5,6,7,  8,0,1,2,4,5,6,9,  10,1,0,3,4,5,6,7,  11,9,3,4,0,5,6,7
+            };
+            memcpy(route,pattern,sizeof(pattern));
         }
         if (ref && pad && top>2) {
             route[1] = -1;
@@ -142,12 +152,14 @@ static size_t exercise(FILE * ref, bool record, enum ggml_type type, int k, int 
         if (ggml_graph_compute(graph,&plan)!=GGML_STATUS_SUCCESS) abort();
         compare(ref,record,dst->data,count);
     } else {
-        const int steps = top ? 32 : (int)copies;
-        const size_t bytes = matrix * (top ? top : 1);
+        const int steps = replay ? ROUTE_STEPS : top ? 32 : (int)copies;
+        const size_t bytes = matrix * (top ? top*batch : 1);
         double t0 = 0;
         for (int j = -1; j < steps; ++j) {
             if (j == 0) t0 = now();
-            if (ids) {
+            if (replay) {
+                memcpy(ids->data,replay+(j<0?steps-1:j)*ROUTE_IDS,ROUTE_IDS*sizeof(*replay));
+            } else if (ids) {
                 for (int i = 0; i < top; ++i) ((int32_t *)ids->data)[i] = (i*31+j*top+256)%256;
             } else {
                 a->data = base + (j<0 ? copies-1 : (size_t)j)*stride;
@@ -160,6 +172,24 @@ static size_t exercise(FILE * ref, bool record, enum ggml_type type, int k, int 
     free(plan.work_data);
     ggml_free(ctx);
     return count;
+}
+
+static size_t exercise(FILE * ref, bool record, enum ggml_type type, int k, int m, int top,
+                       int batch, bool down, int threads, bool pad, bool scale) {
+    return matrix_case(ref,record,type,k,m,top,batch,down,threads,pad,scale,NULL);
+}
+
+static void routed(const char *path) {
+    FILE *file=fopen(path,"rb");
+    if (!file) abort();
+    const enum ggml_type type[]={GGML_TYPE_Q4_K,GGML_TYPE_Q5_K,GGML_TYPE_Q5_K,GGML_TYPE_Q6_K};
+    int32_t ids[ROUTE_STEPS*ROUTE_IDS];
+    for (int i=0; i<4; ++i) {
+        if (fread(ids,sizeof(ids),1,file)!=1) abort();
+        for (int j=0; j<ROUTE_STEPS*ROUTE_IDS; ++j) if (ids[j]<0 || ids[j]>=256) abort();
+        matrix_case(NULL,false,type[i],i>=2?512:2048,i>=2?2048:512,8,4,i>=2,6,false,false,ids);
+    }
+    if (fgetc(file)!=EOF || ferror(file) || fclose(file)) abort();
 }
 
 // Interleave many narrow operations with real cross-thread dependencies:
@@ -329,13 +359,18 @@ int main(int argc, char ** argv) {
     if (!dladdr(dlsym(RTLD_NEXT,"ggml_graph_compute"),&info)) return 2;
     printf("CPU %s\n",info.dli_fname);
     const bool gqa=!strcmp(argv[1],"gqa"), quad=!strcmp(argv[1],"quad");
-    if (gqa || quad || !strcmp(argv[1],"stream")) {
+    const bool route=argc==3 && !strcmp(argv[1],"routed");
+    if (route || gqa || quad || !strcmp(argv[1],"stream")) {
         int cpu[6] = {-1,-1,-1,-1,-1,-1};
         #pragma omp parallel num_threads(6)
         {
             cpu[omp_get_thread_num()] = sched_getcpu();
         }
         printf("placement %d %d %d %d %d %d\n",cpu[0],cpu[1],cpu[2],cpu[3],cpu[4],cpu[5]);
+        if (route) {
+            routed(argv[2]);
+            return 0;
+        }
         if (quad) {
             const int dims[][2]={{2048,12288},{4096,2048},{2048,8192},{8192,260},
                                  {256,8192},{2048,512},{512,2048},{2048,64}};
@@ -428,6 +463,11 @@ int main(int argc, char ** argv) {
         }
     }
     if (deep) {
+        for (int i=1; i<4; ++i) {
+            total+=exercise(file,record,types[i],2048,515,8,4,false,6,true,true);
+            total+=exercise(file,record,types[i],512,2048,8,4,true,6,false,false);
+            total+=exercise(file,record,types[i],768,91,8,4,true,6,true,true);
+        }
         const int depths[] = {221,254,255,256,510,511,512,2047,3500};
         for (size_t i=0; i<sizeof(depths)/sizeof(depths[0]); ++i) {
             for (int n=2; n<=4; ++n) total += attention(file,record,depths[i],n,256,0);
