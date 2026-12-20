@@ -15,7 +15,44 @@ A GPU runs each job to its end before it draws a frame, so a3i throttles inferen
 - Conversation recovery across intervening requests and model ejections
 - Vulkan buffer-limit crash on long prompts fixed
   
+## Local models at work
+
+- **Sysop: disk cleanup.** Asked to find space to reclaim, Qwen4 running locally on a3i
+  quickly identified about **50 GB** of cleanup candidates and started the cleanup.
+  The desktop felt responsive throughout the search. That’s one user’s experience,
+  not a timed benchmark or a count of bytes freed.
+
 ## Benchmarks
+
+### Short agent tasks on Qwen3.8
+
+**v2026.12.19 cut the wait after two file reads by 79% and the time for a file edit
+by 68%** on a 64 GB M1 Max without scripted scrolling. These are times to finish
+specific tasks, not a speedup for every model or for long prompts.
+
+| Qwen3.8 27B task | Previous | v2026.12.19 | Previous, scrolling | v2026.12.19, scrolling |
+|---|---:|---:|---:|---:|
+| Process two file results and give the correct answer | 116.82 s | **24.08 s** | 117.39 s | **24.70 s** |
+| Change one timeout and return the full file | 62.83 s | **20.24 s** | 65.30 s | **21.30 s** |
+
+Short prompts run faster on ARM. Eligible dense Qwen 27B models can also send work
+to the GPU at **64 new tokens instead of 512**. Both file results (280 and 236 new
+tokens) now qualify. On the 64 GB M1 Max the verified Qwen3.8 model also drafts up
+to three tokens at a time for the model to check together. Qwen4 uses neither of
+these Qwen3.8 test settings. [Setup and opt-out](#short-agent-turns).
+
+Median of three rounds after model load, previous installed binaries and release
+build on private ports, AC, 65,536-token context, 0.58–1.00 other CPU cores busy.
+The file results exclude the opening tool call. Both builds produced the requested
+answers. The previous build had two GPU halts after its last scrolling tool answer
+during teardown (`DOSSIER.md` §4.88, §4.93–4.94, §4.103).
+
+**The release missed the desktop targets.** With Chrome scrolling, the worst
+5 s windows were 113.2 FPS for the file results and 113.0 FPS for the edit
+(target 118). Chrome was late on 3.4–5.3% and 4.9–7.3% of frames respectively
+while reading (limit 1.1%). You may notice dropped frames even on short tasks.
+
+### Long prompts on M1 Max
 
 **M1 Max, 64 GB.** How fast a long prompt is read, with stock llama.cpp on Vulkan under Asahi,
 with a3i, and with stock llama.cpp on Metal under macOS on the same machine:
@@ -33,7 +70,10 @@ with a3i, and with stock llama.cpp on Metal under macOS on the same machine:
 | | macOS, stock llama.cpp Metal | 495.2 | 39.0 | 120 |
 
 One prompt of 3,000 to 6,400 tokens and then the answer, median of three rounds;
-FPS is the lowest eligible 5 s es2gears window.
+FPS is the lowest eligible 5 s es2gears window. The v2026.12.19 build ran at
+65,536 context on AC with 0.55–0.85 other CPU cores busy and no scripted scrolling.
+Stock rows are earlier 8,192-context measurements (`DOSSIER.md` §4.15),
+not a same-day comparison. See [`CHANGELOG.md`](CHANGELOG.md) for the release history.
 
 **With Chrome scrolling** on the same M1 Max, a3i read Qwen4 at 190.2 tokens/s
 versus 201.3 without scrolling. All three models missed Chrome’s 1.1% late-frame
@@ -117,7 +157,7 @@ minutes.
 
 ### Harness Configurations
 If `omp` or `pi` is on `PATH` or its agent directory exists, the installer copies the matching
-[router config](#omp-and-pi) only if the file is missing. 
+[router config](#harness-configurations) only if the file is missing. 
 - It does not install either harness.
 - `--no-harnesses` or `A3I_HARNESSES=0` skips both.
 - Uninstall offers to remove only copies a3i created and you have not changed.
@@ -227,6 +267,37 @@ The cache inspector:
 
 ![The a3i panel widget's popup with a model loaded, the Chat and Dashboard buttons first, conversations kept on disk](plasmoid/screenshots/popup-dark.png)
 
+
+### Short agent turns
+
+Use the normal governor on **port 8088**. If you already have the measured GGUF,
+the update picks it up at the next server start. Otherwise, on a 64 GB Mac:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/mercurious/a3i/main/install.sh | bash -s -- --models qwen38
+```
+
+Choose `Qwen3.8-27B-GGUF` in [chat](http://127.0.0.1:8088/a3i/chat) or your
+agent. No separate draft download. The router uses earlier GPU offload for
+compatible dense hybrid Qwen 27B models. On a 64 GB M1 Max it also uses the
+built-in draft head for up to three proposals at a time after checking the
+full SHA-256 at service start. The measured `Qwen3.8-27B-UD-Q4_K_XL.gguf`
+must be the only GGUF in `~/models/Qwen3.8-27B-GGUF/`. Other weights, a
+projector or a custom offload threshold keep the ordinary generation path.
+
+Both earlier offload and drafting can change answers even with greedy sampling.
+See the [short-task benchmarks](#short-agent-tasks-on-qwen38) for timings and frame rates.
+
+To switch off both, run `systemctl --user edit a3i-llama.service` and add:
+
+```ini
+[Service]
+Environment=A3I_DENSE_SHORT=0
+Environment=A3I_MTP=0
+```
+
+Then `systemctl --user restart a3i-llama`. To go back to the defaults remove
+those two lines and restart. This does not disable the ARM speedup.
 
 ## Configure
 
