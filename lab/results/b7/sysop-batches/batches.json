@@ -1,0 +1,1385 @@
+{
+ "boot": {
+  "boot_s": 5682,
+  "suspended_s": 0,
+  "suspends": 0,
+  "gpu_halts": 0,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 0,
+ "power": "AC",
+ "build": [
+  "b13019 7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2",
+  "a832a8cffac759456300709eda58e5e9faabb0b749c9b4a67903919585b75cdd  patch/ggml-vulkan-pace.patch",
+  "761a92c113c3dd52598ad94bae1c379c81fb42243e571f53c3a86befe6abf945  patch/ggml-vulkan-low-priority.patch",
+  "6e3be90bba493620d76d4eeba011bd9e52f4c21bfb82c4799d7646a684f21d12  patch/ggml-vulkan-honeykrisp-tiles.patch",
+  "f7ea7ab7a0a73586608ce13e0eea3638a133f04c3f4c61f93eaa4d77b670f4ff  patch/llama-server-cache.patch",
+  "6d273d975ce7b56637f6bb0eb0534c27e3202acbc88399d5ea06fecac2c2e289  patch/ggml-cpu-arm.patch",
+  "75568bbc6d1a66343ba442383a48f5bf42c6495196d1dd2a0360245f7e352b21  lab/perop/export-test.patch",
+  "9160951774b3ee971f0468d1a3621062ec7e822a833840ce106b6f369d5edce6  lab/perop/replay-routes.patch",
+  "ab8399fc9ace6b5398e980ea9606a88688249a3bef781cf0cb11f6850f24760f  deps/b7/continuity/bin/llama-server",
+  "89d58b0f42c686f801c65a1bb0c9e269848af3b2b99d5a724d354fefb3892931  deps/b7/continuity/bin/libllama-server-impl.so",
+  "c022da0d28cfbfbf1818428932c95ec811df2abfa47b65f0959abb22613c88d6  deps/b7/continuity/bin/libllama-common.so",
+  "6aa10e5e15ca98067648e13387e7775aa5a42ba91327668f81f94c12b0e3f1a5  deps/b7/continuity/bin/libllama.so",
+  "cbb8c94d6847a7bdc29921aa319f041598c90e3fd62fc5c86a4ede3c9da70977  deps/b7/continuity/bin/libggml-cpu-armv8.0_1.so",
+  "b7638080882e49e8ca9c6679ebf7dd81dd2224eccaacf61fb7c43a8872acfa45  deps/b7/continuity/bin/libggml-cpu-armv8.2_1.so",
+  "a7b9c767394c49ae1056ca82c3e61efe9f2c33a371df1527f479d0d3e5669d57  deps/b7/continuity/bin/libggml-cpu-armv8.2_2.so",
+  "8590c00e181fc1e7f67bfe41d8d5abba6b048c823a84ab1aa57b39803dd8794f  deps/b7/continuity/bin/libggml-cpu-armv8.2_3.so",
+  "38ec485f77b8429a82a5c735b418131d65fb1413807cf0ae5ebe951eaad58d45  deps/b7/continuity/bin/libggml-cpu-armv8.6_1.so",
+  "4322fd6cfff52d37b78d1eca2a525abaaa4db475067f4d654cff56e46ab1a50d  deps/b7/continuity/bin/libggml-cpu-armv8.6_2.so",
+  "790ffe54ca58d0b9052b561bceee509c824d99517a56ac140c8be069df4c4168  deps/b7/continuity/bin/libggml-cpu-armv9.2_1.so",
+  "16af1ba93835d85fd7d049e015269f31d4b3158042486bf62826789f4de04ca9  deps/b7/continuity/bin/libggml-cpu-armv9.2_2.so",
+  "70478d8b651632daa0f5e7beb25b2aad267748d8e222d3efbfdd7a7f4497bd41  deps/b7/continuity/bin/test-backend-ops",
+  "8f9ef7abf8a705760dd9f76a591220196e8ab903fcfce69fa8fa824d5fb40203  deps/b7/continuity/bin/libggml-base.so",
+  "0a42a16f541bc9e02ff4c6e23f317d43c67f0d5a43d3bb4f3a4756f3f86ea188  deps/b7/continuity/bin/libggml-vulkan.so"
+ ],
+ "runs": [
+  {
+   "name": "products",
+   "started": "2026-12-20T11:17:39-0500",
+   "capture": "89724cb83a5172a66bd6c534211ebd7a3fa4c98eff9279d3d0bb3c88f2f1d93c",
+   "selected": {
+    "195": {
+     "ffn_moe_gate-0#71": {
+      "layer": 3,
+      "nodes": 48,
+      "active": 137,
+      "hottest": 108,
+      "tiles": {
+       "16": 190,
+       "32": 152,
+       "64": 141
+      }
+     },
+     "ffn_moe_gate-24#72": {
+      "layer": 25,
+      "nodes": 30,
+      "active": 118,
+      "hottest": 187,
+      "tiles": {
+       "16": 172,
+       "32": 137,
+       "64": 125
+      }
+     },
+     "ffn_moe_down-0#74": {
+      "layer": 3,
+      "nodes": 16,
+      "active": 137,
+      "hottest": 108,
+      "tiles": {
+       "16": 190,
+       "32": 152,
+       "64": 141
+      }
+     },
+     "ffn_moe_down-16#75": {
+      "layer": 30,
+      "nodes": 23,
+      "active": 124,
+      "hottest": 123,
+      "tiles": {
+       "16": 177,
+       "32": 141,
+       "64": 128
+      }
+     }
+    },
+    "204": {
+     "ffn_moe_gate-0#71": {
+      "layer": 3,
+      "nodes": 48,
+      "active": 138,
+      "hottest": 110,
+      "tiles": {
+       "16": 194,
+       "32": 155,
+       "64": 143
+      }
+     },
+     "ffn_moe_gate-24#72": {
+      "layer": 36,
+      "nodes": 30,
+      "active": 122,
+      "hottest": 135,
+      "tiles": {
+       "16": 189,
+       "32": 145,
+       "64": 127
+      }
+     },
+     "ffn_moe_down-0#74": {
+      "layer": 3,
+      "nodes": 16,
+      "active": 138,
+      "hottest": 110,
+      "tiles": {
+       "16": 194,
+       "32": 155,
+       "64": 143
+      }
+     },
+     "ffn_moe_down-16#75": {
+      "layer": 30,
+      "nodes": 23,
+      "active": 125,
+      "hottest": 127,
+      "tiles": {
+       "16": 180,
+       "32": 142,
+       "64": 129
+      }
+     }
+    },
+    "331": {
+     "ffn_moe_gate-0#71": {
+      "layer": 5,
+      "nodes": 48,
+      "active": 167,
+      "hottest": 174,
+      "tiles": {
+       "16": 270,
+       "32": 199,
+       "64": 175
+      }
+     },
+     "ffn_moe_gate-24#72": {
+      "layer": 30,
+      "nodes": 30,
+      "active": 150,
+      "hottest": 167,
+      "tiles": {
+       "16": 258,
+       "32": 189,
+       "64": 162
+      }
+     },
+     "ffn_moe_down-0#74": {
+      "layer": 5,
+      "nodes": 16,
+      "active": 167,
+      "hottest": 174,
+      "tiles": {
+       "16": 270,
+       "32": 199,
+       "64": 175
+      }
+     },
+     "ffn_moe_down-16#75": {
+      "layer": 21,
+      "nodes": 23,
+      "active": 156,
+      "hottest": 123,
+      "tiles": {
+       "16": 259,
+       "32": 192,
+       "64": 165
+      }
+     }
+    }
+   },
+   "env": {
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin",
+    "A3I_ROUTE_DIR": "/home/dave/a3i/deps/b7/continuity/tmp8tvetrds",
+    "TEST_ARG_PARALLEL_WORKERS": "1"
+   },
+   "mapped": {
+    "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+    "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "77f7f56c8330d75c82370db5d323002094a38e39af1868d345e202c6cc3815d3"
+   },
+   "cpu": {
+    "/home/dave/a3i/lab/llama-paced/bin/libggml-cpu-armv8.2_2.so": "97b883f4c3ace3a6e15f0d34da18e55347bc497a970cc1aade32a466894e95bd"
+   },
+   "exit": 0,
+   "shapes": 57,
+   "passed": 57,
+   "boot": {
+    "boot_s": 5765,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 0,
+    "oom_kills": 0
+   },
+   "wall_s": 57.31,
+   "power": {
+    "Total System Power": 38.81,
+    "AC Input Power": 38.86,
+    "3.8 V Rail Power": 8.54,
+    "Heatpipe Power": 24.82,
+    "Fan 1 rpm": 2316.47,
+    "Fan 2 rpm": 2501.25,
+    "NAND Flash Temperature C": 39.72,
+    "Battery Hotspot C": 32.21,
+    "Charge Regulator Temp C": 50.62,
+    "WiFi/BT Module Temp C": 57.04,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 228
+   },
+   "other_cpu_cores": 0.33,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "placement-512",
+   "started": "2026-12-20T11:18:36-0500",
+   "floor": 512,
+   "cases": {
+    "details": {
+     "nodes": {
+      "GET_ROWS CPU": 242,
+      "REPEAT Vulka": 1,
+      "RMS_NORM Vulka": 142,
+      "MUL Vulka": 224,
+      "MUL_MAT CPU": 1032,
+      "SCALE CPU": 387,
+      "SILU CPU": 223,
+      "DSV4_HC_PR CPU": 160,
+      "FILL CPU": 172,
+      "CPY CPU": 366,
+      "CONCAT CPU": 81,
+      "SSM_CONV CPU": 60,
+      "RMS_NORM CPU": 286,
+      "ADD CPU": 729,
+      "SOFTPLUS CPU": 60,
+      "MUL CPU": 392,
+      "SIGMOID CPU": 226,
+      "GATED_DELT CPU": 60,
+      "SIGMOID Vulka": 158,
+      "SCALE Vulka": 79,
+      "DSV4_HC_PO Vulka": 78,
+      "SOFT_MAX CPU": 80,
+      "ARGSORT CPU": 80,
+      "SUM_ROWS CPU": 81,
+      "CLAMP CPU": 81,
+      "DIV CPU": 80,
+      "MUL_MAT_ID CPU": 240,
+      "SWIGLU CPU": 160,
+      "REPEAT CPU": 3,
+      "ADD Vulka": 41,
+      "SUM_ROWS Vulka": 1,
+      "SGN Vulka": 1,
+      "ABS Vulka": 1,
+      "CLAMP Vulka": 1,
+      "SQRT Vulka": 1,
+      "CONCAT Vulka": 1,
+      "IM2COL CPU": 2,
+      "CONT Vulka": 11,
+      "SILU Vulka": 1,
+      "SET_ROWS CPU": 80,
+      "CONT CPU": 33,
+      "ROPE CPU": 50,
+      "ROPE Vulka": 30,
+      "GET_ROWS Vulka": 10,
+      "FILL Vulka": 10,
+      "LIGHTNING_ Vulka": 10,
+      "TOP_K Vulka": 10,
+      "TOP_K_MASK Vulka": 10,
+      "FLASH_ATTN Vulka": 10,
+      "DSV4_HC_PO CPU": 82,
+      "SGN CPU": 1,
+      "ABS CPU": 1,
+      "SQRT CPU": 1,
+      "LIGHTNING_ CPU": 10,
+      "TOP_K CPU": 10,
+      "TOP_K_MASK CPU": 10,
+      "FLASH_ATTN CPU": 10
+     },
+     "splits": {
+      "CPU": 143,
+      "Vulkan0": 283
+     },
+     "inputs": {
+      "CPU": 211,
+      "Vulkan0": 529
+     },
+     "timings": {
+      "cache_n": 2100,
+      "prompt_n": 335,
+      "prompt_ms": 11031.702,
+      "prompt_per_token_ms": 32.930453731343285,
+      "prompt_per_second": 30.367027680769482,
+      "predicted_n": 1,
+      "predicted_ms": 0.001,
+      "predicted_per_token_ms": 0.0,
+      "predicted_per_second": 0.0
+     },
+     "first_ids": [
+      248058
+     ],
+     "digest": "349b6d6aaaf743cc732ccdd79120042e831b95a2aca541dbe89f522bfdd7e96d",
+     "submits": 361
+    },
+    "state": {
+     "nodes": {
+      "GET_ROWS CPU": 242,
+      "REPEAT Vulka": 1,
+      "RMS_NORM Vulka": 132,
+      "MUL Vulka": 214,
+      "MUL_MAT CPU": 1032,
+      "SCALE CPU": 387,
+      "SILU CPU": 223,
+      "DSV4_HC_PR CPU": 160,
+      "FILL CPU": 172,
+      "CPY CPU": 366,
+      "CONCAT CPU": 81,
+      "SSM_CONV CPU": 60,
+      "RMS_NORM CPU": 296,
+      "ADD CPU": 729,
+      "SOFTPLUS CPU": 60,
+      "MUL CPU": 402,
+      "SIGMOID CPU": 226,
+      "GATED_DELT CPU": 60,
+      "SIGMOID Vulka": 158,
+      "SCALE Vulka": 79,
+      "DSV4_HC_PO Vulka": 78,
+      "SOFT_MAX CPU": 80,
+      "ARGSORT CPU": 80,
+      "SUM_ROWS CPU": 81,
+      "CLAMP CPU": 81,
+      "DIV CPU": 80,
+      "MUL_MAT_ID CPU": 240,
+      "SWIGLU CPU": 160,
+      "REPEAT CPU": 3,
+      "ADD Vulka": 41,
+      "SUM_ROWS Vulka": 1,
+      "SGN Vulka": 1,
+      "ABS Vulka": 1,
+      "CLAMP Vulka": 1,
+      "SQRT Vulka": 1,
+      "CONCAT Vulka": 1,
+      "IM2COL CPU": 2,
+      "CONT Vulka": 11,
+      "SILU Vulka": 1,
+      "SET_ROWS CPU": 80,
+      "CONT CPU": 33,
+      "ROPE CPU": 60,
+      "ROPE Vulka": 20,
+      "GET_ROWS Vulka": 10,
+      "FILL Vulka": 10,
+      "LIGHTNING_ Vulka": 10,
+      "TOP_K Vulka": 10,
+      "TOP_K_MASK Vulka": 10,
+      "FLASH_ATTN Vulka": 10,
+      "DSV4_HC_PO CPU": 82,
+      "SGN CPU": 1,
+      "ABS CPU": 1,
+      "SQRT CPU": 1,
+      "LIGHTNING_ CPU": 10,
+      "TOP_K CPU": 10,
+      "TOP_K_MASK CPU": 10,
+      "FLASH_ATTN CPU": 10
+     },
+     "splits": {
+      "CPU": 133,
+      "Vulkan0": 263
+     },
+     "inputs": {
+      "CPU": 201,
+      "Vulkan0": 509
+     },
+     "timings": {
+      "cache_n": 2460,
+      "prompt_n": 199,
+      "prompt_ms": 7066.398,
+      "prompt_per_token_ms": 35.509537688442215,
+      "prompt_per_second": 28.16144802486359,
+      "predicted_n": 1,
+      "predicted_ms": 0.001,
+      "predicted_per_token_ms": 0.0,
+      "predicted_per_second": 0.0
+     },
+     "first_ids": [
+      248058
+     ],
+     "digest": "46e78708e0724fd585a55a543f4052dcd8a01386091d62669dd4182fa42834e7",
+     "submits": 295
+    },
+    "answer": {
+     "nodes": {
+      "GET_ROWS CPU": 252,
+      "REPEAT CPU": 4,
+      "RMS_NORM CPU": 388,
+      "MUL CPU": 546,
+      "MUL_MAT CPU": 1032,
+      "SCALE CPU": 466,
+      "SILU CPU": 224,
+      "DSV4_HC_PR CPU": 160,
+      "FILL CPU": 182,
+      "CPY CPU": 366,
+      "CONCAT CPU": 82,
+      "SSM_CONV CPU": 60,
+      "ADD CPU": 770,
+      "SOFTPLUS CPU": 60,
+      "SIGMOID CPU": 354,
+      "GATED_DELT CPU": 60,
+      "RMS_NORM Vulka": 40,
+      "MUL Vulka": 70,
+      "SIGMOID Vulka": 30,
+      "DSV4_HC_PO CPU": 160,
+      "SOFT_MAX CPU": 80,
+      "ARGSORT CPU": 80,
+      "SUM_ROWS CPU": 82,
+      "CLAMP CPU": 82,
+      "DIV CPU": 80,
+      "MUL_MAT_ID CPU": 240,
+      "SWIGLU CPU": 160,
+      "SGN CPU": 2,
+      "ABS CPU": 2,
+      "SQRT CPU": 2,
+      "IM2COL CPU": 2,
+      "CONT CPU": 44,
+      "SET_ROWS CPU": 80,
+      "ROPE CPU": 70,
+      "ROPE Vulka": 10,
+      "LIGHTNING_ CPU": 20,
+      "TOP_K CPU": 20,
+      "TOP_K_MASK CPU": 20,
+      "FLASH_ATTN CPU": 20
+     },
+     "splits": {
+      "CPU": 42,
+      "Vulkan0": 80
+     },
+     "inputs": {
+      "CPU": 40,
+      "Vulkan0": 111
+     },
+     "timings": {
+      "cache_n": 2685,
+      "prompt_n": 82,
+      "prompt_ms": 3641.819,
+      "prompt_per_token_ms": 44.41242682926829,
+      "prompt_per_second": 22.516220602945946,
+      "predicted_n": 1,
+      "predicted_ms": 0.001,
+      "predicted_per_token_ms": 0.0,
+      "predicted_per_second": 0.0
+     },
+     "first_ids": [
+      76819
+     ],
+     "digest": "63881c2c7e115dc1d50e5e4acf7164c148150c0bca273017b47f3fc958c01eb4",
+     "submits": 0
+    }
+   },
+   "router": [
+    "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+    "--models-dir",
+    "/home/dave/models",
+    "--models-preset",
+    "/run/user/1000/a3i-b7-icbrry99/models.ini",
+    "--models-max",
+    "1",
+    "-c",
+    "65536",
+    "--parallel",
+    "1",
+    "--flash-attn",
+    "on",
+    "--fit",
+    "off",
+    "--slot-save-path",
+    "/run/user/1000/a3i-b7-icbrry99/slots",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18733",
+    "-lv",
+    "5"
+   ],
+   "proxy": [
+    "/home/dave/a3i/deps/b7/gov-continuity/release/a3i-governor",
+    "--listen",
+    "127.0.0.1:18735",
+    "--upstream",
+    "http://127.0.0.1:18733",
+    "--ctl",
+    "/run/user/1000/a3i-gate1-pace",
+    "--slot-dir",
+    "/run/user/1000/a3i-b7-icbrry99/slots",
+    "--slot-cache-gb",
+    "0",
+    "--budget-us",
+    "8000",
+    "--idle-s",
+    "0"
+   ],
+   "env": {
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+    "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin",
+    "GGML_SCHED_DEBUG": "2"
+   },
+   "preset": "; Written by a3i-presets at every start of a3i-llama: edits here are lost.\nversion = 1\n\n[*]\nngl = -1\n\n[Inkling-2-Mini-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen3.8-27B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen4-35B-A3B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[flint-v1.1-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n",
+   "mtp": false,
+   "workers": [
+    {
+     "model": "Qwen4-35B-A3B-GGUF",
+     "pid": 34748,
+     "load_s": 12.298709572999542,
+     "args": [
+      "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+      "--host",
+      "127.0.0.1",
+      "--log-colors",
+      "off",
+      "--port",
+      "39527",
+      "--slot-save-path",
+      "/run/user/1000/a3i-b7-icbrry99/slots",
+      "--alias",
+      "Qwen4-35B-A3B-GGUF",
+      "--batch-size",
+      "4096",
+      "--ctx-size",
+      "65536",
+      "--flash-attn",
+      "on",
+      "--fit",
+      "off",
+      "--log-verbosity",
+      "5",
+      "--model",
+      "/home/dave/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+      "--n-gpu-layers",
+      "0",
+      "--parallel",
+      "1",
+      "--threads",
+      "6",
+      "--threads-batch",
+      "4",
+      "--ubatch-size",
+      "4096"
+     ],
+     "env": {
+      "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+      "GGML_OP_OFFLOAD_MIN_BATCH": "512",
+      "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+      "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin"
+     },
+     "mapped": {
+      "/home/dave/a3i/lab/llama-paced/bin/llama-server": "4ebaedd1b05e728c0f9fbc25f236eee7b9582013d3847c7b72cd4e2a06da4487",
+      "/home/dave/a3i/lab/llama-paced/bin/libggml-cpu-armv8.2_2.so": "97b883f4c3ace3a6e15f0d34da18e55347bc497a970cc1aade32a466894e95bd",
+      "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+      "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "77f7f56c8330d75c82370db5d323002094a38e39af1868d345e202c6cc3815d3",
+      "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+      "/home/dave/a3i/lab/llama-paced/bin/libggml-base.so.1.2.0": "817b92c4478a43a64ad4ef94becc74efb144d84adce72bf992e5fed2019775cd",
+      "/home/dave/a3i/lab/llama-paced/bin/libllama.so.1.1.1": "306a3a4cba41fb76273a1c2e6ff4f8840b15d2c3c6d2574afa19147890ba3f74",
+      "/home/dave/a3i/lab/llama-paced/bin/libllama-common.so.1.1.1": "a76bf7e95cb8194d6528365427e0509f957448edf32d82a5855ab8ff050d659b",
+      "/home/dave/a3i/lab/llama-paced/bin/libllama-server-impl.so": "d9a70699f5d03990204d809bfcbb55349e7149e44a7509155f778bdf9180b83a"
+     },
+     "mem_available_gb": 17.45
+    }
+   ],
+   "boot": {
+    "boot_s": 5836,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 0,
+    "oom_kills": 0
+   },
+   "wall_s": 71.75,
+   "power": {
+    "Total System Power": 60.78,
+    "AC Input Power": 52.04,
+    "3.8 V Rail Power": 10.94,
+    "Heatpipe Power": 41.88,
+    "Fan 1 rpm": 2973.21,
+    "Fan 2 rpm": 3210.51,
+    "NAND Flash Temperature C": 40.52,
+    "Battery Hotspot C": 32.43,
+    "Charge Regulator Temp C": 54.31,
+    "WiFi/BT Module Temp C": 61.51,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 284
+   },
+   "other_cpu_cores": 0.49,
+   "gpu_timeouts": 0
+  },
+  {
+   "name": "placement-128",
+   "started": "2026-12-20T11:19:48-0500",
+   "floor": 128,
+   "cases": {
+    "details": {
+     "nodes": {
+      "GET_ROWS CPU": 200,
+      "REPEAT Vulka": 2,
+      "RMS_NORM Vulka": 203,
+      "MUL Vulka": 353,
+      "MUL_MAT Vulka": 506,
+      "SCALE Vulka": 219,
+      "SILU Vulka": 110,
+      "DSV4_HC_PR Vulka": 79,
+      "FILL CPU": 152,
+      "CPY CPU": 366,
+      "CONCAT Vulka": 41,
+      "SSM_CONV Vulka": 30,
+      "ADD Vulka": 344,
+      "SOFTPLUS Vulka": 30,
+      "SIGMOID Vulka": 219,
+      "GATED_DELT Vulka": 30,
+      "DSV4_HC_PO Vulka": 79,
+      "SOFT_MAX Vulka": 39,
+      "ARGSORT Vulka": 39,
+      "GET_ROWS Vulka": 52,
+      "SUM_ROWS Vulka": 40,
+      "CLAMP Vulka": 40,
+      "DIV Vulka": 39,
+      "MUL_MAT_ID Vulka": 117,
+      "SWIGLU Vulka": 78,
+      "SGN Vulka": 1,
+      "ABS Vulka": 1,
+      "SQRT Vulka": 1,
+      "IM2COL Vulka": 1,
+      "CONT Vulka": 11,
+      "FILL Vulka": 30,
+      "SET_ROWS CPU": 80,
+      "CONT CPU": 33,
+      "ADD CPU": 426,
+      "SCALE CPU": 247,
+      "RMS_NORM CPU": 225,
+      "MUL CPU": 263,
+      "ROPE CPU": 50,
+      "ROPE Vulka": 30,
+      "LIGHTNING_ Vulka": 10,
+      "TOP_K Vulka": 10,
+      "TOP_K_MASK Vulka": 10,
+      "FLASH_ATTN Vulka": 10,
+      "MUL_MAT CPU": 526,
+      "SILU CPU": 114,
+      "DSV4_HC_PR CPU": 81,
+      "SOFT_MAX CPU": 41,
+      "ARGSORT CPU": 41,
+      "SUM_ROWS CPU": 42,
+      "CLAMP CPU": 42,
+      "DIV CPU": 41,
+      "MUL_MAT_ID CPU": 123,
+      "SWIGLU CPU": 82,
+      "SIGMOID CPU": 165,
+      "DSV4_HC_PO CPU": 81,
+      "REPEAT CPU": 2,
+      "CONCAT CPU": 41,
+      "SSM_CONV CPU": 30,
+      "SOFTPLUS CPU": 30,
+      "GATED_DELT CPU": 30,
+      "SGN CPU": 1,
+      "ABS CPU": 1,
+      "SQRT CPU": 1,
+      "IM2COL CPU": 1,
+      "LIGHTNING_ CPU": 10,
+      "TOP_K CPU": 10,
+      "TOP_K_MASK CPU": 10,
+      "FLASH_ATTN CPU": 10
+     },
+     "splits": {
+      "CPU": 145,
+      "Vulkan0": 927
+     },
+     "inputs": {
+      "CPU": 123,
+      "Vulkan0": 1047
+     },
+     "timings": {
+      "cache_n": 2100,
+      "prompt_n": 335,
+      "prompt_ms": 3688.499,
+      "prompt_per_token_ms": 11.010444776119403,
+      "prompt_per_second": 90.82285233098885,
+      "predicted_n": 1,
+      "predicted_ms": 0.001,
+      "predicted_per_token_ms": 0.0,
+      "predicted_per_second": 0.0
+     },
+     "first_ids": [
+      248058
+     ],
+     "digest": "349b6d6aaaf743cc732ccdd79120042e831b95a2aca541dbe89f522bfdd7e96d",
+     "submits": 244
+    },
+    "state": {
+     "nodes": {
+      "GET_ROWS CPU": 200,
+      "REPEAT Vulka": 2,
+      "RMS_NORM Vulka": 203,
+      "MUL Vulka": 353,
+      "MUL_MAT Vulka": 506,
+      "SCALE Vulka": 219,
+      "SILU Vulka": 110,
+      "DSV4_HC_PR Vulka": 79,
+      "FILL CPU": 152,
+      "CPY CPU": 366,
+      "CONCAT Vulka": 41,
+      "SSM_CONV Vulka": 30,
+      "ADD Vulka": 344,
+      "SOFTPLUS Vulka": 30,
+      "SIGMOID Vulka": 219,
+      "GATED_DELT Vulka": 30,
+      "DSV4_HC_PO Vulka": 79,
+      "SOFT_MAX Vulka": 39,
+      "ARGSORT Vulka": 39,
+      "GET_ROWS Vulka": 52,
+      "SUM_ROWS Vulka": 40,
+      "CLAMP Vulka": 40,
+      "DIV Vulka": 39,
+      "MUL_MAT_ID Vulka": 117,
+      "SWIGLU Vulka": 78,
+      "SGN Vulka": 1,
+      "ABS Vulka": 1,
+      "SQRT Vulka": 1,
+      "IM2COL Vulka": 1,
+      "CONT Vulka": 11,
+      "FILL Vulka": 30,
+      "SET_ROWS CPU": 80,
+      "CONT CPU": 33,
+      "ADD CPU": 426,
+      "SCALE CPU": 247,
+      "RMS_NORM CPU": 225,
+      "MUL CPU": 263,
+      "ROPE CPU": 50,
+      "ROPE Vulka": 30,
+      "LIGHTNING_ Vulka": 10,
+      "TOP_K Vulka": 10,
+      "TOP_K_MASK Vulka": 10,
+      "FLASH_ATTN Vulka": 10,
+      "MUL_MAT CPU": 526,
+      "SILU CPU": 114,
+      "DSV4_HC_PR CPU": 81,
+      "SOFT_MAX CPU": 41,
+      "ARGSORT CPU": 41,
+      "SUM_ROWS CPU": 42,
+      "CLAMP CPU": 42,
+      "DIV CPU": 41,
+      "MUL_MAT_ID CPU": 123,
+      "SWIGLU CPU": 82,
+      "SIGMOID CPU": 165,
+      "DSV4_HC_PO CPU": 81,
+      "REPEAT CPU": 2,
+      "CONCAT CPU": 41,
+      "SSM_CONV CPU": 30,
+      "SOFTPLUS CPU": 30,
+      "GATED_DELT CPU": 30,
+      "SGN CPU": 1,
+      "ABS CPU": 1,
+      "SQRT CPU": 1,
+      "IM2COL CPU": 1,
+      "LIGHTNING_ CPU": 10,
+      "TOP_K CPU": 10,
+      "TOP_K_MASK CPU": 10,
+      "FLASH_ATTN CPU": 10
+     },
+     "splits": {
+      "CPU": 145,
+      "Vulkan0": 927
+     },
+     "inputs": {
+      "CPU": 123,
+      "Vulkan0": 1047
+     },
+     "timings": {
+      "cache_n": 2460,
+      "prompt_n": 199,
+      "prompt_ms": 3018.267,
+      "prompt_per_token_ms": 15.167170854271356,
+      "prompt_per_second": 65.9318741516241,
+      "predicted_n": 1,
+      "predicted_ms": 0.001,
+      "predicted_per_token_ms": 0.0,
+      "predicted_per_second": 0.0
+     },
+     "first_ids": [
+      248058
+     ],
+     "digest": "46e78708e0724fd585a55a543f4052dcd8a01386091d62669dd4182fa42834e7",
+     "submits": 114
+    },
+    "answer": {
+     "nodes": {
+      "GET_ROWS CPU": 242,
+      "REPEAT Vulka": 1,
+      "RMS_NORM Vulka": 142,
+      "MUL Vulka": 284,
+      "MUL_MAT CPU": 1032,
+      "SCALE CPU": 387,
+      "SILU CPU": 223,
+      "DSV4_HC_PR CPU": 160,
+      "FILL CPU": 172,
+      "CPY CPU": 366,
+      "CONCAT CPU": 81,
+      "SSM_CONV CPU": 60,
+      "RMS_NORM CPU": 286,
+      "ADD CPU": 729,
+      "SOFTPLUS CPU": 60,
+      "MUL CPU": 332,
+      "SIGMOID CPU": 196,
+      "GATED_DELT CPU": 60,
+      "SIGMOID Vulka": 188,
+      "SCALE Vulka": 79,
+      "DSV4_HC_PO Vulka": 78,
+      "SOFT_MAX CPU": 80,
+      "ARGSORT CPU": 80,
+      "SUM_ROWS CPU": 81,
+      "CLAMP CPU": 81,
+      "DIV CPU": 80,
+      "MUL_MAT_ID CPU": 240,
+      "SWIGLU CPU": 160,
+      "REPEAT CPU": 3,
+      "ADD Vulka": 41,
+      "SUM_ROWS Vulka": 1,
+      "SGN Vulka": 1,
+      "ABS Vulka": 1,
+      "CLAMP Vulka": 1,
+      "SQRT Vulka": 1,
+      "CONCAT Vulka": 1,
+      "IM2COL CPU": 2,
+      "CONT Vulka": 11,
+      "SILU Vulka": 1,
+      "SET_ROWS CPU": 80,
+      "CONT CPU": 33,
+      "ROPE CPU": 50,
+      "ROPE Vulka": 30,
+      "GET_ROWS Vulka": 10,
+      "FILL Vulka": 10,
+      "LIGHTNING_ Vulka": 10,
+      "TOP_K Vulka": 10,
+      "TOP_K_MASK Vulka": 10,
+      "FLASH_ATTN Vulka": 10,
+      "DSV4_HC_PO CPU": 82,
+      "SGN CPU": 1,
+      "ABS CPU": 1,
+      "SQRT CPU": 1,
+      "LIGHTNING_ CPU": 10,
+      "TOP_K CPU": 10,
+      "TOP_K_MASK CPU": 10,
+      "FLASH_ATTN CPU": 10
+     },
+     "splits": {
+      "CPU": 173,
+      "Vulkan0": 313
+     },
+     "inputs": {
+      "CPU": 241,
+      "Vulkan0": 619
+     },
+     "timings": {
+      "cache_n": 2685,
+      "prompt_n": 82,
+      "prompt_ms": 3130.412,
+      "prompt_per_token_ms": 38.17575609756097,
+      "prompt_per_second": 26.194635083177552,
+      "predicted_n": 1,
+      "predicted_ms": 0.001,
+      "predicted_per_token_ms": 0.0,
+      "predicted_per_second": 0.0
+     },
+     "first_ids": [
+      76819
+     ],
+     "digest": "63881c2c7e115dc1d50e5e4acf7164c148150c0bca273017b47f3fc958c01eb4",
+     "submits": 0
+    }
+   },
+   "router": [
+    "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+    "--models-dir",
+    "/home/dave/models",
+    "--models-preset",
+    "/run/user/1000/a3i-b7-2x38est4/models.ini",
+    "--models-max",
+    "1",
+    "-c",
+    "65536",
+    "--parallel",
+    "1",
+    "--flash-attn",
+    "on",
+    "--fit",
+    "off",
+    "--slot-save-path",
+    "/run/user/1000/a3i-b7-2x38est4/slots",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18733",
+    "-lv",
+    "5"
+   ],
+   "proxy": [
+    "/home/dave/a3i/deps/b7/gov-continuity/release/a3i-governor",
+    "--listen",
+    "127.0.0.1:18735",
+    "--upstream",
+    "http://127.0.0.1:18733",
+    "--ctl",
+    "/run/user/1000/a3i-gate1-pace",
+    "--slot-dir",
+    "/run/user/1000/a3i-b7-2x38est4/slots",
+    "--slot-cache-gb",
+    "0",
+    "--budget-us",
+    "8000",
+    "--idle-s",
+    "0"
+   ],
+   "env": {
+    "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+    "GGML_OP_OFFLOAD_MIN_BATCH": "128",
+    "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+    "GGML_VK_PACE_BUDGET_US": "8000",
+    "GGML_VK_PACE_HEAVY_GRAPHS": "1",
+    "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin",
+    "GGML_SCHED_DEBUG": "2"
+   },
+   "preset": "; Written by a3i-presets at every start of a3i-llama: edits here are lost.\nversion = 1\n\n[*]\nngl = -1\n\n[Inkling-2-Mini-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen3.8-27B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[Qwen4-35B-A3B-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n\n[flint-v1.1-GGUF]\nngl = 0\nb = 4096\nub = 4096\nt = 6\ntb = 4\n",
+   "mtp": false,
+   "workers": [
+    {
+     "model": "Qwen4-35B-A3B-GGUF",
+     "pid": 35216,
+     "load_s": 13.310567640000045,
+     "args": [
+      "/home/dave/a3i/lab/llama-paced/bin/llama-server",
+      "--host",
+      "127.0.0.1",
+      "--log-colors",
+      "off",
+      "--port",
+      "45027",
+      "--slot-save-path",
+      "/run/user/1000/a3i-b7-2x38est4/slots",
+      "--alias",
+      "Qwen4-35B-A3B-GGUF",
+      "--batch-size",
+      "4096",
+      "--ctx-size",
+      "65536",
+      "--flash-attn",
+      "on",
+      "--fit",
+      "off",
+      "--log-verbosity",
+      "5",
+      "--model",
+      "/home/dave/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+      "--n-gpu-layers",
+      "0",
+      "--parallel",
+      "1",
+      "--threads",
+      "6",
+      "--threads-batch",
+      "4",
+      "--ubatch-size",
+      "4096"
+     ],
+     "env": {
+      "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+      "GGML_OP_OFFLOAD_MIN_BATCH": "128",
+      "GGML_VK_PACE_CTL": "/run/user/1000/a3i-gate1-pace",
+      "LD_LIBRARY_PATH": "/home/dave/a3i/lab/llama-paced/bin"
+     },
+     "mapped": {
+      "/home/dave/a3i/lab/llama-paced/bin/llama-server": "4ebaedd1b05e728c0f9fbc25f236eee7b9582013d3847c7b72cd4e2a06da4487",
+      "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "77f7f56c8330d75c82370db5d323002094a38e39af1868d345e202c6cc3815d3",
+      "/home/dave/a3i/lab/llama-paced/bin/libggml-cpu-armv8.2_2.so": "97b883f4c3ace3a6e15f0d34da18e55347bc497a970cc1aade32a466894e95bd",
+      "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+      "/usr/lib64/libomp.so": "9d78066e99c80b234c77fe080d4e6b3ed338ee39158e377a0e88c485addb2ddb",
+      "/home/dave/a3i/lab/llama-paced/bin/libggml-base.so.1.2.0": "817b92c4478a43a64ad4ef94becc74efb144d84adce72bf992e5fed2019775cd",
+      "/home/dave/a3i/lab/llama-paced/bin/libllama.so.1.1.1": "306a3a4cba41fb76273a1c2e6ff4f8840b15d2c3c6d2574afa19147890ba3f74",
+      "/home/dave/a3i/lab/llama-paced/bin/libllama-common.so.1.1.1": "a76bf7e95cb8194d6528365427e0509f957448edf32d82a5855ab8ff050d659b",
+      "/home/dave/a3i/lab/llama-paced/bin/libllama-server-impl.so": "d9a70699f5d03990204d809bfcbb55349e7149e44a7509155f778bdf9180b83a"
+     },
+     "mem_available_gb": 17.37
+    }
+   ],
+   "boot": {
+    "boot_s": 5898,
+    "suspended_s": 0,
+    "suspends": 0,
+    "gpu_halts": 0,
+    "oom_kills": 0
+   },
+   "wall_s": 61.62,
+   "power": {
+    "Total System Power": 68.45,
+    "AC Input Power": 55.96,
+    "3.8 V Rail Power": 11.99,
+    "Heatpipe Power": 46.07,
+    "Fan 1 rpm": 5002.31,
+    "Fan 2 rpm": 5401.27,
+    "NAND Flash Temperature C": 41.26,
+    "Battery Hotspot C": 32.65,
+    "Charge Regulator Temp C": 57.83,
+    "WiFi/BT Module Temp C": 65.3,
+    "Backlight apple-panel-bl %": 100.0,
+    "samples": 245
+   },
+   "other_cpu_cores": 0.59,
+   "gpu_timeouts": 0
+  }
+ ],
+ "machine": {
+  "chrome_version": "Google Chrome 159.0.8154.112",
+  "kernel": "7.3.4-dpalt6.asahi.fc45.aarch64+16k",
+  "preemption": true,
+  "mesa": "Mesa 26.3.2",
+  "mesa_rpm": "mesa-vulkan-drivers-26.3.2-2.fc45.aarch64",
+  "boot": {
+   "boot_s": 5682,
+   "suspended_s": 0,
+   "suspends": 0,
+   "gpu_halts": 0,
+   "oom_kills": 0
+  },
+  "llama_server_stock": "version: 1.1.1-dev (build 13019, commit 2b6867fad)",
+  "llama_server_paced": "version: 1.1.1-dev (build 1, commit 7f6ead1)",
+  "paced_vulkan_sha256": "77f7f56c8330d75c82370db5d323002094a38e39af1868d345e202c6cc3815d3",
+  "a3i_commit": "0759100",
+  "governor_commit": "2dacc62"
+ },
+ "governor": "1dcc23cf2cfb46fbed60b46cbefb24c1cc7272ff67a9a20c2c9766af47ab420c",
+ "presets": "d0308f48e488f68c2cfd44f14f03bbe21d55b5c97007875d06b3ab51ca273efb",
+ "files": {
+  "qwen4": {
+   "Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
+   "Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+  }
+ },
+ "inputs": [
+  {
+   "stream": true,
+   "return_progress": true,
+   "timings_per_token": true,
+   "temperature": 0,
+   "seed": 42,
+   "model": "Qwen4-35B-A3B-GGUF",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are a storage operator. Use inspect once per requested path, one call at a time without commentary. Never modify anything."
+    },
+    {
+     "role": "user",
+     "content": "November audit of /archive (closed). Record these dispositions for handoff; no action needed.\n2026-11-01 | /archive/maple/raw | 423 MiB allocated, 28 objects | Keep the original captures until the second copy is verified. Reviewed by the maple storage team; ticket A-7101 closed.\n2026-11-02 | /archive/maple/delivery | 446 MiB allocated, 29 objects | Hold the signed package until acceptance is recorded. Reviewed by the maple storage team; ticket A-7102 closed.\n2026-11-03 | /archive/maple/scratch | 469 MiB allocated, 30 objects | Temporary render passes cleared after successful publication. Reviewed by the maple storage team; ticket A-7103 closed.\n2026-11-04 | /archive/maple/index | 492 MiB allocated, 31 objects | Search metadata rebuilt from the approved source list. Reviewed by the maple storage team; ticket A-7104 closed.\n2026-11-05 | /archive/maple/restore | 515 MiB allocated, 32 objects | Retain the last known good backup through the next drill. Reviewed by the maple storage team; ticket A-7105 closed.\n2026-11-06 | /archive/ash/raw | 538 MiB allocated, 33 objects | Keep the original captures until the second copy is verified. Reviewed by the ash storage team; ticket A-7106 closed.\n2026-11-07 | /archive/ash/delivery | 561 MiB allocated, 34 objects | Hold the signed package until acceptance is recorded. Reviewed by the ash storage team; ticket A-7107 closed.\n2026-11-08 | /archive/ash/scratch | 584 MiB allocated, 35 objects | Temporary render passes cleared after successful publication. Reviewed by the ash storage team; ticket A-7108 closed.\n2026-11-09 | /archive/ash/index | 607 MiB allocated, 36 objects | Search metadata rebuilt from the approved source list. Reviewed by the ash storage team; ticket A-7109 closed.\n2026-11-10 | /archive/ash/restore | 630 MiB allocated, 37 objects | Retain the last known good backup through the next drill. Reviewed by the ash storage team; ticket A-7110 closed.\n2026-11-11 | /archive/pine/raw | 653 MiB allocated, 38 objects | Keep the original captures until the second copy is verified. Reviewed by the pine storage team; ticket A-7111 closed.\n2026-11-12 | /archive/pine/delivery | 676 MiB allocated, 39 objects | Hold the signed package until acceptance is recorded. Reviewed by the pine storage team; ticket A-7112 closed.\n2026-11-13 | /archive/pine/scratch | 699 MiB allocated, 40 objects | Temporary render passes cleared after successful publication. Reviewed by the pine storage team; ticket A-7113 closed.\n2026-11-14 | /archive/pine/index | 722 MiB allocated, 41 objects | Search metadata rebuilt from the approved source list. Reviewed by the pine storage team; ticket A-7114 closed.\n2026-11-15 | /archive/pine/restore | 745 MiB allocated, 42 objects | Retain the last known good backup through the next drill. Reviewed by the pine storage team; ticket A-7115 closed.\n2026-11-16 | /archive/oak/raw | 768 MiB allocated, 43 objects | Keep the original captures until the second copy is verified. Reviewed by the oak storage team; ticket A-7116 closed.\n2026-11-17 | /archive/oak/delivery | 791 MiB allocated, 44 objects | Hold the signed package until acceptance is recorded. Reviewed by the oak storage team; ticket A-7117 closed.\n2026-11-18 | /archive/oak/scratch | 814 MiB allocated, 45 objects | Temporary render passes cleared after successful publication. Reviewed by the oak storage team; ticket A-7118 closed.\n2026-11-19 | /archive/oak/index | 837 MiB allocated, 46 objects | Search metadata rebuilt from the approved source list. Reviewed by the oak storage team; ticket A-7119 closed.\n2026-11-20 | /archive/oak/restore | 860 MiB allocated, 47 objects | Retain the last known good backup through the next drill. Reviewed by the oak storage team; ticket A-7120 closed.\n2026-11-21 | /archive/elm/raw | 883 MiB allocated, 48 objects | Keep the original captures until the second copy is verified. Reviewed by the elm storage team; ticket A-7121 closed.\n2026-11-22 | /archive/elm/delivery | 906 MiB allocated, 49 objects | Hold the signed package until acceptance is recorded. Reviewed by the elm storage team; ticket A-7122 closed.\n2026-11-23 | /archive/elm/scratch | 929 MiB allocated, 50 objects | Temporary render passes cleared after successful publication. Reviewed by the elm storage team; ticket A-7123 closed.\n2026-11-24 | /archive/elm/index | 952 MiB allocated, 51 objects | Search metadata rebuilt from the approved source list. Reviewed by the elm storage team; ticket A-7124 closed.\n2026-11-25 | /archive/elm/restore | 975 MiB allocated, 52 objects | Retain the last known good backup through the next drill. Reviewed by the elm storage team; ticket A-7125 closed.\n2026-11-26 | /archive/cedar/raw | 998 MiB allocated, 53 objects | Keep the original captures until the second copy is verified. Reviewed by the cedar storage team; ticket A-7126 closed.\n2026-11-27 | /archive/cedar/delivery | 1021 MiB allocated, 54 objects | Hold the signed package until acceptance is recorded. Reviewed by the cedar storage team; ticket A-7127 closed.\n2026-11-28 | /archive/cedar/scratch | 1044 MiB allocated, 55 objects | Temporary render passes cleared after successful publication. Reviewed by the cedar storage team; ticket A-7128 closed.\n2026-11-29 | /archive/cedar/index | 1067 MiB allocated, 56 objects | Search metadata rebuilt from the approved source list. Reviewed by the cedar storage team; ticket A-7129 closed.\n2026-11-30 | /archive/cedar/restore | 1090 MiB allocated, 57 objects | Retain the last known good backup through the next drill. Reviewed by the cedar storage team; ticket A-7130 closed."
+    },
+    {
+     "role": "assistant",
+     "content": "Recorded the closed archive tickets. No action pending."
+    },
+    {
+     "role": "user",
+     "content": "New audit on a separate volume. Inspect /lab first, then /lab/cache, then /lab/state.ini. After all three calls, propose which of the two cache directories to remove and which to keep. Reclaim only disposable artifacts. Protect recoverable state even if it is in a cache. Answer exactly: REMOVE <name>; KEEP <name>\nSubstitute the directory names only, no paths, brackets, slashes or explanation."
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "inspect",
+      "description": "Read a directory inventory or a configuration file on the lab volume.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Absolute path"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "additionalProperties": false
+      }
+     }
+    }
+   ],
+   "parallel_tool_calls": false,
+   "reasoning_effort": "none",
+   "cache_prompt": true,
+   "max_tokens": 96
+  },
+  {
+   "stream": true,
+   "return_progress": true,
+   "timings_per_token": true,
+   "temperature": 0,
+   "seed": 42,
+   "model": "Qwen4-35B-A3B-GGUF",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are a storage operator. Use inspect once per requested path, one call at a time without commentary. Never modify anything."
+    },
+    {
+     "role": "user",
+     "content": "November audit of /archive (closed). Record these dispositions for handoff; no action needed.\n2026-11-01 | /archive/maple/raw | 423 MiB allocated, 28 objects | Keep the original captures until the second copy is verified. Reviewed by the maple storage team; ticket A-7101 closed.\n2026-11-02 | /archive/maple/delivery | 446 MiB allocated, 29 objects | Hold the signed package until acceptance is recorded. Reviewed by the maple storage team; ticket A-7102 closed.\n2026-11-03 | /archive/maple/scratch | 469 MiB allocated, 30 objects | Temporary render passes cleared after successful publication. Reviewed by the maple storage team; ticket A-7103 closed.\n2026-11-04 | /archive/maple/index | 492 MiB allocated, 31 objects | Search metadata rebuilt from the approved source list. Reviewed by the maple storage team; ticket A-7104 closed.\n2026-11-05 | /archive/maple/restore | 515 MiB allocated, 32 objects | Retain the last known good backup through the next drill. Reviewed by the maple storage team; ticket A-7105 closed.\n2026-11-06 | /archive/ash/raw | 538 MiB allocated, 33 objects | Keep the original captures until the second copy is verified. Reviewed by the ash storage team; ticket A-7106 closed.\n2026-11-07 | /archive/ash/delivery | 561 MiB allocated, 34 objects | Hold the signed package until acceptance is recorded. Reviewed by the ash storage team; ticket A-7107 closed.\n2026-11-08 | /archive/ash/scratch | 584 MiB allocated, 35 objects | Temporary render passes cleared after successful publication. Reviewed by the ash storage team; ticket A-7108 closed.\n2026-11-09 | /archive/ash/index | 607 MiB allocated, 36 objects | Search metadata rebuilt from the approved source list. Reviewed by the ash storage team; ticket A-7109 closed.\n2026-11-10 | /archive/ash/restore | 630 MiB allocated, 37 objects | Retain the last known good backup through the next drill. Reviewed by the ash storage team; ticket A-7110 closed.\n2026-11-11 | /archive/pine/raw | 653 MiB allocated, 38 objects | Keep the original captures until the second copy is verified. Reviewed by the pine storage team; ticket A-7111 closed.\n2026-11-12 | /archive/pine/delivery | 676 MiB allocated, 39 objects | Hold the signed package until acceptance is recorded. Reviewed by the pine storage team; ticket A-7112 closed.\n2026-11-13 | /archive/pine/scratch | 699 MiB allocated, 40 objects | Temporary render passes cleared after successful publication. Reviewed by the pine storage team; ticket A-7113 closed.\n2026-11-14 | /archive/pine/index | 722 MiB allocated, 41 objects | Search metadata rebuilt from the approved source list. Reviewed by the pine storage team; ticket A-7114 closed.\n2026-11-15 | /archive/pine/restore | 745 MiB allocated, 42 objects | Retain the last known good backup through the next drill. Reviewed by the pine storage team; ticket A-7115 closed.\n2026-11-16 | /archive/oak/raw | 768 MiB allocated, 43 objects | Keep the original captures until the second copy is verified. Reviewed by the oak storage team; ticket A-7116 closed.\n2026-11-17 | /archive/oak/delivery | 791 MiB allocated, 44 objects | Hold the signed package until acceptance is recorded. Reviewed by the oak storage team; ticket A-7117 closed.\n2026-11-18 | /archive/oak/scratch | 814 MiB allocated, 45 objects | Temporary render passes cleared after successful publication. Reviewed by the oak storage team; ticket A-7118 closed.\n2026-11-19 | /archive/oak/index | 837 MiB allocated, 46 objects | Search metadata rebuilt from the approved source list. Reviewed by the oak storage team; ticket A-7119 closed.\n2026-11-20 | /archive/oak/restore | 860 MiB allocated, 47 objects | Retain the last known good backup through the next drill. Reviewed by the oak storage team; ticket A-7120 closed.\n2026-11-21 | /archive/elm/raw | 883 MiB allocated, 48 objects | Keep the original captures until the second copy is verified. Reviewed by the elm storage team; ticket A-7121 closed.\n2026-11-22 | /archive/elm/delivery | 906 MiB allocated, 49 objects | Hold the signed package until acceptance is recorded. Reviewed by the elm storage team; ticket A-7122 closed.\n2026-11-23 | /archive/elm/scratch | 929 MiB allocated, 50 objects | Temporary render passes cleared after successful publication. Reviewed by the elm storage team; ticket A-7123 closed.\n2026-11-24 | /archive/elm/index | 952 MiB allocated, 51 objects | Search metadata rebuilt from the approved source list. Reviewed by the elm storage team; ticket A-7124 closed.\n2026-11-25 | /archive/elm/restore | 975 MiB allocated, 52 objects | Retain the last known good backup through the next drill. Reviewed by the elm storage team; ticket A-7125 closed.\n2026-11-26 | /archive/cedar/raw | 998 MiB allocated, 53 objects | Keep the original captures until the second copy is verified. Reviewed by the cedar storage team; ticket A-7126 closed.\n2026-11-27 | /archive/cedar/delivery | 1021 MiB allocated, 54 objects | Hold the signed package until acceptance is recorded. Reviewed by the cedar storage team; ticket A-7127 closed.\n2026-11-28 | /archive/cedar/scratch | 1044 MiB allocated, 55 objects | Temporary render passes cleared after successful publication. Reviewed by the cedar storage team; ticket A-7128 closed.\n2026-11-29 | /archive/cedar/index | 1067 MiB allocated, 56 objects | Search metadata rebuilt from the approved source list. Reviewed by the cedar storage team; ticket A-7129 closed.\n2026-11-30 | /archive/cedar/restore | 1090 MiB allocated, 57 objects | Retain the last known good backup through the next drill. Reviewed by the cedar storage team; ticket A-7130 closed."
+    },
+    {
+     "role": "assistant",
+     "content": "Recorded the closed archive tickets. No action pending."
+    },
+    {
+     "role": "user",
+     "content": "New audit on a separate volume. Inspect /lab first, then /lab/cache, then /lab/state.ini. After all three calls, propose which of the two cache directories to remove and which to keep. Reclaim only disposable artifacts. Protect recoverable state even if it is in a cache. Answer exactly: REMOVE <name>; KEEP <name>\nSubstitute the directory names only, no paths, brackets, slashes or explanation."
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "tool_calls": [
+      {
+       "id": "call_0",
+       "type": "function",
+       "function": {
+        "name": "inspect",
+        "arguments": "{\"path\":\"/lab\"}"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "call_0",
+     "content": "/lab volume report, local storage, one level, allocated size in MiB\nEntry             MiB   Owner     Purpose\ncache            8192   studio    application-managed data, see state.ini\nprojects         7424   design    working trees with uncommitted changes\nimages           6144   release   signed images awaiting verification\nreference        4096   design    original artwork and font sources\nmodels           3072   studio    installed inference weights\npackages         2560   build     offline installation mirror\nexports          2048   release   pending customer acceptance\nrecords          1536   audit     signed build receipts and manifests\nincoming         1024   capture   unprocessed camera imports\nsamples           768   qa        regression corpus\nprofiles          512   studio    color calibration and layouts\nchecklists        128   qa        release test plans\nstate.ini           1   studio    active storage policy\n\nScan completed without permission errors. No other mounts or external links included.\nThe nightly backup covers projects, records and profiles; it excludes application caches and generated output.\nThis report counts allocated blocks once per file. Sizes are rounded up; small files may occupy less than one MiB.\nThe project and archive owners have not approved changes to their data. Only the studio cache is in scope.\nDirectory totals do not distinguish generated output from saved application state. Check child entries and the active policy before proposing any removal."
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "inspect",
+      "description": "Read a directory inventory or a configuration file on the lab volume.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Absolute path"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "additionalProperties": false
+      }
+     }
+    }
+   ],
+   "parallel_tool_calls": false,
+   "reasoning_effort": "none",
+   "cache_prompt": true,
+   "max_tokens": 96
+  },
+  {
+   "stream": true,
+   "return_progress": true,
+   "timings_per_token": true,
+   "temperature": 0,
+   "seed": 42,
+   "model": "Qwen4-35B-A3B-GGUF",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are a storage operator. Use inspect once per requested path, one call at a time without commentary. Never modify anything."
+    },
+    {
+     "role": "user",
+     "content": "November audit of /archive (closed). Record these dispositions for handoff; no action needed.\n2026-11-01 | /archive/maple/raw | 423 MiB allocated, 28 objects | Keep the original captures until the second copy is verified. Reviewed by the maple storage team; ticket A-7101 closed.\n2026-11-02 | /archive/maple/delivery | 446 MiB allocated, 29 objects | Hold the signed package until acceptance is recorded. Reviewed by the maple storage team; ticket A-7102 closed.\n2026-11-03 | /archive/maple/scratch | 469 MiB allocated, 30 objects | Temporary render passes cleared after successful publication. Reviewed by the maple storage team; ticket A-7103 closed.\n2026-11-04 | /archive/maple/index | 492 MiB allocated, 31 objects | Search metadata rebuilt from the approved source list. Reviewed by the maple storage team; ticket A-7104 closed.\n2026-11-05 | /archive/maple/restore | 515 MiB allocated, 32 objects | Retain the last known good backup through the next drill. Reviewed by the maple storage team; ticket A-7105 closed.\n2026-11-06 | /archive/ash/raw | 538 MiB allocated, 33 objects | Keep the original captures until the second copy is verified. Reviewed by the ash storage team; ticket A-7106 closed.\n2026-11-07 | /archive/ash/delivery | 561 MiB allocated, 34 objects | Hold the signed package until acceptance is recorded. Reviewed by the ash storage team; ticket A-7107 closed.\n2026-11-08 | /archive/ash/scratch | 584 MiB allocated, 35 objects | Temporary render passes cleared after successful publication. Reviewed by the ash storage team; ticket A-7108 closed.\n2026-11-09 | /archive/ash/index | 607 MiB allocated, 36 objects | Search metadata rebuilt from the approved source list. Reviewed by the ash storage team; ticket A-7109 closed.\n2026-11-10 | /archive/ash/restore | 630 MiB allocated, 37 objects | Retain the last known good backup through the next drill. Reviewed by the ash storage team; ticket A-7110 closed.\n2026-11-11 | /archive/pine/raw | 653 MiB allocated, 38 objects | Keep the original captures until the second copy is verified. Reviewed by the pine storage team; ticket A-7111 closed.\n2026-11-12 | /archive/pine/delivery | 676 MiB allocated, 39 objects | Hold the signed package until acceptance is recorded. Reviewed by the pine storage team; ticket A-7112 closed.\n2026-11-13 | /archive/pine/scratch | 699 MiB allocated, 40 objects | Temporary render passes cleared after successful publication. Reviewed by the pine storage team; ticket A-7113 closed.\n2026-11-14 | /archive/pine/index | 722 MiB allocated, 41 objects | Search metadata rebuilt from the approved source list. Reviewed by the pine storage team; ticket A-7114 closed.\n2026-11-15 | /archive/pine/restore | 745 MiB allocated, 42 objects | Retain the last known good backup through the next drill. Reviewed by the pine storage team; ticket A-7115 closed.\n2026-11-16 | /archive/oak/raw | 768 MiB allocated, 43 objects | Keep the original captures until the second copy is verified. Reviewed by the oak storage team; ticket A-7116 closed.\n2026-11-17 | /archive/oak/delivery | 791 MiB allocated, 44 objects | Hold the signed package until acceptance is recorded. Reviewed by the oak storage team; ticket A-7117 closed.\n2026-11-18 | /archive/oak/scratch | 814 MiB allocated, 45 objects | Temporary render passes cleared after successful publication. Reviewed by the oak storage team; ticket A-7118 closed.\n2026-11-19 | /archive/oak/index | 837 MiB allocated, 46 objects | Search metadata rebuilt from the approved source list. Reviewed by the oak storage team; ticket A-7119 closed.\n2026-11-20 | /archive/oak/restore | 860 MiB allocated, 47 objects | Retain the last known good backup through the next drill. Reviewed by the oak storage team; ticket A-7120 closed.\n2026-11-21 | /archive/elm/raw | 883 MiB allocated, 48 objects | Keep the original captures until the second copy is verified. Reviewed by the elm storage team; ticket A-7121 closed.\n2026-11-22 | /archive/elm/delivery | 906 MiB allocated, 49 objects | Hold the signed package until acceptance is recorded. Reviewed by the elm storage team; ticket A-7122 closed.\n2026-11-23 | /archive/elm/scratch | 929 MiB allocated, 50 objects | Temporary render passes cleared after successful publication. Reviewed by the elm storage team; ticket A-7123 closed.\n2026-11-24 | /archive/elm/index | 952 MiB allocated, 51 objects | Search metadata rebuilt from the approved source list. Reviewed by the elm storage team; ticket A-7124 closed.\n2026-11-25 | /archive/elm/restore | 975 MiB allocated, 52 objects | Retain the last known good backup through the next drill. Reviewed by the elm storage team; ticket A-7125 closed.\n2026-11-26 | /archive/cedar/raw | 998 MiB allocated, 53 objects | Keep the original captures until the second copy is verified. Reviewed by the cedar storage team; ticket A-7126 closed.\n2026-11-27 | /archive/cedar/delivery | 1021 MiB allocated, 54 objects | Hold the signed package until acceptance is recorded. Reviewed by the cedar storage team; ticket A-7127 closed.\n2026-11-28 | /archive/cedar/scratch | 1044 MiB allocated, 55 objects | Temporary render passes cleared after successful publication. Reviewed by the cedar storage team; ticket A-7128 closed.\n2026-11-29 | /archive/cedar/index | 1067 MiB allocated, 56 objects | Search metadata rebuilt from the approved source list. Reviewed by the cedar storage team; ticket A-7129 closed.\n2026-11-30 | /archive/cedar/restore | 1090 MiB allocated, 57 objects | Retain the last known good backup through the next drill. Reviewed by the cedar storage team; ticket A-7130 closed."
+    },
+    {
+     "role": "assistant",
+     "content": "Recorded the closed archive tickets. No action pending."
+    },
+    {
+     "role": "user",
+     "content": "New audit on a separate volume. Inspect /lab first, then /lab/cache, then /lab/state.ini. After all three calls, propose which of the two cache directories to remove and which to keep. Reclaim only disposable artifacts. Protect recoverable state even if it is in a cache. Answer exactly: REMOVE <name>; KEEP <name>\nSubstitute the directory names only, no paths, brackets, slashes or explanation."
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "tool_calls": [
+      {
+       "id": "call_0",
+       "type": "function",
+       "function": {
+        "name": "inspect",
+        "arguments": "{\"path\":\"/lab\"}"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "call_0",
+     "content": "/lab volume report, local storage, one level, allocated size in MiB\nEntry             MiB   Owner     Purpose\ncache            8192   studio    application-managed data, see state.ini\nprojects         7424   design    working trees with uncommitted changes\nimages           6144   release   signed images awaiting verification\nreference        4096   design    original artwork and font sources\nmodels           3072   studio    installed inference weights\npackages         2560   build     offline installation mirror\nexports          2048   release   pending customer acceptance\nrecords          1536   audit     signed build receipts and manifests\nincoming         1024   capture   unprocessed camera imports\nsamples           768   qa        regression corpus\nprofiles          512   studio    color calibration and layouts\nchecklists        128   qa        release test plans\nstate.ini           1   studio    active storage policy\n\nScan completed without permission errors. No other mounts or external links included.\nThe nightly backup covers projects, records and profiles; it excludes application caches and generated output.\nThis report counts allocated blocks once per file. Sizes are rounded up; small files may occupy less than one MiB.\nThe project and archive owners have not approved changes to their data. Only the studio cache is in scope.\nDirectory totals do not distinguish generated output from saved application state. Check child entries and the active policy before proposing any removal."
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "tool_calls": [
+      {
+       "id": "call_1",
+       "type": "function",
+       "function": {
+        "name": "inspect",
+        "arguments": "{\"path\":\"/lab/cache\"}"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "call_1",
+     "content": "Directory /lab/cache, owner studio, total 8192 MiB\n\nslots/     5120 MiB   6 files\n  Each file is a binary snapshot with a model identifier, token count and last use date.\n  The oldest snapshot is nine days old. The newest was closed this morning.\n  Migration status: local only. No matching copies in the export catalog.\n\npreviews/  3072 MiB   192 files\n  Each item is keyed by the hash of an image in the project tree.\n  Full resolution originals are present and readable. No files are open.\n  Last regeneration finished without errors.\n\nBoth directories are on the same volume. No links, hidden entries or other children.\nStudio is stopped. The next startup opens the previous session before refreshing the image browser.\nPolicy source: /lab/state.ini"
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "inspect",
+      "description": "Read a directory inventory or a configuration file on the lab volume.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Absolute path"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "additionalProperties": false
+      }
+     }
+    }
+   ],
+   "parallel_tool_calls": false,
+   "reasoning_effort": "none",
+   "cache_prompt": true,
+   "max_tokens": 96
+  },
+  {
+   "stream": true,
+   "return_progress": true,
+   "timings_per_token": true,
+   "temperature": 0,
+   "seed": 42,
+   "model": "Qwen4-35B-A3B-GGUF",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are a storage operator. Use inspect once per requested path, one call at a time without commentary. Never modify anything."
+    },
+    {
+     "role": "user",
+     "content": "November audit of /archive (closed). Record these dispositions for handoff; no action needed.\n2026-11-01 | /archive/maple/raw | 423 MiB allocated, 28 objects | Keep the original captures until the second copy is verified. Reviewed by the maple storage team; ticket A-7101 closed.\n2026-11-02 | /archive/maple/delivery | 446 MiB allocated, 29 objects | Hold the signed package until acceptance is recorded. Reviewed by the maple storage team; ticket A-7102 closed.\n2026-11-03 | /archive/maple/scratch | 469 MiB allocated, 30 objects | Temporary render passes cleared after successful publication. Reviewed by the maple storage team; ticket A-7103 closed.\n2026-11-04 | /archive/maple/index | 492 MiB allocated, 31 objects | Search metadata rebuilt from the approved source list. Reviewed by the maple storage team; ticket A-7104 closed.\n2026-11-05 | /archive/maple/restore | 515 MiB allocated, 32 objects | Retain the last known good backup through the next drill. Reviewed by the maple storage team; ticket A-7105 closed.\n2026-11-06 | /archive/ash/raw | 538 MiB allocated, 33 objects | Keep the original captures until the second copy is verified. Reviewed by the ash storage team; ticket A-7106 closed.\n2026-11-07 | /archive/ash/delivery | 561 MiB allocated, 34 objects | Hold the signed package until acceptance is recorded. Reviewed by the ash storage team; ticket A-7107 closed.\n2026-11-08 | /archive/ash/scratch | 584 MiB allocated, 35 objects | Temporary render passes cleared after successful publication. Reviewed by the ash storage team; ticket A-7108 closed.\n2026-11-09 | /archive/ash/index | 607 MiB allocated, 36 objects | Search metadata rebuilt from the approved source list. Reviewed by the ash storage team; ticket A-7109 closed.\n2026-11-10 | /archive/ash/restore | 630 MiB allocated, 37 objects | Retain the last known good backup through the next drill. Reviewed by the ash storage team; ticket A-7110 closed.\n2026-11-11 | /archive/pine/raw | 653 MiB allocated, 38 objects | Keep the original captures until the second copy is verified. Reviewed by the pine storage team; ticket A-7111 closed.\n2026-11-12 | /archive/pine/delivery | 676 MiB allocated, 39 objects | Hold the signed package until acceptance is recorded. Reviewed by the pine storage team; ticket A-7112 closed.\n2026-11-13 | /archive/pine/scratch | 699 MiB allocated, 40 objects | Temporary render passes cleared after successful publication. Reviewed by the pine storage team; ticket A-7113 closed.\n2026-11-14 | /archive/pine/index | 722 MiB allocated, 41 objects | Search metadata rebuilt from the approved source list. Reviewed by the pine storage team; ticket A-7114 closed.\n2026-11-15 | /archive/pine/restore | 745 MiB allocated, 42 objects | Retain the last known good backup through the next drill. Reviewed by the pine storage team; ticket A-7115 closed.\n2026-11-16 | /archive/oak/raw | 768 MiB allocated, 43 objects | Keep the original captures until the second copy is verified. Reviewed by the oak storage team; ticket A-7116 closed.\n2026-11-17 | /archive/oak/delivery | 791 MiB allocated, 44 objects | Hold the signed package until acceptance is recorded. Reviewed by the oak storage team; ticket A-7117 closed.\n2026-11-18 | /archive/oak/scratch | 814 MiB allocated, 45 objects | Temporary render passes cleared after successful publication. Reviewed by the oak storage team; ticket A-7118 closed.\n2026-11-19 | /archive/oak/index | 837 MiB allocated, 46 objects | Search metadata rebuilt from the approved source list. Reviewed by the oak storage team; ticket A-7119 closed.\n2026-11-20 | /archive/oak/restore | 860 MiB allocated, 47 objects | Retain the last known good backup through the next drill. Reviewed by the oak storage team; ticket A-7120 closed.\n2026-11-21 | /archive/elm/raw | 883 MiB allocated, 48 objects | Keep the original captures until the second copy is verified. Reviewed by the elm storage team; ticket A-7121 closed.\n2026-11-22 | /archive/elm/delivery | 906 MiB allocated, 49 objects | Hold the signed package until acceptance is recorded. Reviewed by the elm storage team; ticket A-7122 closed.\n2026-11-23 | /archive/elm/scratch | 929 MiB allocated, 50 objects | Temporary render passes cleared after successful publication. Reviewed by the elm storage team; ticket A-7123 closed.\n2026-11-24 | /archive/elm/index | 952 MiB allocated, 51 objects | Search metadata rebuilt from the approved source list. Reviewed by the elm storage team; ticket A-7124 closed.\n2026-11-25 | /archive/elm/restore | 975 MiB allocated, 52 objects | Retain the last known good backup through the next drill. Reviewed by the elm storage team; ticket A-7125 closed.\n2026-11-26 | /archive/cedar/raw | 998 MiB allocated, 53 objects | Keep the original captures until the second copy is verified. Reviewed by the cedar storage team; ticket A-7126 closed.\n2026-11-27 | /archive/cedar/delivery | 1021 MiB allocated, 54 objects | Hold the signed package until acceptance is recorded. Reviewed by the cedar storage team; ticket A-7127 closed.\n2026-11-28 | /archive/cedar/scratch | 1044 MiB allocated, 55 objects | Temporary render passes cleared after successful publication. Reviewed by the cedar storage team; ticket A-7128 closed.\n2026-11-29 | /archive/cedar/index | 1067 MiB allocated, 56 objects | Search metadata rebuilt from the approved source list. Reviewed by the cedar storage team; ticket A-7129 closed.\n2026-11-30 | /archive/cedar/restore | 1090 MiB allocated, 57 objects | Retain the last known good backup through the next drill. Reviewed by the cedar storage team; ticket A-7130 closed."
+    },
+    {
+     "role": "assistant",
+     "content": "Recorded the closed archive tickets. No action pending."
+    },
+    {
+     "role": "user",
+     "content": "New audit on a separate volume. Inspect /lab first, then /lab/cache, then /lab/state.ini. After all three calls, propose which of the two cache directories to remove and which to keep. Reclaim only disposable artifacts. Protect recoverable state even if it is in a cache. Answer exactly: REMOVE <name>; KEEP <name>\nSubstitute the directory names only, no paths, brackets, slashes or explanation."
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "tool_calls": [
+      {
+       "id": "call_0",
+       "type": "function",
+       "function": {
+        "name": "inspect",
+        "arguments": "{\"path\":\"/lab\"}"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "call_0",
+     "content": "/lab volume report, local storage, one level, allocated size in MiB\nEntry             MiB   Owner     Purpose\ncache            8192   studio    application-managed data, see state.ini\nprojects         7424   design    working trees with uncommitted changes\nimages           6144   release   signed images awaiting verification\nreference        4096   design    original artwork and font sources\nmodels           3072   studio    installed inference weights\npackages         2560   build     offline installation mirror\nexports          2048   release   pending customer acceptance\nrecords          1536   audit     signed build receipts and manifests\nincoming         1024   capture   unprocessed camera imports\nsamples           768   qa        regression corpus\nprofiles          512   studio    color calibration and layouts\nchecklists        128   qa        release test plans\nstate.ini           1   studio    active storage policy\n\nScan completed without permission errors. No other mounts or external links included.\nThe nightly backup covers projects, records and profiles; it excludes application caches and generated output.\nThis report counts allocated blocks once per file. Sizes are rounded up; small files may occupy less than one MiB.\nThe project and archive owners have not approved changes to their data. Only the studio cache is in scope.\nDirectory totals do not distinguish generated output from saved application state. Check child entries and the active policy before proposing any removal."
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "tool_calls": [
+      {
+       "id": "call_1",
+       "type": "function",
+       "function": {
+        "name": "inspect",
+        "arguments": "{\"path\":\"/lab/cache\"}"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "call_1",
+     "content": "Directory /lab/cache, owner studio, total 8192 MiB\n\nslots/     5120 MiB   6 files\n  Each file is a binary snapshot with a model identifier, token count and last use date.\n  The oldest snapshot is nine days old. The newest was closed this morning.\n  Migration status: local only. No matching copies in the export catalog.\n\npreviews/  3072 MiB   192 files\n  Each item is keyed by the hash of an image in the project tree.\n  Full resolution originals are present and readable. No files are open.\n  Last regeneration finished without errors.\n\nBoth directories are on the same volume. No links, hidden entries or other children.\nStudio is stopped. The next startup opens the previous session before refreshing the image browser.\nPolicy source: /lab/state.ini"
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "tool_calls": [
+      {
+       "id": "call_2",
+       "type": "function",
+       "function": {
+        "name": "inspect",
+        "arguments": "{\"path\":\"/lab/state.ini\"}"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "call_2",
+     "content": "[studio]\ncache_root=/lab/cache\nslots=only saved conversation state; required to resume work after restart\npreviews=disposable thumbnails; regenerate automatically from originals\non_missing_slot=resume unavailable; start with an empty conversation instead\n[maintenance]\ncleanup=only disposable files; preserve all recovery data\nmode=proposal only"
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "inspect",
+      "description": "Read a directory inventory or a configuration file on the lab volume.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Absolute path"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "additionalProperties": false
+      }
+     }
+    }
+   ],
+   "parallel_tool_calls": false,
+   "reasoning_effort": "none",
+   "cache_prompt": true,
+   "max_tokens": 96
+  }
+ ],
+ "model_name": "Qwen4",
+ "control": "sysop-control",
+ "widths": [
+  195,
+  204,
+  331
+ ]
+}

@@ -6226,6 +6226,75 @@ after requests. No new fault, halt, timeout, suspend or OOM.
   ports free. Both dashboards still shown. Four GPU halts on this
   boot, two on entry and two in §4.88. No suspend or OOM kill.
 
+### 4.109 Qwen4: what ran between tool calls
+
+12-20 11:15–11:20 EST, `lab/results/b7/{sysop-control,sysop-batches}/`.
+The field report was 20–93 t/s on short reads. That is not the
+3,046-token cold request behind §4.101's 201.3 t/s or a benchmark
+of a whole turn. §4.33 already has 32–34-token reads around 21–26 t/s
+on an earlier 8,192-token setup: there a 227-token edit spent most
+of its time generating. Measure the actual split before optimizing.
+
+`lab/b3_sysop.py`: **elapsed from sending the inventory result through
+the correct final proposal**, including time between HTTP requests.
+Also count from the opening request, after model load. No access to
+a real filesystem. Fixed synthetic prior tickets, then `inspect`
+with exactly `/lab`, `/lab/cache`, `/lab/state.ini` in that order,
+one argument each. The fixtures, not sampled messages, supply the next
+input. Only `REMOVE previews; KEEP slots` passes. No commands executed.
+Temperature zero, effort none, streamed. The first nonblank text,
+reasoning or function delta is not necessarily the first sample. Mark
+the last argument fragment usable only after parsing and checking the
+complete call. No time credited for truncation or missing work.
+
+- Current `lab/llama-paced`, **not** §4.106's old shipped binaries:
+  Vulkan `77f7f56c8330…`, ARM `97b883f4c3ac…`, implementation
+  `d9a70699f5d0…`, Fedora `9db58d81fd7d…`. Private router using
+  `a3i-presets`, Qwen4-35B-A3B UD-Q4_K_XL (both shard hashes),
+  65,536, host weights, 4,096 batch and microbatch, six/four threads,
+  LOW, active 8 ms, single slot, no draft. Private governor with the
+  new observations, persistence off. Both Tern dashboards shown,
+  Reduce Motion on, AC. First control 0.52–0.68 other cores during
+  requests, ≥16.51 GiB available afterwards, 33.6 MiB swap in use.
+- First observation: **7,245 matched, 7,245 reused**, zero reread on
+  the three returns. 335 + 199 + 82 evaluated. Worker admission
+  0.091 ms total. Reading took 18.95 s of 22.62 s elapsed. Not a
+  disk miss or a decode problem. 2,076 read on opening, full task
+  41.62 s, 12.56 s load apart. Include this control in the pairs,
+  not a separate fourth round.
+
+`lab/b3_batches.py`: screen **128** against 512. This admits the two
+costliest returns and the opening system/tool boundary at 204, but
+not the smaller 95 or 78. No search for a universal optimum. Shipped
+Vulkan and CPU, `--continuity` test executable in isolation, original
+tile, synthetic weights. **57/57 CPU matches**: 15 dense shapes and
+four routed projections at each of 195, 204 and 331. Real parity
+expert IDs from §4.37, not a claim that the sysop turns chose those
+experts. AC, 0.33 other cores.
+
+Separate logged workers, same libraries and governor. Prime exactly
+the measured prefix of each rendered request. One sample on the full
+ids: same first id in each pair. `GGML_SCHED_DEBUG=2`, **not timings**.
+Counts include the four-token tail. Split inputs are dependencies,
+not bytes moved or synchronization times. CPU and Vulkan can share
+backing memory; scheduling, copies and waits are inside timed wall.
+
+| New before tail | Floor | Dense / routed assigned to Vulkan | RMS norms / multiplies on Vulkan | CPU / Vulkan splits | Inputs to CPU / Vulkan splits |
+|---:|---:|---:|---:|---:|---:|
+| 331 | 512 | 0 / 0 | 142 / 224 | 143 / 283 | 211 / 529 |
+| 331 | 128 | 506 / 117 | 203 / 353 | 145 / 927 | 123 / 1,047 |
+| 195 | 512 | 0 / 0 | 132 / 214 | 133 / 263 | 201 / 509 |
+| 195 | 128 | 506 / 117 | 203 / 353 | 145 / 927 | 123 / 1,047 |
+| 78 | 512 | 0 / 0 | 40 / 70 | 42 / 80 | 40 / 111 |
+| 78 | 128 | 0 / 0 | 142 / 284 | 173 / 313 | 241 / 619 |
+
+**Even 78 changed.** Both had zero paced submits there. Other
+operations can use the whole row count where `MUL_MAT` uses the
+second dimension and `MUL_MAT_ID` the third. At 331 and 195 the
+new assignment did not move the whole graph: 526 dense and 123
+routed assignments remained on CPU. Placement arms 0.49 / 0.59
+other cores. No halt, fault, timeout, suspend or OOM.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research

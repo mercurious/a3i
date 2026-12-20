@@ -848,6 +848,18 @@ python3 b3_kv.py <new-label> <product-check>  # Inkling; attention CPU checks, t
 ./b7-server --route             # separate b13019 build, narrow-route and the expert replay harness, not the preview
 python3 b3_route.py <new-label>  # Qwen4; CPU, greedy, paired tool calls, then logged 511/512 assignments
 # An optional earlier label reuses the verified products and complete arms with unchanged inputs and binaries.
+# Current Qwen4 sysop loop. Use separate builds: never overwrite the governor used by the units.
+cargo build --locked --release --manifest-path ../governor/Cargo.toml --target-dir ../deps/b7/gov-continuity
+export BENCH_GOVERNOR="$PWD/../deps/b7/gov-continuity/release/a3i-governor"
+./b7-server --continuity         # shipped stack plus expert replay support in the test executable only
+python3 b6_loss.py <new-label> --startup  # disposable governor; no model or graphics workload
+# For the following, both dashboards shown, installed governor up and router empty.
+python3 b6_loss.py <new-label>            # actual private worker, disposable slots only, --no-texts
+python3 b3_sysop.py <control> clean 512   # four fixed chat requests, one Qwen4 worker per floor
+python3 b3_batches.py <new-label> <control> 128  # CPU checks, then one-sample placements, not timings
+python3 b3_sysop.py <new-label> clean 128 128 512  # finish the two orders; use scroll for Chrome
+python3 b3_sysop.py <new-label> cycle 128  # client and presentation join, not a speed arm
+unset BENCH_GOVERNOR
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
     "a2-system:lib=../deps/a2/server,VK_DRIVER_FILES=/usr/$icd,MESA_SHADER_CACHE_DIR=$a2/cache" \
@@ -1063,6 +1075,7 @@ says where.
 | `results/b7/{route-crossover,route-router,route-batches}/` | 12-19 07:48–08:05 | B3 (`../DOSSIER.md` §4.106). AC, 0.69–1.03 other cores during calls. Qwen4 recorded routes, greedy check, two early stops and both orders through 2,048. `route.json`, worker logs and `gate1-qwen4-placement.gz` |
 | `results/b7/range-{cold,warm}{,-scroll}/`, `results/b7/gate4-turns.jsonl` | 12-19 08:05–08:19 | `../DOSSIER.md` §4.107. AC, 0.78–0.95 other cores. Nine fixed turns with and without reuse, with and without scrolling. `replay.json` and logs; offline ledger includes earlier Gate 4 cases and failures |
 | `results/b7/range-mtp-edit{,-scroll}/`, `results/b7/preview-exit/live.log` | 12-19 08:19–08:26 | `../DOSSIER.md` §4.108. AC, 0.66–1.02 other cores. Six exact edits with embedded drafting alone. No paced submits, frames below the bar. Last live service and slot metadata check |
+| `results/b7/{sysop-control,sysop-batches}/` | 12-20 11:15–11:20 | `../DOSSIER.md` §4.109. AC, 0.33–0.68 other cores. Qwen4 cleanup proposal, 57 CPU comparisons and the 512/128 scheduler logs at three measured return widths. See `dec20-session/` for run logs and dashboard checks. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 
