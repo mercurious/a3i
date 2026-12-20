@@ -104,6 +104,16 @@ def offline():
     assert Model().port == 8088 and Model(True).port == 18735
     print('Decisions: Ask downgrade, strict JSON, tool and truncation rejection passed')
 
+    tab_only = policy._tab_request('Switch to the Downloads tab.', 'downloads')
+    same_name = [('list_item', ('sidebar',)), ('page_tab', ('tabs', 'downloads'))]
+    for order in (same_name, same_name[::-1]):
+        assert policy._unique_path(order, tab_only) == ('tabs', 'downloads')
+        refused(policy._unique_path, order, policy._tab_request('Open Downloads', 'downloads'))
+    refused(policy._unique_path, same_name + [('page_tab', ('tabs', 'second'))], tab_only)
+    refused(policy._unique_path, same_name[:1], tab_only)
+    refused(policy._unique_path, [], tab_only)
+    refused(policy._tab_request, 'Switch to the Documents tab.', 'downloads')
+    assert not policy._tab_request('Close the Downloads tab', 'downloads')
     tab = policy.classify('page_tab', 'page_tab_list', selection=True)
     assert tab == 'tab'
     assert policy.classify('menu', actions=['show-menu'], state=['collapsed']) == 'expand'

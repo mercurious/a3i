@@ -30,6 +30,27 @@ def _normal(text):
     return ' '.join(text.casefold().split())
 
 
+def _tab_request(request, label):
+    # Only the user's complete spoken navigation request can narrow the
+    # role. A model-generated label or effect cannot disambiguate controls.
+    match = re.fullmatch(r'(?:please )?(?:switch to|go to|select|activate|open|click on|click) '
+                         r'(?:the )?(.+?) tab(?: please)?[.!?]*', _normal(request))
+    if not match:
+        return False
+    _require(match[1] == label, 'The proposed tab doesn’t match the requested name')
+    return True
+
+
+def _unique_path(matches, tab_only):
+    if tab_only:
+        tabs = [path for role, path in matches if role == 'page_tab']
+        _require(tabs, 'I couldn’t find a visible tab with that name')
+        _require(len(tabs) == 1, 'More than one tab has that name')
+        return tabs[0]
+    _require(len(matches) <= 1, 'More than one control has that name')
+    return matches[0][1] if matches else None
+
+
 def manual(text):
     """Deny known sensitive contexts, never treat absence as authorization."""
     return bool(_MANUAL.search(_normal(text).replace('_', ' ').replace('-', ' ')))
@@ -207,10 +228,10 @@ class _Read:
             raise AccessError(_missing_window())
         return active
 
-    def scan(self, window, label=None):
+    def scan(self, window, label=None, *, tab_only=False):
         # Never request text, values, descriptions, or names of text fields.
         # Incomplete walks cannot establish uniqueness or authorize visual input.
-        match = None
+        matches = []
         pending = [(window.node,)]
         seen = set()
         while pending:
@@ -234,13 +255,12 @@ class _Read:
                                           'share screen', 'allow once', 'always allow'),
                              'Handle permissions manually')
                     if name == label:
-                        _require(match is None, 'More than one control has that name')
-                        match = path
+                        matches.append((role, path))
             children = self.children(node)
             _require(len(children) + len(pending) + len(seen) <= 1024)
             pending.extend(path + (child,) for child in children)
         _require(self.window(window.root, window.node) == window, 'The active window changed')
-        return match
+        return _unique_path(matches, tab_only)
 
     def target(self, path, label):
         _require(len(path) >= 2)
@@ -274,16 +294,19 @@ def snapshot():
     return window
 
 
-def resolve(window, label):
+def resolve(window, label, request):
     _require(_normal(label) and len(label) <= 100 and label.isprintable() and not manual(label),
              'Use this control manually')
     read = _Read()
     _require(read.active() == window, 'The active window changed')
     key = _normal(label)
-    path = read.scan(window, key)
+    tab_only = _tab_request(request, key)
+    path = read.scan(window, key, tab_only=tab_only)
     if path is None:
         return Target('visual', label, frozenset())
-    return read.target(path, key)
+    target = read.target(path, key)
+    _require(not tab_only or target.kind == 'tab', 'The tab changed — ask again')
+    return target
 
 
 def clear_effect(target, effect):
@@ -332,7 +355,7 @@ def _same_destination(window, current, target):
     return current == window
 
 
-def verified(window, target):
+def verified(window, target, request):
     """Return the current window only after a transition on the same named object."""
     if not target.path:
         return None
@@ -341,7 +364,8 @@ def verified(window, target):
         current = read.active()
         if not _same_destination(window, current, target):
             return None
-        if read.scan(current, _normal(target.name)) != target.path:
+        key = _normal(target.name)
+        if read.scan(current, key, tab_only=_tab_request(request, key)) != target.path:
             return None
         node = target.path[-1]
         if read.role(node) != target.role or read.name(node) != target.name:

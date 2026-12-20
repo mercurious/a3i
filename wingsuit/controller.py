@@ -425,9 +425,9 @@ class Controller:
         if self.turn.mode != 'act' or len(self.steps) >= 6 or policy.manual(label + ' ' + say):
             self.fail('Complete this step manually')
             return
-        window = self.window
+        window, request = self.window, self.transcript
         self.show(step=f'Step {len(self.steps)+1} of 6 · {label}', message='Checking the control…')
-        self.work(lambda: policy.resolve(window, label),
+        self.work(lambda: policy.resolve(window, label, request),
                   lambda target: self.target(frame, target, box, say), access=True)
 
     def target(self, frame, target, box, effect):
@@ -459,7 +459,7 @@ class Controller:
     def prepare(self, dest, frame):
         model, stop = self.model, self.stop
         def checked(_):
-            self.work(lambda: policy.resolve(dest.window, dest.target.name), resolved, access=True)
+            self.work(lambda: policy.resolve(dest.window, dest.target.name, dest.request), resolved, access=True)
         def resolved(target):
             if target != dest.target:
                 self.fail(CHANGED)
@@ -503,7 +503,7 @@ class Controller:
                 self.finish(self.steps[-1], speak=True)
             else:
                 self.decide(after)
-        self.work(lambda: policy.verified(dest.window, dest.target), checked, access=True)
+        self.work(lambda: policy.verified(dest.window, dest.target, dest.request), checked, access=True)
 
     def finish(self, text, box=None, speak=False):
         self.invalidate()
