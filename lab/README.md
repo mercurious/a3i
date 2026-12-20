@@ -931,6 +931,12 @@ and the two-range proposal graph on the existing verified CPU. Require
 check with `--proposals 3`. Use `workpolicy.py` for the cold prose and
 request reset and `workbench.py` for complete pairs.
 
+§4.135: `workbuild.py routed team columns attention gqa quad routed`
+and `workops.py SESSION LABEL routed --routed quartet DECODE_PROFILE`.
+Only the recorded expert ids are replayed; not the answer or its weights.
+The reference must be the completed §4.112 profile. The checker includes
+two to four selected hits, repeated slots, omissions and scale application.
+
 ### Workloads and gates
 
 ```sh
@@ -1284,6 +1290,8 @@ says where.
 | `results/work/asahi-1220/{adaptive-greedy,prose-serial,prose-fixed,prose-yield}/` | 12-20 04:30–04:33 | §4.131. AC, 0.78–1.38 other cores. Draft pauses on low acceptance: 257 identical ids. One prose gain, code loss; rejected. |
 | `results/work/asahi-1220/tally-*/` | 12-20 04:33–04:36 | §4.132. AC, 0.49–0.99 other cores. CPU and rollback checks, three-proposal trace with actual route union and serial tail. No application verdict. |
 | `results/work/asahi-1220/{head-cpu,head-greedy,prose-head}/` | 12-20 04:38–04:40 | §4.133. AC, 0.69–0.92 other cores. Verified masked proposal graph and unchanged target including out-of-set ids. |
+| `results/work/asahi-1220/{qwen-head-{A,B}{1,2,3},shortlist-cache}/` | 12-20 04:40–05:01, 05:02–05:03 | §4.134. AC, 0.99–1.20 other cores. Six identical programs, 16.02 → 27.58 tok/s median; private widget 16.86 → 20.44. Worst 98.9 FPS, 8.1% late reading, no release. Cold, live and disk exact. |
+| `results/work/asahi-1220/routed-cpu/` | 12-20 05:01–05:02 | §4.135. AC, 0.70 other core. 1,089,229 exact CPU outputs. Multi-hit experts on four recorded route groups per graph, including a large loss on the third round. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

@@ -7285,6 +7285,89 @@ that object and the verified pool-selection object.
   shipped. The short code control took 39.19 ms/token. One sequence,
   no general sampling, language or prose claim. Time complete replies.
 
+### 4.134 The same working program at 27.58 tok/s
+
+12-20 04:40–05:01, `lab/results/work/asahi-1220/qwen-head-{A,B}{1,2,3}/`.
+Fresh shipped A vs `shortlist-mtp3` B. §4.127 setup and thresholds, no
+other tuning. Tern, gears and Chrome scrolling, AC, 1.08–1.20 other
+cores. Peak worker RSS A / B 12.85 / 13.29 GiB, minimum available
+14.18 / 11.50 GiB, ≤83.8 MiB in swap. No new fault, halt, driver
+timeout, OOM or suspend. No trace on either arm.
+
+| Pair | Widget A / B tok/s | Code A / B tok/s | Code A / B ms/token | Code accepted / proposed | Worst A / B FPS | Chrome late reading code A / B |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 16.78 / 32.61 | 15.59 / 27.58 | 64.13 / 36.26 | 2,326 / 2,991 | 92.6 / 104.5 | 12.0 / 7.4% |
+| 2, B first | 17.07 / 20.44 | 16.22 / 27.75 | 61.64 / 36.03 | 2,331 / 2,976 | 96.7 / 100.5 | 6.2 / 7.1% |
+| 3 | 16.86 / 20.01 | 16.02 / 27.39 | 62.41 / 36.51 | 2,324 / 2,997 | 94.5 / 98.9 | 8.3 / 8.1% |
+
+- All six 245 → 3,569, no hits, no solution supplied. Byte-identical
+  program `739c4064eb57…` each time, every answer through stop with
+  23 own tests and 137 independent cases passed in separate sandboxes.
+  All 3,324 generated tokens count; none of 1,983 rejected proposals
+  do. Median **16.02 → 27.58 tok/s, 62.41 → 36.26 ms per token**.
+  Saved **26.15 ms or 41.9%** in generation, **207.45 → 120.52 s**.
+  3.74 ms inside 40; still need 2.92 ms for 33⅓, **2.42 tok/s** short
+  of 30. Not an extrapolation of the first widget result.
+- Queue ≤0.082 ms. Read **7.02 → 7.34 s**, full request **214.48 →
+  127.90 s** median. On B only 9–14 ms per whole answer outside read
+  and generation. Power during generation 60.75–61.97 W on A vs
+  63.02–63.36 W on B. Median whole-system energy 3.81 → 2.30 J/token.
+- B code: 997 / 992 / 999 acceptance calls, 7.96 / 7.94 / 7.89 ms
+  in the proposal calls per cycle. Fewer eligible rows cost yield:
+  §4.127 B needed only 959–960 cycles. B1 now delivers 3.333 per cycle
+  after the first sample, **120.89 ms** including rejection, verifier
+  and catch-up. For 30 need **111.10 ms** at this yield or 3.63 delivered
+  at this cost. Removing even the entire draft-call time wouldn't do.
+- **Private speedometer reproduction**: same 525 uncached inputs within
+  each pair, 128 outputs. Widget rate **16.86 → 20.44** median; effective
+  58.84 → 48.55 ms per delivered token. B accepted 94/97, 77/150 and
+  73/159. Last had one residual token. No general claim about sampled
+  output equality; keep the weak cases in §4.127 and §4.133.
+- **Desktop fail.** B's worst 98.90 FPS and 8.1% late reading are not
+  118 and 1.1%. Worst B generating the program 103.65; not all reads
+  had a complete window. No relief from the acceptance criteria.
+
+`shortlist-cache`, 05:02–05:03, same three checks as §4.128. AC, Tern
+and gears, 0.99 other core, ≥12.68 GiB available, 83.7 MiB swap. No new
+halt, fault, driver timeout, OOM or suspend. Worst 108.2 FPS. **65/65
+all three times**, each 41/66 accepted. 9.06 s cold, 2.68 s live,
+2.99 s returning from disk. Both returns read four and retained 218.
+Saved 154,554,828 bytes in 88.94 ms, restored in 37.22 ms. Private
+worker loads 13.56 / 13.82 s outside requests. No installed slot.
+
+### 4.135 Sharing expert unpacking across actual hits
+
+12-20 05:01–05:02, `lab/results/work/asahi-1220/routed-cpu/`.
+Tern dashboards, AC, 0.70 other core, ≥52.19 GiB available, 83.7 MiB
+swap. No new halt, fault, driver timeout, OOM or suspend. No model
+loaded, no gears. `routed` (`464775a1…`) vs its `quartet` parent.
+On a four-position graph with six workers, combine the **two to
+four hits on the same expert**. Gather the already quantized inputs
+for the selected slots. Use the released four-lane integer dot product,
+scatter only the live lanes, preserve the caller's scale pass. One
+hit keeps its original kernel. No change to the weights.
+
+1,089,229 exact reference outputs, including negative and repeated ids,
+per-expert scales and noncontiguous input. 96 sets of 4 × 8 real routes
+per shape taken at regular intervals from §4.112's consecutive groups,
+synthetic operands. Four adjacent serial tokens are not necessarily a
+draft's path. Median µs per graph, AB / BA / AB.
+
+| Weight | k × rows | Calls per target | Original | Multi-hit |
+|---|---|---:|---:|---:|
+| Q4_K | 2,048 × 512 | 48 | 214.70 | 199.44 |
+| Q5_K | 2,048 × 512 | 32 | 259.92 | 230.54 |
+| Q5_K | 512 × 2,048 | 16 | 368.85 | 276.53 |
+| Q6_K | 512 × 2,048 | 24 | 391.82 | 271.34 |
+
+Weight the four means of each round by those counts: 34.58 → 27.89 /
+33.41 → 25.90 / 34.94 → **75.86 ms**. The last multi-hit Q4_K took
+1,112.80 µs; its process first sampled the workers on just CPUs 6 and 8.
+Kept it. Difference of median totals 6.69 ms, weighting separate
+medians only 6.04 ms. Two orders could save 5% of the 120.89 ms cycle,
+one large loss. Require full-model exactness and a four-position
+pass ≤90.15 ms instead of 96.19 before spending three more pairs.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -7445,6 +7528,8 @@ decode runs unpaced (§4.9).
 | Selective drafting | **Rejected** (§4.131). | Better on one weak-acceptance case, worse on the next short code request. | Keep the timings and exact-id checks. |
 | Real verification cycle | **Accounted** (§4.132). | 66 draft graphs, 22 four-position targets, one serial tail. 15.44 ms per cycle in the three draft projections. | Profiling, not speed. |
 | Restricted proposals | **Qualified** (§4.133). | 496,640 scores checked; 257 exact delivered ids including four outside the proposal set. | Never mask the target. |
+| Shortlist Qwen4 | **Speed pass, desktop fail** (§4.134). | 16.02 → 27.58 t/s on six identical programs. Widget 16.86 → 20.44. Cold/live/disk exact. 98.9 FPS and 8.1% late reading. | 2.92 ms/token still needed for 30. Private only. |
+| Repeated expert hits | **Isolated only** (§4.135). | 1,089,229 exact. Two faster totals, one large loss. | Require the whole target. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
