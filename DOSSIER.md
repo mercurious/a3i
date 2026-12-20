@@ -1,8 +1,9 @@
 # a3i feasibility dossier
 
-**[Current direction: close the gap to macOS on Metal](#13-roadmap-after-the-dashboard-working-with-an-agent).**
-Choose the model for the work. Desktop responsiveness comes next (§13.2, §13.4).
-The B7 run approval is spent.
+**[Next session: Qwen4 at work on Asahi](#14-qwen4-at-work-on-asahi).**
+Three live tasks the owner can watch and judge, desktop responsiveness
+and a measured improvement on the M1 Max. §13 sets the competitive goal.
+The B7 run approval is spent. §14 is a plan, not permission to run.
 
 2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536; §4.54–§4.57, agent sessions and Qwen3.8 on both boots; §13, B6–B9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
@@ -7758,3 +7759,172 @@ pacer. Do not repeat §4.42's fixed gap. Compare any adaptive policy against
 the shipped active and idle budgets at equal work, including a cold first
 visit, a return and a foreground GPU workload. A faster answer that stalls
 the desktop is not a win.
+
+## 14. Qwen4 at work on Asahi
+
+**Goal for one eight-hour persistent session.** Give the owner a local
+lab where they can watch Qwen4 diagnose a service, change a program and
+build a holiday scene, judge the work and stop it. Use what those tasks
+reveal to implement and evaluate one change that saves time on correct
+work or recovers desktop frames. Leave a repeatable lab, inspectable
+artifacts and an evidence-based decision, not just a dashboard or a
+tokens/s result. The model under test does the work, not the supervising
+agent.
+
+Qwen4-35B-A3B UD-Q4_K_XL is the lead on the 64 GB M1 Max because of the
+actual repair in §4.56. It need not remain the lead (§13). The macOS
+holiday card (`lab/README.md`, “Voxel holiday card”) suggests useful
+milestones. Different tasks, harness settings and dependencies preclude
+a speed ratio. No macOS boot or Qwen3.8 comparison is needed.
+
+### 14.1 The owner sees the work
+
+Keep `http://127.0.0.1:8088/a3i/dashboard` open in Tern with the installed
+governor up. **It cannot see the private lab.** Start or reuse
+`lab/console.py` and open `http://127.0.0.1:18737/` in Tern, Reduce Motion
+on. Extend the shared dashboard's lab view, `lab/progress.py` and
+`lab/console.py`, not a second dashboard. Keep ordinary bench runs and
+the installed view working. Announce the link and controls before the
+first trial. Keep the lab page up through handback.
+
+- At a glance: mode, task, baseline or candidate, model, actual thinking
+  setting, current action, elapsed and remaining limit, last progress,
+  next decision. Show all three outcomes without scrolling through
+  earlier requests. No invented percentage for an open-ended agent loop.
+- Follow the prompt, model-emitted reasoning when present, answer and
+  **streaming tool arguments**, then the actual command, stdout/stderr
+  as available, exit, file changes and validation result. Distinguish
+  drafting a write from creating a file, and creation from a working
+  artifact. Show a stalled stream, lost feed, retries and compaction.
+  Don't force scrolling while the owner is reading. Reconnect by run,
+  turn and event sequence; a fast turn must not disappear between polls.
+- Keep the speed, context, cache, power and frame readings beside that
+  timeline. Mark first stream, first executed tool, first usable artifact
+  and verified finish separately. Count reasoning and answer tokens only
+  where measured; otherwise label bytes. Show wall and awake time across
+  sleep. Give each mode its evidence: diagnosis and health checks, diff
+  and test results, or a still of the first working and final scene.
+- Provide run-scoped **pause before next trial**, **stop this trial** and
+  **stop session** controls with acknowledgement in the console and an
+  independent local CLI path. Stop session also cancels pending work.
+  Never signal by process name or accept stale run IDs. Keep control
+  local to the owner, outside the model's sandbox. Log the decision;
+  don't retry or overwrite a stopped trial. Let the owner record notes
+  and a verdict now or later. Unreviewed is not approval.
+- Before long work demonstrate the live path with one short, real Qwen4
+  tool call under the run approval. Check it in the browser during
+  generation, after refresh and after completion. Check cancellation
+  and recovery on a bounded lab-only action. If the witness path fails,
+  fix it before proceeding. Don't substitute a terminal summary afterward.
+
+### 14.2 Three tasks, one local harness
+
+Use Pi first, with fresh isolated state per trial. Freeze the brief,
+inputs, tool access, budgets and acceptance checks before comparison.
+The agent gets one brief and can take multiple turns without the owner.
+Start with explicit thinking off. Verify Qwen4's own template, cold
+discovery and outgoing request; don't copy Qwen3.8's effort map. Keep
+any needed override private to the lab. Record the actual model, Pi
+version, sampler, context, compaction policy and effective limits.
+
+| Mode | Brief and observable progress | Independent acceptance |
+|---|---|---|
+| Onboard DevOps | Restore a broken local status service after a config change. Supply a real unprivileged process, logs, config and an unrelated healthy service in the box. Show diagnosis, edit, restart and probes. | Identify the cause, preserve unrelated settings, pass a fresh health and data check after a second restart, leave the other service working. No host changes or escalation. |
+| Agentic coding | Give Pi a small local project with a failing reproduction: fix a log reader that loses records split across reads. Show the failing case, diff, test runs and final explanation. | Run the original suite and held-out cases for split UTF-8, several records per read, an unterminated final record and malformed input per the stated contract. Reject disabled checks or unrelated changes. |
+| Creative | Build an original, interactive Christmas voxel pagoda that opens offline. Supply local dependencies up front, not a finished scene. Show the first file, first render, revisions and final view. | In an isolated browser prove an actual scene renders without network or uncaught errors, camera input changes the view and reset works. Retain stills and the runnable bundle. The owner judges composition, craft and responsiveness separately. |
+
+Use real Pi JSON events (`--mode json`, `message_update`, `message_end`,
+tool events and `agent_settled`), not terminal scraping or exit code alone.
+Correlate with private governor request IDs, timings and server events;
+one agent and one inference request at a time. Pi's tool deltas matter:
+the governor's live text stream alone does not carry tool arguments.
+Retain bounded, private history across requests; today's progress files
+are replaced. Render text as text, never execute generated HTML on a
+dashboard origin. Use only lab fixtures. Keep raw text local and private;
+commit sanitized evidence, not credentials, personal transcripts or caches.
+
+Base isolation on the owner's bubblewrap approach, **not** the live
+pagoda directory or personal Pi settings. Fresh writable work area,
+read-only inputs, no home, user bus, host GPU devices, Internet or host
+management endpoints. Expose only the required inference API for the
+pinned model via a private bridge. Keep validation and controls out of
+reach; run generated code, tests and previews in isolation too. Show
+static captures in the console, provide a separate safe way to inspect
+the interactive result. No remote service, CDN, package install or sudo.
+
+### 14.3 Eight hours, including handback
+
+Time boxes from launch, not a requirement to fill time with runs. The
+deadline includes sleep. Post the plan, live changes of stage, surprises
+and decisions to the console notes. Don't require hourly acknowledgements.
+
+| Elapsed | Deliverable and decision |
+|---|---|
+| 0:00–0:30 | Record deadline, approvals, live state and available inputs. Read §4.31, §4.56, §4.101, §4.106, §13.2 and §13.4. Choose the frame question and freeze three briefs. |
+| 0:30–2:30 | Build the smallest complete path from sandbox through live observation to independent checks. Get one real call visible early. Prove stop, reconnect and retention. Prepare the other two fixtures. |
+| 2:30–4:00 | Run the shipped baseline once per mode. Initial trial ceilings: 15 min DevOps, 20 min coding, 30 min creative, including tools. Record partial work and reasons for stopping. Leave room for validation and transitions. |
+| 4:00–6:00 | Select the most consequential measured delay. Isolate it on a short fixed replay, implement one change and verify correctness. Don't spend this block building more graphs or sweeping settings. |
+| 6:00–7:30 | Compare against the control on identical work, reversing order. Revisit the affected live task from a clean workspace. Check other modes for regressions. Prioritize evidence over fitting another experiment in. |
+| 7:30–8:00 | No new runs. Drain private clients, restore authorized state, verify the owner's services, retain artifacts and console, write up results and commit locally. Report what worked, failed, remains untested and needs owner review. |
+
+**Choose from evidence.** Start with the desktop miss. §4.101's Qwen4
+scrolling read had 8.8% late frames. Join client submission, presentation
+and available compositor deadlines before changing pacing. A missing
+timestamp is unknown. If that path needs privileged tracing, don't
+escalate. For a generation-bound task, profile the shipped ARM hybrid
+path: §4.56 spent 74% of elapsed time generating. Separate expert products,
+state/attention and synchronization before choosing a kernel. For a slow
+tool return, count new versus reread tokens and actual operation placement
+near 512 (§4.106). If the agent never acts, check reasoning controls and
+tool delivery before backend changes. No blanket MTP, narrower tiles or
+cache-format switch from prior isolated wins.
+
+**Decision rule.** Name the primary outcome before changing anything.
+Compare correct work at equal quality, including tool time and retries.
+A first live run is a case study. Use fixed turns with identical inputs
+for attribution, not one model's answer as the next arm's input. Keep
+timed runs free of profiling overhead. Two orders for a first look,
+three rounds for quoted performance. Require ≥5% less time on the named
+workload for a speed claim; for a desktop fix show recovered frames at
+comparable task time. Keep ≥118 FPS worst eligible window and ≤1.1% late
+Chrome frames reading; missing windows are not passes. Verify proposed
+general fixes on a contrasting model path. §11.4 and §12.5 still apply,
+including cold regression before release. If evidence or approval is
+insufficient, keep the candidate isolated and say exactly why. A rejected
+change with a measured explanation beats a forced win.
+
+### 14.4 Run authority and safe exit
+
+This plan grants no runs. For the future session the owner's explicit
+go can cover all bounded private trials above; otherwise build and verify
+offline and ask before running. No permission carries over. Keep both
+dashboards open for every run. Reuse the checks in `lab/b7_profile.py`
+and private service lifecycle in `lab/b7_router.py` without inheriting
+B7's model assumptions. Use the shipped Qwen4 shards, hybrid preset,
+65,536 context and private router/governor on 18733/18735, separate pace
+file, events and slots. Verify actual loaded libraries. Never aim a trial
+at 8088. No changes to installed services, driver, kernel, presets, Pi
+or the owner's launcher. No push, tag or release.
+
+Check installed active requests, model residency, lab ownership and
+memory before starting and between trials. **Never interrupt the owner's
+work, including the pagoda.** If busy, do offline work and show the
+blocker. Only with explicit permission may the session temporarily
+unload an idle installed model through the governor and restore it on
+exit, including failure. Don't race a new client or replace a model the
+owner selected. If the owner resumes inference, yield the lab.
+
+Record conditions as found: power, concurrent work, memory, swap, boot,
+suspends, halts and foreground workload. Don't repeat to clean them up.
+Bound tool and generation time and workspace growth. A trial limit is a
+reported incomplete outcome. A GPU halt, fault, driver timeout or OOM
+stops hardware work; save evidence and diagnose offline. Drain clients
+before teardown; for a runaway clear only the private pace budget before
+stopping the private server. Follow the CPU and greedy checks for new
+kernels and the repository's dispatch-cut checks before timing.
+
+Leave the owner a single summary by mode with links to the timeline,
+diffs, checks, captures and local artifact paths; separate technical
+verdicts from owner ratings. Record measurements and failures under fresh
+`lab/results/` labels, in `lab/README.md` and the next §4 entry. Update
+the handoff with the decision and mark the session approval spent.

@@ -7,6 +7,10 @@ See [`../DOSSIER.md` §13.2](../DOSSIER.md#132-b7-dense-products-and-the-driver)
 for the 12-19 release exception and the remaining desktop work. The
 commands below record the method, not permission to start another run.
 
+[Next session: Qwen4 at work on Asahi](../DOSSIER.md#14-qwen4-at-work-on-asahi)
+is the eight-hour plan for owner-observed DevOps, coding and creative
+trials. The three-mode runner and its controls are proposed, not installed.
+
 ## Build
 
 ```sh
