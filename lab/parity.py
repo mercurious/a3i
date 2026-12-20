@@ -73,10 +73,13 @@ FILES = {
               ("Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf", 11520258240,
                "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4")],
 }
-# Models outside the parity table, for `bench.py tune` and `metal.py run` alone: nothing iterates over them.
-# qwen38 is the model of the macOS agent trace (DOSSIER.md sections 4.54, 11.6).
-EXTRA = {"qwen38": [("Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf", 17659407264,
-                     "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211")]}
+# Opt-in models outside the parity table. Register before checking the files or starting a worker.
+EXTRA = {
+    "qwen38": [("Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf", 17659407264,
+                "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211")],
+    "flint": [("flint-v1.1-GGUF/flint-v1.1-UD-Q4_K_XL.gguf", 25105479424,
+               "22053cd4ac82aeb5b2cef4254e0d729635e0e9741796633788fbb9a06e577d59")],
+}
 HYBRID_ROWS = ["hybrid", "hybrid-off", "hybrid-governor"]
 HYBRID_CLANG_ROWS = ["hybrid-off-clang", "hybrid-governor-clang"]
 ROWS = {"asahi": ["stock", "off", "governor", *HYBRID_ROWS, *HYBRID_CLANG_ROWS], "macos": ["metal", "splash"]}

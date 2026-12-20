@@ -1,8 +1,8 @@
 # a3i feasibility dossier
 
 **[Next session: Qwen4 at work on Asahi](#14-qwen4-at-work-on-asahi).**
-Three live tasks the owner can watch and judge, desktop responsiveness
-and a measured improvement on the M1 Max. §13 sets the competitive goal.
+Qwen4 leads; Flint 1.1 challenges it on three live tasks the owner can
+watch and judge. Improve real work on the M1 Max (§13).
 The B7 run approval is spent. §14 is a plan, not permission to run.
 
 2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536; §4.54–§4.57, agent sessions and Qwen3.8 on both boots; §13, B6–B9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
@@ -7772,7 +7772,9 @@ tokens/s result. The model under test does the work, not the supervising
 agent.
 
 Qwen4-35B-A3B UD-Q4_K_XL is the lead on the 64 GB M1 Max because of the
-actual repair in §4.56. It need not remain the lead (§13). The macOS
+actual repair in §4.56. Run **Recursive Flint 1.1 UD-Q4_K_XL** as the
+challenger on all three tasks. Decide by mode, not by average tokens/s.
+A win by either model is a model choice, not an engine improvement. The macOS
 holiday card (`lab/README.md`, “Voxel holiday card”) suggests useful
 milestones. Different tasks, harness settings and dependencies preclude
 a speed ratio. No macOS boot or Qwen3.8 comparison is needed.
@@ -7789,8 +7791,9 @@ first trial. Keep the lab page up through handback.
 
 - At a glance: mode, task, baseline or candidate, model, actual thinking
   setting, current action, elapsed and remaining limit, last progress,
-  next decision. Show all three outcomes without scrolling through
-  earlier requests. No invented percentage for an open-ended agent loop.
+  next decision. Show a three-row comparison with a column for each
+  model. Retain both timelines and artifacts for side-by-side review.
+  No invented percentage for an open-ended agent loop.
 - Follow the prompt, model-emitted reasoning when present, answer and
   **streaming tool arguments**, then the actual command, stdout/stderr
   as available, exit, file changes and validation result. Distinguish
@@ -7811,8 +7814,9 @@ first trial. Keep the lab page up through handback.
   local to the owner, outside the model's sandbox. Log the decision;
   don't retry or overwrite a stopped trial. Let the owner record notes
   and a verdict now or later. Unreviewed is not approval.
-- Before long work demonstrate the live path with one short, real Qwen4
-  tool call under the run approval. Check it in the browser during
+- Before long work by each model, demonstrate the live path with a short,
+  real tool call and a correct response to its result under the run
+  approval. Check it in the browser during
   generation, after refresh and after completion. Check cancellation
   and recovery on a bounded lab-only action. If the witness path fails,
   fix it before proceeding. Don't substitute a terminal summary afterward.
@@ -7822,10 +7826,25 @@ first trial. Keep the lab page up through handback.
 Use Pi first, with fresh isolated state per trial. Freeze the brief,
 inputs, tool access, budgets and acceptance checks before comparison.
 The agent gets one brief and can take multiple turns without the owner.
-Start with explicit thinking off. Verify Qwen4's own template, cold
-discovery and outgoing request; don't copy Qwen3.8's effort map. Keep
-any needed override private to the lab. Record the actual model, Pi
-version, sampler, context, compaction policy and effective limits.
+Start Qwen4 with explicit thinking off. Verify each model's template,
+cold discovery and outgoing request; don't copy Qwen3.8's effort map.
+For [Flint 1.1](https://huggingface.co/RecursiveSI/flint-v1.1), preserve
+returned reasoning and tool history across turns. Check whether thinking
+can actually be disabled. If not, count it inside the same time limit and
+label the difference. Verify Pi receives executable calls, not markup in
+reasoning. If a model fails this check, diagnose the integration first;
+report blocked trials, not invented performance. Keep any needed override
+private to the lab. Record the actual model, Pi version, sampler, context,
+compaction policy and effective limits.
+
+For each mode use the same starting files, brief, validation, offline
+dependencies and time limit. Both agents get text tools; the owner sees
+the images. Never feed one agent the other's work. Start each trial with
+an empty conversation and no saved slot, recording model load separately.
+Alternate which model goes first across modes. Preserve both outcomes
+even when one runs out of time. Compare correctness, time to first useful
+action and verified finish, retries, memory and desktop impact. Separate
+the owner's creative preference from technical acceptance.
 
 | Mode | Brief and observable progress | Independent acceptance |
 |---|---|---|
@@ -7862,9 +7881,9 @@ and decisions to the console notes. Don't require hourly acknowledgements.
 |---|---|
 | 0:00–0:30 | Record deadline, approvals, live state and available inputs. Read §4.31, §4.56, §4.101, §4.106, §13.2 and §13.4. Choose the frame question and freeze three briefs. |
 | 0:30–2:30 | Build the smallest complete path from sandbox through live observation to independent checks. Get one real call visible early. Prove stop, reconnect and retention. Prepare the other two fixtures. |
-| 2:30–4:00 | Run the shipped baseline once per mode. Initial trial ceilings: 15 min DevOps, 20 min coding, 30 min creative, including tools. Record partial work and reasons for stopping. Leave room for validation and transitions. |
-| 4:00–6:00 | Select the most consequential measured delay. Isolate it on a short fixed replay, implement one change and verify correctness. Don't spend this block building more graphs or sweeping settings. |
-| 6:00–7:30 | Compare against the control on identical work, reversing order. Revisit the affected live task from a clean workspace. Check other modes for regressions. Prioritize evidence over fitting another experiment in. |
+| 2:30–5:00 | Six live baselines on the shipped engine, paired by mode. Per model including tools: 15 min DevOps, 20 min coding, 30 min creative. Reserve the remaining 20 min for transitions and validation. |
+| 5:00–6:15 | Select a measured Qwen4 bottleneck, preferring a fix that could also help Flint. Isolate it on a short fixed replay, implement one change and verify correctness. |
+| 6:15–7:30 | Compare the change against the same model's control on identical work, reversing order. Revisit the affected live task from a clean workspace. Check for regressions and test transfer to Flint before claiming a shared gain. |
 | 7:30–8:00 | No new runs. Drain private clients, restore authorized state, verify the owner's services, retain artifacts and console, write up results and commit locally. Report what worked, failed, remains untested and needs owner review. |
 
 **Choose from evidence.** Start with the desktop miss. §4.101's Qwen4
@@ -7900,9 +7919,13 @@ go can cover all bounded private trials above; otherwise build and verify
 offline and ask before running. No permission carries over. Keep both
 dashboards open for every run. Reuse the checks in `lab/b7_profile.py`
 and private service lifecycle in `lab/b7_router.py` without inheriting
-B7's model assumptions. Use the shipped Qwen4 shards, hybrid preset,
-65,536 context and private router/governor on 18733/18735, separate pace
-file, events and slots. Verify actual loaded libraries. Never aim a trial
+B7's model assumptions. Verify the shipped `qwen4` shards and the pinned
+`flint` file with `lab/parity.py` (register the optional key first; see
+`lab/README.md`). Confirm the private router selects `Qwen4-35B-A3B-GGUF`
+or `flint-v1.1-GGUF`, never an alias for different weights. Only one model
+resident at a time. Use the hybrid preset, no draft, 65,536 context and
+private router/governor on 18733/18735, separate pace file, events and
+slots. Verify actual loaded libraries. Never aim a trial
 at 8088. No changes to installed services, driver, kernel, presets, Pi
 or the owner's launcher. No push, tag or release.
 
@@ -7923,8 +7946,9 @@ before teardown; for a runaway clear only the private pace budget before
 stopping the private server. Follow the CPU and greedy checks for new
 kernels and the repository's dispatch-cut checks before timing.
 
-Leave the owner a single summary by mode with links to the timeline,
-diffs, checks, captures and local artifact paths; separate technical
-verdicts from owner ratings. Record measurements and failures under fresh
+Leave the owner a single summary by mode with both models' timelines,
+diffs, checks, captures and local artifact paths. Recommend Qwen4, Flint
+or no decision for each mode, separating technical verdicts from owner
+ratings. Record measurements and failures under fresh
 `lab/results/` labels, in `lab/README.md` and the next §4 entry. Update
 the handoff with the decision and mark the session approval spent.

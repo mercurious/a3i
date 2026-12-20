@@ -4,7 +4,7 @@
     bench.py run <label> [small|mid|qwen4 ...]     the shipped setup: results/bench/<label>.json
     bench.py installed <label> [small|mid|qwen4 ...]   the installed services alone, into the same file
     bench.py tune <model> <name>[:key=value,...] ...   variants side by side: results/bench/tune-<model>.json
-                                                   (also qwen38, Qwen3.8 27B: DOSSIER.md section 11.6)
+                                                   (also qwen38 and flint: DOSSIER.md sections 11.6 and 14)
     bench.py clock [small|mid|qwen4 ...]           the GPU's clock by power: results/bench/clock.json, clock-<model>.json
     bench.py depth [small|mid|qwen4 ...]           the context ladder: results/bench/depth-<model>.json
     bench.py table                                 every label of `run`: results/bench/table.md
@@ -106,8 +106,8 @@ GPU = {}
 HYBRID = {"ngl": "0", "b": "4096", "ub": "4096", "t": "6", "tb": "4", "min_batch": "512"}
 SETUP = {"small": GPU, "mid": HYBRID, "qwen4": HYBRID}
 # parity.EXTRA's models, for `tune` alone: not in SETUP, so `run`, `installed` and `depth` leave them out.
-# Qwen3.8 27B is 16.4 GiB, which a3i-presets would start hybrid.
-TUNE_ONLY = {"qwen38": HYBRID}
+# Both exceed the 12 GiB hybrid floor in a3i-presets.
+TUNE_ONLY = {"qwen38": HYBRID, "flint": HYBRID}
 ARGS = ("ngl", "b", "ub", "t", "tb")
 LOW = {"GGML_VK_QUEUE_PRIORITY_LOW": "1"}
 BLOCKS = [*parity.BLOCKS, ("load", None)]

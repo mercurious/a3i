@@ -6,7 +6,7 @@
     metal.py depth [small|qwen4 ...]           results/metal/depth.json
     metal.py mvk [small|mid|qwen4 ...]         results/metal/mvk.json
     metal.py run <file> <model> <name>[:key=value,...] ...   results/metal/<file>.json
-                                               (<model> also of parity.EXTRA: qwen38, Qwen3.8 27B)
+                                               (<model> also of parity.EXTRA: qwen38, flint)
 
 What bench.py tune is under Asahi: the parity request (DOSSIER.md section 4.15) against a server under
 macOS, one entry per name, each with its environment and arguments. Clean desktop, METAL_ROUNDS rounds

@@ -9,7 +9,14 @@ commands below record the method, not permission to start another run.
 
 [Next session: Qwen4 at work on Asahi](../DOSSIER.md#14-qwen4-at-work-on-asahi)
 is the eight-hour plan for owner-observed DevOps, coding and creative
-trials. The three-mode runner and its controls are proposed, not installed.
+trials. Qwen4 leads; Recursive Flint 1.1 challenges it on the same three
+tasks. The three-mode runner and its controls are proposed, not installed.
+
+The optional `flint` key uses [Unsloth's pinned UD-Q4_K_XL](https://huggingface.co/unsloth/flint-v1.1-GGUF/blob/3a53d35c54c9cc25c24d535df4d262e10ab04b33/flint-v1.1-UD-Q4_K_XL.gguf)
+under `~/models/flint-v1.1-GGUF/`. Use `parity.register("flint")` before
+`parity.check_files("flint")` in the private runner. `bench.py tune flint`
+starts hybrid by default; it does not run the agent trials. Flint is not
+part of the default cold regression or an installed-service test.
 
 ## Build
 
