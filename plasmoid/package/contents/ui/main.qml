@@ -1002,14 +1002,20 @@ PlasmoidItem {
             RowLayout {
                 visible: root.hasWingsuit
                 Layout.fillWidth: true
+                spacing: 8
+
                 QQC2.Button {
-                    text: i18n("Wingsuit · Experimental")
+                    icon.name: "audio-input-microphone"
+                    text: i18n("Open Wingsuit")
                     enabled: !root.wingsuitReason
+                    Accessible.description: wingsuitStatus.text
                     onClicked: root.openWingsuit()
                 }
                 QQC2.Label {
+                    id: wingsuitStatus
                     Layout.fillWidth: true
-                    text: root.wingsuitReason
+                    text: root.wingsuitReason || i18n("Experimental")
+                    color: root.wingsuitReason ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
                     font.pixelSize: 11
                     wrapMode: Text.WordWrap
                 }

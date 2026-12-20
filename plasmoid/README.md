@@ -41,6 +41,10 @@ second, and only while something happens; with animations off each state is one 
   Benchmark need a loaded model; Benchmark also waits for a running request to end.
 - Activity: tokens read or written and their rate; the desktop's pace (`in use` or `idle`, the
   slice length) and the share of time the GPU spent in paced submissions since the last poll.
+- **Open Wingsuit**: the microphone button below Activity appears only with Wingsuit installed.
+  Load a vision model on the default governor and wait for it to be idle. The button opens
+  the consent strip; closing the popup does not end sharing. If Plasma still shows the
+  previous widget after an upgrade, reload Plasma Shell or log out and back in.
 - Models: every model the router lists, with Load or Eject and its last benchmark. Loading one
   unloads the loaded one (`--models-max 1`). While a request runs, an action that would stop it
   needs a second click.
@@ -55,7 +59,7 @@ second, and only while something happens; with animations off each state is one 
   with why, and Apply update, which runs `~/a3i/install.sh` in Konsole, where sudo can ask.
 - Footer: the state of `a3i-llama` and `a3i-governor`, Restart, and Stop or Start. Stop gives the
   model's memory back.
-- Right-click: Eject, Chat, Open dashboard, Benchmark, Copy API URL, Restart, Stop or Start, Show log, Update
+- Right-click: Eject, Chat, Open Wingsuit (if installed), Open dashboard, Benchmark, Copy API URL, Restart, Stop or Start, Show log, Update
   a3i… (the installer in Konsole), Check for updates (starts `a3i-update.service`).
 - Settings: the governor's address, the refresh interval, and "Update a3i automatically", which
   enables or disables `a3i-update.timer` at once.
