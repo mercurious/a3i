@@ -84,7 +84,8 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   the argument (`grubby --update-kernel=ALL --args=…`; `--remove-args=…` takes it out again).
 - [omp and Pi](../README.md#omp-and-pi) reach them as `llama.cpp/<name>` through port 8088.
   The kit has omp's discovery and thinking settings in `../harnesses/omp/models.yml` and
-  Pi's native router login in `../harnesses/pi/auth.json`. Pi discovers the models itself.
+  Pi's native router login in `../harnesses/pi/auth.json`. Pi discovers the models itself;
+  `../harnesses/pi/models.json` supplies Qwen3.8's thinking levels before its first load.
 
 ## What it does
 

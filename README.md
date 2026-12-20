@@ -64,7 +64,7 @@ Air's RAM stays available and about 4 GiB of the rest of the desktop goes to swa
 | `governor/` | `a3i-governor`, a small Rust proxy in front of `llama-server` that sets the pace | `governor/README.md` |
 | `systemd/` | User units that run the server and the governor with the desktop session | `governor/README.md`, "As services" |
 | `plasmoid/` | A Plasma 6 panel widget: a3i's state, the models, load and eject, the services | `plasmoid/README.md` |
-| `harnesses/` | Router discovery through the governor | [omp models.yml](harnesses/omp/models.yml) · [Pi auth.json](harnesses/pi/auth.json) |
+| `harnesses/` | Router discovery through the governor | [omp models.yml](harnesses/omp/models.yml) · [Pi auth.json](harnesses/pi/auth.json) · [Pi models.json](harnesses/pi/models.json) |
 | `lab/` | The instruments and raw results | `lab/README.md` |
 | `DOSSIER.md` | Why it is built this way, and every measurement | |
 | `CHANGELOG.md` | What changed for an installation, and what each change measured | |
@@ -312,6 +312,13 @@ If you already have a config, or install the harness later:
   This is the entry in [auth.json](harnesses/pi/auth.json). A previous login to `:8080` goes
   straight to the server; log in again to use the governor. Never link `~/.pi/agent/auth.json`
   into the checkout or replace it with the example: it can hold other providers' credentials.
+- **Pi and Qwen3.8:** the installer also copies [models.json](harnesses/pi/models.json) if
+  missing. For an existing file, merge just `providers["llama.cpp"].modelOverrides["Qwen3.8-27B-GGUF"]`.
+  A sandbox with its own `PI_CODING_AGENT_DIR` needs the same override there. This gives Pi
+  the model's thinking controls even before the router loads it. Without them Pi can show
+  `off` while the template defaults to `xhigh`. Choose `off`, `low`, `medium` or `xhigh`
+  with `/thinking`, or start with `pi --model llama.cpp/Qwen3.8-27B-GGUF --thinking off`.
+  Hiding the thinking block does not disable reasoning.
 
 ## Configure
 

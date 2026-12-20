@@ -260,7 +260,7 @@ fi
 remove_harness() {
     local path=$HOME/.$1/agent/$2 expected
     [ -f "$STATE" ] && [ -e "$path" ] || return 0
-    expected=$(state_get "harness_$1")
+    expected=$(state_get "harness_${3:-$1}")
     [ -n "$expected" ] || return 0
     # Check after the question: the harness can save a login while we wait.
     if [ "$CHECK" = 0 ] && ! ask "remove $path if still unchanged?"; then
@@ -277,6 +277,7 @@ remove_harness() {
 
 remove_harness omp models.yml
 remove_harness pi auth.json
+remove_harness pi models.json pi_models
 
 # ---- the kernel argument --------------------------------------------------
 
