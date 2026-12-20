@@ -9,12 +9,45 @@ slices of a few milliseconds while somebody is using the machine for light-to-me
 - Built-in benchmark tool for read/write speeds in tok/sec
 - Dashboard server for rendering model analytics
 
-## Proven Use Case Examples
+## Local models at work
+
+- **Sysop: disk cleanup.** Asked to find space to reclaim, Qwen4 running locally on a3i
+  quickly identified about **50 GB** of cleanup candidates and started the cleanup.
+  The desktop felt responsive throughout the search. That’s one user’s experience,
+  not a timed benchmark or a count of bytes freed.
 - **Onboard Tech Support**: After a macOS software update, Asahi Linux loses its default boot. Once booted back into Asahi Linux, Qwen4 on a3i in Pi figured out how to use ASKPASS to get `sudo` after it found the `asahi-bless` package to restore the desired default boot, all in about 15 minutes. The user only had to enter the prompt for help in `pi` and their `sudo` password at the prompt.
 
 ## Benchmarks
-The 12-19 release speeds up [short Qwen3.8 agent turns](#short-agent-turns).
-**Desktop responsiveness is still below target.** Expect dropped frames under load.
+
+### Short agent tasks on Qwen3.8
+
+**v2026.12.19 cut the wait after two file reads by 79% and the time for a file edit
+by 68%** on a 64 GB M1 Max without scripted scrolling. These are times to finish
+specific tasks, not a speedup for every model or for long prompts.
+
+| Qwen3.8 27B task | Previous | v2026.12.19 | Previous, scrolling | v2026.12.19, scrolling |
+|---|---:|---:|---:|---:|
+| Process two file results and give the correct answer | 116.82 s | **24.08 s** | 117.39 s | **24.70 s** |
+| Change one timeout and return the full file | 62.83 s | **20.24 s** | 65.30 s | **21.30 s** |
+
+Short prompts run faster on ARM. Eligible dense Qwen 27B models can also send work
+to the GPU at **64 new tokens instead of 512**. Both file results (280 and 236 new
+tokens) now qualify. On the 64 GB M1 Max the verified Qwen3.8 model also drafts up
+to three tokens at a time for the model to check together. Qwen4 uses neither of
+these Qwen3.8 test settings. [Setup and opt-out](#short-agent-turns).
+
+Median of three rounds after model load, previous installed binaries and release
+build on private ports, AC, 65,536-token context, 0.58–1.00 other CPU cores busy.
+The file results exclude the opening tool call. Both builds produced the requested
+answers. The previous build had two GPU halts after its last scrolling tool answer
+during teardown (`DOSSIER.md` §4.88, §4.93–4.94, §4.103).
+
+**The release missed the desktop targets.** With Chrome scrolling, the worst
+5 s windows were 113.2 FPS for the file results and 113.0 FPS for the edit
+(target 118). Chrome was late on 3.4–5.3% and 4.9–7.3% of frames respectively
+while reading (limit 1.1%). You may notice dropped frames even on short tasks.
+
+### Long prompts on M1 Max
 
 **M1 Max, 64 GB.** How fast a long prompt is read, with stock llama.cpp on Vulkan under Asahi,
 with a3i, and with stock llama.cpp on Metal under macOS on the same machine:
@@ -32,11 +65,22 @@ with a3i, and with stock llama.cpp on Metal under macOS on the same machine:
 | | macOS, stock llama.cpp Metal | 495.2 | 39.0 | 120 |
 
 One prompt of 3,000 to 6,400 tokens and then the answer, median of three rounds;
-FPS is the lowest eligible 5 s es2gears window. The 12-19 a3i candidate ran at
+FPS is the lowest eligible 5 s es2gears window. The v2026.12.19 build ran at
 65,536 context on AC with 0.55–0.85 other CPU cores busy and no scripted scrolling.
-Alongside scrolling, Chrome was 6.5–11.8% late during reads, above the 1.1% limit
-(`DOSSIER.md` §4.101). Stock rows are earlier 8,192-context measurements (§4.15),
+Stock rows are earlier 8,192-context measurements (`DOSSIER.md` §4.15),
 not a same-day comparison. See [`CHANGELOG.md`](CHANGELOG.md) for the release history.
+
+**With Chrome scrolling** on the same M1 Max, a3i read Qwen4 at 190.2 tokens/s
+versus 201.3 without scrolling. All three models missed Chrome’s 1.1% late-frame
+limit during prompt reads (same setup, 0.80–1.08 other cores busy, `DOSSIER.md` §4.101).
+
+| Model | Prompt t/s | Generation t/s | Worst FPS during prompt | Late Chrome frames during prompt |
+|---|---:|---:|---:|---:|
+| Gemma-4-E4B | 292.2 | 18.3 | 112.9 | 6.5% |
+| Inkling-2-Mini | 100.7 | 6.6 | 95.0 | 11.8% |
+| Qwen4-35B-A3B | 190.2 | 15.5 | 104.1 | 8.8% |
+
+### Long prompts on MacBook Air
 
 **M1 MacBook Air (2020), 8 GB.** The same on the 60 Hz Air, with the two models that fit it:
 
@@ -249,21 +293,8 @@ full SHA-256 at service start. The measured `Qwen3.8-27B-UD-Q4_K_XL.gguf`
 must be the only GGUF in `~/models/Qwen3.8-27B-GGUF/`. Other weights, a
 projector or a custom offload threshold keep the ordinary generation path.
 
-M1 Max 64 GB, Qwen3.8 27B, AC, 65,536-token context, three rounds each
-after model load. Median seconds through the same completed work, previous
-installed binaries versus the new engine, both on private ports. The desktop
-was in use (0.58–1.00 other CPU cores); “clean” means no scripted scrolling.
-
-| Work | Previous, clean | New, clean | Previous, scrolling | New, scrolling |
-|---|---:|---:|---:|---:|
-| Two returns after file reads, through the correct answer | 116.82 | **24.08** | 117.39 | **24.70** |
-| Edit one timeout and return the full file | 62.83 | **20.24** | 65.30 | **21.30** |
-
-**Tradeoff:** the new worker fell to 113.2 FPS on the scrolling tool returns.
-Chrome was 3.4–5.3% late reading them. A previous-binary control finished
-correctly but the GPU halted twice during lab teardown (`DOSSIER.md` §4.88,
-§4.93–4.94 and §4.103). These are specific short tasks, not a speedup for long
-prompts or all models. Both earlier offload and drafting can change greedy answers.
+Both earlier offload and drafting can change answers even with greedy sampling.
+See the [short-task benchmarks](#short-agent-tasks-on-qwen38) for timings and frame rates.
 
 For less GPU work, set `A3I_DENSE_SHORT=0` and keep drafting. The same edit took
 30.09 s clean and 29.25 s scrolling. Chrome was 1.3–1.8% late reading it, down
