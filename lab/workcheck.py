@@ -92,7 +92,8 @@ def scenes(g):
         raise RuntimeError('browser discrimination failed; creative tasks blocked')
     t.update(independent='Working 2D and WebGL accepted; blank, failed import and motion without camera input rejected.')
     t.note('Offline browser proven on five controls. Still images are inert; drag and reset use real input against a matched animation clock.')
-    workguard.save(t.root.parent / 'browser.json', dict(label=t.id, checker=run.sha256(Path(scene.__file__))))
+    workguard.save(t.root.parent / 'browser.json', dict(label=t.id, checker=run.sha256(Path(scene.__file__)),
+                                                       runtime=run.sha256(scene.FILES/'serve.py')))
 
 
 def feedback(g):

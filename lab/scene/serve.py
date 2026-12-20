@@ -62,4 +62,7 @@ os.execv(chrome, [chrome, '--headless', '--no-sandbox', '--remote-debugging-pipe
                   '--disable-component-update', '--disable-default-apps', '--disable-breakpad',
                   '--password-store=basic', '--renderer-process-limit=2',
                   '--js-flags=--max-old-space-size=192 --random-seed=731',
+                  # Rasterize Canvas 2D directly in software. Sending every 2D
+                  # operation through software GLES can stall a large scene.
+                  '--disable-accelerated-2d-canvas',
                   '--use-angle=swiftshader', '--enable-unsafe-swiftshader', 'about:blank'])

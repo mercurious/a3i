@@ -263,7 +263,15 @@ class Browser:
             self.call('Input.dispatchKeyEvent', type=kind, key=key, code='Key' + key.upper(),
                       windowsVirtualKeyCode=ord(key.upper()), text=key if kind == 'keyDown' else '')
 
+    def presented(self):
+        # The 2D backing store can be newer than the compositor surface.
+        # Wait for a paint using the isolated world's native clock, without
+        # advancing the submission's controlled animation by another frame.
+        self.evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))',
+                      contextId=self.world,awaitPromise=True)
+
     def capture(self, path):
+        self.presented()
         png = self.screenshot()
         if struct.unpack('>II', png[16:24]) != (WIDTH, HEIGHT):
             raise HarnessError('unexpected viewport')
@@ -278,6 +286,7 @@ class Browser:
         return png
 
     def sample(self, info):
+        self.presented()
         x, y, w, h, _, _ = info
         # Composite pixels inside the visible canvas. In particular, this also
         # measures WebGL with preserveDrawingBuffer=false after presentation.
