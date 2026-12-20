@@ -8,7 +8,9 @@ runtime=$(realpath -e "$1")
 target=${2:-$src/../deps/wingsuit}
 [[ ! -L $target ]] || die 'output must not be a link'
 out=$(realpath -m "$target")
-[[ $out != / && $runtime/ != "$out/"* && $src/ != "$out/"* && $out/ != "$runtime/"* ]] || die 'overlapping directories'
+# An unattended rebuild reads the installed kit before swapping the owned tree.
+[[ $out != / && ( $runtime/ != "$out/"* || $runtime == "$out/llamatalk" ) &&
+    $src/ != "$out/"* && $out/ != "$runtime/"* ]] || die 'overlapping directories'
 if [[ -e $out ]]; then
     [[ -d $out ]] || die 'not a directory'
     if [[ -n $(ls -A "$out") ]]; then

@@ -31,6 +31,8 @@ LLAMA_REF=${A3I_LLAMA_REF:-b13019}   # the tag patch/ applies to
 LLAMA_SRC=${A3I_LLAMA_SRC:-}         # build from this llama.cpp tree instead of fetching one
 TOKEN=${A3I_TOKEN:-}
 MODELS=${A3I_MODELS:-}
+WINGSUIT=${A3I_WINGSUIT:-}
+LOCAL=${A3I_LOCAL:-0}
 SLOT_CACHE=${A3I_SLOT_CACHE_GB:-}    # empty: leave the setting as it is
 RAW_URL=${A3I_RAW_URL:-https://raw.githubusercontent.com/${REPO#*://}/main/install.sh}
 AUTO_UPDATE=${A3I_AUTO_UPDATE:-}     # empty: leave the timer as it is (on for a new install)
@@ -58,6 +60,7 @@ usage() {
     cat <<'EOF'
 usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
                   [--llama-src DIR] [--models LIST | --no-models]
+                  [--local] [--wingsuit | --no-wingsuit]
                   [--no-deps] [--no-kernel] [--no-build]
                   [--slot-cache GB] [--no-services] [--no-widget] [--no-harnesses]
                   [--auto-update | --no-auto-update] [--check] [-y] [--auto]
@@ -71,6 +74,10 @@ usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
   --models LIST    download gemma,inkling,qwen4,qwen38 (comma-separated;
                    also A3I_MODELS). Only models offered for this RAM.
   --no-models      skip model selection and downloads (also A3I_MODELS=none)
+  --local          use the existing a3i checkout without updating it (A3I_LOCAL=1)
+  --wingsuit       install experimental voice and screen guidance, including
+                   Qwen4 and speech assets (64 GB+, also A3I_WINGSUIT=1)
+  --no-wingsuit    skip the offer, leaving an existing build alone (A3I_WINGSUIT=0)
   --no-deps        do not install packages with dnf
   --no-kernel      do not touch the kernel command line
   --no-build       skip compilation and the automatic model prompt
@@ -167,6 +174,9 @@ while [ $# -gt 0 ]; do
         --models)      [ -n "${2:-}" ] || die "--models needs a comma-separated list"
                        MODELS=$2; shift 2 ;;
         --no-models)   MODELS=none; shift ;;
+        --local)       LOCAL=1; shift ;;
+        --wingsuit)    WINGSUIT=1; shift ;;
+        --no-wingsuit) WINGSUIT=0; shift ;;
         --no-deps)     DO_DEPS=0; shift ;;
         --no-kernel)   DO_KERNEL=0; shift ;;
         --no-build)    DO_BUILD=0; shift ;;
@@ -185,6 +195,15 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+case "$LOCAL" in
+    0) ;;
+    1) [ -z "$REF" ] && [ "$AUTO" = 0 ] || die "--local cannot update a ref or run with --auto" ;;
+    *) die "A3I_LOCAL takes 0 or 1" ;;
+esac
+case "$WINGSUIT" in
+    ''|0|1) ;;
+    *) die "A3I_WINGSUIT takes 0 or 1" ;;
+esac
 case "$SLOT_CACHE" in
     ''|0|[1-9]|[1-9][0-9]|[1-9][0-9][0-9]|[1-9][0-9][0-9][0-9]) ;;
     *) die "--slot-cache takes GiB, a whole number from 0 to 9999" ;;
@@ -268,7 +287,10 @@ needs_permission() {
 # --auto, before anything else: is there a newer release, and is this a checkout it may move?
 # A checkout with local changes, from another repository, or ahead of the newest release is
 # someone's own, and stays. No answer from GitHub is no news: the next run asks again.
-if [ "$AUTO" = 1 ] && [ -z "${A3I_REEXEC:-}" ]; then
+if [ "$LOCAL" = 1 ]; then
+    [ -f "$DIR/install.sh" ] || die "--local needs an a3i checkout in $DIR"
+    REF=$(git -C "$DIR" rev-parse --short HEAD) || die "not a git checkout: $DIR"
+elif [ "$AUTO" = 1 ] && [ -z "${A3I_REEXEC:-}" ]; then
     auto_skip() {
         say "no update: $1"
         update_state skipped "$1"
@@ -329,6 +351,29 @@ elif [[ "$REF" =~ ^v[0-9]+(\.[0-9]+)*$ ]] \
 fi
 
 # ---- the machine ----------------------------------------------------------
+
+mem_kib=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+if [ "$AUTO" = 1 ]; then
+    WINGSUIT=0
+    if [ -f "$DIR/deps/wingsuit/.wingsuit" ] && grep -qx 'wingsuit=1' "$STATE" 2>/dev/null; then
+        WINGSUIT=update
+    fi
+elif [ "$WINGSUIT" = 1 ]; then
+    [ "$DO_BUILD" = 1 ] && [ "$MODELS" != none ] || die "--wingsuit needs builds and model downloads"
+elif [ -z "$WINGSUIT" ]; then
+    WINGSUIT=0
+    if [ "$YES" = 0 ] && [ "$CHECK" = 0 ] && [ "$DO_BUILD" = 1 ] && [ "$MODELS" != none ] \
+        && (( mem_kib >= 56 * 1048576 )) && { : </dev/tty; } 2>/dev/null; then
+        printf '\n  ▦  a3i\n\n'
+        say "Wingsuit · Experimental — push-to-talk guidance and confirmed desktop actions."
+        say "Downloads missing speech and vision files (2.2 GB) and Qwen4 (36.2 GB if absent)."
+        say "No microphone or screen access at install or login."
+        if ask "Install Wingsuit?"; then
+            WINGSUIT=1
+        fi
+    fi
+    export A3I_WINGSUIT=$WINGSUIT
+fi
 
 step "Checking the machine"
 
@@ -413,7 +458,6 @@ fi
 # Honeykrisp refuses one process's GPU allocations beyond that heap (ErrorOutOfDeviceMemory):
 # on 8 GB neither Qwen3.5-4B nor Gemma-4-E4B fits under 3.7 GiB even at 16,384, and both do at
 # 3/4 of RAM. So the drop-in also sets the heap to 3/4 of RAM, NVK's default (HK_SYSMEM, bytes).
-mem_kib=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
 if [ "$mem_kib" -lt $((12 * 1048576)) ]; then
     CTX=16384
 elif [ "$mem_kib" -lt $((28 * 1048576)) ]; then
@@ -513,6 +557,16 @@ if [ -z "$MODELS" ]; then
     export A3I_MODELS=$MODELS   # do not ask again after the updater hands over
 fi
 
+if [ "$WINGSUIT" = 1 ]; then
+    case ",$MODELS," in
+        ,none,) MODELS=qwen4 ;;
+        *,qwen4,*) ;;
+        *) MODELS=$MODELS,qwen4 ;;
+    esac
+    export A3I_MODELS=$MODELS
+    say "Wingsuit: include Qwen4, a separate Qwen4-Wingsuit vision alias and local CPU speech"
+fi
+
 # One router directory names one model. Do not mix another quantisation
 # with its shards, but allow a vision projector beside the text weights.
 check_model_dir() {
@@ -585,7 +639,19 @@ plan_models() {
             need[$dev]=$(( ${need[$dev]:-0} + size - have_bytes ))
         done
     done
-    if [ ${#downloads[@]} -gt 0 ] && [ "$DO_BUILD" = 1 ] && [ ! -d "$DIR/build-a3i" ]; then
+    if [ "$WINGSUIT" = 1 ]; then
+        # Speech files must never be discovered as models by the router.
+        dir=$(existing_directory "$DIR/deps/wingsuit-assets")
+        dev=$(stat -Lc %d "$dir")
+        dirs[$dev]=$dir
+        need[$dev]=$(( ${need[$dev]:-0} + 2300000000 ))
+        dir=$(existing_directory "$HOME/models/Qwen4-Wingsuit")
+        dev=$(stat -Lc %d "$dir")
+        dirs[$dev]=$dir
+        need[$dev]=$(( ${need[$dev]:-0} + 899283200 ))
+        say "Wingsuit: reserve 2.3 GB for private assets and build, 0.9 GB for the router projector"
+    fi
+    if { [ ${#downloads[@]} -gt 0 ] || [ "$WINGSUIT" = 1 ]; } && [ "$DO_BUILD" = 1 ] && [ ! -d "$DIR/build-a3i" ]; then
         dir=$(existing_directory "$DIR")
         build_dev=$(stat -Lc %d "$dir")
     fi
@@ -669,6 +735,14 @@ fi
 
 if [ -z "$CARGO" ]; then
     add_pkg 'the Rust toolchain' rust cargo
+fi
+
+if [ "$WINGSUIT" != 0 ]; then
+    for pkg in qt6-qtdeclarative-devel qt6-qtwayland layer-shell-qt xdg-desktop-portal-kde \
+        python3-gobject-base python3-pillow at-spi2-core pipewire-gstreamer \
+        gstreamer1-plugins-base libei pulseaudio-utils binutils; do
+        rpm -q "$pkg" >/dev/null 2>&1 || add_pkg Wingsuit "$pkg"
+    done
 fi
 
 if [ ${#NEEDPKG[@]} -gt 0 ]; then
@@ -759,7 +833,14 @@ if [ "$CHECK" = 1 ]; then
             say "ask, then: sudo grubby --update-kernel=ALL --args='$KERNEL_ARG'"
         fi
     fi
-    say "clone or update $REPO at $REF in $DIR; if it changed, go on with its own install.sh"
+    if [ "$LOCAL" = 1 ]; then
+        say "use $DIR at $REF without updating the checkout"
+    else
+        say "clone or update $REPO at $REF in $DIR; if it changed, go on with its own install.sh"
+    fi
+    if [ "$WINGSUIT" = 1 ]; then
+        say "verify the Qwen4 shards, projector and four speech assets; build $DIR/deps/wingsuit"
+    fi
     if [ "$AUTO_UPDATE" = 0 ]; then
         say "auto-update off: disable a3i-update.timer"
     elif [ "$AUTO_UPDATE" = 1 ] || [ ! -L "$UNIT_DIR/a3i-update.timer" ]; then
@@ -816,7 +897,9 @@ if [ "$DIR" != "$HOME/a3i" ] && [ "$DO_SERVICES" = 1 ]; then
 fi
 
 step "Repository at $DIR"
-if git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
+if [ "$LOCAL" = 1 ]; then
+    say "using local revision $REF"
+elif git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
     origin=$(git -C "$DIR" remote get-url origin 2>/dev/null || echo)
     if [ "${origin%.git}" != "${REPO%.git}" ]; then
         warn "$DIR comes from $origin, not $REPO: building what is there"
@@ -866,6 +949,12 @@ done
 if [ ${#downloads[@]} -gt 0 ]; then
     step "Model downloads"
     fetch_models
+fi
+
+if [ "$WINGSUIT" != 0 ]; then
+    step "Wingsuit · Experimental"
+    model_info qwen4
+    "$DIR/wingsuit/setup.sh" "$WINGSUIT" "${model_files[@]}"
 fi
 
 # ---- the kernel argument --------------------------------------------------
@@ -1191,6 +1280,9 @@ umask 077
     printf 'kernel_arg=%s\n'   "$kernel_state"
     printf 'services=%s\n'     "$services"
     printf 'widget=%s\n'       "$widget"
+    if [ "$WINGSUIT" != 0 ] || { [ "$installed" = 1 ] && [ -f "$DIR/deps/wingsuit/.wingsuit" ]; }; then
+        printf 'wingsuit=1\n'
+    fi
     for agent in omp pi; do
         printf 'harness_%s=%s\n' "$agent" "${harness_sha[$agent]}"
     done
@@ -1202,6 +1294,10 @@ update_state current
 
 step "Done"
 say "record: $STATE (uninstall.sh reads it)"
+if [ "$WINGSUIT" = 1 ]; then
+    say "Wingsuit: load Qwen4-Wingsuit in the widget, then Open Wingsuit"
+    say "or run $DIR/deps/wingsuit/a3i-wingsuit after loading the model"
+fi
 say "models: GGUF files under ~/models, then systemctl --user restart a3i-llama"
 say "use port 8088, not 8080: the governor is what loosens the pace for an idle desktop"
 say "  curl -s http://127.0.0.1:8088/v1/models"

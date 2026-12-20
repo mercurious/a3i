@@ -14,6 +14,11 @@ from gi.repository import GLib, GLibUnix
 
 ROOT = Path(__file__).resolve().parent
 RUNTIME = ROOT / 'llamatalk'
+# The transient widget launch has no installer shell environment. The private
+# assets live outside both the swappable app and the router's model tree.
+ASSETS = ROOT.parent / 'wingsuit-assets'
+if ASSETS.is_dir():
+    os.environ.setdefault('LLAMATALK_MODELS', str(ASSETS))
 sys.path.insert(0, str(RUNTIME))
 from llamatalk import local_speech, SpeechError
 from audio import Audio

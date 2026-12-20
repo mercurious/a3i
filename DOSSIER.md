@@ -6671,6 +6671,20 @@ console and temporary screen inhibitor stopped; installed governor and
 dashboard still up. Including cleanup, **5,057.54 s (84 min 18 s)**,
 342.46 s to spare. **Authorization spent.** No deployment, tag or push.
 
+### 4.118 Wingsuit: one public image, no desktop input
+
+12-20, M1 Max 64 GB on AC (battery not charging), normal desktop in use,
+Reduce Motion on, both dashboards open in Tern. Private `a3i-preview
+--continuity`, ordinary pacing, disk cache off, installed workers unloaded.
+The text shards plus the pinned F16 projector loaded as `Qwen4-Wingsuit`.
+The load acknowledgement preceded readiness; the first admission check
+refused while loading and sent no completion. Once loaded, one request
+asking “Where is Dashboard?” on `plasmoid/screenshots/popup-dark.png`
+pointed to the second header icon. Server total 17.75 s excluding load,
+not voice-to-point latency. No new GPU halt, fault or OOM in the kernel
+log. No frame gate, speed comparison, live capture or input. Evidence:
+`lab/results/wingsuit/vision-20261220.log`.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research

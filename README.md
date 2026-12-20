@@ -162,7 +162,7 @@ curl -fsSL https://raw.githubusercontent.com/mercurious/a3i/main/install.sh | ba
 ```
 
 `install.sh` 
-1. offers [optional models](#model-downloads)
+1. offers [Wingsuit](#wingsuit) on 64 GB Macs, then [optional models](#model-downloads)
 2. installs the build packages with `dnf`
 3. clones this repository to `~/a3i`
 4. downloads the selected weights
@@ -175,6 +175,12 @@ curl -fsSL https://raw.githubusercontent.com/mercurious/a3i/main/install.sh | ba
 
 `install.sh --help` lists the options (`--check` shows what it would do without doing it),
 and `~/a3i/uninstall.sh` removes the kit from your system.
+
+### Wingsuit
+
+**Install Wingsuit? [y/N]** adds experimental push-to-talk screen guidance and confirmed desktop actions. Answer **Y** for the Qt companion, CPU speech servers and weights, and the `Qwen4-Wingsuit` vision model. About 2.2 GB of assets plus 36.2 GB if the Qwen4 shards are missing. The vision entry links to those shards without changing the text entry. Load the vision entry in the widget, then **Open Wingsuit**. Sharing requires a separate choice every session. No microphone at login.
+
+Use `--wingsuit` or `--no-wingsuit` (`A3I_WINGSUIT=1` or `0`) to skip the question. `-y` alone does not opt in. `--check --wingsuit` previews setup. `--no-build` and `--no-models` skip the offer. Automatic updates only rebuild an installed companion and never fetch speech or vision weights. `--local` (`A3I_LOCAL=1`) uses an existing checkout without fetching a different a3i revision. See [Wingsuit setup and limitations](wingsuit/README.md) before sharing a display.
 
 ###  Auto Update
 The a3i Widget turns orange indicating an update is ready. Turn it off auto-updating in the widget's settings, or with `install.sh --no-auto-update`.

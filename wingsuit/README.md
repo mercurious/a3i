@@ -2,6 +2,12 @@
 
 Push-to-talk guidance and pointer control for Plasma 6 on Wayland. **Not qualified on a live desktop.** No service, installation, model download or microphone at login. No Pi or omp access. The local model must already be loaded and support images. Busy means try again, not a queue; the idle check cannot reserve the slot.
 
+## Installer
+
+On the 64 GB Mac, run `./install.sh --local` from the current `~/a3i` checkout for an unreleased build. Answer **Y** to **Install Wingsuit?**. The installer adds Fedora dependencies, checks or fetches the two Qwen4 shards, stages a separate `Qwen4-Wingsuit` alias and builds the companion. Nothing starts listening. Load **Qwen4-Wingsuit** from the widget, then **Open Wingsuit**. The existing Qwen4 text entry remains text-only.
+
+`deps/wingsuit-assets` holds verified speech assets and the cached projector. The installer can reuse files from `LLAMATALK_MODELS` or llamatalk's shared directory without changing either. The CPU kit is the pinned llamatalk v0.1.0 archive plus its separately pinned speech client. Before publication of that client, keep the matching `../llamatalk` checkout beside a3i. `uninstall.sh` removes the build and private cache with `deps`, not the router models or their links.
+
 ## Private build
 
 Use a trusted [llamatalk](https://github.com/mercurious/llamatalk) checkout with its pinned ARM64 CPU outputs. Requires Bash, CMake, Qt 6 Quick and development files, KDE LayerShell QML, Python 3 with PyGObject and Pillow, GLib/Gio, AT-SPI, GStreamer (App, Video, PipeWire and videoconvert), KDE portals, libei 1.6, `pactl`, `parec` and `pacat`. From a3i:
@@ -40,7 +46,7 @@ No live acceptance or benchmark is implied by a successful build. Get separate a
 
 **Asahi, 2026-12-20:** the bundled CPU speech runtime passed on aarch64 Linux `7.3.4-dpalt6.asahi.fc45.aarch64+16k`. The in-memory transcript contained “blue” and “button” before and after interrupting a separate speech stream. Neither port had a listener after exit. This does not test the microphone, speaker, vision, desktop control or ROCKNIX.
 
-The installer’s two Qwen4 shards **do not include vision**. Leave `Qwen4-35B-A3B-GGUF` unchanged: short offload requires exactly two GGUFs. In a fresh temporary home `$P`, put absolute links to both `Qwen4-35B-A3B-UD-Q4_K_XL-0000{1,2}-of-00002.gguf` shards in `models/Qwen4-Wingsuit/` beside the [matching mmproj-F16.gguf](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/3260a77d6f04ad2a5b227b1915b6a1d148140fad/mmproj-F16.gguf) (899283200 bytes, SHA-256 `3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6`). Ordinary pacing only. Projector compatibility, image grounding and latency are unverified.
+The two Qwen4 shards **do not include vision**. Leave `Qwen4-35B-A3B-GGUF` unchanged: short offload requires exactly two GGUFs. In a fresh temporary home `$P`, put absolute links to both `Qwen4-35B-A3B-UD-Q4_K_XL-0000{1,2}-of-00002.gguf` shards in `models/Qwen4-Wingsuit/` beside the [matching mmproj-F16.gguf](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/3260a77d6f04ad2a5b227b1915b6a1d148140fad/mmproj-F16.gguf) (899283200 bytes, SHA-256 `3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6`). Ordinary pacing only. This projector passed the public Dashboard check on Asahi (../DOSSIER.md §4.118); live screen guidance and control remain unverified.
 
 Use the 64 GB M1 Max with preemption, matching private continuity manifest, no competing worker or run, Reduce Motion on and both dashboards open in Tern. Do not bypass preview guards. Scope `HOME` to the preview alone:
 
@@ -48,6 +54,8 @@ Use the 64 GB M1 Max with preemption, matching private continuity manifest, no c
 HOME="$P" BENCH_GOVERNOR="$PWD/deps/b7/gov-continuity/release/a3i-governor" lab/a3i-preview --continuity
 # In a second terminal with the same T:
 curl -fsS -H 'Content-Type: application/json' -d '{"model":"Qwen4-Wingsuit"}' http://127.0.0.1:18735/models/load
+# The load response accepts the request; it does not mean the worker is ready.
+PYTHONPATH=lab python3 -B -c 'import b7_router as r; r.model_state(r.GOV, "Qwen4-Wingsuit", "loaded")'
 python3 -B wingsuit/check.py "$T/app" --preview-image plasmoid/screenshots/popup-dark.png
 ```
 

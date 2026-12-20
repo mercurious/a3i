@@ -43,8 +43,9 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Added
 
-- [Wingsuit](wingsuit/README.md), an opt-in Plasma experiment for push-to-talk screen
-  guidance and confirmed actions. The widget offers it only after a private build.
+- The installer offers [Wingsuit](wingsuit/README.md) on 64 GB Macs. Opt in for local
+  speech, a separate Qwen4 vision entry and experimental Plasma guidance and confirmed actions.
+- `install.sh --local` uses the current a3i checkout without switching releases.
 
 - [Experimental Qwen4 short offload](README.md#qwen4-short-offload) on the 64 GB
   M1 Max. `A3I_QWEN4_SHORT=1` lets the verified hybrid worker offload from 128

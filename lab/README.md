@@ -737,6 +737,9 @@ and write access to `/dev/uinput`.
 
 ## Runs
 
+Wingsuit private image admission: [supervised procedure](../wingsuit/README.md#supervised-acceptance-only).
+Use the public screenshot, not a live desktop (../DOSSIER.md §4.118).
+
 ```sh
 python3 run.py synthetic        # job length, priority, queue depth, crude duty cycles
 python3 run.py gaps             # job length x idle gap
@@ -971,6 +974,7 @@ says where.
 
 | File | Taken | Notes |
 |---|---|---|
+| `results/wingsuit/vision-20261220.log` | 12-20 | AC, desktop in use; Qwen4 pointed to Dashboard on the public fixture, ../DOSSIER.md §4.118 |
 | `results/run1/synthetic-compute-probe-only.json` | 17:21–17:25 | before es2gears was wired in |
 | `results/run1/infer-small.json` | 17:26–17:32 | es2gears restarted per phase, so FPS is biased low; CPU prompts 3000 chars |
 | `results/run1/synthetic-gears-started-under-load.json` | 17:35–17:39 | same bias |
