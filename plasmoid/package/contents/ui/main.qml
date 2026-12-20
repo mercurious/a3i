@@ -25,7 +25,8 @@ PlasmoidItem {
     // is still going: a state it left behind when killed is not shown.
     readonly property string unitsCommand: "systemctl --user show -p Id,LoadState,ActiveState,SubState,Result,ConditionResult,ConditionTimestampMonotonic,UnitFileState a3i-llama.service a3i-governor.service a3i-update.timer;"
         + " f=\"${XDG_STATE_HOME:-$HOME/.local/state}/a3i/update\"; printf '\\nId=a3i-update-state\\n'; cat \"$f\" 2>/dev/null;"
-        + " p=$(sed -n 's/^pid=//p' \"$f\" 2>/dev/null); [ -n \"$p\" ] && kill -0 \"$p\" 2>/dev/null && echo alive=1; true"
+        + " p=$(sed -n 's/^pid=//p' \"$f\" 2>/dev/null); [ -n \"$p\" ] && kill -0 \"$p\" 2>/dev/null && echo alive=1;"
+        + " [ -x \"$HOME/a3i/deps/wingsuit/a3i-wingsuit\" ] && printf '\\n\\nId=a3i-wingsuit\\n'; true"
     // Writes the governor's drop-in and sets the running governor's limit; the units name ~/a3i too.
     readonly property string slotCacheCommand: "\"$HOME/a3i/systemd/a3i-slot-cache\""
 
@@ -74,6 +75,22 @@ PlasmoidItem {
     // A model is resident, so chat and the benchmark have something to talk to.
     readonly property bool canTalk: root.governorUp && !!root.loadedModel
     readonly property bool canBenchmark: root.canTalk && !root.busy && !root.benchmarking
+    readonly property bool hasWingsuit: !!root.units["a3i-wingsuit"]
+    readonly property string wingsuitReason: {
+        if (root.baseUrl !== "http://127.0.0.1:8088") {
+            return i18n("Requires the default governor")
+        }
+        if (!root.governorUp || !root.routerUp) {
+            return i18n("a3i is offline")
+        }
+        if (root.busy || root.benchmarking) {
+            return i18n("Model busy — try again")
+        }
+        var model = root.loadedModel
+        var inputs = model && model.architecture && model.architecture.input_modalities
+        return model && model.status.value === "loaded" && inputs && inputs.indexOf("image") >= 0
+            ? "" : i18n("Load a vision model in a3i")
+    }
 
     readonly property var loadedModel: root.firstModel(["loaded", "sleeping"])
     readonly property var loadingModel: root.firstModel(["loading", "downloading"])
@@ -599,6 +616,13 @@ PlasmoidItem {
         }
     }
 
+    function openWingsuit() {
+        if (root.hasWingsuit && !root.wingsuitReason) {
+            actionSource.connectSource("systemd-run --user --quiet --collect --property=LimitCORE=0"
+                + " --unit=app-io.github.mercurious.a3i.Wingsuit \"$HOME/a3i/deps/wingsuit/a3i-wingsuit\"")
+        }
+    }
+
     function openChat() {
         if (root.loadedModel) {
             Qt.openUrlExternally(root.baseUrl + "/a3i/chat?model=" + encodeURIComponent(root.loadedModel.id));
@@ -682,6 +706,13 @@ PlasmoidItem {
             icon.name: "view-conversation-balloon"
             visible: root.canTalk
             onTriggered: root.openChat()
+        },
+        PlasmaCore.Action {
+            text: root.wingsuitReason ? i18n("Open Wingsuit (%1)", root.wingsuitReason) : i18n("Open Wingsuit")
+            icon.name: "audio-input-microphone"
+            visible: root.hasWingsuit
+            enabled: !root.wingsuitReason
+            onTriggered: root.openWingsuit()
         },
         PlasmaCore.Action {
             text: i18n("Open dashboard")
@@ -965,6 +996,22 @@ PlasmoidItem {
                     color: Kirigami.Theme.disabledTextColor
                     font.pixelSize: 11
                     elide: Text.ElideRight
+                }
+            }
+
+            RowLayout {
+                visible: root.hasWingsuit
+                Layout.fillWidth: true
+                QQC2.Button {
+                    text: i18n("Wingsuit · Experimental")
+                    enabled: !root.wingsuitReason
+                    onClicked: root.openWingsuit()
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    text: root.wingsuitReason
+                    font.pixelSize: 11
+                    wrapMode: Text.WordWrap
                 }
             }
 

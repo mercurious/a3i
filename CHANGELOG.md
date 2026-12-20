@@ -43,6 +43,9 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Added
 
+- [Wingsuit](wingsuit/README.md), an opt-in Plasma experiment for push-to-talk screen
+  guidance and confirmed actions. The widget offers it only after a private build.
+
 - [Experimental Qwen4 short offload](README.md#qwen4-short-offload) on the 64 GB
   M1 Max. `A3I_QWEN4_SHORT=1` lets the verified hybrid worker offload from 128
   positions. The default stays 512: the faster setting missed both desktop targets.

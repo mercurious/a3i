@@ -1,0 +1,44 @@
+# Wingsuit · Experimental
+
+Push-to-talk guidance and pointer control for Plasma 6 on Wayland. **Not qualified on a live desktop.** No service, installation, model download or microphone at login. No Pi or omp access. The local model must already be loaded and support images. Busy means try again, not a queue; the idle check cannot reserve the slot.
+
+## Private build
+
+Use a trusted [llamatalk](https://github.com/mercurious/llamatalk) checkout with its pinned ARM64 CPU outputs. Requires Bash, CMake, Qt 6 Quick and development files, KDE LayerShell QML, Python 3 with PyGObject and Pillow, GLib/Gio, AT-SPI, GStreamer (App, Video, PipeWire and videoconvert), KDE portals, libei 1.6, `pactl`, `parec` and `pacat`. From a3i:
+
+```sh
+T=$(mktemp -d)
+(cd ../llamatalk && build/stage.sh "$T/llamatalk" build/work/b-llama/bin/llama-server build/work/b-pocket/tts-server)
+wingsuit/build.sh "$T/llamatalk" "$T/app"
+python3 -B wingsuit/check.py "$T/app"
+"$T/app/a3i-wingsuit" --render "$T/views"
+```
+
+These checks need neither weights nor access to your desktop. Omitting the output directory builds `deps/wingsuit`; only that location under `~/a3i` enables **Open Wingsuit** in the widget. Close the companion before rebuilding. Run `a3i-wingsuit` from the output directory for the default governor (8088); `--preview` uses only the private governor (18735). Closing the widget does not end sharing.
+
+## Before sharing
+
+The four speech assets must already pass `"$T/llamatalk/models.sh" check asr tts` in the shared directory or `LLAMATALK_MODELS`. Both CPU servers run only for the session, on loopback ports 8091 and 8093, separate from the model router. The default microphone must not be a monitor or loopback. English only.
+
+**Wingsuit shares this display with your local model. Spoken requests and replies can appear on the local dashboard. Conversation state may be saved when disk caching is on. This uses the model’s current slot.** Check the displayed cache limit. `autoload=false` does not disable observation or saving. The governor’s `--no-texts` setting still applies. Wingsuit does not write recordings, frames or transcripts. Choose a display without sensitive information.
+
+- **Share display** permits guidance only. Hold **Ask** while speaking, then release. The outline is not a click. Move the strip to the other edge if it covers the control. Shortcut labels show what the portal actually bound.
+- **Share and control** requires one display and a global Stop binding. **Hold to ask** still cannot act. **Hold to act** permits up to six steps in 120 seconds, only inside one identified active window. Only a unique accessible tab or explicit collapsed submenu expansion can proceed automatically. For other actions, inspect the outline, app, request and proposed effect. **Confirm once** expires after 30 seconds. Cancel if anything is wrong. Screen text and spoken yes cannot confirm. Credentials, permissions and security prompts are manual.
+- **Stop** interrupts the task and audio, not a click already delivered or necessarily the server’s computation. Another hold starts a new turn. A visual click alone cannot establish success. **End sharing** closes the session. Lock, suspend and loss of the desktop session require fresh consent. Pixel changes, stale frames, inaccessible controls and ambiguous matches can stop a task even on a working desktop.
+
+## Supervised acceptance only
+
+No live acceptance or benchmark is implied by a successful build. Get separate approval before using hardware, model downloads or a live preview. For speech, run `python3 -B test/test_speech.py --roundtrip "$T/llamatalk"` from llamatalk separately on Asahi and ROCKNIX with the same payload. Record the outcomes independently.
+
+The installer’s two Qwen4 shards **do not include vision**. Leave `Qwen4-35B-A3B-GGUF` unchanged: short offload requires exactly two GGUFs. In a fresh temporary home `$P`, put absolute links to both `Qwen4-35B-A3B-UD-Q4_K_XL-0000{1,2}-of-00002.gguf` shards in `models/Qwen4-Wingsuit/` beside the [matching mmproj-F16.gguf](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/3260a77d6f04ad2a5b227b1915b6a1d148140fad/mmproj-F16.gguf) (899283200 bytes, SHA-256 `3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6`). Ordinary pacing only. Projector compatibility, image grounding and latency are unverified.
+
+Use the 64 GB M1 Max with preemption, matching private continuity manifest, no competing worker or run, Reduce Motion on and both dashboards open in Tern. Do not bypass preview guards. Scope `HOME` to the preview alone:
+
+```sh
+HOME="$P" BENCH_GOVERNOR="$PWD/deps/b7/gov-continuity/release/a3i-governor" lab/a3i-preview --continuity
+# In a second terminal with the same T:
+curl -fsS -H 'Content-Type: application/json' -d '{"model":"Qwen4-Wingsuit"}' http://127.0.0.1:18735/models/load
+python3 -B wingsuit/check.py "$T/app" --preview-image plasmoid/screenshots/popup-dark.png
+```
+
+Stop if the answer misses the second header icon. Only then try `"$T/app/a3i-wingsuit" --preview` on disposable tabs and a reversible checkbox. Require two verified tab selections and no checkbox change before one explicit confirmation. Check Cancel, motion, denial, Stop, takeover, a harmless visual target, fractional scale, second-display refusal and cleanup. Test widget launch only in a separate Plasma session. Stop on the first new GPU halt, fault, timeout or OOM. A benchmark needs its own approval (../DOSSIER.md §13.4–13.5).

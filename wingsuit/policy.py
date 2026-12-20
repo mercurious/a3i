@@ -1,0 +1,314 @@
+"""One active AT-SPI window; only tab selection and submenu expansion are navigation.
+
+Run snapshot, resolve and verified on the serialized worker. Resolve again after
+any wait (including confirmation) and compare on the controller loop. Only that
+loop may call dispatch, after checking generation, scene and authorization.
+"""
+
+from dataclasses import dataclass
+from functools import lru_cache
+import re
+from time import monotonic
+
+import gi
+
+gi.require_version('Atspi', '2.0')
+from gi.repository import Atspi, Gio, GLib
+
+
+_MANUAL = re.compile(
+    r'\b(?:wingsuit|polkit\w*|\w*portal\w*|k?screenlocker\w*|lock screen|unlock|'
+    r'passwords?|passphrases?|passkeys?|credentials?|secrets?|one.time codes?|'
+    r'pin|otp|2fa|mfa|verification code|sign in|log in|login|authenticate\w*|'
+    r'keyring|kwallet\w*|private key|api key|recovery code|access token|'
+    r'authentication|authori[sz]\w*|privileg\w*|administrator|sudo|root access|'
+    r'permissions?|grant|allow|trust|security|screen shar\w*|share (?:this |my |your )?'
+    r'(?:screen|display)|remote (?:access|desktop|control))\b')
+
+
+def _normal(text):
+    return ' '.join(text.casefold().split())
+
+
+def manual(text):
+    """Deny known sensitive contexts, never treat absence as authorization."""
+    return bool(_MANUAL.search(_normal(text).replace('_', ' ').replace('-', ' ')))
+
+
+def _require(ok, message='I couldn’t identify a safe control'):
+    if not ok:
+        raise ValueError(message)
+
+
+_EXPAND = {'expand', 'show menu', 'show-menu', 'showmenu'}
+_ACTIVATE = {'press', 'click', 'toggle', 'activate'}
+
+
+def classify(role, parent='', actions=(), state=(), *, selection=False):
+    """Classify an already unique, showing, enabled control, not model output."""
+    if role == 'page_tab':
+        _require(parent == 'page_tab_list' and selection and 'selected' not in state)
+        return 'tab'
+    if role in ('menu', 'menu_item'):
+        _require('collapsed' in state and 'expanded' not in state
+                 and sum(_normal(a) in _EXPAND for a in actions) == 1)
+        return 'expand'
+    _require(role not in ('check_menu_item', 'radio_menu_item', 'password_text',
+                          'entry', 'text', 'dialog', 'alert') and 'editable' not in state)
+    _require(sum(_normal(a) in _ACTIVATE for a in actions) == 1)
+    return 'confirm'
+
+
+@dataclass(frozen=True)
+class Window:
+    app: str
+    pid: int
+    root: tuple
+    node: tuple
+    role: str
+    title: str
+
+
+@dataclass(frozen=True)
+class Target:
+    kind: str
+    name: str
+    state: frozenset
+    role: str = ''
+    path: tuple = ()
+    actions: tuple = ()
+    index: int = -1
+
+
+# Use the AT-SPI wire interfaces via Gio. No shared libatspi cache (which
+# includes background documents), event loop re-entry or proxy handoff between
+# threads. A reference is always (unique accessibility bus owner, object path).
+_ACCESSIBLE = Atspi.DBUS_INTERFACE_ACCESSIBLE
+_ACTION = Atspi.DBUS_INTERFACE_ACTION
+_SELECTION = Atspi.DBUS_INTERFACE_SELECTION
+_DBUS = 'org.freedesktop.DBus'
+_REGISTRY = (Atspi.DBUS_NAME_REGISTRY, Atspi.DBUS_PATH_ROOT)
+_STATES = tuple((i // 32, 1 << (i % 32), value.value_nick.replace('-', '_'))
+                for i, value in Atspi.StateType.__enum_values__.items())
+
+
+@lru_cache(maxsize=1)
+def _bus():
+    session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    address, = session.call_sync('org.a11y.Bus', '/org/a11y/bus', 'org.a11y.Bus',
+                                 'GetAddress', None, GLib.VariantType.new('(s)'),
+                                 Gio.DBusCallFlags.NONE, 1000, None).unpack()
+    flags = Gio.DBusConnectionFlags
+    return Gio.DBusConnection.new_for_address_sync(
+        address, flags.AUTHENTICATION_CLIENT | flags.MESSAGE_BUS_CONNECTION, None, None)
+
+
+class _Read:
+    def __init__(self, seconds=2):
+        try:
+            self.bus = _bus()
+        except GLib.Error:
+            raise ValueError('Accessibility is unavailable') from None
+        self.deadline = monotonic() + seconds
+
+    def call(self, node, method, result, interface=_ACCESSIBLE, args=None):
+        ms = int((self.deadline - monotonic()) * 1000)
+        _require(ms > 0, 'Accessibility timed out')
+        try:
+            reply = self.bus.call_sync(*node, interface, method, args,
+                                       GLib.VariantType.new('(' + result + ')'),
+                                       Gio.DBusCallFlags.NO_AUTO_START, min(150, ms), None)
+        except GLib.Error:
+            raise ValueError('I lost access to the control') from None
+        return reply.unpack()[0]
+
+    def prop(self, node, key, interface=_ACCESSIBLE):
+        return self.call(node, 'Get', 'v', _DBUS + '.Properties',
+                         GLib.Variant('(ss)', (interface, key)))
+
+    def name(self, node):
+        name = self.prop(node, 'Name')
+        _require(isinstance(name, str))
+        return name
+
+    def children(self, node):
+        children = self.call(node, 'GetChildren', 'a(so)')
+        _require(len(children) <= 1024)
+        for child in children:
+            _require(Gio.dbus_is_unique_name(child[0]) and child[1] != Atspi.DBUS_PATH_NULL
+                     and (node == _REGISTRY or child[0] == node[0]))
+        return children
+
+    def role(self, node):
+        role = Atspi.Role.__enum_values__.get(self.call(node, 'GetRole', 'u'))
+        _require(role is not None and role != Atspi.Role.INVALID)
+        return role.value_nick.replace('-', '_')
+
+    def state(self, node):
+        words = self.call(node, 'GetState', 'au')
+        _require(len(words) == 2)
+        state = frozenset(name for i, mask, name in _STATES if words[i] & mask)
+        _require(not state.intersection(('invalid', 'defunct', 'stale')))
+        return state
+
+    def window(self, root, node):
+        state = self.state(node)
+        role = self.role(node)
+        _require({'active', 'showing'} <= state and 'modal' not in state
+                 and role in ('frame', 'window') and self.prop(node, 'Parent') == root,
+                 'Use a single active application window')
+        pid = self.call((_DBUS, '/org/freedesktop/DBus'), 'GetConnectionUnixProcessID',
+                        'u', _DBUS, GLib.Variant('(s)', (node[0],)))
+        app, title = self.name(root), self.name(node)
+        _require(pid and app.strip() and app.isprintable() and len(app) <= 100
+                 and not manual(app) and not manual(title), 'Use this window manually')
+        return Window(app, pid, root, node, role, title)
+
+    def active(self):
+        active = None
+        for root in self.children(_REGISTRY):
+            for node in self.children(root):
+                if 'active' in self.state(node):
+                    _require(active is None, 'More than one window is active')
+                    active = self.window(root, node)
+        _require(active is not None, 'I couldn’t identify the active window')
+        return active
+
+    def scan(self, window, label=None):
+        # Never request text, values, descriptions, or names of text fields.
+        # Incomplete walks cannot establish uniqueness or authorize visual input.
+        match = None
+        pending = [(window.node,)]
+        seen = set()
+        while pending:
+            path = pending.pop()
+            node = path[-1]
+            _require(node not in seen and len(path) <= 32 and len(seen) < 1024)
+            seen.add(node)
+            state = self.state(node)
+            if 'showing' not in state:
+                _require('focused' not in state)
+                continue
+            role = self.role(node)
+            field = role in ('text', 'entry', 'spin_button') or 'editable' in state
+            _require(role not in ('dialog', 'alert', 'password_text') and 'modal' not in state
+                     and not ('focused' in state and field),
+                     'Finish the dialog or field manually')
+            if label and not field and node != window.node:
+                if role == 'page_tab' or _ACTION in self.call(node, 'GetInterfaces', 'as'):
+                    name = _normal(self.name(node))
+                    _require(name not in ('allow', 'grant access', 'authorize', 'authenticate',
+                                          'share screen', 'allow once', 'always allow'),
+                             'Handle permissions manually')
+                    if name == label:
+                        _require(match is None, 'More than one control has that name')
+                        match = path
+            children = self.children(node)
+            _require(len(children) + len(pending) + len(seen) <= 1024)
+            pending.extend(path + (child,) for child in children)
+        _require(self.window(window.root, window.node) == window, 'The active window changed')
+        return match
+
+    def target(self, path, label):
+        _require(len(path) >= 2)
+        parent, node = path[-2:]
+        role, name, state = self.role(node), self.name(node), self.state(node)
+        _require(_normal(name) == label and {'enabled', 'showing'} <= state
+                 and name.isprintable() and len(name) <= 100 and 'editable' not in state)
+        _require(self.prop(node, 'Parent') == parent)
+        if role == 'page_tab':
+            kind = classify(role, self.role(parent), state=state,
+                            selection=_SELECTION in self.call(parent, 'GetInterfaces', 'as'))
+            _require({'enabled', 'showing'} <= self.state(parent))
+            index = self.call(node, 'GetIndexInParent', 'i')
+            _require(index >= 0 and self.call(parent, 'GetChildAtIndex', '(so)',
+                                              args=GLib.Variant('(i)', (index,))) == node)
+            return Target(kind, name, state, role, path, (), index)
+        count = self.prop(node, 'NActions', _ACTION)
+        _require(type(count) is int and 1 <= count <= 16)
+        actions = tuple(self.call(node, 'GetName', 's', _ACTION, GLib.Variant('(i)', (i,)))
+                        for i in range(count))
+        kind = classify(role, actions=actions, state=state)
+        allowed = _EXPAND if kind == 'expand' else _ACTIVATE
+        index = next(i for i, a in enumerate(actions) if _normal(a) in allowed)
+        return Target(kind, name, state, role, path, actions, index)
+
+
+def snapshot():
+    read = _Read()
+    window = read.active()
+    read.scan(window)
+    return window
+
+
+def resolve(window, label):
+    _require(_normal(label) and len(label) <= 100 and label.isprintable() and not manual(label),
+             'Use this control manually')
+    read = _Read()
+    _require(read.active() == window, 'The active window changed')
+    key = _normal(label)
+    path = read.scan(window, key)
+    if path is None:
+        return Target('visual', label, frozenset())
+    return read.target(path, key)
+
+
+def clear_effect(target, effect):
+    """Only present explicit, named effects. Generic 'click here' isn't one."""
+    words = _normal(effect).strip('.')
+    name = _normal(target.name)
+    if not name or name not in words or manual(words):
+        return False
+    if target.role in ('check_box', 'toggle_button'):
+        if 'indeterminate' in target.state:
+            return False
+        prefixes = ('disable ', 'uncheck ', 'turn off ') if 'checked' in target.state else (
+            'enable ', 'check ', 'turn on ')
+        return words.startswith(prefixes)
+    return words.startswith(('open ', 'select ', 'activate ', 'enable ', 'disable ', 'turn on ',
+                             'turn off ', 'send ', 'submit ', 'delete ', 'buy ', 'save ', 'close ',
+                             'start ', 'stop ', 'apply ', 'remove ', 'choose ', 'switch to '))
+
+
+def current(window):
+    return _Read(0.075).window(window.root, window.node) == window
+
+
+def dispatch(window, target):
+    """No walks here: recheck the exact worker-resolved chain and action only."""
+    _require(target.path and target.path[0] == window.node and not manual(target.name))
+    read = _Read(0.075)
+    for parent, child in zip(target.path, target.path[1:-1]):
+        _require(read.prop(child, 'Parent') == parent and 'showing' in read.state(child))
+    _require(read.target(target.path, _normal(target.name)) == target, 'The control changed')
+    _require(read.window(window.root, window.node) == window, 'The active window changed')
+    index = GLib.Variant('(i)', (target.index,))
+    if target.kind == 'tab':
+        ok = read.call(target.path[-2], 'SelectChild', 'b', _SELECTION, index)
+    else:
+        ok = read.call(target.path[-1], 'DoAction', 'b', _ACTION, index)
+    _require(ok, 'I couldn’t verify the action')
+    return True
+
+
+def verified(window, target):
+    """Only a transition on the same named object is evidence, not a method return."""
+    if not target.path:
+        return False
+    try:
+        read = _Read()
+        if read.active() != window or read.scan(window, _normal(target.name)) != target.path:
+            return False
+        node = target.path[-1]
+        if read.role(node) != target.role or read.name(node) != target.name:
+            return False
+        state = read.state(node)
+        if 'showing' not in state:
+            return False
+        if target.kind == 'tab':
+            return 'selected' in state and 'selected' not in target.state
+        if target.kind == 'expand':
+            return 'expanded' in state and 'collapsed' not in state and 'collapsed' in target.state
+        return ('checked' in state) != ('checked' in target.state) and 'indeterminate' not in state
+    except ValueError:
+        return False
