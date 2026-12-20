@@ -20,6 +20,9 @@ pi=(/opt/pi/bin/pi --offline --no-extensions --no-mcp --no-approve --no-skills
 if [[ -r /opt/lab/scene-check.ts ]]; then
     [[ ($1 == creative || $1 == witness) && $PI_TASK_TOOLS == read,edit,write,scene-check ]] || exit 125
     pi+=(-e /opt/lab/scene-check.ts)
+    if [[ -r /run/setup/history.json ]]; then
+        pi+=(-e /opt/lab/resume-scene.ts)
+    fi
 fi
 # Pi's metadata command does not refresh an empty llama.cpp catalog.
 # boundaries.py checks /models and /props before publishing the single entry.

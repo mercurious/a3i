@@ -126,7 +126,7 @@
         <p class="quiet small" id="wk-order">Choose a result to inspect it. Choose a task to compare both models.</p>
         <details id="wk-engine" hidden><summary>Generation comparisons</summary><div></div></details>
       </div>
-      <div id="wk-score" class="rule" hidden><h2 id="wk-check-title">Verification</h2><div id="wk-markers"></div><p id="wk-result"></p>
+      <div id="wk-score" class="rule" hidden><h2 id="wk-check-title">Verification</h2><a class="small" id="wk-link" hidden></a><div id="wk-markers"></div><p id="wk-result"></p>
         <div id="wk-preview" class="rule" hidden><a id="wk-launch" target="_blank" rel="noopener">Explore in an isolated browser</a><div class="quiet small">Available between runs. Only rendered pixels leave the sandbox.</div></div>
         <form id="wk-form" class="rule"><div class="row spread"><label for="wk-verdict"><strong>Your assessment</strong></label><select id="wk-verdict"><option>Unreviewed</option><option>Approve</option><option>Mixed</option><option>Reject</option></select></div>
           <textarea id="wk-assessment" aria-label="Assessment notes" placeholder="What worked? What would you change?" rows="3" maxlength="8192"></textarea>
@@ -156,7 +156,7 @@
   const modes = {devops:'DevOps', coding:'Coding', creative:'Creative', witness:'Tool check', proof:'Isolation',
     speed:'Speedometer', code:'Original code', profile:'Decode profile', control:'Controls', qualify:'Correctness'};
   const names = {qwen4:'Qwen4', flint:'Flint 1.1'};
-  const label = r => [modes[r.meta.mode] || r.meta.mode, names[r.meta.key], r.meta.arm].filter(Boolean).join(' · ');
+  const label = r => [modes[r.meta.mode] || r.meta.mode, names[r.meta.key], r.meta.arm,r.meta.previous?'continued':''].filter(Boolean).join(' · ');
   const headers = {'X-A3i-Witness':'dashboard'};
   const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
   const stat = (n, d=1) => n == null ? '–' : fmt(n,d);
@@ -194,7 +194,7 @@
         const entries=all.filter(r=>r.meta.mode===mode);
         if(!entries.length && arm!=='baseline') continue;
         const row=target.insertRow(), heading=document.createElement('th'); heading.scope='row'; row.append(heading);
-        const [a,b]=Object.keys(names).map(key=>entries.find(r=>r.meta.key===key));
+        const [a,b]=Object.keys(names).map(key=>entries.findLast(r=>r.meta.key===key));
         if(a && b) {
           const pair=button(modes[mode],()=>choose(a.id,b.id));
           pair.title='Compare both timelines'; pair.setAttribute('aria-label',`Compare ${modes[mode]} · ${arm}`);
@@ -374,6 +374,17 @@
       el('verdict').value=r?.verdict || 'Unreviewed'; el('assessment').value=r?.assessment || ''; el('saved').textContent=''; dirty=false;
     }
     picked=r; measures(r);
+    const linked=r?.meta.previous || (r && runs.find(x=>x.meta.previous===r.id)?.id);
+    el('link').hidden=!linked;
+    if(linked) {
+      el('link').href='/?run='+encodeURIComponent(linked);
+      el('link').onclick=e=>{
+        if(e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        choose(linked,compare);
+      };
+      text(el('link'),r.meta.previous?'First part · writes and browser attempts':'Continuation · final checks');
+    }
     el('preview').hidden=!!active || !r?.ended || r.metrics.hasEntry===false || (r.meta.mode!=='creative' && r.meta.arm!=='feedback');
     if(!el('preview').hidden) el('launch').href='http://127.0.0.1:18739/?run='+encodeURIComponent(r.id);
     stream(views[0],r,data.streams[selected]||[],!!other);stream(views[1],other,data.streams[compare]||[],!!other);

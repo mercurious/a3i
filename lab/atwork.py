@@ -77,6 +77,9 @@ def setup(g, key, mode, brief, work, sockets):
         argv += ['--ro-bind',str(LAB/'scene-check.ts'),'/opt/lab/scene-check.ts']
         g.data.update(runtime=run.sha256(LAB/'workruntime.py'),extension=run.sha256(LAB/'scene-check.ts'))
     g.data['allowed_tools'] = allowed
+    if g.t.meta.get('previous'):
+        workguard.save(setup/'history.json',g.history)
+        argv += ['--ro-bind',str(LAB/'resume-scene.ts'),'/opt/lab/resume-scene.ts']
     for source, target in [(PI/'bin','/opt/pi/bin'),(PI/'install/current-version','/opt/pi/install/current-version'),
                            (release,'/opt/pi/install/releases/'+version), (setup,'/run/setup'),(sockets,'/run/pi-box')]:
         argv += ['--ro-bind',str(source),target]
@@ -329,11 +332,64 @@ def evaluate(events,bundle,nonce):
     return result
 
 
+def restore_browser(g,work,brief):
+    """Finish a tool-interrupted conversation, never restart the clock or a stopped task."""
+    t=g.t
+    label=t.meta['previous']
+    previous=next(r for r in witness.rows(t.db) if r['id']==label)
+    original=t.root.parent/label
+    prior=json.loads((g.results.parent/label/'result.json').read_text())
+    if (previous['state']!='blocked' or prior['state']!='blocked'
+            or prior.get('validation') or prior.get('verdict') or previous['meta'].get('previous')
+            or not all(t.meta.get(k)==previous['meta'].get(k) for k in ('key','mode','build','arm','focused'))
+            or prior['brief_sha256']!=workbridge.digest(brief) or prior['system_sha256']!=workbridge.digest(workplan.SYSTEM+SCENE_SYSTEM)
+            or not prior['error'].startswith('RuntimeError: browser harness blocked:')):
+        raise RuntimeError('only an interrupted browser call on the original task can continue')
+    t.meta['until']=previous['started']+previous['meta']['limit']
+    t.check()
+    call=prior['tools'][-1]
+    if call['tool']!='scene-check' or 'ended' in call:
+        raise RuntimeError('no interrupted tool')
+    name=f"attempt-{len(prior['browsers'])+1:02}"
+    report=json.loads((g.results.parent/label/name/'report.json').read_text())
+    files=workspace.read(original/'final')
+    if (not report['harness_error'] or report['owner']!='Agent' or report['turn']!=call['turn']
+            or report['digest']!=prior['final_digest'] or workspace.digest(files)!=prior['final_digest']):
+        raise RuntimeError('interrupted snapshot mismatch')
+    events=[]
+    with (original/'pi.jsonl').open() as f:
+        for line in f:
+            if line.startswith('{'):
+                e=json.loads(line)
+                if e['type']=='message_end':
+                    events.append(e['message'])
+    system,user,*history=events
+    if (system['role']!='system' or user['role']!='user' or text_of(user['content'])!=brief
+            or history[-1]['role']!='assistant' or history[-1]['content'][-1]['id']!=call['id']):
+        raise RuntimeError('missing original Pi conversation')
+    g.history=history+[dict(role='toolResult',toolCallId=call['id'],toolName='scene-check',isError=True,
+                        content=[dict(type='text',text=report['text'])],timestamp=int(previous['ended']*1000),details={})]
+    with (original/'wire.jsonl').open() as f:
+        for last in f:
+            pass
+        g.prior_wire=workbridge.history(json.loads(last)['messages'])
+    t.turn=call['turn']
+    g.claim=original/'resumed'
+    if g.claim.exists():
+        raise RuntimeError('browser conversation already continued')
+    workspace.freeze(files,work)
+    g.data.update(continuation=dict(previous=label,initial_digest=prior['final_digest'],call=call['id'],
+                                   started=previous['started'],until=t.meta['until']))
+    t.emit('check',report['text'],title='Original interrupted tool result · same files and deadline')
+    t.note(f"Continuing {label} only. Full original conversation and the tool error. Time lost to the checker counts against the original 30 minutes.")
+
+
 def trial(g,key,mode,root):
     t=g.t
     nonce=''
     work=t.root/'work'
-    work.mkdir(mode=0o700)
+    if not t.meta.get('previous'):
+        work.mkdir(mode=0o700)
     focused=t.meta['focused']
     if mode=='witness' and focused:
         nonce='missing-'+secrets.token_hex(4)+'.js'
@@ -352,7 +408,8 @@ def trial(g,key,mode,root):
         if mode=='creative':
             proof=json.loads((t.root.parent/'browser.json').read_text())
             feedback=json.loads((t.root.parent/'feedback.json').read_text())
-            if proof['checker']!=run.sha256(Path(scene.__file__)) or feedback['tool']!=run.sha256(LAB/'scene-check'):
+            if (proof['checker']!=run.sha256(Path(scene.__file__)) or feedback['tool']!=run.sha256(LAB/'scene-check')
+                    or proof.get('runtime')!=run.sha256(scene.FILES/'serve.py')):
                 raise RuntimeError('verify this browser and command before timing')
             if focused:
                 wire=json.loads((t.root.parent/(key+'-scene-wire.json')).read_text())
@@ -362,11 +419,14 @@ def trial(g,key,mode,root):
         else:
             workloads.seed(mode,work)
             brief=workloads.BRIEFS[mode]
+    if t.meta.get('previous'):
+        restore_browser(g,work,brief)
     revisions=workspace.Revisions(g,work)
     events=Events(g,key,mode,revisions)
     g.data['mode']=mode
     with g.worker(key,root) as pid:
-        t.note(f"{t.id}: {key}, {mode}, {THINKING[key]}. Fresh box, no prior conversation or saved slot. Time starts when Pi gets its brief.")
+        if not t.meta.get('previous'):
+            t.note(f"{t.id}: {key}, {mode}, {THINKING[key]}. Fresh box, no prior conversation or saved slot. Time starts when Pi gets its brief.")
         with tempfile.TemporaryDirectory(dir=os.environ['XDG_RUNTIME_DIR'],prefix='a3i-pi-') as tmp:
             sockets=Path(tmp)
             argv=setup(g,key,mode,brief,work,sockets)
@@ -409,8 +469,14 @@ def main():
     parser.add_argument('mode',choices=workplan.LIMIT)
     parser.add_argument('--build')
     parser.add_argument('--balanced',action='store_true')
+    parser.add_argument('--mtp2',action='store_true',help='checked Qwen4 target, two embedded proposals')
     parser.add_argument('--focused',action='store_true',help='creative revisit: runtime only, direct Pi scene-check')
+    parser.add_argument('--continue-browser',type=witness.identifier,metavar='INTERRUPTED_LABEL')
     args=parser.parse_args()
+    if args.continue_browser and (not args.focused or args.mode!='creative'):
+        parser.error('continuation requires the original focused creative task')
+    if args.mtp2 and (not args.build or args.balanced or args.key!='qwen4' or args.focused):
+        parser.error('two embedded proposals are only for the separate Qwen4 candidate')
     if args.balanced and not args.build:
         parser.error('the shipped control must be unmodified')
     if args.focused and (args.mode not in ('creative','witness') or not args.build):
@@ -418,7 +484,8 @@ def main():
     root=LAB.parent/'deps/work'/witness.identifier(args.build) if args.build else svc.SHIPPED
     with workguard.action(args.session,args.label,mode=args.mode,key=args.key,model=workplan.MODELS[args.key],
                           focused=args.focused,balanced=args.balanced,thinking=THINKING[args.key],build=args.build,
-                          arm=(args.build or 'baseline')+('-3x3' if args.balanced else ''),
+                          previous=args.continue_browser,
+                          mtp2=args.mtp2,arm=(args.build or 'baseline')+('-3x3' if args.balanced else '-mtp2' if args.mtp2 else ''),
                           limit=workplan.LIMIT[args.mode]) as g:
         trial(g,args.key,args.mode,root)
     if g.data['state']!='passed':

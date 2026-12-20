@@ -135,10 +135,21 @@ def review(session,label):
             if not metrics['hasEntry']:
                 metrics.update(outcome='No index.html delivered.',artifact='')
             verdict=data.get('validation',{})
-            proof.update(attempts=len(data['browsers']),first_file=metrics.get('firstFile'),
+            reports=[json.loads(p.read_text()) for p in sorted(root.glob('attempt-*/report.json'))]
+            proof.update(attempts=len(reports),first_file=metrics.get('firstFile'),
                          first_render=metrics.get('firstRender'),first_pass=metrics.get('firstWorking'),
-                         has_entry=metrics['hasEntry'],self_checked=verdict.get('self',False),
-                         independent=verdict.get('independent',{}).get('pass',False))
+                         has_entry=metrics['hasEntry'],self_checked=verdict.get('self'),
+                         independent=verdict.get('independent',{}).get('pass'))
+            if any(r['harness_error'] for r in reports):
+                proof['interrupted_checks']=sum(r['harness_error'] for r in reports)
+                metrics.update(outcome='Interrupted browser check. See the continuation for the final verdict.')
+            if previous:=data['meta'].get('previous'):
+                proof['previous']=previous
+                start=data['continuation']['started']
+                offset=db.execute('select started from runs where id=?',(label,)).fetchone()[0]-start
+                proof['offset_s']=round(offset,3)
+                proof['total_wall_s']=round(offset+data['agent_wall_s'],3)
+                metrics['outcome']=f"Continuation of {previous}. Elapsed from original start: {proof['total_wall_s']:.1f} s."
         db.execute('update runs set metrics=? where id=?',(json.dumps(metrics),label))
     workguard.save(root/'receipts.json',proof)
     print(label,proof)

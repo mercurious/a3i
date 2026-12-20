@@ -99,7 +99,7 @@ def case(data):
                 watts=data.get('work_power',{}).get('Total System Power'),supply=data.get('power'),
                 other_cores=data.get('other_cpu_cores'),peak_rss_gib=data.get('peak_rss_gib'),
                 least_available_gib=data.get('min_available_gib'),peak_swap_mib=data.get('peak_swap_mib'),
-                digest=data.get('final_digest'),browser_attempts=len(data.get('browsers',[])),
+                digest=data.get('final_digest'),browser_attempts=proof.get('attempts',len(data.get('browsers',[]))),
                 self_check=data.get('validation',{}).get('self'),
                 independent=check.get('independent',check).get('pass'))
 

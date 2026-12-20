@@ -189,6 +189,18 @@ class Bridge:
         if '/models' not in self.discovery or props_path(self.name) not in self.discovery:
             raise RuntimeError('no cold model and template discovery')
         messages = body['messages']
+        if not self.calls and trial.meta.get('previous'):
+            old=self.g.prior_wire
+            receipt=self.g.history[-1]
+            if (len(messages)!=len(old)+2 or messages[:-2]!=old or messages[-1]['role']!='tool'
+                    or messages[-2]['tool_calls'][-1]['id']!=receipt['toolCallId']
+                    or messages[-1]['tool_call_id']!=receipt['toolCallId']
+                    or receipt['content'][0]['text'] not in messages[-1]['content']):
+                raise RuntimeError('interrupted Pi history did not replay exactly')
+            self.g.claim.touch(exist_ok=False)
+            self.g.data['continuation']['verified_messages']=len(messages)
+            trial.emit('check',f'{len(messages)} original messages and interrupted tool receipt verified on the wire.',
+                       title='Verified continuity',**{'pass':True})
         prior = [m for m in messages if m['role']=='assistant']
         replay = prior[-1].get('reasoning_content', '') if prior else ''
         tools = [x['function']['name'] for x in body.get('tools', [])]

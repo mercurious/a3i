@@ -198,7 +198,10 @@ class Trial:
         with self.lock, self.db:
             self.check()
             self.started, self.awake = time.time(), time.monotonic()
-            self.db.execute("update runs set state='running',started=? where id=?", (self.started, self.id))
+            if 'until' in self.meta:
+                self.meta['limit']=max(0,self.meta['until']-self.started)
+            self.db.execute("update runs set state='running',started=?,meta=? where id=?",
+                            (self.started,json.dumps(self.meta),self.id))
 
     def elapsed(self):
         return round(time.time() - self.started, 3) if self.started else 0
@@ -212,7 +215,8 @@ class Trial:
     def check(self, *, owner_only=False):
         with self.lock:
             allowed(status(self.db), self.id)
-            if not owner_only and self.started and self.done is None and self.elapsed() >= self.meta['limit']:
+            if not owner_only and self.done is None and ('until' in self.meta and time.time()>=self.meta['until']
+                    or self.started and self.elapsed() >= self.meta['limit']):
                 raise Limit('trial time limit')
 
     def update(self, **values):
