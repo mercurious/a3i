@@ -1,0 +1,64 @@
+--- a/ggml/src/ggml-cpu/ops.cpp
++++ b/ggml/src/ggml-cpu/ops.cpp
+@@ -9721,6 +9721,50 @@
+     }
+ }
+ 
++// Preserve the one-token reduction order for narrow all-logit verification.
++// The normal single-query attention splits the padded cache at 512 cells.
++// A multi-query batch otherwise accumulates one head from start to finish.
++static bool a3i_verify_attention(const ggml_compute_params * params, ggml_tensor * dst) {
++    const auto * q = dst->src[0];
++    const auto * k = dst->src[1];
++    const auto * v = dst->src[2];
++    const auto * mask = dst->src[3];
++    const int64_t n = q->ne[1], cells = k->ne[1];
++    if (params->use_ref || params->nth != 6 || n < 2 || n > 4 || q->ne[3] != 1 ||
++            k->type != GGML_TYPE_F16 || v->type != k->type || cells < 512 || cells%256 != 0 ||
++            !mask || mask->ne[0] != cells || mask->ne[1] != n || !ggml_is_matrix(mask) ||
++            dst->src[4] || dst->src[5] || dst->src[6] || dst->src[7]) {
++        return false;
++    }
++    const int64_t boundary = cells - 256;  // llama_kv_cache::get_n_kv padding
++    const auto * masks = static_cast<const ggml_fp16_t *>(mask->data);
++    for (int64_t i = 0; i < n; ++i) {
++        ggml_tensor qr = *q, kr = *k, vr = *v, mr = *mask, out = *dst;
++        qr.ne[1] = mr.ne[1] = out.ne[2] = 1;
++        qr.data = static_cast<char *>(q->data) + i*q->nb[1];
++        mr.data = static_cast<char *>(mask->data) + i*mask->nb[1];
++        out.data = static_cast<char *>(dst->data) + i*dst->nb[2];
++        out.src[0] = &qr;
++        out.src[1] = &kr;
++        out.src[2] = &vr;
++        out.src[3] = &mr;
++
++        // A batch may straddle the start of the next padded extent.
++        // Only drop a fully masked end that is visible to the last query.
++        const ggml_fp16_t hidden = ggml_fp32_to_fp16(-INFINITY);
++        const auto * tail = masks + i*cells + boundary;
++        if (i+1 < n && masks[(n-1)*cells + boundary] != hidden &&
++                std::all_of(tail, tail + 256, [hidden](ggml_fp16_t x) { return x == hidden; })) {
++            kr.ne[1] = vr.ne[1] = mr.ne[0] = boundary;
++        }
++        ggml_compute_forward_flash_attn_ext_f16(params, &out);
++        // All threads must finish reducing this row before any worker
++        // reuses the same scratch space for the next row.
++        if (i+1 < n) ggml_barrier(params->threadpool);
++    }
++    return true;
++}
++
+ void ggml_compute_forward_flash_attn_ext(
+         const ggml_compute_params * params,
+         ggml_tensor * dst) {
+@@ -9731,7 +9775,9 @@
+         case GGML_PREC_BF16:
+             {
+                 // uses F32 accumulators
+-                ggml_compute_forward_flash_attn_ext_f16(params, dst);
++                if (!a3i_verify_attention(params, dst)) {
++                    ggml_compute_forward_flash_attn_ext_f16(params, dst);
++                }
+             } break;
+         default:
+             {

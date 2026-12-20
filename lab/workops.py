@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 workops.py SESSION LABEL BUILD [--stream|--clusters|--columns]
+"""python3 workops.py SESSION LABEL BUILD [--stream|--clusters|--columns|--attention|--gqa]
 
 Compare single-column ARM results against the actual release module, including
 noncontiguous activations, unaligned tails, routed and skipped ids and scales.
@@ -58,7 +58,7 @@ def run_case(g,exe,root,label,action,ref=None,cores=None):
         raise RuntimeError('unexpected loaded ARM module: '+first)
     if ref:
         status,count=lines[0].split()
-        if status!=('recorded' if action in ('record','single') else 'matched') or int(count)<1:
+        if status!=('recorded' if action in ('record','single','serial-attention') else 'matched') or int(count)<1:
             raise RuntimeError('missing reference comparison')
         return int(count)
     where,*placement=lines.pop(0).split()
@@ -69,8 +69,11 @@ def run_case(g,exe,root,label,action,ref=None,cores=None):
     rows={}
     for line in lines:
         dtype,k,m,top,size,us,speed=line.split()
-        rows[f'{dtype} {k}x{m} top={top}']=dict(weight_bytes=int(size),us=float(us),GBs=float(speed))
-    if len(rows)!=13:
+        if action=='gqa':
+            rows[f'{k} channels {m} positions window={top}']=dict(us=float(us))
+        else:
+            rows[f'{dtype} {k}x{m} top={top}']=dict(weight_bytes=int(size),us=float(us),GBs=float(speed))
+    if len(rows)!=(5 if action=='gqa' else 13):
         raise RuntimeError('incomplete stream cases')
     return rows
 
@@ -92,16 +95,21 @@ def main(session,label,build,mode):
         g.data.update(command=command,source=run.sha256(src),checker=run.sha256(exe))
         ref=t.root/'release.f32'
         t.update(action='Comparing every output bit of dense and routed products')
-        serial=mode=='--columns'
-        g.data['serial_columns']=serial
-        count=run_case(g,exe,svc.SHIPPED,'release','single' if serial else 'record',ref)
-        if count!=run_case(g,exe,root,'candidate','columns' if serial else 'check',ref):
+        deep=mode in ('--attention','--gqa')
+        serial=deep or mode=='--columns'
+        g.data.update(serial_columns=serial,attention=deep)
+        if deep:
+            record,check='serial-attention','verify-attention'
+        else:
+            record,check=('single','columns') if serial else ('record','check')
+        count=run_case(g,exe,svc.SHIPPED,'release',record,ref)
+        if count!=run_case(g,exe,root,'candidate',check,ref):
             raise RuntimeError('different output counts')
         g.data.update(matches=count,reference=run.sha256(ref))
         t.emit('check',f'{count:,} bitwise matches including tails, scaling, skipped and repeated experts.',**{'pass':True})
         print(count,'bitwise matches',flush=True)
         workguard.save(t.root.parent/(build+'-cpu-check.json'),dict(label=t.id,backend=g.data['build']['cpu'],matches=count))
-        if not mode or serial:
+        if not mode or mode in ('--columns','--attention'):
             return
         g.data['rounds']=[]
         cpu={'shipped':svc.SHIPPED,build:root}
@@ -116,7 +124,7 @@ def main(session,label,build,mode):
             for arm in order:
                 name=f'{i+1}-{arm}'
                 t.update(action='Six-thread streaming graph · '+name)
-                pair[arm]=run_case(g,exe,cpu[arm],name,'stream',cores=layouts.get(arm))
+                pair[arm]=run_case(g,exe,cpu[arm],name,'gqa' if deep else 'stream',cores=layouts.get(arm))
             g.data['rounds'].append(pair)
         summary=g.data['medians']={}
         for op in g.data['rounds'][0][next(iter(cpu))]:
@@ -127,6 +135,6 @@ def main(session,label,build,mode):
 
 
 if __name__=='__main__':
-    if len(sys.argv) not in (4,5) or sys.argv[4:] not in ([],['--stream'],['--clusters'],['--columns']):
+    if len(sys.argv) not in (4,5) or sys.argv[4:] not in ([],['--stream'],['--clusters'],['--columns'],['--attention'],['--gqa']):
         sys.exit(__doc__)
     main(*sys.argv[1:4],sys.argv[4] if len(sys.argv)==5 else None)

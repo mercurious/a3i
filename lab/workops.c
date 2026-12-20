@@ -196,6 +196,65 @@ static size_t rendezvous(FILE * ref, bool record, int threads) {
     return runs * side * side;
 }
 
+// Record individually padded, one-token reference graphs. Replay the
+// identical F16 masks and inputs as one verification, crossing 256/512
+// and pruning full groups as well as the unused cache tail.
+static size_t attention(FILE * ref, bool record, int past, int width, int d, int window) {
+    const int heads=d==256?16:32, kv=heads/8, cells=(past+width+255)/256*256;
+    struct ggml_context * ctx=ggml_init((struct ggml_init_params){.mem_size=(16u<<20)+cells*kv*d*4u});
+    struct ggml_tensor * q=ggml_new_tensor_3d(ctx,GGML_TYPE_F32,d,width,heads);
+    struct ggml_tensor * k=ggml_new_tensor_3d(ctx,GGML_TYPE_F16,d,cells,kv);
+    struct ggml_tensor * v=ggml_new_tensor_3d(ctx,GGML_TYPE_F16,d,cells,kv);
+    struct ggml_tensor * m=ggml_new_tensor_2d(ctx,GGML_TYPE_F16,cells,width);
+    struct ggml_tensor * sinks=d==128?ggml_new_tensor_1d(ctx,GGML_TYPE_F32,heads):NULL;
+    if (sinks) {
+        for (int h=0; h<heads; ++h) ((float *)sinks->data)[h]=h%2?-2.0f:6.0f;
+    }
+    for (int i=0; i<d*width*heads; ++i) ((float *)q->data)[i]=((int)(draw()%65535)-32767)*3e-5f;
+    for (int i=0; i<d*cells*kv; ++i) {
+        ((ggml_fp16_t *)k->data)[i]=ggml_fp32_to_fp16(((int)(draw()%65535)-32767)*3e-5f);
+        ((ggml_fp16_t *)v->data)[i]=ggml_fp32_to_fp16(((int)(draw()%65535)-32767)*3e-5f);
+    }
+    for (int i=0; i<width; ++i) {
+        for (int j=0; j<cells; ++j) {
+            const bool keep=j<=past+i && (!window || j>past+i-window) &&
+                (d==128 || past<2048 || j>past-32 || (j/4)%2==0);
+            ((ggml_fp16_t *)m->data)[i*cells+j]=ggml_fp32_to_fp16(keep?0:-INFINITY);
+        }
+    }
+    for (int i=0; i<(record?width:1); ++i) {
+        const int end=(past+i+256)/256*256;
+        struct ggml_tensor * out=ggml_flash_attn_ext(ctx,
+            record?ggml_view_3d(ctx,q,d,1,heads,q->nb[1],q->nb[2],i*q->nb[1]):q,
+            record?ggml_view_3d(ctx,k,d,end,kv,k->nb[1],k->nb[2],0):k,
+            record?ggml_view_3d(ctx,v,d,end,kv,v->nb[1],v->nb[2],0):v,
+            record?ggml_view_2d(ctx,m,end,1,end*sizeof(ggml_fp16_t),i*m->nb[1]):m,
+            1.0f/sqrtf(d),0,0);
+        if (sinks) ggml_flash_attn_ext_set_sinks(out,sinks);
+        struct ggml_cgraph * graph=ggml_new_graph(ctx);
+        ggml_build_forward_expand(graph,out);
+        if (ref) {
+            if (ggml_graph_compute_with_ctx(ctx,graph,6)!=GGML_STATUS_SUCCESS) abort();
+            compare(ref,record,out->data,ggml_nelements(out));
+        } else {
+            const int runs=cells>8192?4:16;
+            struct ggml_cplan plan=ggml_graph_plan(graph,6,NULL);
+            plan.work_data=malloc(plan.work_size);
+            if (!plan.work_data || plan.n_threads!=6) abort();
+            double start=0;
+            for (int it=-1; it<runs; ++it) {
+                if (it==0) start=now();
+                if (ggml_graph_compute(graph,&plan)!=GGML_STATUS_SUCCESS) abort();
+            }
+            const double us=(now()-start)*1e6/runs;
+            printf("gqa %d %d %d 0 %.4f 0\n",d,past+width,window,us);
+            free(plan.work_data);
+        }
+    }
+    ggml_free(ctx);
+    return d*heads*width;
+}
+
 static uint64_t scan(const uint8_t * p, size_t bytes) {
     uint64_t sum = 0;
     #pragma omp parallel for num_threads(6) schedule(static) reduction(^:sum)
@@ -230,13 +289,22 @@ int main(int argc, char ** argv) {
     Dl_info info;
     if (!dladdr(dlsym(RTLD_NEXT,"ggml_graph_compute"),&info)) return 2;
     printf("CPU %s\n",info.dli_fname);
-    if (!strcmp(argv[1],"stream")) {
+    const bool gqa=!strcmp(argv[1],"gqa");
+    if (gqa || !strcmp(argv[1],"stream")) {
         int cpu[6] = {-1,-1,-1,-1,-1,-1};
         #pragma omp parallel num_threads(6)
         {
             cpu[omp_get_thread_num()] = sched_getcpu();
         }
         printf("placement %d %d %d %d %d %d\n",cpu[0],cpu[1],cpu[2],cpu[3],cpu[4],cpu[5]);
+        if (gqa) {
+            attention(NULL,false,512,1,256,0);
+            attention(NULL,false,3568,1,256,0);
+            attention(NULL,false,4863,1,128,513);
+            attention(NULL,false,8191,1,128,0);
+            attention(NULL,false,17407,1,128,0);
+            return 0;
+        }
         bandwidth();
         rendezvous(NULL,false,6);
         exercise(NULL,false,GGML_TYPE_Q8_0,2048,12288,0,1,false,6,false,false);
@@ -252,8 +320,9 @@ int main(int argc, char ** argv) {
         exercise(NULL,false,GGML_TYPE_Q6_K,512,2048,8,1,true,6,false,false);
         return 0;
     }
-    const bool serial = !strcmp(argv[1],"single") || !strcmp(argv[1],"columns");
-    bool record = !strcmp(argv[1],"record") || !strcmp(argv[1],"single");
+    const bool deep = !strcmp(argv[1],"serial-attention") || !strcmp(argv[1],"verify-attention");
+    const bool serial = deep || !strcmp(argv[1],"single") || !strcmp(argv[1],"columns");
+    bool record = !strcmp(argv[1],"record") || !strcmp(argv[1],"single") || !strcmp(argv[1],"serial-attention");
     if (argc!=3 || (!serial && !record && strcmp(argv[1],"check"))) return 2;
     FILE * file = fopen(argv[2],record?"wbx":"rb");
     if (!file) return 2;
@@ -303,6 +372,19 @@ int main(int argc, char ** argv) {
             total += exercise(file,record,GGML_TYPE_Q8_0,2048,12288,0,n,false,6,false,false);
             total += exercise(file,record,GGML_TYPE_BF16,2048,8192,0,n,false,6,false,false);
         }
+    }
+    if (deep) {
+        const int depths[] = {221,254,255,256,510,511,512,2047,3500};
+        for (size_t i=0; i<sizeof(depths)/sizeof(depths[0]); ++i) {
+            for (int n=2; n<=4; ++n) total += attention(file,record,depths[i],n,256,0);
+        }
+    }
+    if (deep) {
+        total += attention(file,record,512,1,256,0);
+        total += attention(file,record,3568,1,256,0);
+        total += attention(file,record,4863,1,128,513);
+        total += attention(file,record,8191,1,128,0);
+        total += attention(file,record,17407,1,128,0);
     }
     if ((!record && (fgetc(file)!=EOF || ferror(file))) || fclose(file)) abort();
     printf("%s %zu\n",record?"recorded":"matched",total);
