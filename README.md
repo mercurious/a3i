@@ -9,11 +9,33 @@ A GPU runs each job to its end before it draws a frame, so a3i throttles inferen
 - Includes lab for model benchmarking and dashboard analytics
 
 ## Features 
-- Optimized ARM NEON inference kernels
-- Selective GPU offload for shorter prompts
-- Native speculative decoding using Qwen3.8's embedded draft head
-- Conversation recovery across intervening requests and model ejections
-- Vulkan buffer-limit crash on long prompts fixed
+
+**Desktop-aware inference**
+- Adaptive Vulkan workload pacing based on desktop activity
+- Automatic throughput adjustment when the desktop goes idle
+- Low-priority GPU scheduling with compute preemption
+- Hybrid CPU/GPU inference for larger models
+
+**Apple Silicon optimizations**
+- Optimized ARM NEON kernels for quantized inference
+- Vulkan matrix multiplication tuned for the Honeykrisp driver
+- Earlier GPU offload for short agent turns on compatible dense Qwen models
+- Native speculative decoding using Qwen3.8's embedded draft head, without a separate draft model¹
+
+**Conversation continuity**
+- Prompt cache reuse across agent turns
+- Optional persistent conversation caching across model switches and ejections
+- Recovery of a longer conversation after an intervening short request
+- Long-context inference with protection against Vulkan storage-buffer limits
+
+**Desktop integration**
+- KDE Plasma widget for model management and service control
+- Live inference dashboard with token throughput, cache utilization and request progress
+- Built-in chat and benchmarking tools
+- OpenAI-compatible local API with omp and Pi integration
+- Automatic updates and hardware-aware configuration
+
+¹ Embedded speculative decoding is enabled for the verified Qwen3.8-27B model on the 64 GB M1 Max.
   
 ## Proven Use Cases
 
