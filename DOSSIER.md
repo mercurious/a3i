@@ -6961,6 +6961,140 @@ No new halt, fault, driver timeout, OOM or suspend.
   the **whole** request, not a GPU dispatch count per generated token.
   No release. Test actual tool use before recommending even a lab arm.
 
+### 4.125 Harbor with the two-proposal worker
+
+12-20 03:50–03:53. `lab/results/work/asahi-1220/qwen-mtp2-harbor/`.
+Same initial fixture and brief digests as §4.110, no browser or
+synthetic scroll. Fresh Pi box, original four tools. Both dashboards
+and gears, AC, 1.02 other cores, 59.41 W system mean, 14.88 GiB peak
+worker RSS, ≥9.65 GiB available, ≤83.8 MiB swap used. No new halt,
+fault, driver timeout, suspend or OOM.
+
+| Qwen4, one assignment each | Original | Two proposals |
+|---|---:|---:|
+| First executable tool / changed file s | 10.73 / 107.90 | 12.00 / 99.10 |
+| First verified health, data and same beacon s | 134.46 | 121.52 |
+| Independently verified finish s | 219.85 | 187.46 |
+| Pi turns / tools | 12 / 17 | 13 / 17 |
+| Read / reused tokens | 6,771 / 47,488 | 6,388 / 52,822 |
+| Prompt time / generation time s | 95.57 / 123.11 | 106.45 / 79.84 |
+| Delivered tokens | 1,761 | 1,760 |
+| Generation tok/s · ms/token | 14.30 · 69.91 | 22.04 · 45.36 |
+| Worst FPS | 75.16 | 95.80 |
+
+**Passed**, including independent restart, data and sibling checks.
+Initial load 13.06 s outside the clock. Same one-line fix. A cold
+start then 12 live hits, no hidden compaction. 1,115/1,270 draft ids
+accepted. On three short tool turns `1 + accepts + accepted ids`
+exceeded delivered by one; `cycles.json` keeps those discrepancies,
+does not report a per-cycle rate for them, and counts only the
+governor's delivered output. No speed from shortening the answer or
+omitting draft work. Different investigations, not fixed requests:
+the **case** supports the direction of §4.124 but is not another
+attribution or a desktop pass.
+
+### 4.126 Fitting a fourth position
+
+12-20 03:49–03:50 and 03:54–03:57. `lab/results/work/asahi-1220/`.
+AC, both dashboards, no scroll, 0.54–0.76 other cores, ≥12.74 GiB
+available. No new halt, fault, driver timeout, OOM or suspend.
+
+`quartet-cpu`: group only the transient Q8_0 activation blocks,
+four scales in a vector, one contiguous group of signed bytes per
+weight block. No extra space beyond the ordinary four activation
+rows, no repacked model or cache. Retain §4.120's even/odd rounding.
+First 834,445 outputs identical to their reference. Then three paired
+micrograph runs against `mixed-kv`, changing only this path. At the
+counts of §4.112, 411 products of eight shapes, **36.01 → 33.71 ms**
+per four-position group. Largest shape 452.40 → 425.36 µs; 8,192 × 260
+slower 38.08 → 38.70. One quartet placement sample included CPU 0.
+This sum is not the latency of the whole model.
+
+`quartet-greedy`, `quartet-boundary`, `quartet-widths`: **65/65**,
+zero logit differences on six workers at 2–4 positions, including
+over the first 256 boundary. Median 51.92 / 74.58 / 91.49 / 96.19
+ms per pass at widths 1–4. Four-wide mean times by round 96.19 /
+96.14 / 99.27 ms, not a controlled 12.6 ms saving against §4.123.
+`mixed-rollback3` and `quartet-rollback3` checked discarding 0–3 of
+4 positions. All 248,320 logits agreed live, restored and serial for
+each branch. `mtp3-greedy`: private `2a05f343…` target pool at three
+proposals, CPU `80e858dc…`. **65/65** matched. 41/66 accepted in 22
+accept calls; one further delivered token beyond those calls and
+the initial sample. 43.22 ms/token. Not a claim on complete work.
+
+### 4.127 Three proposals: over 25 on the complete program
+
+12-20 03:57–04:19, `lab/results/work/asahi-1220/qwen-mtp3-{A,B}{1,2,3}/`.
+Same contract as §4.124. A is shipped, B is §4.126 (`packed-mtp3`).
+No profiling, no pinning, no prompt hits. Chrome scrolling, gears, Tern,
+AC. 1.06–1.18 other cores. Peak RSS A / B 12.85 / 13.28 GiB, minimum
+available 14.12 / 11.54 GiB, at most 83.8 MiB in swap. No new halt,
+fault, driver timeout, OOM or suspend.
+
+| Pair | Widget A / B tok/s | Code A / B tok/s | Code A / B ms/token | Code accepted / proposed | Worst A / B FPS | Chrome late reading code A / B |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 16.93 / 13.80 | 15.66 / 25.90 | 63.87 / 38.62 | 2,363 / 2,880 | 96.0 / 101.6 | 8.1 / 5.9% |
+| 2, B first | 17.07 / 29.88 | 15.67 / 26.14 | 63.82 / 38.26 | 2,364 / 2,877 | 99.4 / 103.6 | 7.7 / 7.2% |
+| 3 | 16.43 / 18.02 | 16.16 / 25.81 | 61.88 / 38.74 | 2,363 / 2,880 | 103.8 / 104.8 | 7.4 / 8.8% |
+
+- **Short original code, speed pass.** Six cold answers, same 3,324
+  tokens, same bytes `739c4064eb57…`. Each passed 23 own tests and
+  137 independent cases in fresh boxes. Occupied 245 → 3,569, capacity
+  65,536. Median generation **212.14 → 128.36 s**, **15.67 → 25.90
+  tok/s**, **63.82 → 38.62 ms/token**. Saved 25.20 ms, **39.5% less
+  generation time**, 1.38 ms inside 40, 5.28 ms above 33⅓. The
+  7.26 → 7.36 s read isn't the saving. Queue ≤0.05 ms per code
+  request. An extra 0.014–1.007 s outside read and generation per
+  B answer; charge it all to generation and B still delivers 25.83 /
+  25.93 / 25.81 tok/s. Median full request 219.16 → 136.06 s.
+- All three code counts reconcile. On B1, 960 acceptance calls,
+  2,363 accepted, one first sample. **3.461 tokens per cycle** after
+  that sample. **133.71 ms/cycle**, including 19.96 ms inside the draft
+  calls. The 517 rejected proposals cost time and earn no tokens. At
+  that yield 30 needs **115.38 ms**: take out **18.33 ms** per cycle
+  or deliver 4.011 tokens at the current cost. A three-proposal cycle
+  can deliver at most four. [INFERENCE] Better acceptance alone at
+  the same cycle time cannot reach 30; even eliminating the proposal
+  calls almost entirely would leave little margin. Look first at the
+  bytes read by the extra output projections and at the **verified**
+  target, not a faster sampler or more proposals in isolation.
+- System power during code generation 60.44–61.76 → 63.22–63.55 W.
+  Divide each mean by its delivered rate: median 3.86 → 2.45 J/token,
+  **whole system**, not attributable to the engine alone.
+- **Widget reproduction, no general win.** Same 525 uncached inputs
+  within each pair, 128 outputs, ignore EOS, actual default sampler,
+  `timings.predicted_per_second` 16.93 → 18.02 median. Effective cost
+  counting the first token 58.61 → 55.05 ms. B accepted 56/212,
+  94/97, 71/164; the first run lost badly. Last run had one more
+  token than sample + calls + accepts, no cycle interpretation.
+  No update to the installed score.
+- **Desktop fail.** Both worst windows below 118. Even restricting to
+  generation of the program the worst was 98.96 / 105.72. Late Chrome
+  reads exceed 1.1%; several read phases lacked a whole FPS window.
+  The higher median generation speed does not qualify this worker to
+  ship, or establish a rate on every tool call or at 64K.
+
+### 4.128 Three proposals on a return
+
+12-20 04:19–04:20, `lab/results/work/asahi-1220/packed-cache/`.
+§4.127 B, same two shards and governor, temporary private 8 GiB
+slot allowance. Tern, gears, AC, 1.00 other core, ≥12.95 GiB available,
+83.8 MiB swap. No new fault, halt, driver timeout, OOM or suspend.
+Worst 107.6 FPS; no Chrome verdict.
+
+| Request | Reused / read | Output ids matching shipped | Accepted / proposed | Request wall s |
+|---|---:|---:|---:|---:|
+| Cold | 0 / 222 | 65 / 65 | 41 / 66 | 9.44 |
+| Same worker | 218 / 4 | 65 / 65 | 41 / 66 | 3.03 |
+| Disk, new worker | 218 / 4 | 65 / 65 | 41 / 66 | 3.10 |
+
+The governor saved 286 tokens, 154,554,828 bytes in 85.1 ms. Waited
+for the private worker to exit before loading its replacement. Model
+load 14.07 / 15.07 s **outside** the requests; restore 37.9 ms inside
+the last one. Both returns matched 222 positions and kept 218. No
+claim about restoring a different model, format or deep context. The
+temporary slots were removed, not installed.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -7112,6 +7246,10 @@ decode runs unpaced (§4.9).
 | Candidate creative | **Qwen4 technical pass** (§4.122). | Exceptions, drag and reset checked by the agent; final revision independently verified. Flint timed out without writing. | Owner judges craft and interaction separately. |
 | Grouped queries and padded KV | **Exact across the first growth** (§4.123). | The old verifier diverged at 257. F32 queries and serial reductions matched at all checked widths; 38/51 accepted with the head. | Require sustained code and tool evidence. |
 | Two proposals on original code | **Speed yes, desktop no** (§4.124). | 16.01 → 23.52 t/s, same answers and tests. One widget loss. Worst 102.91 FPS. | Another position must save actual cycles and preserve quality. |
+| Live Harbor with two proposals | **Repair passed** (§4.125). | 12 live hits, same repair independently verified at 187.46 s. 95.80 FPS. | One case, no shipping claim. |
+| Four positions | **Qualification passed** (§4.126). | 834,445 CPU outputs, exact scores including all four trims and 65 greedy ids. | Compare full replies, not an isolated pass. |
+| Qwen4 original program | **Speed pass, desktop fail** (§4.127). | 15.67 → 25.90 tok/s, 63.82 → 38.62 ms/token. Three byte-identical pairs. Worst 101.6 FPS on candidate, up to 8.8% late reading. | Keep private. Widget lost one pair; 30 needs 18.33 ms less per cycle at this acceptance. |
+| Return with three proposals | **Checked** (§4.128). | 65/65 cold, live and disk. Both returns kept 218 of 222 positions. | Not evidence at 60K. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened

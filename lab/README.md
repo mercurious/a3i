@@ -884,6 +884,24 @@ for the installed service.
 `python3 workcycles.py SESSION LABEL ...` reconciles the private worker's
 cumulative draft counters to each governor response. `cycles.json` includes
 the entire generation interval and any time outside it and prompt evaluation.
+For §4.126, `workbuild.py quartet team columns attention gqa quad`,
+`workops.py SESSION LABEL quartet --quad mixed-kv` against the checked
+parent. Greedy, boundary and width checks as above, `--rollback3` for
+the additional position, then `workbuild.py packed --verifier3 quartet`.
+The greedy command and paired runs use `--build packed --proposals 3`.
+Both proposal counts also require a new verified greedy result before
+`atwork.py` accepts the corresponding worker.
+
+`python3 workbench.py SESSION LABEL qwen4 cache --build packed --proposals 3 --reference SHIPPED_GREEDY`
+checks every ID on a cold request, the immediate return and a fresh
+worker after the private governor saves and restores a temporary disk
+slot. `python3 workframes.py SESSION LABEL packed 3 VERIFIED_CODE_LABEL`
+is a separate 512-token prefix diagnostic with Chrome, the B7 cycle
+client and read-only per-thread scheduler counters. Never add it to
+a throughput pair. Keep `frames.gz`, `cycles.gz` and `scheduler.tsv.gz`
+together: monotonic ns before the reads, then CPU ns, runnable wait ns,
+schedule count for each `schedule.names` entry in order, then ns after.
+Neither client send nor a scheduler sample supplies a compositor deadline.
 
 For §4.112, `workbuild.py trace trace`, the same CPU check, then
 `workbench.py SESSION LABEL qwen4 profile --build trace --reference
@@ -1236,6 +1254,10 @@ says where.
 | `results/work/asahi-1220/{flint-studio,qwen-studio,raster-proof,painted-proof,painted-feedback,qwen-studio-tail}/` | 12-20 02:28–03:21 | §4.122. AC. Direct tool on `team`, 1.07–1.57 other cores during agent work. Flint timeout without a file. Browser deadline and failed first recalibration preserved. Qwen4 continued within the same clock, two final self-checks plus fresh browser pass. Final archive and stills under `qwen-studio-tail/`. |
 | `results/work/asahi-1220/{serial-attention-cpu,shared-attention-cpu,columns-boundary,mixed-attention-cpu,mixed-greedy,mixed-boundary,mixed-widths,mixed-rollback,mtp2-greedy}/` | 12-20 02:59, 03:23–03:27 | §4.123. AC, 0.38–0.86 other cores. Keep failed half-query (`75fc8fb7ce`) and first score difference at 257. Corrected 834,445 bitwise matches; all checked scores at the cache boundary, serialized and live rollback, and 65/65 with the two-proposal head. |
 | `results/work/asahi-1220/qwen-mtp2-{A,B}{1,2,3}/` | 12-20 03:27–03:49 | §4.124. `--build mixed --proposals 2`, AC, scrolling, 1.03–1.23 other cores. AB / BA / AB. Sustained 16.01 → 23.52 t/s on the identical tested program; widget median 16.91 → 21.82 with one loss. Worst 93.34 / 102.91 FPS. Draft counts in `cycles.json`. |
+| `results/work/asahi-1220/qwen-mtp2-harbor/` | 12-20 03:50–03:53 | §4.125. AC, 1.02 other cores, 12 live hits, 17 tools. Correct repair and second restart. Verified 187.46 s; generation 22.04 t/s, worst 95.80 FPS. One case. |
+| `results/work/asahi-1220/{quartet-*,mixed-rollback3,mtp3-greedy}/` | 12-20 03:49–03:50, 03:54–03:57 | §4.126. AC, 0.54–0.76 other cores. Four-position scales, serial scores, live and serialized rejection, three-proposal greedy check. No application verdict from those. |
+| `results/work/asahi-1220/qwen-mtp3-{A,B}{1,2,3}/` | 12-20 03:57–04:19 | §4.127. AC, 1.06–1.18 other cores, scrolling. Six identical tested programs. 15.67 → 25.90 tok/s median; widget 16.93 → 18.02 with one loss. 101.6 FPS worst on candidate, 8.8% late reading. Private only. |
+| `results/work/asahi-1220/packed-cache/` | 12-20 04:19–04:20 | §4.128. AC, 1.00 other core. All 65 shipped ids cold, live and after exit and disk restore. No installed slot access. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 
