@@ -6919,6 +6919,48 @@ governor saw 9,470.81 ms wall, 2.02 ms beyond the sum. No eligible
 generation window. **Only a qualification.** Require a complete new
 program and real tool use before inferring anything about agent work.
 
+### 4.124 Two proposals: 23.52 sustained on the same program
+
+12-20 03:27–03:49. `lab/results/work/asahi-1220/qwen-mtp2-{A,B}{1,2,3}/`.
+§4.116 protocol: fresh unmodified servers (A), §4.123 on the same two
+Qwen4 shards (B), **not** a different quantization. Private governor,
+65,536, Chrome scrolling, gears and Tern. AC, 1.03–1.23 other cores,
+60.55–62.58 W system mean over work, ≥14.33 / 11.47 GiB available
+A / B, ≤83.8 MiB swap used. Peak worker RSS 12.85 / 13.28 GiB.
+No new halt, fault, driver timeout, OOM or suspend.
+
+| Pair | Widget A / B tok/s | Code A / B tok/s | Code A / B ms/token | Accepted / proposed on code | Worst A / B FPS | Chrome late reading code A / B |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 16.91 / 21.82 | 16.01 / 23.52 | 62.45 / 42.51 | 2,112 / 2,422 | 94.9 / 105.5 | 9.0 / 0.7% |
+| 2, B first | 16.61 / 26.11 | 15.84 / 23.68 | 63.11 / 42.23 | 2,113 / 2,420 | 94.7 / 103.1 | 9.0 / 6.8% |
+| 3 | 17.28 / 15.98 | 16.34 / 23.23 | 61.19 / 43.04 | 2,112 / 2,422 | 93.3 / 102.9 | 6.0 / 9.0% |
+
+- **Generation, not prefill.** Same 3,324 tokens and byte-identical
+  program in all six replies; all 23 own and 137 independent checks
+  passed each time. No cache hits. Median 207.57 → 141.31 s generating,
+  **16.01 → 23.52 t/s** or **62.45 → 42.51 ms/token**. 19.93 ms
+  saved, **31.9% less time**. Prompt read **increased** 7.22 → 8.30 s.
+  Still need 2.51 / 9.18 ms for 25 / 30. Largest observed code depth
+  3,569. Not a claim about every request or about deep agent work.
+- `workcycles.py`: subtract the previous native totals, verify both
+  counts against each private governor record. All six B requests
+  reconcile: first sample + acceptance calls + accepted proposals =
+  delivered. No credit for the other **927** proposed code tokens.
+  On the median code answer 1,211 cycles, 2.744 delivered per cycle
+  after the first sample. **116.69 ms** per cycle, only 109.76 / 91.47
+  available for 25 / 30. 13.41 ms inside the proposal call itself.
+  Don't subtract that from the quoted cost or mistake the remainder
+  for the target alone. Wall beyond read + generation: 7.88–15.60 ms
+  **over an entire answer**.
+- **Widget** 16.91 → 21.82 t/s median, 58.66 → 45.46 ms per delivered
+  token counting the first. Real default sampler, not greedy like the
+  program. B accepted 76/101, 84/86 and 57/139. Its last run **lost**.
+- **Desktop still fails.** 93.34 / 102.91 worst FPS, 9% peak late
+  reading both. Missing read windows. 3.0–4.2 / 2.3–2.9% late
+  generating code. The codes saw zero / four paced submissions over
+  the **whole** request, not a GPU dispatch count per generated token.
+  No release. Test actual tool use before recommending even a lab arm.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -7069,6 +7111,7 @@ decode runs unpaced (§4.9).
 | Direct scene tool | **Both identified the missing import** (§4.121). | Live result and answer after reload. Flint also matched 65 greedy IDs. | Keep the separate creative harness comparison distinct from engine attribution. |
 | Candidate creative | **Qwen4 technical pass** (§4.122). | Exceptions, drag and reset checked by the agent; final revision independently verified. Flint timed out without writing. | Owner judges craft and interaction separately. |
 | Grouped queries and padded KV | **Exact across the first growth** (§4.123). | The old verifier diverged at 257. F32 queries and serial reductions matched at all checked widths; 38/51 accepted with the head. | Require sustained code and tool evidence. |
+| Two proposals on original code | **Speed yes, desktop no** (§4.124). | 16.01 → 23.52 t/s, same answers and tests. One widget loss. Worst 102.91 FPS. | Another position must save actual cycles and preserve quality. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
