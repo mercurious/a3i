@@ -7462,6 +7462,35 @@ show that the counter prevented §4.111's loop.
   output lengths; the completion-time ratio is not an engine speedup.
   Both still miss the desktop bar.
 
+### 4.139 Harbor on the smaller proposal head
+
+12-20 05:29–05:32. `lab/results/work/asahi-1220/qwen-head-harbor/`.
+§4.134 Qwen4 with its ordinary Pi tools, no repeat counter, new outage
+and empty history. AC, Tern and gears, no scrolling load. 1.03 other
+cores, 62.89 W system mean. 14.58 GiB peak worker RSS, ≥9.83 GiB
+available, 83.7 MiB swap. No new halt, fault, driver timeout, OOM or
+suspend. **92.65 FPS worst**.
+
+- First tool 10.14 s, changed the station at 85.04, confirmed health,
+  data and the original beacon by direct HTTP at **107.75**, settled
+  156.11, independently verified **156.53 s**. Only the bad setting
+  changed. Checked the live service and a fresh start including a second
+  restart. 16 tools, 0.25 s observed tool intervals, no retries or
+  compactions. Load 14.06 s separately, queue 1.14 ms.
+- 11 requests, ten live hits. Read 6,568 in 84.51 s, cumulatively
+  reused 45,916. 1,767 delivered in 70.94 s generating: **24.91 t/s,
+  40.14 ms/token**. 1,216/1,626 proposals accepted, two turns with
+  a −1 residual. Ten short requests: 1,141 tokens at 25.21 t/s. The
+  final 626-token report crossed from 7,701 to 8,327 at **24.37 t/s**;
+  not a whole 8K-band measurement.
+- Shipped Qwen4: 219.85 s to verification and 14.30 t/s. The §4.130
+  full-proposal case actually showed the first healthy service slightly
+  earlier (106.13 s), and the smaller proposal worker spent about the
+  same time generating a different answer. Don't credit a faster
+  handback to its draft head alone. For this mode both models worked;
+  prefer Qwen4 for verified turnaround, not as an unattended host
+  administrator. Only the sandboxed service was tested.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -7627,6 +7656,7 @@ decode runs unpaced (§4.9).
 | Full target with multi-hit panel | **Rejected** (§4.136). | All accuracy checks passed; 97.71 ms at four positions, not ≤90.15. | No expensive pairs. |
 | Command awareness | **Wire checked** (§4.137). | Three independent calls by each model. Only the third annotated. | Measure actual completion separately. |
 | Reader revisit | **Both complete** (§4.138). | 4 + 5 checks each; Qwen4 verified at 166.67 s, Flint 1,027.32 s. | No actual repeat annotation triggered. Earlier timeouts remain. |
+| Shortlist Harbor | **Repair passed** (§4.139). | Verified at 156.53 s, 24.91 tok/s including all draft costs and rejections. | 92.65 FPS worst. Not a general 25 t/s agent claim. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
