@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """python3 workbuild.py NAME PATCH [PATCH ...]  (e.g. trace trace)
    python3 workbuild.py NAME --verifier|--verifier3 COLUMNS_BUILD
+   python3 workbuild.py NAME --policy VERIFIED_THREE_PROPOSAL_BUILD
 
 Patch a temporary ovnfs of the shipped build-src, never that directory. Use
 only the ARM module's generated compile and link commands from build-a3i.
@@ -36,19 +37,26 @@ def build(name, patches):
     out = BASE/'deps/work'/witness.identifier(name)
     target = out/'bin'
     shipped = svc.SHIPPED/'bin'
-    verifier = patches[0] in ('--verifier','--verifier3')
+    overlay = {'--verifier':('libllama.so','src/llama-context.cpp'),
+               '--verifier3':('libllama.so','src/llama-context.cpp'),
+               '--policy':('libllama-common.so','common/speculative.cpp')}.get(patches[0])
     source = svc.SHIPPED
-    if verifier:
+    library = CPU
+    if overlay:
         if len(patches)!=2:
-            raise ValueError('supply the checked columns build')
+            raise ValueError('supply the preceding checked build')
         source = out.parent/witness.identifier(patches[1])
         parent = json.loads((source/'build.json').read_text())
-        if ('work-columns.patch' not in parent['patch'] or 'verifier' in parent or
-                run.sha256(source/'bin'/CPU)!=parent['cpu']):
+        if ('work-columns.patch' not in parent['patch'] or 'policy' in parent
+                or run.sha256(source/'bin'/CPU)!=parent['cpu']):
             raise ValueError('need the ordered verification columns')
-        proposals=3 if patches[0]=='--verifier3' else 2
+        if patches[0]=='--policy':
+            if parent.get('verifier',{}).get('proposals')!=3:
+                raise ValueError('need the three-proposal verification pool')
+        elif 'verifier' in parent:
+            raise ValueError('verification pool already selected')
         patches=[patches[0][2:]]
-    library = (shipped/'libllama.so').resolve().name if verifier else CPU
+        library=(shipped/overlay[0]).resolve().name
     inputs = [run.LAB/'perop'/('work-'+witness.identifier(k)+'.patch') for k in patches]
     target.mkdir(parents=True)
     # No links back to a mutable installed module, even if this build is abandoned.
@@ -77,9 +85,9 @@ def build(name, patches):
         touched = set()
         for patch in inputs:
             names = re.findall(r'^\+\+\+ b/(\S+)$',patch.read_text(),re.M)
-            if verifier and names!=['src/llama-context.cpp']:
-                raise ValueError('expected the verification pool selection only')
-            if not verifier and (not names or any(not n.startswith('ggml/src/ggml-cpu/') for n in names)):
+            if overlay and names!=[overlay[1]]:
+                raise ValueError('unexpected verification source')
+            if not overlay and (not names or any(not n.startswith('ggml/src/ggml-cpu/') for n in names)):
                 raise ValueError('expected CPU source patch')
             with patch.open() as f:
                 subprocess.run(['patch','--batch','--forward','--fuzz=0','-p1','-d',tree],stdin=f,check=True)
@@ -113,9 +121,14 @@ def build(name, patches):
     digest=run.sha256(target/library)
     if digest == original:
         raise RuntimeError(library+' unchanged')
-    if verifier:
-        manifest.update(shipped=original,library=library,sha256=digest,cpu_build=source.name,proposals=proposals)
-        manifest=dict(parent,verifier=manifest)
+    if overlay:
+        manifest.update(shipped=original,library=library,sha256=digest)
+        if patches==['policy']:
+            manifest.update(predecessor=source.name)
+            manifest=dict(parent,policy=manifest)
+        else:
+            manifest.update(cpu_build=source.name,proposals=3 if patches==['verifier3'] else 2)
+            manifest=dict(parent,verifier=manifest)
     else:
         manifest.update(cpu=digest,shipped_cpu=original)
     workguard.save(out/'build.json',manifest)

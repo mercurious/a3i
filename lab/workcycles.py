@@ -44,7 +44,7 @@ def cycles(session,label):
         residual=n-1-accepts-accepted
         row=dict(request=r['name'],delivered=n,first_on_read=1,proposed=proposed,accepted=accepted,
                  rejected=proposed-accepted,begin_calls=begins,draft_calls=drafts,accept_calls=accepts,
-                 proposed_groups=groups,accepted_groups=good,residual_tokens=residual,
+                 proposed_groups=groups,accepted_groups=good,no_proposal_calls=drafts-groups,residual_tokens=residual,
                  draft_call_ms=draft_ms,begin_ms=begin_ms,accept_ms=accept_ms,
                  generation_ms=t['predicted_ms'],prompt_ms=t['prompt_ms'],queue_ms=obs['queue_ms'],
                  governor_wall_ms=obs['wall_ms'],outside_ms=obs['wall_ms']-t['prompt_ms']-t['predicted_ms'],
