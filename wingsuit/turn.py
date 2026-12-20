@@ -98,5 +98,7 @@ class Turn:
                 raise ValueError('Confirmation expired')
         pixels = _evidence(dest, frame)
         if not pixels or pixels != _evidence(dest, fresh):
-            raise ValueError('The target or its surroundings changed — ask again')
+            if frame.crop(dest.box, margin=0) != fresh.crop(dest.box, margin=0):
+                raise ValueError('The target changed. Move the pointer to the strip before asking again.')
+            raise ValueError('The area around the target changed — ask again')
         self.actions.append((dest, pixels))

@@ -295,12 +295,24 @@ Window {
         Layer.Window.exclusionZone: -1
         Layer.Window.keyboardInteractivity: Layer.Window.KeyboardInteractivityNone
         Layer.Window.activateOnShow: false
-        readonly property var target: root.view.box || [0, 0, 0, 0]
-        visible: !!root.view.box && !host.offline && root.visible
+        // Keep the surface at its last bounds while clearing. Unmapping a
+        // painted window can leave the compositor fading its last buffer.
+        property var target: [0, 0, 0, 0]
+        Connections {
+            target: host
+            function onViewChanged() {
+                if (host.view.box)
+                    marker.target = host.view.box
+                else if (host.view.phase === "consent")
+                    marker.target = [0, 0, 0, 0]
+            }
+        }
+        visible: target[2] > 0 && root.visible
         width: Math.min(host.output.geometry.width, Math.ceil(target[2]) + 4) - Layer.Window.margins.left
         height: Math.min(host.output.geometry.height, Math.ceil(target[3]) + 4) - Layer.Window.margins.top
         Rectangle {
             anchors.fill: parent
+            visible: !!root.view.box
             color: "transparent"
             radius: 5
             border.width: 4

@@ -60,15 +60,27 @@ public:
     Host(bool duplicate, bool offline) : duplicate(duplicate), offline(offline) {}
     bool single() const { return offline || qGuiApp->screens().size() == 1; }
 
-    void start(QQuickWindow *window, bool preview)
+    void attach(QQuickWindow *window)
     {
         strip = window;
+        marker = strip->property("markerWindow").value<QQuickWindow *>();
+        if (!marker) qFatal("Missing Wingsuit marker");
+        connect(marker, &QQuickWindow::frameSwapped, this, [this] {
+            if (!clearing) return;
+            clearing = false;
+            // Acknowledge the strip only after the transparent marker buffer.
+            if (serial) strip->update();
+        });
+    }
+
+    void start(bool preview)
+    {
         strip->installEventFilter(this);
         connect(strip, &QWindow::visibleChanged, this, [this](bool visible) {
             if (!visible && !moving) send("close");
         });
         connect(strip, &QQuickWindow::frameSwapped, this, [this] {
-            if (serial && strip->isExposed()) {
+            if (serial && !clearing && strip->isExposed()) {
                 write({{"op", "painted"}, {"serial", serial}});
                 serial = 0;
             }
@@ -109,10 +121,7 @@ public:
     Q_INVOKABLE void send(const QString &op, const QString &value = {})
     {
         if (offline || duplicate || closing) return;
-        if (op == "confirm") {
-            auto *marker = strip->property("markerWindow").value<QQuickWindow *>();
-            if (!marker || !marker->isExposed()) return send("cancel");
-        }
+        if (op == "confirm" && (!marker->isExposed() || clearing)) return send("cancel");
         QJsonObject event{{"op", op}};
         if (op == "down") event["mode"] = value;
         if (op == "confirm") event["proposal"] = value;
@@ -126,6 +135,20 @@ public:
             QTimer::singleShot(7000, &child, &QProcess::kill);
         }
     }
+
+    void present(const QVariantMap &next)
+    {
+        if (next.value("box").typeId() == QMetaType::QVariantList || next.value("phase") == "consent") {
+            clearing = false;
+        } else if (view.value("box").typeId() == QMetaType::QVariantList) {
+            clearing = true;
+        }
+        view = next;
+        emit viewChanged();
+        if (clearing) marker->update();
+    }
+
+    bool markerCleared() const { return !clearing; }
 
 signals:
     void viewChanged();
@@ -149,6 +172,8 @@ private slots:
 
 private:
     QQuickWindow *strip = nullptr;
+    QQuickWindow *marker = nullptr;
+    bool clearing = false;
     QProcess child;
     QJsonObject lastLayout;
     int serial = 0;
@@ -204,8 +229,7 @@ private:
                     });
                 }
             }
-            view = v.toVariantMap();
-            emit viewChanged();
+            present(v.toVariantMap());
             layout();
             serial = v["serial"].toInt();
             if (serial) strip->update();
@@ -220,7 +244,7 @@ static int render(Host &host, QQuickWindow *window, const QString &path)
     for (bool dark : {false, true}) {
         for (const QString state : {"consent", "disabled", "opening", "denied", "listening", "proposal", "stopped"}) {
             const bool proposal = state == "proposal";
-            auto &v = host.view;
+            auto v = host.view;
             v["dark"] = dark;
             v["phase"] = state == "disabled" || state == "denied" ? "consent" : state;
             v["enabled"] = state != "disabled" && state != "opening";
@@ -238,8 +262,11 @@ static int render(Host &host, QQuickWindow *window, const QString &path)
                 : state == "listening" ? "Listening"
                 : proposal ? "Turn on Night Light for this display."
                 : state == "stopped" ? "Stopped. I didn’t change the setting because the window moved. Open the display settings again and hold to ask where to find Night Light." : "";
-            emit host.viewChanged();
+            host.present(v);
             if (proposal || v["phase"] == "consent") {
+                // The offscreen plugin does not enforce Wayland layer focus.
+                window->requestActivate();
+                QCoreApplication::processEvents();
                 auto *button = window->findChild<QQuickItem *>(proposal ? "cancelButton"
                     : state == "disabled" ? "closeButton" : "shareButton");
                 if (!button || !button->isEnabled()) return 1;
@@ -249,6 +276,17 @@ static int render(Host &host, QQuickWindow *window, const QString &path)
             QEventLoop settle;
             QTimer::singleShot(60, &settle, &QEventLoop::quit);
             settle.exec();
+            if (proposal || state == "stopped") {
+                auto *marker = window->property("markerWindow").value<QQuickWindow *>();
+                if (!marker->isExposed() || !host.markerCleared()) return 1;
+                const auto outline = marker->grabWindow();
+                if (outline.isNull() || !outline.hasAlphaChannel()) return 1;
+                bool painted = false;
+                for (int y = 0; y < outline.height(); ++y)
+                    for (int x = 0; x < outline.width(); ++x)
+                        painted |= qAlpha(outline.pixel(x, y)) != 0;
+                if (painted != proposal) return 1;
+            }
             const auto image = window->grabWindow();
             if (!image.save(QDir(path).filePath((dark ? "dark-" : "light-") + state + ".png"))) return 1;
         }
@@ -283,13 +321,14 @@ int main(int argc, char **argv)
     if (engine.rootObjects().isEmpty()) return 1;
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
     if (!window) return 1;
+    host.attach(window);
     window->show();
     if (offline) return render(host, window, QString::fromLocal8Bit(argv[2]));
     if (duplicate) {
         qInfo("Wingsuit is already open");
         QTimer::singleShot(1800, &app, &QCoreApplication::quit);
     } else {
-        QTimer::singleShot(0, &host, [&] { host.start(window, preview); });
+        QTimer::singleShot(0, &host, [&] { host.start(preview); });
     }
     return app.exec();
 }

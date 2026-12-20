@@ -54,6 +54,7 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - “Switch to the Downloads tab” now distinguishes the tab from other controls named Downloads. Two matching tabs still stop the action.
 - Wingsuit reports a verified tab switch immediately instead of asking the model for another step.
 - **Confirm once** checks the target and 160 logical pixels around it instead of the whole display. Distant changes no longer cancel approval.
+- Wingsuit waits for its outline to clear before checking a confirmed action and distinguishes changes on the target from changes nearby.
 - Hold to ask can point to an unchanged control even if the clock or another part of the screen changed while the model answered.
 
 - [Experimental Qwen4 short offload](README.md#qwen4-short-offload) on the 64 GB

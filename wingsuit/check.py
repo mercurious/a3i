@@ -169,7 +169,7 @@ def offline():
         changed.image.putpixel(xy, tuple(255 - v for v in changed.image.getpixel(xy)))
         return changed
 
-    inside, outside = changed_pixel(240), changed_pixel(241)
+    target_pixel, inside, outside = changed_pixel(0), changed_pixel(240), changed_pixel(241)
     moved = Frame(dark.image.copy(), (1, 0, *geometry[2:]), strip)
     for candidate in (folder, replace(folder, target=policy.Target('visual', 'Pictures', frozenset()))):
         for fresh in (clock, outside):
@@ -177,10 +177,18 @@ def offline():
             reviewed, scene = turn.consume(turn.propose(gen, candidate, dark, dark))
             turn.authorize(gen, reviewed, scene, fresh)
             refused(turn.authorize, gen, reviewed, scene, fresh)
-        for fresh in (border, inside, moved):
+        for fresh in (target_pixel, border, inside, moved):
             gen = turn.invalidate('act')
             reviewed, scene = turn.consume(turn.propose(gen, candidate, dark, dark))
-            refused(turn.authorize, gen, reviewed, scene, fresh)
+            try:
+                turn.authorize(gen, reviewed, scene, fresh)
+            except ValueError as exc:
+                if fresh is target_pixel:
+                    assert 'target changed' in str(exc)
+                elif fresh is not moved:
+                    assert 'area around' in str(exc)
+            else:
+                raise AssertionError('Changed target area accepted')
             refused(turn.authorize, gen, reviewed, scene, dark)
             assert not turn.actions
     gen = turn.invalidate('act')
