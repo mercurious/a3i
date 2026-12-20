@@ -60,10 +60,25 @@
   #wk-engine button { font-size:12px; padding:2px 5px; }
   #work .receipt { color:var(--muted); font-size:12px; margin-top:4px; }
   #work .receipt:empty { display:none; }
+  #work .review-detail { margin-top:4px; font-size:12px; }
+  #work .review-detail summary { color:var(--ink-blue); }
+  #work .review-detail p { margin-top:4px; }
+  #work .review-detail table { width:100%; border-collapse:collapse; margin:6px 0; }
+  #work .review-detail :is(th,td) { padding:3px 4px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+  #work .review-detail :is(th,td):first-child { text-align:left; padding-left:0; }
+  @container (width < 356px) {
+    #work .review-detail :is(table,tbody) { display:block; }
+    #work .review-detail thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+    #work .review-detail tr { display:grid; grid-template-columns:1fr auto; border-bottom:1px solid var(--line); padding:4px 0; }
+    #work .review-detail td { border:none; padding:1px 0; }
+    #work .review-detail td:first-child { grid-column:1/-1; font-weight:600; color:CanvasText; }
+    #work .review-detail td:nth-child(even) { text-align:left; }
+    #work .review-detail td::after { content:attr(data-unit); }
+  }
   #wk-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:9px 0; }
   #wk-stats b { display:block; font:600 17px/1.35 ui-monospace,monospace; color:CanvasText; }
   #wk-stats > div { color:var(--muted); font-size:12px; }
-  #wk-streams { display:flex; gap:12px; } #wk-streams > section { min-width:0; flex:1; }
+  #wk-streams { display:flex; gap:12px; } #wk-streams > section { min-width:0; flex:1; container-type:inline-size; }
   #wk-streams h2 { margin-top:4px; }
   #work .timeline { height:clamp(265px,49vh,770px); overflow:auto; overscroll-behavior:contain; margin:7px 0;
     border:1px solid var(--line); border-radius:6px; background:color-mix(in srgb, CanvasText 2%, Canvas); }
@@ -154,9 +169,11 @@
   el('detail').append(document.getElementById('inference-card'), document.getElementById('cache-card'));
   document.querySelector('#work footer').prepend(document.querySelector('.theme'));
   const modes = {devops:'DevOps', coding:'Coding', creative:'Creative', witness:'Tool check', proof:'Isolation',
-    speed:'Speedometer', code:'Original code', profile:'Decode profile', control:'Controls', qualify:'Correctness'};
+    speed:'Speedometer', code:'Original code', profile:'Decode profile', control:'Controls', qualify:'Correctness',
+    cache:'Slot return', desktop:'Presentation timing', policy:'Draft selection'};
   const names = {qwen4:'Qwen4', flint:'Flint 1.1'};
-  const label = r => [modes[r.meta.mode] || r.meta.mode, names[r.meta.key], r.meta.arm,r.meta.previous?'continued':''].filter(Boolean).join(' · ');
+  const label = r => [modes[r.meta.mode] || r.meta.mode, names[r.meta.key], r.meta.arm,
+    r.meta.previous?'continued':'',r.meta.history?'command counts':''].filter(Boolean).join(' · ');
   const headers = {'X-A3i-Witness':'dashboard'};
   const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
   const stat = (n, d=1) => n == null ? '–' : fmt(n,d);
@@ -170,7 +187,9 @@
     return {element, box, gallery:element.querySelector(':scope > .captures'), seq:0, blocks:new Map()};
   });
   for (const v of views) {
-    v.receipt=document.createElement('div'); v.receipt.className='receipt'; v.box.before(v.receipt);
+    v.receipt=document.createElement('div'); v.receipt.className='receipt';
+    v.depth=document.createElement('details'); v.depth.className='review-detail'; v.depth.hidden=true;
+    v.box.before(v.receipt,v.depth);
   }
   const tasks=['devops','coding','creative'];
   function button(title, action) {
@@ -182,8 +201,12 @@
     const groups=new Map([['baseline',[]]]);
     for(const r of runs) {
       if(!tasks.includes(r.meta.mode)) continue;
-      if(!groups.has(r.meta.arm)) groups.set(r.meta.arm,[]);
-      groups.get(r.meta.arm).push(r);
+      const cpu=r.metrics.review?.cpu_build;
+      const shared=cpu && runs.some(x=>x.meta.mode===r.meta.mode && x.meta.key!==r.meta.key &&
+        x.metrics.review?.cpu_build===cpu && x.meta.arm!==r.meta.arm && !x.meta.history);
+      const key=r.meta.history?'command counts':shared?`${cpu} CPU`:r.meta.arm;
+      if(!groups.has(key)) groups.set(key,[]);
+      groups.get(key).push(r);
     }
     for(const [arm,all] of groups) {
       if(arm!=='baseline') {
@@ -243,7 +266,7 @@
   el('follow').onchange = () => { if (el('follow').checked) for(const v of views) v.box.scrollTop=v.box.scrollHeight; };
   function board(runs, current) {
     const results=runs.flatMap(r=>r.metrics.comparison?[r.metrics.comparison]:[]);
-    const key = JSON.stringify([current,runs.map(r=>[r.id,r.state,r.verdict]),results]);
+    const key = JSON.stringify([current,runs.map(r=>[r.id,r.state,r.verdict,r.metrics.review?.cpu_build]),results]);
     if(rowsKey === key) return;
     rowsKey=key;
     for (const name of ['select','compare']) {
@@ -295,6 +318,38 @@
     if(id) text(item.count,`${fmt(item.n)} B`);
     view.seq=e.seq;
   }
+  function depthReview(view,r) {
+    const review=r.metrics.review, a=review?.assignment, bands=Object.values(review?.depth_bands || {});
+    const key=JSON.stringify([r.id,a,bands]);
+    if(view.depthKey===key) return;
+    view.depthKey=key;view.depth.open=false;
+    view.depth.hidden=!bands.length && !a;
+    if(view.depth.hidden) return;
+    const summary=document.createElement('summary');
+    summary.textContent=a?'Full assignment and rate by depth':'Generation by occupied context';
+    view.depth.replaceChildren(summary);
+    if(a) {
+      const p=document.createElement('p');
+      p.textContent=`Both parts, including the interruption: first file ${at(a.times.firstFile)}, usable ${at(a.times.firstWorking)}, handed off ${at(a.wall_s)}, verified ${at(a.times.verified)}. `+
+        `${a.attempts} browser attempts, ${a.interrupted} interrupted. ${fmt(a.tokens)} delivered at ${stat(a.rate,2)} t/s (${stat(a.cost,2)} ms/token). `+
+        `${fmt(a.reused)} reused in total. Worst ${stat(a.worst)} FPS. Timeline and table below cover the continuation.`;
+      view.depth.append(p);
+    }
+    if(!bands.length) return;
+    const table=document.createElement('table'), row=table.createTHead().insertRow();
+    for(const label of ['Context','Replies','Tokens','t/s','ms/token']) {
+      const th=document.createElement('th');th.textContent=label;th.scope='col';row.append(th);
+    }
+    const body=table.createTBody();
+    for(const b of bands.sort((x,y)=>x.start-y.start)) {
+      const tr=body.insertRow();
+      const units=[' context',b.requests===1?' reply':' replies',' tokens',' t/s',' ms/token'];
+      [`${fmt(b.start)}–${fmt(b.end)}`,b.requests,fmt(b.tokens),stat(b.rate,2),stat(b.ms_per_token,2)].forEach((value,i)=>{
+        const cell=tr.insertCell();cell.textContent=value;cell.dataset.unit=units[i];
+      });
+    }
+    view.depth.append(table,line('Completed requests only. Replies crossing depth bands stay whole.','quiet'));
+  }
   function stream(view, r, events, paired) {
     view.element.hidden=!r && view===views[1];
     if(view.id!==r?.id) {
@@ -303,10 +358,12 @@
     const h=view.element.querySelector('h2');
     text(h, r ? `${label(r)} · ${r.state}`+(paired && r.metrics.rate ? ` · ${stat(r.metrics.rate)} t/s` : '') : 'Timeline');
     if(!r) return;
-    const m=r.metrics, review=m.review;
+    const m=r.metrics, review=m.review, whole=review?.assignment;
+    depthReview(view,r);
     const facts=review?[
       `Independent: ${review.independent==null?'unknown':review.independent?'pass':'fail'}`,
-      `First tool ${at(m.firstTool)} · usable ${at(m.firstWorking)} · finish ${at(m.verified)}`,
+      whole?`From first brief: usable ${at(whole.times.firstWorking)} · verified ${at(whole.times.verified)} · continuation below`:
+        `First tool ${at(m.firstTool)} · usable ${at(m.firstWorking)} · finish ${at(m.verified)}`,
       `${review.tools} tools (${stat(review.observed_tool_union_s,2)} s) · ${review.requests} timed replies`,
       `${at(m.prompt_s)} reading · ${at(m.generation_s)} generating · ${stat(review.queue_ms,1)} ms queued`,
       review.stream_bytes?.thinking?`${fmt(review.stream_bytes.thinking)} B thinking`:'',
@@ -335,6 +392,7 @@
     const markers=[['Load',m.load],['First stream',m.firstStream],['First executed tool',m.firstTool],['First file change',m.firstFile],
       ['First visible render',m.firstRender],['First usable result',m.firstWorking],['Agent settled',m.settled],['Verified finish',m.verified]];
     el('markers').replaceChildren(...markers.filter(([,v])=>v!=null).flatMap(([key,v])=>[line(key,'quiet'),line(v<60?`${fmt(v,1)} s`:at(v),'num')]));
+    text(el('check-title'),m.review?.assignment?'Verification · continuation':'Verification');
     const facts=r.meta.mode==='witness' && m.independent?`Tool and answer check: ${r.state}`:m.independent;
     text(el('result'),[m.selfCheck,facts,m.outcome,m.artifact].filter(Boolean).join('\n') || 'No independent result yet.');
     const details=JSON.stringify([m.active,m.latest,m.cache]);

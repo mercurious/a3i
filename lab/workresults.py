@@ -82,7 +82,9 @@ def case(data):
         timings['firstWorking']=proof['working']['at']
     check=proof.get('validation',data.get('validation',{}))
     return dict(label=data['label'],state=proof.get('state',data['state']),mode=data['meta']['mode'],model=data['meta']['key'],
-                arm=data['meta']['arm'],agent_s=data.get('agent_wall_s'),awake_s=data.get('agent_awake_s'),
+                arm=data['meta']['arm'],cpu_build=data.get('overlay',{}).get('verifier',{}).get(
+                    'cpu_build',data['meta'].get('build')),history=data['meta'].get('history',False),
+                agent_s=data.get('agent_wall_s'),awake_s=data.get('agent_awake_s'),
                 times=timings,proof=proof,requests=len(rows),unfinished=len(data.get('calls',[]))-len(rows),
                 tools=len(tools),observed_tool_union_s=round(seconds,3),
                 nonzero_tools=sum(t.get('ok') is False for t in tools),longest_repeat=repetition(tools),
@@ -203,13 +205,41 @@ def streams(session, trials):
                                for k in ('thinking','answer','draft')}
 
 
+def continuations(trials):
+    """Keep both original run records. For a resumed tool call, also show
+    the full assignment clock (including the interruption), not a new trial."""
+    by_id={r['label']:r for r in trials}
+    for r in trials:
+        proof=r['proof']
+        if 'previous' not in proof:
+            continue
+        first=by_id[proof['previous']]
+        if (first['state']!='blocked' or first['mode']!=r['mode'] or first['model']!=r['model']
+                or first['arm']!=r['arm']):
+            raise ValueError('unrelated continuation: '+r['label'])
+        seconds=first['generation_s']+r['generation_s']
+        tokens=first['tokens']+r['tokens']
+        times={'firstFile':first['proof']['first_file'],'firstRender':first['proof']['first_render']}
+        for name in ('firstWorking','settled','verified'):
+            if name in r['times']:
+                times[name]=round(proof['offset_s']+r['times'][name],3)
+        r['assignment']=dict(previous=first['label'],times=times,wall_s=proof['total_wall_s'],
+            generation_s=seconds,tokens=tokens,rate=tokens/seconds if seconds else None,
+            cost=seconds*1000/tokens if tokens else None,reused=first['reused']+r['reused'],
+            worst=min((x for x in (first['worst'],r['worst']) if x is not None),default=None),
+            attempts=first['browser_attempts']+r['browser_attempts'],
+            interrupted=first['proof'].get('interrupted_checks',0))
+
+
 def publish(session, summary):
     """Attach review fields to finished runs only. Never touch the stream or the owner's assessment."""
     updates=defaultdict(dict)
     for r in summary['trials']:
         updates[r['label']]['review']={k:r[k] for k in ('requests','tools','observed_tool_union_s','queue_ms',
             'stream_bytes','last_observed_context','unfinished','browser_attempts','independent',
-            'nonzero_tools','longest_repeat')}
+            'nonzero_tools','longest_repeat','cpu_build','depth_bands')}
+        if 'assignment' in r:
+            updates[r['label']]['review']['assignment']=r['assignment']
     for r in summary['medians']:
         if r['completed']:
             updates[r['labels'][0][0]]['comparison']=r
@@ -229,6 +259,7 @@ def main(session):
     runs=[json.loads(p.read_text()) for p in sorted(root.glob('*/result.json'))]
     trials=[case(r) for r in runs if r['meta']['mode'] in ('devops','coding','creative')]
     streams(session,trials)
+    continuations(trials)
     paired=list(pairs(runs))
     summary=dict(trials=trials,pairs=paired,medians=list(comparison(paired)))
     workguard.save(root/'summary.json',summary)
