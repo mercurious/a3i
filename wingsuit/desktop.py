@@ -50,13 +50,13 @@ class Frame:
         return (math.floor(left * pw / w), math.floor(top * ph / h),
                 math.ceil(right * pw / w), math.ceil(bottom * ph / h))
 
-    def crop(self, box):
+    def crop(self, box, margin=32):
         left, top, right, bottom = box
         w, h = self.geometry[2:]
         if not (0 <= left < right <= w and 0 <= top < bottom <= h):
             raise ValueError('Invalid target')
-        bounds = self._pixels(max(0, left - 32), max(0, top - 32),
-                              min(w, right + 32), min(h, bottom + 32))
+        bounds = self._pixels(max(0, left - margin), max(0, top - margin),
+                              min(w, right + margin), min(h, bottom + margin))
         header = struct.pack('!14i', *self.geometry, *self.strip, *self.image.size, *bounds)
         return header + self.image.crop(bounds).tobytes()
 
