@@ -39,6 +39,11 @@ static void weights(void * data, enum ggml_type type, size_t bytes, bool streami
             p[j] = i == 0 ? 0 : i == 1 ? 0xff : (uint8_t)draw();
         }
         uint16_t d[] = {0x1000 + draw()%8192, 0x1000 + draw()%8192};
+        if (type == GGML_TYPE_F32) {
+            float value = ((int)(draw()%65535)-32767)*1e-5f;
+            memcpy(p,&value,sizeof(value));
+            continue;
+        }
         if (type == GGML_TYPE_BF16) {
             // Mix signs and magnitudes so reassociating a row can change its result.
             uint16_t bits = (draw() & 0x807f) | ((90 + draw()%47) << 7);
@@ -121,7 +126,18 @@ static size_t exercise(FILE * ref, bool record, enum ggml_type type, int k, int 
     if (!plan.work_data) abort();
     const size_t count = ggml_nelements(dst);
     const char * name = ggml_type_name(type);
-    if (ref) {
+    if (ref && record && !top && batch>1 && threads==6) {
+        // Each verification column must reproduce a standalone release
+        // decode, including its quantization and dot-product rounding.
+        for (int c=0; c<batch; ++c) {
+            struct ggml_tensor * col = ggml_view_1d(ctx,b,k,c*b->nb[1]);
+            struct ggml_tensor * out = ggml_mul_mat(ctx,a,col);
+            struct ggml_cgraph * serial = ggml_new_graph(ctx);
+            ggml_build_forward_expand(serial,out);
+            if (ggml_graph_compute_with_ctx(ctx,serial,threads)!=GGML_STATUS_SUCCESS) abort();
+            compare(ref,true,out->data,m);
+        }
+    } else if (ref) {
         if (ggml_graph_compute(graph,&plan)!=GGML_STATUS_SUCCESS) abort();
         compare(ref,record,dst->data,count);
     } else {
@@ -236,8 +252,9 @@ int main(int argc, char ** argv) {
         exercise(NULL,false,GGML_TYPE_Q6_K,512,2048,8,1,true,6,false,false);
         return 0;
     }
-    bool record = !strcmp(argv[1],"record");
-    if (argc!=3 || (!record && strcmp(argv[1],"check"))) return 2;
+    const bool serial = !strcmp(argv[1],"single") || !strcmp(argv[1],"columns");
+    bool record = !strcmp(argv[1],"record") || !strcmp(argv[1],"single");
+    if (argc!=3 || (!serial && !record && strcmp(argv[1],"check"))) return 2;
     FILE * file = fopen(argv[2],record?"wbx":"rb");
     if (!file) return 2;
     const enum ggml_type types[] = {GGML_TYPE_Q8_0,GGML_TYPE_Q4_K,GGML_TYPE_Q5_K,GGML_TYPE_Q6_K};
@@ -272,6 +289,21 @@ int main(int argc, char ** argv) {
     total += exercise(file,record,GGML_TYPE_BF16,2048,8192,0,1,false,6,false,false);
     total += rendezvous(file,record,4);
     total += rendezvous(file,record,6);
+    if (serial) {
+        const enum ggml_type dense[] = {GGML_TYPE_Q8_0,GGML_TYPE_BF16,GGML_TYPE_F32,GGML_TYPE_Q6_K};
+        for (int n=2; n<=4; ++n) {
+            for (int i=0; i<4; ++i) {
+                for (int m=63; m<=65; ++m) {
+                    total += exercise(file,record,dense[i],2048,m,0,n,false,6,m!=64,false);
+                }
+            }
+            total += exercise(file,record,GGML_TYPE_Q8_0,96,34,0,n,false,6,false,false);
+            total += exercise(file,record,GGML_TYPE_Q8_0,8192,260,0,n,false,6,false,false);
+            total += exercise(file,record,GGML_TYPE_Q8_0,256,8192,0,n,false,6,true,false);
+            total += exercise(file,record,GGML_TYPE_Q8_0,2048,12288,0,n,false,6,false,false);
+            total += exercise(file,record,GGML_TYPE_BF16,2048,8192,0,n,false,6,false,false);
+        }
+    }
     if ((!record && (fgetc(file)!=EOF || ferror(file))) || fclose(file)) abort();
     printf("%s %zu\n",record?"recorded":"matched",total);
     return 0;

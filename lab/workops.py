@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 workops.py SESSION LABEL BUILD [--stream|--clusters]
+"""python3 workops.py SESSION LABEL BUILD [--stream|--clusters|--columns]
 
 Compare single-column ARM results against the actual release module, including
 noncontiguous activations, unaligned tails, routed and skipped ids and scales.
@@ -58,7 +58,7 @@ def run_case(g,exe,root,label,action,ref=None,cores=None):
         raise RuntimeError('unexpected loaded ARM module: '+first)
     if ref:
         status,count=lines[0].split()
-        if status!=('recorded' if action=='record' else 'matched') or int(count)<1:
+        if status!=('recorded' if action in ('record','single') else 'matched') or int(count)<1:
             raise RuntimeError('missing reference comparison')
         return int(count)
     where,*placement=lines.pop(0).split()
@@ -92,14 +92,16 @@ def main(session,label,build,mode):
         g.data.update(command=command,source=run.sha256(src),checker=run.sha256(exe))
         ref=t.root/'release.f32'
         t.update(action='Comparing every output bit of dense and routed products')
-        count=run_case(g,exe,svc.SHIPPED,'release','record',ref)
-        if count!=run_case(g,exe,root,'candidate','check',ref):
+        serial=mode=='--columns'
+        g.data['serial_columns']=serial
+        count=run_case(g,exe,svc.SHIPPED,'release','single' if serial else 'record',ref)
+        if count!=run_case(g,exe,root,'candidate','columns' if serial else 'check',ref):
             raise RuntimeError('different output counts')
         g.data.update(matches=count,reference=run.sha256(ref))
         t.emit('check',f'{count:,} bitwise matches including tails, scaling, skipped and repeated experts.',**{'pass':True})
         print(count,'bitwise matches',flush=True)
         workguard.save(t.root.parent/(build+'-cpu-check.json'),dict(label=t.id,backend=g.data['build']['cpu'],matches=count))
-        if not mode:
+        if not mode or serial:
             return
         g.data['rounds']=[]
         cpu={'shipped':svc.SHIPPED,build:root}
@@ -125,6 +127,6 @@ def main(session,label,build,mode):
 
 
 if __name__=='__main__':
-    if len(sys.argv) not in (4,5) or sys.argv[4:] not in ([],['--stream'],['--clusters']):
+    if len(sys.argv) not in (4,5) or sys.argv[4:] not in ([],['--stream'],['--clusters'],['--columns']):
         sys.exit(__doc__)
     main(*sys.argv[1:4],sys.argv[4] if len(sys.argv)==5 else None)
