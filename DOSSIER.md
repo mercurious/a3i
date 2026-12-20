@@ -7520,6 +7520,61 @@ missing renderer and compositor deadlines remain unknown. No third
 pair to turn these two diagnostics into a speed claim. No setting
 to carry over to an installed server.
 
+### 4.141 The Flint transfer check ran out of output, not time
+
+12-20 05:36–05:44. `lab/results/work/asahi-1220/flint-code-{A,B}1/`.
+One pair only: shipped / `quartet` on the verified Flint 1.1 file.
+Identical input within the pair, no draft, no cache hits. Same widget
+and original-code task as §4.134, the Flint template, 65,536 capacity
+and the same 4,096 output limit **including reasoning**. AC, Tern,
+gears, scrolling Chrome, 1.21 / 1.17 other cores. 63.39 / 60.00 W
+system mean, peak RSS 2.37 / 2.33 GiB, ≥23.96 GiB available, ≤83.8
+MiB swap. No new halt, fault, driver timeout, OOM or suspend.
+
+- Private widget 517 in, 128 out, 23.07 / 26.38 t/s. On the other
+  request, 223 inputs and 4,096 generated through `length`. **Both
+  returned zero source bytes.** The two reasoning streams were
+  byte-identical: 17,332 bytes `0ed70a34a8ac…`. Generation 238.24 /
+  183.40 s, **17.19 / 22.33 t/s** or 58.16 / 44.78 ms per token.
+  These are rates on a capped thinking stream, **not code throughput**.
+  Both sandboxed checks failed on both submissions. No repeat, no
+  extension of the limit, no extraction of source from thinking.
+- Worst 82.67 / 93.45 FPS. Chrome late reading the task 4.8 / 0.4%,
+  generating 9.0 / 5.8%. Insufficient evidence for a shared application
+  speed claim. Contrast the successful live reader in §4.138. Count
+  this pair separately: there are no completed programs to take a
+  median of. The console's **Generation comparisons** links both
+  attempts without reporting a saving or equating two empty files.
+
+### 4.142 Private laboratory handback
+
+12-20 05:48 local. `lab/results/work/asahi-1220/handback.json` and
+`summary.json`. Last hardware trial drained 10:44:57 UTC, ahead of the
+11:21:38 cutoff. Admission **finished**, not paused. Both original
+installed PIDs (router 3341 and governor 3364) running. Same governor
+instance and completion counter (6) at all 127 hardware preflights and
+exit. No active request or loaded worker at entry or exit. **No unload
+or restore needed.** No private inference, bridge or scroll listener;
+the private pace file is gone. Installed dashboard and lab console
+open in persistent Tern tabs. The local preview receiver is listening,
+not rendering in the background.
+
+All 127 hardware records on AC, the same three pre-existing suspends,
+**zero** new GPU halts, fault or driver timeout lines, OOM kills or
+suspends. ≥9.65 GiB available where sampled, ≤85.5 MiB swap used.
+52.63 GiB available at exit. No new driver, installed runtime, service
+configuration, kernel, launcher, release, tag or push.
+
+128 retained records including the stop proof. Not a task success
+denominator. The raw records include §4.111's stream cutoff as blocked;
+the independent receipt and console classify it as a timeout. 221,557
+events, 82 captures. Database integrity clean. All 15 agent segments
+match their frozen digests and have the required loopback-only,
+read-only-runtime and model-denial receipts. The three nonempty creative
+archives match the corresponding frozen bytes; two creative cases
+delivered no file. No owner verdicts recorded. Text and assessment
+storage remain private to this machine.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -7687,6 +7742,8 @@ decode runs unpaced (§4.9).
 | Reader revisit | **Both complete** (§4.138). | 4 + 5 checks each; Qwen4 verified at 166.67 s, Flint 1,027.32 s. | No actual repeat annotation triggered. Earlier timeouts remain. |
 | Shortlist Harbor | **Repair passed** (§4.139). | Verified at 156.53 s, 24.91 tok/s including all draft costs and rejections. | 92.65 FPS worst. Not a general 25 t/s agent claim. |
 | Lower private worker CPU weight | **Rejected** (§4.140). | 116.61 / 116.80 worst FPS, still under 118. | No change to user or compositor processes. |
+| Fixed Flint transfer | **Incomplete** (§4.141). | Both arms reached 4,096 tokens in reasoning, no program. | No code-speed claim. The Pi reader result stands separately. |
+| §14 exit | **Drained** (§4.142). | Both installed services unchanged; no resident model or private inference. Review retained. | Approval spent. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
@@ -9396,3 +9453,84 @@ mode, separating technical verdicts from owner ratings. Record measurements
 and failures under fresh
 `lab/results/` labels, in `lab/README.md` and the next §4 entry. Update
 the handoff with the decision and mark the session approval spent.
+
+### 14.5 Handback, 2026-12-20
+
+**Session approval spent. Keep the candidate private.** This section
+records completed work, not authority for another run. Qwen4 on the
+M1 Max 64 GB, unchanged UD-Q4_K_XL and 65,536 capacity: the original
+program passed the speed and correctness criteria, **not the desktop
+criteria** (§4.134). No deployment or release. The earlier desktop
+exception for v2026.12.19 does not apply.
+
+| Measured on the private governor | Shipped | `shortlist` | Interpretation |
+|---|---:|---:|---|
+| Widget, tok/s | 16.86 | 20.44 | Median of three. Installed score untouched. |
+| Original code, tok/s | 16.02 | **27.58** | Same tested 3,324-token program, AB, BA, AB. |
+| Generation, ms/delivered token | 62.41 | **36.26** | 26.15 saved. 3.74 inside 40, still 2.92 above 33⅓. |
+| Worst eligible FPS | 92.60 | 98.90 | Need ≥118. |
+| Worst late Chrome read | 12.0% | 8.1% | Need ≤1.1%. |
+
+**Review by mode.** Open the task links in the local [laboratory](http://127.0.0.1:18737/).
+The second column keeps the six original outcomes. The third uses
+separate, fresh candidate assignments. Times are from the brief,
+excluding first load. In the lab select either run to record an opinion.
+Technical acceptance does not record an owner rating.
+
+| Mode | Shipped Qwen4 / Flint | Candidate Qwen4 / Flint | Decision for this workload |
+|---|---|---|---|
+| DevOps | [Both passed](http://127.0.0.1:18737/?run=qwen-devops&compare=flint-devops), verified 219.85 / 262.97 s. Flint first healthy. | [Both passed](http://127.0.0.1:18737/?run=qwen-head-harbor&compare=flint-quartet-harbor), healthy 107.75 / 116.10 s, verified 156.53 / 210.80 s. | Qwen4 for verified turnaround. Flint used less memory. No host administration tested. §§4.110, 4.130, 4.139. |
+| Coding | [Both timed out](http://127.0.0.1:18737/?run=qwen-coding&compare=flint-coding) after correct repairs. Neither gave the requested explanation in time. | [Both completed](http://127.0.0.1:18737/?run=qwen-count-coding&compare=flint-count-coding), first green 79.77 / 458.57 s, verified 166.67 / 1,027.32 s. | Qwen4. Same 4 + 5 passing checks. Flint investigated more edge cases and corrected a probe. §§4.111, 4.138. |
+| Creative | [Both timed out](http://127.0.0.1:18737/?run=qwen-creative&compare=flint-creative). No file / test pattern at 241 s, nonblank 365 s but no motion. | [Direct browser tool](http://127.0.0.1:18737/?run=qwen-studio-tail&compare=flint-studio). Qwen4 first file 1:02, usable 20:46, handoff 21:55, verified 22:00. Flint timed out without a file. | Qwen4 technically. No creative rating assigned. Both used `team`, no draft. §§4.114, 4.121–4.122. |
+
+**Inspection.** [First writes and failed checks](http://127.0.0.1:18737/?run=qwen-studio)
+and [continuation](http://127.0.0.1:18737/?run=qwen-studio-tail)
+are one timed assignment. Qwen4 repaired its own gradient error and
+camera reset, checked `850112a15594…` twice and passed the independent
+fresh browser. Drag 36.02%, R residual 0.00%. [Explore Qwen4](http://127.0.0.1:18739/?run=qwen-studio-tail)
+or [inspect Flint's failed pattern](http://127.0.0.1:18739/?run=flint-creative)
+with **Open in sandbox**. Don't open generated HTML on the host.
+
+- `lab/results/work/asahi-1220/` contains the sanitized [summary](lab/results/work/asahi-1220/summary.json),
+  `LABEL/result.json`, `receipts.json`, `submission.diff` for repairs
+  and `attempt-*/` and `final/` reports and PNGs for the browser.
+  [Qwen4 final](lab/results/work/asahi-1220/qwen-studio-tail/final/original.png)
+  and [Flint pattern](lab/results/work/asahi-1220/flint-creative/final/original.png)
+  have `scene.tar.gz` one directory above the stills. No invented
+  replacement for an empty workspace.
+- Raw timelines, private logs, snapshots and owner notes are in
+  `lab/results/.progress-work/asahi-1220/`, not in the repository.
+  To reopen review on this machine, if they aren't already running:
+  `python3 lab/console.py --work asahi-1220` and separately
+  `python3 lab/viewer.py asahi-1220`. No inference required. The lab
+  [runbook](lab/README.md#private-pi-work-14) records the build,
+  safety checks, task constraints and private replay commands.
+
+**Next decision.** No blanket draft or scheduling change. The best
+measured fixed program isn't a sustained 25 at every depth or on every
+task. The `shortlist` reader and Harbor delivered **24.25 / 24.91**
+including all submitted proposals and rejections in the time, counting
+only delivered output. Harbor's final answer crossed 8K. The other
+three-proposal worker delivered 21.99 in two wholly 8K-band requests.
+The no-draft scene's last 16K-band turns delivered 16.01. At 32K
+only the original failed exploratory task supplied Qwen4 data (§4.114);
+no 60K result. Don't fill a window just to report a number.
+
+1. **Desktop first.** Join ordinary client runnable delays, KWin
+   render start, completion, deadline and scanout on the same actual
+   foreground work before changing GPU pacing. §4.129 narrowed the
+   bracket. §4.140 did not fix it. Seek an existing unprivileged
+   compositor timing source or a separately approved diagnostic build.
+   No inference about deadline misses from an early socket send.
+2. **30 tok/s.** At the measured yield need another 9.79 ms per
+   verification cycle. The draft calls cost only 7.96 ms. Measure the
+   actual four-position target on this smaller head before another
+   kernel. Focus on the two large costs in §4.132: Q8_0 and repeated
+   expert weights, using a paired **whole-target** comparison before
+   application runs. The first expert panel did not transfer (§4.136).
+   Keep exact logits, trims, live/disk returns and full program tests.
+3. Keep the direct, isolated browser action. Test natural longer
+   tool sessions and non-English calls before generalizing the reduced
+   proposal set. Measure Flint's reasoning and actual handoffs, not
+   just the speed of a stream with no answer. Require the cold
+   regression and full desktop gates before considering a release.

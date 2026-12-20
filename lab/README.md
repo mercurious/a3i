@@ -752,6 +752,13 @@ and write access to `/dev/uinput`.
 
 ### Private Pi work (§14)
 
+12-20 handback: [results and decision](../DOSSIER.md#145-handback-2026-12-20).
+`asahi-1220` is **closed**. The [local comparison](http://127.0.0.1:18737/?run=qwen-studio-tail&compare=flint-studio)
+opens the two creative revisits. Earlier attempts, the six original tasks
+and the private performance comparisons remain selectable. Restart review
+only with `python3 console.py --work asahi-1220` and `python3 viewer.py asahi-1220`
+if needed. No permission to start new trials carries over.
+
 **Review does not authorize a run.** The machine that ran a session keeps
 the texts, workspace snapshots, private server and Pi logs, and assessments
 in `results/.progress-work/SESSION/` (owner only, not versioned). The
@@ -1317,6 +1324,8 @@ says where.
 | `results/work/asahi-1220/{qwen,flint}-count-coding/` | 12-20 05:08–05:29 | §4.138. AC, 0.98 / 1.00 other cores. Both reproduced, repaired, retested and handed back. Both passed 4 + 5 independent checks. No count triggered. Verified 166.67 / 1,027.32 s. |
 | `results/work/asahi-1220/qwen-head-harbor/` | 12-20 05:29–05:32 | §4.139. AC, 1.03 other cores. Qwen4 on the smaller proposal worker: verified at 156.53 s. 24.91 t/s on live tasks, 92.65 FPS worst. |
 | `results/work/asahi-1220/dispatch-weight-{A,B}{1,2}/` | 12-20 05:32–05:36 | §4.140. AC, 0.92–1.04 other cores. Actual 512-token prefix and two launch orders, nice 0 and +10. Comparable request time; no recovery to 118 FPS. |
+| `results/work/asahi-1220/flint-code-{A,B}1/` | 12-20 05:36–05:44 | §4.141. AC, 1.21 / 1.17 other cores. Same reasoning, no program at 4,096 on either arm. Failed pair retained, no code verdict from thinking speed. |
+| `results/work/asahi-1220/{summary,handback}.json` | 12-20 05:48 | §4.142 and §14.5. Drained, both installed PIDs unchanged. Review open, authorization spent. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 
