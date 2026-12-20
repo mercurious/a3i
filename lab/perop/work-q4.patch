@@ -1,0 +1,81 @@
+--- a/ggml/src/ggml-cpu/arch/arm/quants.c
++++ b/ggml/src/ggml-cpu/arch/arm/quants.c
+@@ -2564,6 +2564,18 @@
+ }
+ #endif
+ 
++#if defined(__AARCH64EL__) && defined(__ARM_FEATURE_DOTPROD) && !defined(__ARM_FEATURE_MATMUL_INT8)
++#define A3I_NEON_DOT
++// Two adjacent 32-element dot products per vector, each in two halves.
++// Finish the eight sums in NEON before the one scalar reduction per block.
++static inline int32_t a3i_scale_dots(const int32x4_t pairs[4], int16x8_t scales) {
++    const int32x4_t lo = vpaddq_s32(pairs[0], pairs[1]);
++    const int32x4_t hi = vpaddq_s32(pairs[2], pairs[3]);
++    return vaddvq_s32(vmlaq_s32(vmulq_s32(lo, vmovl_s16(vget_low_s16(scales))),
++                                 hi, vmovl_high_s16(scales)));
++}
++#endif
++
+ void ggml_vec_dot_q4_K_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc) {
+     assert(n % QK_K == 0);
+ #ifdef __ARM_FEATURE_MATMUL_INT8
+@@ -3056,8 +3068,12 @@
+         const uint8_t * GGML_RESTRICT q4 = x[i].qs;
+         const int8_t  * GGML_RESTRICT q8 = y[i].qs;
+ 
++#ifdef A3I_NEON_DOT
++        int32x4_t pairs[4];
++#else
+         int32_t sumi1 = 0;
+         int32_t sumi2 = 0;
++#endif
+ 
+         for (int j = 0; j < QK_K/64; ++j) {
+             const ggml_uint8x16x2_t q4bits = ggml_vld1q_u8_x2(q4); q4 += 32;
+@@ -3067,18 +3083,24 @@
+             q4bytes.val[1] = vreinterpretq_s8_u8(vandq_u8  (q4bits.val[1], m4b));
+ 
+             const int32x4_t p1 = ggml_vdotq_s32(ggml_vdotq_s32(mzero, q4bytes.val[0], q8bytes.val[0]), q4bytes.val[1], q8bytes.val[1]);
+-            sumi1 += vaddvq_s32(p1) * scales[2*j+0];
+-
+             q8bytes = ggml_vld1q_s8_x2(q8); q8 += 32;
+             q4bytes.val[0] = vreinterpretq_s8_u8(vshrq_n_u8(q4bits.val[0], 4));
+             q4bytes.val[1] = vreinterpretq_s8_u8(vshrq_n_u8(q4bits.val[1], 4));
+ 
+             const int32x4_t p2 = ggml_vdotq_s32(ggml_vdotq_s32(mzero, q4bytes.val[0], q8bytes.val[0]), q4bytes.val[1], q8bytes.val[1]);
+ 
++#ifdef A3I_NEON_DOT
++            pairs[j] = vpaddq_s32(p1, p2);
++#else
++            sumi1 += vaddvq_s32(p1) * scales[2*j+0];
+             sumi2 += vaddvq_s32(p2) * scales[2*j+1];
++#endif
+         }
+-
++#ifdef A3I_NEON_DOT
++        sumf += d * a3i_scale_dots(pairs, vreinterpretq_s16_u16(vmovl_u8(vld1_u8(scales))));
++#else
+         sumf += d * (sumi1 + sumi2);
++#endif
+ 
+     }
+ 
+@@ -3096,17 +3118,8 @@
+ #endif
+ }
+ 
+-#if defined(__AARCH64EL__) && defined(__ARM_FEATURE_DOTPROD) && !defined(__ARM_FEATURE_MATMUL_INT8)
+-#define A3I_NEON_DOT
++#ifdef A3I_NEON_DOT
+ #include "host-q6.h"
+-// Two adjacent 32-element dot products per vector, each in two halves.
+-// Finish the eight sums in NEON before the one scalar reduction per block.
+-static inline int32_t a3i_scale_dots(const int32x4_t pairs[4], int16x8_t scales) {
+-    const int32x4_t lo = vpaddq_s32(pairs[0], pairs[1]);
+-    const int32x4_t hi = vpaddq_s32(pairs[2], pairs[3]);
+-    return vaddvq_s32(vmlaq_s32(vmulq_s32(lo, vmovl_s16(vget_low_s16(scales))),
+-                                 hi, vmovl_high_s16(scales)));
+-}
+ 
+ static inline int32x4_t a3i_dot32(int8x16_t a, int8x16_t b, const int8_t * y) {
+     return vdotq_s32(vdotq_s32(vdupq_n_s32(0), a, vld1q_s8(y)), b, vld1q_s8(y + 16));

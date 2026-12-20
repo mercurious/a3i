@@ -1,0 +1,25 @@
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1690,6 +1690,8 @@
+     }
+ }
+ 
++#include "work-route.h"
++
+ static void ggml_compute_forward_mul_mat_id(
+         const struct ggml_compute_params * params,
+               struct ggml_tensor * dst) {
+@@ -1748,6 +1750,13 @@
+ 
+     GGML_ASSERT(params->wsize >= (size_t)((char *) wdata_cur - (char *) params->wdata));
+ 
++#ifdef A3I_DIRECT_ROUTES
++    if (a3i_direct_routes(params, dst)) {
++        ggml_compute_forward_mul_mat_id_scale(params, dst);
++        return;
++    }
++#endif
++
+     if (src1->type != vec_dot_type) {
+         char * wdata = params->wdata;
+ 

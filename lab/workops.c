@@ -37,7 +37,11 @@ static void weights(void * data, enum ggml_type type, size_t bytes, bool streami
             p[j] = i == 0 ? 0 : i == 1 ? 0xff : (uint8_t)draw();
         }
         uint16_t d[] = {0x1000 + draw()%8192, 0x1000 + draw()%8192};
-        if (type == GGML_TYPE_Q6_K) {
+        if (type == GGML_TYPE_BF16) {
+            // Mix signs and magnitudes so reassociating a row can change its result.
+            uint16_t bits = (draw() & 0x807f) | ((90 + draw()%47) << 7);
+            memcpy(p, &bits, sizeof(bits));
+        } else if (type == GGML_TYPE_Q6_K) {
             ((block_q6_K *)p)->d = d[0];
         } else {
             memcpy(p, d, type == GGML_TYPE_Q8_0 ? 2 : 4);
@@ -179,6 +183,8 @@ int main(int argc, char ** argv) {
         exercise(NULL,false,GGML_TYPE_Q8_0,4096,2048,0,1,false,6,false,false);
         exercise(NULL,false,GGML_TYPE_Q8_0,8192,260,0,1,false,6,false,false);
         exercise(NULL,false,GGML_TYPE_Q8_0,256,8192,0,1,false,6,false,false);
+        exercise(NULL,false,GGML_TYPE_BF16,2048,8192,0,1,false,6,false,false);
+        exercise(NULL,false,GGML_TYPE_BF16,2048,512,0,1,false,6,false,false);
         exercise(NULL,false,GGML_TYPE_Q6_K,2048,248320,0,1,false,6,false,false);
         exercise(NULL,false,GGML_TYPE_Q4_K,2048,512,8,1,false,6,false,false);
         exercise(NULL,false,GGML_TYPE_Q5_K,2048,512,8,1,false,6,false,false);
@@ -212,6 +218,14 @@ int main(int argc, char ** argv) {
     for (int j = 1; j <= 9; ++j) {
         total += exercise(file,record,GGML_TYPE_Q8_0,32*j,259,0,1,false,6,false,false);
     }
+    const int bf16[] = {3,4,13,16,255,256,1024,2048};
+    for (size_t i = 0; i < sizeof(bf16)/sizeof(bf16[0]); ++i) {
+        for (int m = 7; m <= 17; ++m) {
+            total += exercise(file,record,GGML_TYPE_BF16,bf16[i],m,0,1,false,1,true,false);
+        }
+        total += exercise(file,record,GGML_TYPE_BF16,bf16[i],519,0,1,false,6,false,false);
+    }
+    total += exercise(file,record,GGML_TYPE_BF16,2048,8192,0,1,false,6,false,false);
     if ((!record && (fgetc(file)!=EOF || ferror(file))) || fclose(file)) abort();
     printf("%s %zu\n",record?"recorded":"matched",total);
     return 0;
