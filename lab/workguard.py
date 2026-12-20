@@ -127,6 +127,7 @@ class Guard:
         self.start = time.monotonic()
         self.other = bench.busy_seconds()
         self.cpu = 0
+        self.reaped_cpu = 0
         self.observed = []
         self.last = 0
         self.since = None
@@ -256,7 +257,7 @@ class Guard:
         n = t['predicted_n']
         drafted,accepted=t.get('draft_n',0),t.get('draft_n_accepted',0)
         if (not 0<=accepted<=min(n,drafted) or
-                (n>1 and bool(drafted)!=bool(self.t.meta.get('mtp2')))):
+                (n>1 and bool(drafted)!=bool(self.t.meta.get('proposals')))):
             raise RuntimeError('unexpected or inconsistent draft counts')
         ms = t['predicted_ms']
         split = end - ms / 1000
@@ -307,26 +308,28 @@ class Guard:
                       watts=power.get(bench.SYSTEM_W), summarized=True)
 
     @contextlib.contextmanager
-    def worker(self, key, root=svc.SHIPPED, scroll=False):
+    def worker(self, key, root=svc.SHIPPED, scroll=False, slot_dir=None):
         t = self.t
         self.check()
         self.data['files'] = files(t, key)
-        mtp2=t.meta.get('mtp2',False)
-        if mtp2 and (key!='qwen4' or root==svc.SHIPPED or t.meta.get('balanced')):
-            raise RuntimeError('need the isolated Qwen4 two-proposal build')
+        proposals=t.meta.get('proposals',0)
+        if proposals and (key!='qwen4' or root==svc.SHIPPED or t.meta.get('balanced')):
+            raise RuntimeError('need the isolated Qwen4 verification build')
         if root != svc.SHIPPED:
             manifest = json.loads((root/'build.json').read_text())
             self.data['overlay'] = manifest
             verifier=manifest.get('verifier')
-            if bool(verifier)!=mtp2:
+            policy=manifest.get('policy')
+            if (verifier['proposals'] if verifier else 0)!=proposals:
                 raise RuntimeError('private target and requested proposal count do not agree')
-            cpu_build=verifier['cpu_build'] if mtp2 else root.name
+            cpu_build=verifier['cpu_build'] if proposals else root.name
             checks = [cpu_build+'-cpu-check.json']
-            if mtp2:
+            if proposals:
                 checks.append(cpu_build+'-qwen4-greedy.json')
-                rollback=json.loads((t.root.parent/(cpu_build+'-rollback.json')).read_text())
-                if rollback['backend']!=manifest['cpu'] or verifier['proposals']!=2:
-                    raise RuntimeError('need the matching two-proposal rollback check')
+                suffix='-rollback3.json' if proposals==3 else '-rollback.json'
+                rollback=json.loads((t.root.parent/(cpu_build+suffix)).read_text())
+                if rollback['backend']!=manifest['cpu']:
+                    raise RuntimeError('need the matching proposal rollback check')
                 self.data['rollback']=rollback
                 edge=json.loads((t.root.parent/(cpu_build+'-boundary.json')).read_text())
                 if edge['backend']!=manifest['cpu'] or edge['greedy']!=rollback['greedy']:
@@ -338,15 +341,17 @@ class Guard:
                 proof = json.loads((t.root.parent/check).read_text())
                 if proof['backend'] != manifest['cpu'] or not proof['matches']:
                     raise RuntimeError('check this CPU module first: '+check)
-                if mtp2 and check.startswith(t.meta['arm']+'-') and proof.get('target')!=verifier['sha256']:
-                    raise RuntimeError('recheck greedy IDs on the actual private target')
+                if proposals and check.startswith(t.meta['arm']+'-'):
+                    if proof.get('target')!=verifier['sha256'] or proof.get('policy')!=(policy or {}).get('sha256'):
+                        raise RuntimeError('recheck greedy IDs on the actual private target and policy')
             if ('work-trace.patch' in manifest['patch']) != (t.meta['mode']=='profile'):
                 raise RuntimeError('traced builds are for profiling only')
         self.data['foreground'] = 'Tern dashboards, gears' + (', Chrome scroll' if scroll else '')
         row = self.data['services'] = dict(name='private')
         t.update(action='Starting the private router and governor')
         selected = (MODELS[key], placement()) if t.meta.get('balanced') else None
-        with svc.router(self.data, row, root, False, placement=selected, verify_two=mtp2) as proc:
+        with svc.router(self.data, row, root, False, placement=selected, proposals=proposals,slot_dir=slot_dir) as proc:
+            self.router_pid=proc.pid
             self.check()
             self.data['catalog'] = [m['id'] for m in run.http_json(svc.GOV + '/v1/models', timeout=3)['data']]
             if self.data['catalog'].count(MODELS[key]) != 1:
@@ -374,19 +379,21 @@ class Guard:
                 if (info['mapped'][str(cpu)] != manifest['cpu'] or
                         manifest['shipped_cpu'] != run.sha256(svc.SHIPPED/'bin'/cpu.name)):
                     raise RuntimeError('worker CPU hash differs from proof')
-                if mtp2:
-                    target=root/'bin'/verifier['library']
-                    if (info['mapped'].get(str(target))!=verifier['sha256'] or
-                            run.sha256(svc.SHIPPED/'bin'/target.name)!=verifier['shipped']):
-                        raise RuntimeError('private target library differs from proof')
+                verified={cpu}
+                for change in (verifier,policy):
+                    if not change:
+                        continue
+                    target=root/'bin'/change['library']
+                    if (info['mapped'].get(str(target))!=change['sha256'] or
+                            run.sha256(svc.SHIPPED/'bin'/target.name)!=change['shipped']):
+                        raise RuntimeError('private library differs from proof: '+target.name)
+                    verified.add(target)
                 for filename, value in info['mapped'].items():
                     path = Path(filename)
-                    if path==cpu or (mtp2 and path==target):
-                        continue
-                    if path.is_relative_to(root) and run.sha256(svc.SHIPPED/'bin'/path.name) != value:
+                    if path not in verified and path.is_relative_to(root) and run.sha256(svc.SHIPPED/'bin'/path.name) != value:
                         raise RuntimeError('unexpected library changed: '+path.name)
             t.update(load=info['load_s'], action='Worker verified; starting frame observation')
-            draft='two embedded proposals' if mtp2 else 'no draft'
+            draft=f'{proposals} embedded proposals' if proposals else 'no draft'
             t.emit('check', f"{MODELS[key]} · {bench.CTX:,} · CPU 6/4 · GPU floor 512 · LOW · {draft} · {info['load_s']:.2f} s load",
                    title='Private worker on 18733 via 18735', **{'pass': True})
             if scroll:
@@ -401,11 +408,40 @@ class Guard:
                 finally:
                     self.monitoring = False
                     self.end = t.done or time.monotonic()
-                    self.cpu = run.cpu_seconds(self.pid)
+                    if self.pid:
+                        self.cpu = run.cpu_seconds(self.pid)
                     self.summarize()
             self.check()
             svc.unload(self.data, key, self.pid)
             self.pid = None
+
+    def save_reload(self, key):
+        """Save through the same private governor, wait for the old PID,
+        then verify the new worker before requesting its first reply."""
+        self.check()
+        row=self.data['services']
+        before,=row['workers']
+        if self.t.meta['mode']!='cache' or before['pid']!=self.pid:
+            raise RuntimeError('not a private slot continuity check')
+        self.t.update(action='Saving only the private lab slot and unloading its worker')
+        self.monitoring=False
+        old,self.pid=self.pid,None
+        self.reaped_cpu=run.cpu_seconds(old)
+        self.cpu=0
+        start=time.monotonic()
+        with self.blocking():
+            svc.unload(self.data,key,old,save=True)
+        self.data['eject_s']=time.monotonic()-start
+        self.data['saved']=run.http_json(svc.GOV+'/a3i/status',timeout=5)['slot_cache']
+        self.check()
+        self.t.update(action='Reloading the private worker and verifying every mapped library')
+        with self.blocking():
+            self.pid=svc.load(self.data,row,self.router_pid,key,512)
+        after=row['workers'][-1]
+        if (self.pid==old or before['mapped']!=after['mapped'] or before['env']!=after['env']
+                or any(after['args'][after['args'].index(k)+1]!=v for k,v in before['actual'].items())):
+            raise RuntimeError('worker configuration changed across the return')
+        self.monitoring=True
 
     def close(self):
         self.finished.set()
@@ -417,7 +453,7 @@ class Guard:
             self.data['end_timeouts'] = bench.gpu_timeouts()
             end = time.monotonic()
             self.data.update(end=time.strftime('%FT%T%z'), power_mean=run.POWER.within(self.start, end),
-                             other_cpu_cores=round((bench.busy_seconds()-self.other-self.cpu)/(end-self.start), 2))
+                             other_cpu_cores=round((bench.busy_seconds()-self.other-self.cpu-self.reaped_cpu)/(end-self.start), 2))
             if gate1.CTL.name == 'a3i-work-' + self.t.session + '-pace':
                 gate1.CTL.unlink(missing_ok=True)
             safety(self.t, self.data)

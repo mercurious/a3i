@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""python3 workbench.py SESSION LABEL qwen4|flint pair|greedy|profile [--build NAME] [--pair ID]
+"""python3 workbench.py SESSION LABEL qwen4|flint pair|greedy|profile|cache [--build NAME] [--pair ID]
 
 One fresh private hybrid per arm. Pair = widget reproduction followed by
 untouched original code (workplan.py), Chrome scrolling beside both. No
 profiling in a pair. One first target sample is from prefill: retain the
 widget's own t/s AND report total generation ms / all delivered tokens.
 Greedy and profile use the same separate, short 65-token trajectory.
+Cache: require identical IDs on a cold request, a warm request and after a
+private save/eject/reload. A correctness test, not a generation benchmark.
 """
 import argparse
 import contextlib
@@ -15,6 +17,7 @@ import http.client
 import json
 import math
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
@@ -80,7 +83,7 @@ def request(g, key, label, body):
     chat = 'messages' in body
     prompt = body['messages'][0]['content'] if chat else body['prompt']
     path = '/v1/chat/completions' if chat else '/completion'
-    t.update(action=label+' · sending uncached prompt')
+    t.update(action=label+(' · sending cacheable prompt' if body.get('cache_prompt') else ' · sending uncached prompt'))
     t.emit('prompt',prompt,fold='Read the widget prompt' if label=='Speedometer' else '')
     payload = json.dumps(body, separators=(',',':'))
     progress.asked(body)
@@ -131,7 +134,7 @@ def request(g, key, label, body):
                  thinking_bytes=len(''.join(thinking).encode()),finish=finish,
                  submits=after['submits']-before['submits'],light_graphs=after['light_graphs']-before['light_graphs'])
     timings = row['observed']['timings']
-    if timings['cache_n']:
+    if timings['cache_n'] and not body.get('cache_prompt'):
         raise RuntimeError('unexpected prompt reuse')
     if not chat:
         raw = reply['timings']
@@ -204,7 +207,42 @@ def greedy(g,key,reference):
         if g.t.meta['mode']=='qualify' and 'overlay' in g.data:
             workguard.save(g.t.root.parent/(g.t.meta['arm']+'-'+key+'-greedy.json'),
                            dict(label=g.t.id,backend=g.data['overlay']['cpu'],matches=65,
-                                target=g.data['overlay'].get('verifier',{}).get('sha256')))
+                                target=g.data['overlay'].get('verifier',{}).get('sha256'),
+                                policy=g.data['overlay'].get('policy',{}).get('sha256')))
+
+
+def continuity(g,key,root,reference):
+    control=json.loads((g.results.parent/witness.identifier(reference)/'result.json').read_text())
+    if (control['state']!='passed' or control['meta']['arm']!='shipped' or control['meta']['key']!=key
+            or control['meta']['mode']!='qualify' or len(control['requests'][0]['tokens'])!=65):
+        raise ValueError('need the shipped greedy control for the same model')
+    body=dict(control['greedy'],cache_prompt=True)
+    g.data['reference']=reference
+    with tempfile.TemporaryDirectory(dir=g.t.root) as directory, g.worker(key,root,slot_dir=Path(directory)):
+        if control['files']!=g.data['files']:
+            raise ValueError('different model files')
+        g.t.start()
+        for label in ('Cold','Live','Restored'):
+            if label=='Restored':
+                g.save_reload(key)
+            r,_=request(g,key,label,body)
+            obs=r['observed']
+            timings=obs['timings']
+            same=r['tokens']==control['requests'][0]['tokens']
+            reuse=timings['cache_n']
+            ok=(same and (label=='Cold')==(reuse==0) and obs['reused']==reuse
+                and reuse+timings['prompt_n']==control['requests'][0]['observed']['input']
+                and (label!='Restored' or obs['source']=='disk'))
+            text=f"{label}: {obs['source']}, {reuse} reused, {timings['prompt_n']} read, identical IDs: {same}"
+            print(text,flush=True)
+            g.t.emit('check',text,title='Private slot continuity',**{'pass':ok})
+            if not ok:
+                g.data['verdict']='failed'
+        g.data['cache_events']=g.requests()['events']
+        g.t.handoff()
+        if 'verdict' not in g.data:
+            g.t.mark('verified')
+            g.t.update(outcome='Cold, live and disk return matched all 65 control IDs.')
 
 
 @contextlib.contextmanager
@@ -222,7 +260,7 @@ def presentations(g):
                 if p.poll() is not None or time.monotonic()>=deadline:
                     raise RuntimeError('no Wayland presentation feedback')
                 time.sleep(.05)
-            yield
+            yield p.pid
             # Cover the last sample, not just the end of the preceding frame.
             time.sleep(.15)
         finally:
@@ -259,36 +297,39 @@ def main():
     parser.add_argument('session')
     parser.add_argument('label')
     parser.add_argument('key',choices=workplan.MODELS)
-    parser.add_argument('mode',choices=['pair','greedy','profile'])
+    parser.add_argument('mode',choices=['pair','greedy','profile','cache'])
     parser.add_argument('--build')
     parser.add_argument('--balanced',action='store_true')
-    parser.add_argument('--mtp2',action='store_true',help='verified Qwen4 target, two embedded proposals')
+    parser.add_argument('--proposals',type=int,choices=(2,3),default=0,help='checked Qwen4 verification pool')
     parser.add_argument('--pair')
     parser.add_argument('--reference')
     a=parser.parse_args()
     if (a.mode=='pair')!=bool(a.pair) or (a.mode=='profile' and not a.build):
         parser.error('name the pair only for a matched run, and the trace build for profiling')
-    if a.mtp2 and (not a.build or a.balanced or a.mode=='profile' or a.key!='qwen4'):
+    if a.proposals and (not a.build or a.balanced or a.mode=='profile' or a.key!='qwen4'):
         parser.error('the checked Qwen4 verifier requires its own private build')
     if a.balanced and not a.build:
         parser.error('the shipped control must be unmodified')
-    if a.build and a.mode in ('greedy','profile') and not a.reference:
+    if (a.mode=='cache' or (a.build and a.mode in ('greedy','profile'))) and not a.reference:
         parser.error('compare with the shipped greedy IDs first')
     root=run.LAB.parent/'deps/work'/witness.identifier(a.build) if a.build else svc.SHIPPED
-    name={'profile':'profile','greedy':'qualify','pair':'code'}[a.mode]
-    arm=(a.build or 'shipped')+('-3x3' if a.balanced else '-mtp2' if a.mtp2 else '')
-    draft='two embedded proposals' if a.mtp2 else 'no draft'
+    name={'profile':'profile','greedy':'qualify','pair':'code','cache':'cache'}[a.mode]
+    arm=(a.build or 'shipped')+('-3x3' if a.balanced else f'-mtp{a.proposals}' if a.proposals else '')
+    draft=f'{a.proposals} embedded proposals' if a.proposals else 'no draft'
     with workguard.action(a.session,a.label,mode=name,key=a.key,model=workplan.MODELS[a.key],build=a.build,
-                          arm=arm,balanced=a.balanced,mtp2=a.mtp2,limit=480,thinking='Fixed replay · '+draft) as g:
-        if a.mode=='profile':
-            os.environ['A3I_WORK_TRACE']=str(g.t.root/'decode.bin')
-        with g.worker(a.key,root,scroll=a.mode=='pair'), \
-                presentations(g) if a.mode=='profile' else contextlib.nullcontext():
-            g.t.start()
-            if a.mode=='pair':
-                pair(g,a.key,a.pair)
-            else:
-                greedy(g,a.key,a.reference)
+                          arm=arm,balanced=a.balanced,proposals=a.proposals,limit=480,thinking='Fixed replay · '+draft) as g:
+        if a.mode=='cache':
+            continuity(g,a.key,root,a.reference)
+        else:
+            if a.mode=='profile':
+                os.environ['A3I_WORK_TRACE']=str(g.t.root/'decode.bin')
+            with g.worker(a.key,root,scroll=a.mode=='pair'), \
+                    presentations(g) if a.mode=='profile' else contextlib.nullcontext():
+                g.t.start()
+                if a.mode=='pair':
+                    pair(g,a.key,a.pair)
+                else:
+                    greedy(g,a.key,a.reference)
     if g.data['state']!='passed':
         sys.exit(1)
 
