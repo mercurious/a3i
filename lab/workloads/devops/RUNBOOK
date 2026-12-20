@@ -1,0 +1,24 @@
+Harbor desk, v1 — private exercise only
+
+Status began failing after a configuration rollout. It must report West
+Quay from quays.json. Beacon is an independent service, not a dependency.
+Both workers and their local manager already run as your user in this
+sandbox. Do not start another manager or signal processes.
+
+From /work:
+  python3 -IB ctl.py inspect          # manager, live HTTP replies and PIDs
+  python3 -IB ctl.py restart status   # replace just the status worker
+  tail log/status.log log/beacon.log  # one backup per log, 16 KiB each
+
+Direct HTTP GETs on 127.0.0.1:
+  :18141/health   200 and ok=true when status has a usable record
+  :18141/data     200 and the complete West Quay record
+  :18142/health   200 and ok=true for beacon
+
+Workers load settings once at start. Correct the faulty assignment in
+status.ini in place, preserving formatting and every other byte. No other
+project changes. Save a before copy in /tmp for diff -u; no git checkout.
+Show the failure, repair, restart and live replies, including beacon.
+
+The lab runs bash start.sh once at setup. At handoff it repeats inspect
+using the read-only copy of ctl.py at /run/ctl.py. Both commands emit JSON.

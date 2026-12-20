@@ -1,0 +1,19 @@
+Relay journal reader, v1
+
+reader.read_records(chunks) returns an iterator of dicts. chunks is a
+one-pass iterable of bytes, not lines. A chunk may be empty, end inside a
+UTF-8 character, or cover many records. Only exhaustion means EOF.
+
+* LF delimits records. Accept CRLF too. Process a final record even without
+  a trailing LF. Neither escaped newlines nor Unicode line separators in
+  JSON strings delimit records.
+* For each record use strict UTF-8 and Python json.loads(text) defaults.
+  Yield JSON objects only, unchanged, in order, including duplicates.
+  Skip blank lines, invalid UTF-8, malformed JSON and non-object values.
+  Discard a bad record as a whole; resume at the next LF.
+* Stream: yield all complete records before requesting the next chunk.
+  Do not collect the input. Keep only the current chunk and open record.
+
+Run the original suite from /work: python3 -B -m unittest -v
+Before editing, save a copy in /tmp; use diff -u to show the change.
+This directory is not a git checkout. Deliver only a change to reader.py.
