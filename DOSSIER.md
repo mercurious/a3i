@@ -6606,6 +6606,58 @@ estimate: the chain exercises synchronization but doesn't contain a
 single product. The largest Q8_0 product still took 310 µs on both.
 On the model, test the combined change against the original again.
 
+### 4.118 One, two or three target positions are not interchangeable
+
+12-20 01:54–01:57, AC, `lab/results/work/asahi-1220/team-{greedy,widths,split}/`.
+Same model, hybrid, LOW, 65,536, private control, no draft. Both
+dashboards open. No new halt, fault, timeout in the driver, suspend
+or OOM. `team-greedy` through the governor, 0.71 other cores, 65/65
+ids matching `qwen-greedy`, 3.32 vs 3.71 s generation. **Not** a
+sustained answer or eligible generation frame window.
+
+Take the 222 actual prefix ids from the private worker. Feed its first
+16 generated ids to the same libraries (§4.77 method), irrespective of
+the next winner. `team-widths`, 1.62 other cores over the interrupted
+diagnostic, including the child at cutoff: **stopped** before comparing
+widths. With a single 222-token read the first winner was right, but
+after feeding ids 1 and 8, serial winners were 58387 and 14 instead
+of 760 and 2600. The server's checkpoint was at **218**, not 222.
+
+`team-split` reproduces that 218 + 4 split, requesting prompt logits
+on the last position only. Serial now matches **all 16** expected next
+ids; three identical rounds. Same 71,853,612-byte sequence checkpoint
+restored before each group. One process for placement: 516 dense
+and 120 routed products on CPU for **every width**. Another for timing:
+no scheduler debug, synchronise and get every output row, no sampling
+or draft. Zero paced submits during verification. 0.70 other cores,
+≥15.35 GiB available, worst 117.50 FPS over the timing process including
+load, not a phase gate. No scrolling Chrome.
+
+| Positions | Four threads ms/pass | Six threads ms/pass | Winners changed vs serial | Largest absolute logit change |
+|---:|---:|---:|---:|---:|
+| 1 | – | 49.80 | 0/16 | 0 |
+| 2 | 101.77 | 79.06 | 4/16 | 4.817 |
+| 3 | 130.25 | 97.87 | 4/15 | 4.817 |
+| 4 | 164.17 | 126.07 | 4/16 | 8.692 |
+| 8 | 279.25 | – | 4/16 | 8.692 |
+| 16 | 561.00 | – | 4/16 | 8.643 |
+
+Median of three round means, reversing the order in the middle. At
+three, use five whole passes. Positions **1, 2, 3, 8** changed in
+every wider group on both pools. At two, the first changed from
+760 to 71093, a 0.624 lead one way, 0.490 the other. Not a near tie
+or an error caused by accepting a draft. Do not credit the six-thread
+time saving as equivalent work yet.
+
+§4.31's **new code**, not the copied edit: MTP 1 accepted 42/52,
+1.792 delivered per cycle with 10.82–11.12 ms beyond the target.
+MTP 2 accepted 56/78, 2.436 delivered with 19.64–20.07 ms beyond the
+target. `[INFERENCE]` At those rates 25 t/s leaves **60.6–60.9 ms**
+for two positions or **77.4–77.8 ms** for three. Neither measured
+pass fits, even on six threads. Before trying a head, locate the
+arithmetic change and test whether shared weight reads can retain
+single-token rounding. Do not widen the four-thread prompt pool.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6750,6 +6802,7 @@ decode runs unpaced (§4.9).
 | Ordered rows and 3+3 decode | **Qualified** (§4.115). | Exact CPU outputs and greedy IDs; 93.9 vs 72.4 GB/s on the scan. | Compare finished code with scrolling Chrome, in both orders. |
 | Qwen4 with 3+3 | **Reject** (§4.116). | Same 3,324 tokens six times. 0.68% more time per token, 95 → 103 FPS worst. | Keep normal placement. Neither desktop passes. |
 | Six-worker synchronization | **Exact CPU outputs** (§4.117). | 424 → 340 µs median on dependent operations. | Check greedy IDs and a real answer. |
+| Qwen4 verification | **Do not enable a draft** (§4.118). | Matching the checkpoint split restored serial winners. Widths 2–16 each changed four. | Locate the first different layer before attributing any gain. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
