@@ -38,13 +38,15 @@ A GPU runs each job to its end before it draws a frame, so a3i throttles inferen
 ¹ Embedded speculative decoding is enabled for the verified Qwen3.8-27B model on the 64 GB M1 Max.
   
 ## Proven Use Cases
+With a tool-enabled harness, a local model can diagnose and help maintain the very system it runs on, without sending system information to a cloud inference provider.
 
 - **Sysop: disk cleanup.** Asked to find space to reclaim, Qwen4 running locally on a3i
   quickly identified about **40 GB** of cleanup candidates and started the cleanup.
   The desktop felt responsive throughout the search. That’s one user’s experience,
   not a timed benchmark or a count of bytes freed.
 - **Sysop: macOS update recovery.** After a macOS system update the default boot is usually switched back to the factory drive. Once rebooted in Asahi Linux, Qwen4 running locally on a3i responded to a help prompt in Pi by finding `asahi-bless` and using ASKPASS to get `sudo` and fix the default Asahi Linux default boot.
-
+- **Sysop: Agent Operability** Qwen4 running on a3i inspected its own inference stack, identified its services, telemetry endpoints, model routing, cache controls and engineering documentation.
+ 
 ## Benchmarks
 ### Long prompts on M1 Max
 
