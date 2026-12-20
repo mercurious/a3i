@@ -33,7 +33,9 @@ import workplan
 def subjects(probe):
     pid,=subprocess.check_output(['pgrep','-u',str(os.getuid()),'-x','kwin_wayland'],text=True).split()
     panel,=(p for p in (Path('/proc')/pid/'task').iterdir() if (p/'comm').read_text().strip()=='eDP-1')
-    return dict(compositor=int(pid),panel=int(panel.name),client=probe,gears=run.GEARS.proc.pid)
+    # wlvsync's leader waits for EOF on stdin; its one child dispatches.
+    dispatch,=(int(p.name) for p in (Path('/proc')/str(probe)/'task').iterdir() if int(p.name)!=probe)
+    return dict(compositor=int(pid),panel=int(panel.name),dispatch=dispatch,gears=run.GEARS.proc.pid)
 
 
 @contextlib.contextmanager
@@ -118,27 +120,43 @@ def join(g,marks):
     feedback=json.loads((g.results/'presentation.json').read_text())
     row,=g.observed
     joins={}
+    in_flight={}
+    def bracket(left_ns,right_ns):
+        # Use whole samples outside both ends. Delay is observed at
+        # switch-in; a bracket can include work from earlier frames.
+        left=bisect.bisect_right(ends,left_ns)-1
+        right=bisect.bisect_left(starts,right_ns)
+        if left<0 or right>=len(marks):
+            raise ValueError('presentation outside sampled period')
+        return [marks[right][k]-marks[left][k] for k in (2,5,8,11)]
+
+    def distributions(groups):
+        return {k:dict(intervals=len(v),runqueue_ms={name:describe(list(times))
+                for name,times in zip(info['names'],zip(*v))}) for k,v in groups.items()}
+
     for phase in ('read','generation'):
         a,b=[round(t*1e9) for t in row[phase]['span']]
         groups={'late':[],'on_time':[]}
+        sent={'late':[],'on_time':[]}
         for x,y in pairwise(shown):
             if not a<=x['at']<y['at']<=b:
                 continue
-            # First complete sample before the earlier presentation to first
-            # sample starting after the next. Never interpolate a counter.
-            left=bisect.bisect_right(ends,x['at'])-1
-            right=bisect.bisect_left(starts,y['at'])
-            if left<0 or right>=len(marks):
-                raise ValueError('presentation outside sampled period')
             group='late' if y['at']-x['at']>1.5*x['period'] else 'on_time'
-            groups[group].append([marks[right][k]-marks[left][k] for k in (2,5,8,11)])
-        joins[phase]={k:dict(intervals=len(v),runqueue_ms={name:describe(list(times))
-                            for name,times in zip(info['names'],zip(*v))}) for k,v in groups.items()}
+            groups[group].append(bracket(x['at'],y['at']))
+            # Unlike the gap, this window covers residence in the queue
+            # before the earlier update was presented. Count only full spans.
+            if a<=y['sent']<=x['at']+x['period'] and y['id']==x['id']+1:
+                sent[group].append(bracket(y['sent'],y['at']))
+        joins[phase]=distributions(groups)
+        in_flight[phase]=distributions(sent)
+        if not info[phase]['dispatch']['scheduled']:
+            raise RuntimeError('no Wayland dispatch thread activity')
         expected=feedback[phase]['presentations']
         if len(groups['late'])!=expected['late'] or sum(map(len,groups.values()))!=expected['intervals']:
             raise RuntimeError('different presentation counts between joins')
         g.t.emit('check',json.dumps(joins[phase]['late'],indent=1),title='Scheduler brackets, late '+phase)
     info['presentation_join']=joins
+    info['send_to_display']=in_flight
     print('late intervals',json.dumps({k:v['late'] for k,v in joins.items()}))
 
 
