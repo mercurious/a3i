@@ -6343,6 +6343,95 @@ and `wall_ms` within 0.73 ms of client finish across all 48 requests.
   (median 733 → 331 on scrolling returns) do not establish a more
   responsive desktop. Keep the candidate in the lab.
 
+### 4.111 Sent before refresh on the Qwen4 tool results
+
+12-20 11:35–11:37. `lab/results/b7/sysop-cycle/`. One diagnostic,
+**not a speed arm**. Same 128 worker, scroll and fixed requests as
+§4.110, `--no-texts` on the lab governor, §4.69's extra 96 × 96 surface
+and socket observer by hash. Both Tern dashboards shown, Reduce Motion
+on, AC, 0.72 other cores, ≥15.80 GiB available afterwards. No halt,
+fault, timeout, suspend or OOM. Same four correct replies. With the
+text view off the client and governor still observed the first useful
+delta and first function output. 118.26 FPS worst over the returns;
+Chrome late **32/816** reading them. Neither is the probe's rate.
+
+All 4,939 updates sent, 4,317 presented, 621 discarded, one outstanding
+at EOF. Join by update id, not adjacent callbacks. For **every** late
+presentation pair (>1.5 periods), measure when the second update left
+the client relative to the first presentation timestamp plus that
+presentation's reported period, including pairs spanning discards.
+`cycles.gz` and `frames.gz` in monotonic nanoseconds. The per-stage
+`cycle` timing distributions in `sysop.json` use consecutive ids only.
+
+| Stage | Late / presentation pairs | Long (>2.75 periods) | Minimum send lead, ms | Max callback to send for those late updates, µs |
+|---|---:|---:|---:|---:|
+| Loaded idle | 29 / 1,154 | 0 | 3.44 | 62.6 |
+| Opening read | 249 / 1,321 | 36 | 4.15 | 41.8 |
+| Inventory result | 77 / 300 | 1 | 3.60 | 22.3 |
+| Directory result | 51 / 272 | 0 | 4.72 | 31.6 |
+| State file result | 10 / 311 | 6 | 4.86 | 15.2 |
+
+- **0/138 late updates during resumed reads were late to leave the
+  probe.** 75 pairs skipped intervening updates. Presentation feedback
+  was received a median 1.04 ms after the actual presentation. On the
+  last read there were no paced submits but six long pairs.
+- This does **not** time Chrome's client, KWin's receipt or its render
+  deadline. It localizes the probe miss to after a timely client send,
+  not to a particular rendering or scanout stage. No fixed gap or
+  new dispatch cut. Test the host path on this workload separately.
+
+### 4.112 Losing a saved conversation is not losing the model
+
+12-20. A cleanup classified private conversation state as downloadable
+files. The old governor created the directory at startup or when setting
+a limit, not before a save. `saved` counted loaded models even if writing
+failed. Worse, `--slot-save-path` is parsed again by **each worker**.
+After cleanup a new one could reject the missing directory before
+serving a prompt, even with persistence disabled. The unit's
+`CacheDirectory` protects service startup, not a later worker launch.
+
+- `lab/b6_loss.py --startup`, `lab/results/b7/slot-init/`. Isolated
+  governor, no model or graphics workload. A disabled startup left both
+  missing directories missing. Enabled created the path 0700 and notice
+  0600. Two sparse 600 MiB entries at a 1 GiB limit: only the newer
+  survived, the stale partial went, the notice did not count. A linked
+  directory refused deletion. A linked notice did not change its target.
+  An inaccessible directory left the proxy up with unavailable counts,
+  not zero bytes observed.
+- 11:37, `slot-recovery/`. Real Gemma E4B, private `--continuity`
+  router, 65,536, 8 GiB temporary SSD cache and private governor with
+  `--no-texts`. Six loads, ten observed synthetic 64-position requests
+  and one without server observations. AC, 0.66 other cores, both
+  dashboards shown. No speed claim, no frame clients, no new GPU
+  event, OOM or suspend. No owner slot used.
+
+| Condition | File decision | Source | Matched / reused / read | Matching reread |
+|---|---|---|---:|---:|
+| Directory removed after router startup, before worker load | missing | cold | 0 / 0 / 64 | 0 |
+| Saved file removed, worker ejected and loaded again | missing | cold | 0 / 0 / 64 | 0 |
+| Failed save to read-only directory, same worker | skipped | live | 64 / 59 / 5 | 5 |
+| Permission restored, saved and ejected, same input | restored | disk | 64 / 59 / 5 | 5 |
+| Intervening request, then the earlier input | skipped | RAM | 64 / 59 / 5 | 5 |
+| Same file restored but unrelated input | restored | disk | 0 / 0 / 64 | 0 |
+| Primary truncated to one byte | rejected | cold | 0 / 0 / 64 | 0 |
+| Persistence off, matching file present | disabled | cold | 0 / 0 / 64 | 0 |
+
+The first save recreated the directory. On permission denial the
+control reported **0 saved, 1 failed**, and the event stream
+`save_failed`. The next save retained 8,549,244 bytes and each restore
+read that many. The server rejected the damaged file with 400; the
+governor removed it and a later save succeeded. Disabling storage left
+the existing file unchanged and did not recreate the notice. Re-enable
+and clear removed just the slot. No recovery of deleted contents.
+
+`/a3i/live` was 404. With prompt reuse disabled the API did not report
+a reread count. Without the datagram channel the HTTP timings still
+showed 59 reused and five read, **no** observed match, source, queue,
+restore time or reread. Nonstreaming first output was null. The private
+dashboard displayed live, RAM and disk rollback, disk divergence,
+refusal and save failure (`dashboard.log`); `loss.json` retains the
+controls and the governor observations. No new data channel.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6480,6 +6569,8 @@ decode runs unpaced (§4.9).
 | Draft without early offload | **All six edits correct, frames failed** (§4.108). | No paced submits, 1.3–1.8% late reading, 114.8 FPS worst | A slower option with less scrolling loss, not a release. |
 | B3 short Qwen4 placement | **57/57 CPU matches; both types of products moved** (§4.109). | Exact prefixes from the sysop loop, scheduler assignments, no speed inferred from submits | Other operations changed even below the lower floor. |
 | B3 Qwen4 at 128 | **48/48 correct, returns 42.5 / 47.1% sooner, desktop failed** (§4.110). | Three rounds each, ≥5% less elapsed, ≥118 FPS worst, ≤1.1% late Chrome frames reading | Keep 512 installed; 4.11% late reading the returns at 128. |
+| B9 sysop cycle | **138/138 late probe updates sent early** (§4.111). | Client send against predicted refresh; distinguish feedback receipt | Missing compositor, render and scanout times. |
+| B6 storage loss | **Private restart, failure, recovery, source and missing data passed** (§4.112). | No lost inference, honest retention counts, disk off respected, no diagnostic texts | Deleted state cannot be reconstructed without history. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened

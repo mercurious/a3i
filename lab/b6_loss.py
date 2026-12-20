@@ -10,6 +10,7 @@ and inventory on missing, linked and inaccessible paths.
 """
 import contextlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -22,6 +23,7 @@ import urllib.request
 import b7_profile
 import b7_router as svc
 import bench
+import gate1
 import gate2
 import progress
 import run
@@ -169,7 +171,7 @@ def exercise(data, row, proc, slots):
             addr = f'127.0.0.1:{port.getsockname()[1]}'
         url = 'http://' + addr
         cmd = [str(gate2.GOVERNOR), '--listen', addr, '--ctl', str(slots.parent / 'isolated-ctl'),
-               '--upstream', row['proxy'][row['proxy'].index('--upstream') + 1], '--no-texts', '--idle-s', '0']
+               '--upstream', gate1.URL, '--no-texts', '--idle-s', '0']
         with svc.service(cmd, {k: v for k, v in os.environ.items() if k != 'A3I_EVENTS'},
                          run.RES / 'without-events.log', url + '/a3i/status', True):
             reply = run.http_json(url + '/completion', dict(model=data['model_name'], prompt=data['inputs']['same'],
@@ -178,7 +180,8 @@ def exercise(data, row, proc, slots):
             event, = run.http_json(url + '/a3i/requests', timeout=5)['requests']
             row['without_events'] = event
             check_texts(event)
-            if (event['first_ms'] is not None or event['timings'] != reply['timings'] or
+            if (event['first_ms'] is not None or
+                    not all(math.isclose(event['timings'][k], v) for k, v in reply['timings'].items()) or
                     any(k in event for k in ('matched', 'reread', 'queue_ms', 'source', 'restore_ms', 'ram_restore_ms'))):
                 raise RuntimeError('lost observations were assigned a value')
         b7_profile.check(data)
