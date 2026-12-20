@@ -77,6 +77,8 @@ def preserve(data, files, root):
         path=root/'submission.diff'
         path.write_text(patch)
     else:
+        if not files:
+            return None
         path=root/'scene.tar.gz'
         with gzip.GzipFile(filename=str(path),mode='wb',mtime=0) as zipped, tarfile.open(fileobj=zipped,mode='w|') as archive:
             for name,payload in sorted(files.items()):
@@ -129,9 +131,14 @@ def review(session,label):
             metrics['outcome']=('Reproduced before editing: '+('yes' if order else 'not observed')+
                                 '. Original suite on final revision: '+('yes' if 'tested_final' in proof else 'not observed')+'.')
         if data['mode']=='creative':
-            proof.update(attempts=len(data['browsers']),first_file=data['timing'].get('firstFile'),
-                         first_render=data['timing'].get('firstRender'),first_pass=data['timing'].get('firstWorking'),
-                         self_checked=data['validation']['self'],independent=data['validation']['independent']['pass'])
+            metrics['hasEntry']='index.html' in files
+            if not metrics['hasEntry']:
+                metrics.update(outcome='No index.html delivered.',artifact='')
+            verdict=data.get('validation',{})
+            proof.update(attempts=len(data['browsers']),first_file=metrics.get('firstFile'),
+                         first_render=metrics.get('firstRender'),first_pass=metrics.get('firstWorking'),
+                         has_entry=metrics['hasEntry'],self_checked=verdict.get('self',False),
+                         independent=verdict.get('independent',{}).get('pass',False))
         db.execute('update runs set metrics=? where id=?',(json.dumps(metrics),label))
     workguard.save(root/'receipts.json',proof)
     print(label,proof)

@@ -166,7 +166,7 @@
   }
   function choose(id, second) {
     if (dirty && picked?.id !== id && !confirm('Discard the unsaved assessment?')) { el('select').value=selection; return; }
-    if (selection !== id) dirty=false;
+    if (picked?.id !== id) dirty=false;
     selection=id; compare=second === id ? '' : second;
     el('select').value=id; el('compare').value=compare;
     const params=new URLSearchParams(); if(id)params.set('run',id); if(compare)params.set('compare',compare);
@@ -222,7 +222,8 @@
         const figures=line('','captures');
         d.images.forEach((image,i)=>figures.append(still(image,['Initial','After drag','Reset'][i]||'Capture')));
         root.append(figures); view.gallery.hidden=false;
-        view.gallery.append(still(d.images[0],`${d.title} · ${at(e.t-(r.started||r.created))} · ${d.digest?.slice(0,10)||''}`));
+        const verdict = d.pass==null?'':d.pass?' · pass':' · fail';
+        view.gallery.append(still(d.images[0],`${d.title}${verdict} · ${at(e.t-(r.started||r.created))} · ${d.digest?.slice(0,10)||''}`));
       }
       view.box.append(root); item={root,pre,title,count,n:0}; if(id) view.blocks.set(id,item);
     }
@@ -301,7 +302,7 @@
       el('verdict').value=r?.verdict || 'Unreviewed'; el('assessment').value=r?.assessment || ''; el('saved').textContent=''; dirty=false;
     }
     picked=r; measures(r);
-    el('preview').hidden=!!active || !r?.ended || (r.meta.mode!=='creative' && r.meta.arm!=='feedback');
+    el('preview').hidden=!!active || !r?.ended || r.metrics.hasEntry===false || (r.meta.mode!=='creative' && r.meta.arm!=='feedback');
     if(!el('preview').hidden) el('launch').href='http://127.0.0.1:18739/?run='+encodeURIComponent(r.id);
     stream(views[0],r,data.streams[selected]||[],!!other);stream(views[1],other,data.streams[compare]||[],!!other);
   }

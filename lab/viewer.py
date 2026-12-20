@@ -36,7 +36,7 @@ def entries(session):
         if not r['ended'] or not record.is_file():
             continue
         data = json.loads(record.read_text())
-        if 'final_digest' in data:
+        if 'final_digest' in data and (witness.directory(session)/r['id']/'final/index.html').is_file():
             out[r['id']] = data['final_digest']
     return out
 
