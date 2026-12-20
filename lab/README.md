@@ -844,6 +844,12 @@ same approved libraries, prefix IDs and last checkpoint boundary from
 a matched greedy check. Restore a fixed continuation with all logits at
 1, 2, 3, 4, 8 and 16 positions. A native diagnostic as in `b8.py`,
 **not** a throughput measurement. Verify placements separately from timing.
+For §4.120, use `workbuild.py columns team columns` and run `workops.py
+SESSION LABEL columns --columns` against standalone serial rows before
+the greedy check. Append `--locate WIDTH_LABEL` to `workwidth.py` for
+the first-token activation comparison, or `--rollback WIDTH_LABEL` for
+serialized, live and serial continuations. Use the corresponding completed
+width run and greedy proof for each build.
 
 For §4.112, `workbuild.py trace trace`, the same CPU check, then
 `workbench.py SESSION LABEL qwen4 profile --build trace --reference
@@ -1191,6 +1197,7 @@ says where.
 | `results/work/asahi-1220/{team-cpu,team-sync}/` | 12-20 01:53 | §4.117. `workbuild.py team team ordered`, `workops.py --stream`. AC. First output parsing stopped. Both matched 214,583 outputs, including repeated graphs. No pinning. |
 | `results/work/asahi-1220/team-{greedy,widths,split}/` | 12-20 01:54–01:57 | §4.118. AC. 65/65 greedy. The full 222-token prefix changed two serial winners. With the actual 218+4 split, all 16 matched. `workwidth.py`, 0.70 other cores: four changed winners at every wider batch, 97.87 ms for three positions on six workers before draft work. |
 | `results/work/asahi-1220/qwen-team-{A,B}{1,2,3}/` | 12-20 01:57–02:21 | §4.119. AC, scrolling, 1.06–1.16 other cores. AB / BA / AB, `--build team`. Identical programs and tests. Median code 15.92 → 17.55 t/s, widget 16.87 → 18.88. Worst 92.65 / 92.73 FPS. Speed only. |
+| `results/work/asahi-1220/{team-locate,columns-*}/` | 12-20 02:22–02:25 | §4.120. AC, 0.47–0.74 other cores. First differing Q8_0 product and the ordered verifier. 482,189 exact CPU outputs, all logits exact at widths 2–4 on six threads, including the alternate continuation check after discarding zero to two of three positions. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

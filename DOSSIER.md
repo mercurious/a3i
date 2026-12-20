@@ -6692,6 +6692,66 @@ Some reads lacked a whole window. Even the 245-token requests with
 no attribution to one component of the paired change, no release.
 Check real tool use, cache continuity and the contrasting Flint path.
 
+### 4.120 Equal verification scores instead of four changed winners
+
+12-20 02:22–02:25, AC, Tern dashboards, no synthetic scroll.
+`lab/results/work/asahi-1220/{team-locate,columns-*}/`. 0.47–0.74
+other cores, ≥15.41 GiB available, ≤83.8 MiB swap used. No new
+GPU halt, fault, timeout in the driver, suspend or OOM. Same fixed
+position and libraries as §4.118 except for the CPU change below.
+
+- After each restore, compare just the **first** position with serial.
+  The observer splits work at tensor boundaries. Require its entire
+  first output logit row to be byte-identical to that of the same
+  unobserved pass. Change only the later token ids: the first row
+  stayed byte-identical. True at two and four positions on both
+  builds. Not evidence of seeing the future.
+- `team-locate`: both input embeddings and the first normalized
+  activation agree. The first different observed node is the first
+  Q8_0 product, `blk.0.hc_attn_down_inject`, 8,192 × 260.
+  **209/260** values changed, maximum 0.000061. At two the last
+  mix of layer zero differs by at most 4.5e-8; after layer three
+  0.000609. Do not use the old `node_186` threshold: that PLE
+  convolution is [1, tokens, channels] before the permutation, not
+  one contiguous row per token. The observer now gathers by channel.
+  The 40 differently shaped mask observations are unpaired.
+- b13019's ARM `llamafile_sgemm` takes Q8_0 at two columns, F32
+  at four. The single-column Q8_0 product keeps separate even and
+  odd block accumulators. The wider kernel accumulates in block
+  order. `columns` (`658b9bba…`) keeps the two sums for each position
+  but loads the weight once for all positions. Keep the ordered
+  BF16 kernel and serial rounding for the other dense products.
+  Only for 2–4 positions on the **six** workers. No change to the
+  four threads processing the prompt and its four-token tail.
+- `columns-cpu`: **482,189** exact outputs including a separate
+  single-column original graph for each narrow result. `columns-greedy`:
+  65/65 matched. `columns-locate`: 1,937/1,937 paired first-position
+  tensors exact at each width. `columns-widths`: **zero difference
+  in all 248,320 scores at every compared position**, all three rounds
+  on six workers. The unchanged four-worker paths still change four
+  winners. **No robustness claim at other depths.**
+
+| Positions | Old six-worker ms/pass | New six-worker ms/pass | New four-worker ms/pass | New six-worker positions/call to break even |
+|---:|---:|---:|---:|---:|
+| 1 | 49.80 | 49.82 | – | 1 |
+| 2 | 79.06 | 75.40 | 107.41 | 1.51 |
+| 3 | 97.87 | 92.41 | 135.74 | 1.86 |
+| 4 | 126.07 | 103.45 | 163.77 | 2.08 |
+
+No draft or sampler in these numbers. Seven frame windows over the
+timing process including load, worst 118.0 FPS, not a release gate.
+`columns-rollback`: save the 77,136,640-byte state, discard zero,
+one or two of three positions and feed a different continuation.
+All 248,320 logits exact each time, live vs restored **and** against
+serial processing of only the retained positions. Rejected a second
+trim, trimming beyond the window and trimming a wide batch.
+
+`[INFERENCE]` At §4.118's old 2.436 tokens and about 20 ms overhead
+the 92.41 ms target leaves room for about 21.7 t/s, **not** 25.
+Check the embedded head with two proposals and just the target
+verification on six threads. Keep the non-speculative result separate.
+Reject a different greedy trajectory or unsuccessful task.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6838,6 +6898,7 @@ decode runs unpaced (§4.9).
 | Six-worker synchronization | **Exact CPU outputs** (§4.117). | 424 → 340 µs median on dependent operations. | Check greedy IDs and a real answer. |
 | Qwen4 verification | **Do not enable a draft** (§4.118). | Matching the checkpoint split restored serial winners. Widths 2–16 each changed four. | Locate the first different layer before attributing any gain. |
 | Unpinned team | **Speed yes, desktop no** (§4.119). | 15.92 → 17.55 sustained, 16.87 → 18.88 on the widget reproduction. 92.73 FPS worst candidate. | Lab only. Keep aiming at 40 ms and 118 FPS. |
+| Ordered verifier | **Fixed logit comparison passed** (§4.120). | Six workers, three positions 92.41 ms. Exact even after trimming and branching. | No speed claim without delivered output and all draft work. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
