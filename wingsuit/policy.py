@@ -41,6 +41,12 @@ def _tab_request(request, label):
     return True
 
 
+def ends_task(target, request):
+    """Only after verification: a named tab switch is a goal, not a waypoint."""
+    return target.kind == 'confirm' or (
+        target.kind == 'tab' and _tab_request(request, _normal(target.name)))
+
+
 def _unique_path(matches, tab_only):
     if tab_only:
         tabs = [path for role, path in matches if role == 'page_tab']

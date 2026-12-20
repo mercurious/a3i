@@ -403,6 +403,11 @@ class Controller:
         if instruction(say) or instruction(label):
             self.fail('Choose this control manually')
             return
+        if op == 'done':
+            # Only report a transition already observed on a fresh post-action
+            # frame and verified by accessibility. No new target to validate.
+            self.finish(self.steps[-1] if self.steps else UNVERIFIED, speak=bool(self.steps))
+            return
         if op != 'activate':
             def guide(fresh):
                 if self.turn.mode == 'ask' and op in ('point', 'answer', 'clarify'):
@@ -412,8 +417,6 @@ class Controller:
                     self.finish(text, marker, speak=bool(marker))
                 elif not frame.same(fresh):
                     self.fail(CHANGED)
-                elif op == 'done':
-                    self.finish(self.steps[-1] if self.steps else UNVERIFIED, speak=bool(self.steps))
                 elif op == 'point':
                     self.finish(f'Look for {label}', box, speak=True)
                 else:
@@ -462,7 +465,7 @@ class Controller:
             self.work(lambda: policy.resolve(dest.window, dest.target.name, dest.request), resolved, access=True)
         def resolved(target):
             if target != dest.target:
-                self.fail(CHANGED)
+                self.fail('The control changed before the action — ask again')
                 return
             self.capture(lambda fresh: self.dispatch(dest, frame, fresh))
         self.work(lambda: model.admit(stop), checked)
@@ -473,17 +476,27 @@ class Controller:
             current = replace(dest, geometry=self.geometry, strip=self.strip, model=self.model.id,
                               session=self.model.session, window=self.window)
             if current != dest or not self.view['control'] or not self.desktop:
-                raise ValueError
-            self.turn.authorize(gen, dest, frame, fresh)
+                self.fail('The sharing session changed — ask again')
+                return
+            try:
+                self.turn.authorize(gen, dest, frame, fresh)
+            except ValueError as exc:
+                self.fail(str(exc))
+                return
             if dest.target.kind == 'visual':
                 if not self.pointer or not policy.current(dest.window) or not self.turn.live(gen):
-                    raise ValueError
+                    self.fail('The pointer or active window changed — ask again')
+                    return
                 self.pointer.click(dest.box)
             else:
                 policy.dispatch(dest.window, dest.target)
+        except policy.AccessError as exc:
+            if self.turn.live(gen):
+                self.fail(str(exc))
+            return
         except Exception:
             if self.turn.live(gen):
-                self.fail(CHANGED)
+                self.fail('I couldn’t complete the action')
             return
         self.show(message='Verifying the change…')
         later(350, lambda: self.turn.live(gen) and self.capture(lambda after: self.verify(dest, fresh, after)))
@@ -499,7 +512,7 @@ class Controller:
             self.window = window
             verb = {'tab': 'Selected', 'expand': 'Expanded'}.get(dest.target.kind, 'Changed')
             self.steps.append(f'{verb} {dest.target.name}')
-            if dest.target.kind == 'confirm' or len(self.steps) == 6:
+            if policy.ends_task(dest.target, dest.request) or len(self.steps) == 6:
                 self.finish(self.steps[-1], speak=True)
             else:
                 self.decide(after)

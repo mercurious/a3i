@@ -143,6 +143,11 @@ def offline():
     refused(policy._active_candidate, 'frame', visible | {'modal'})
     window = policy.Window('Dolphin', 123, ('app', '/root'), ('app', '/window'), 'frame', 'Documents')
     selected = replace(window, title='Downloads')
+    downloads = replace(nav.target, name='Downloads')
+    assert policy.ends_task(downloads, 'Switch to the Downloads tab.')
+    assert not policy.ends_task(downloads, 'Switch to the Downloads tab and open the folder.')
+    assert not policy.ends_task(nav.target, 'Enable Night Light')
+    assert policy.ends_task(target, 'Enable Night Light')
     assert policy._same_destination(window, selected, nav.target)
     assert not policy._same_destination(window, selected, target)
     assert not policy._same_destination(window, replace(selected, pid=456), nav.target)
@@ -188,6 +193,16 @@ def offline():
     from llamatalk import Speech, SpeechCancelled
     from audio import Audio
     speech = Speech()
+    session.audio = Audio(speech)
+    session.audio.close()  # No playback in offline checks.
+    done = dict(op='done', box=None, label='', say='Done')
+    session.invalidate('act')
+    session.decision(dark, done)
+    assert session.view['message'] == controller.UNVERIFIED
+    session.invalidate('act')
+    session.steps = ['Selected Downloads']
+    session.decision(clock, done)
+    assert session.view['message'] == 'Selected Downloads' and session.paint is None
     session.audio = Audio(speech)
     prior = threading.Event()
     session.audio._turn = prior
