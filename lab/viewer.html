@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>a3i · Offline scene</title>
+<style>
+  :root { color-scheme:light dark; --line:#8885; --muted:color-mix(in srgb,CanvasText 70%,Canvas); --accent:light-dark(#15548d,#8fc7f6); }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:14px; font:14px/1.4 system-ui,sans-serif; }
+  main { max-width:1080px; margin:auto; }
+  header,footer { display:flex; gap:6px 10px; align-items:center; flex-wrap:wrap; }
+  h1 { margin:0 auto 0 0; font-size:18px; letter-spacing:-.02em; }
+  button,select { font:inherit; padding:6px 10px; border:1px solid var(--line); border-radius:5px; color:CanvasText; background:Canvas; cursor:pointer; max-width:100%; }
+  :is(button,select):enabled:hover { border-color:CanvasText; }
+  :disabled { cursor:default; color:var(--muted); }
+  #open:enabled { color:Canvas; background:var(--accent); }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  figure { position:relative; margin:12px 0; }
+  canvas { width:100%; height:auto; aspect-ratio:1.6; display:block; background:#8881; border:1px solid var(--line); border-radius:6px; touch-action:none; }
+  canvas.live { cursor:grab; } canvas.live:active { cursor:grabbing; }
+  figcaption { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); padding:6px 12px; background:Canvas; max-width:90%; width:max-content; border-radius:4px; }
+  footer { font-size:13px; color:var(--muted); }
+  #hash { font-family:ui-monospace,monospace; margin-left:auto; }
+  #help { margin:5px 0; color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Offline scene</h1><select id="run" aria-label="Frozen artifact"></select>
+    <button id="open" disabled>Open in sandbox</button><button id="reset" disabled>Reset view</button><button id="close" disabled>Close</button></header>
+  <figure><canvas id="frame" width="960" height="600" tabindex="0" aria-label="Interactive scene rendered in an isolated browser"></canvas>
+    <figcaption id="state" role="status">Loading artifact list…</figcaption></figure>
+  <footer><span id="instrument">No browser running</span><span id="hash"></span></footer>
+  <p id="help">Drag to orbit. Scroll to zoom if supported. R resets the camera. This viewer receives stills from a separate software browser for up to three minutes. Its frame rate is not a desktop measurement.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id), canvas=$('frame'), ctx=canvas.getContext('2d');
+let token='', queue=[], pointer=null;
+function message(text){ $('state').hidden=!text; $('state').textContent=text; }
+async function post(path, data) {
+  const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-A3i-Preview':'input'},
+    body:JSON.stringify(data),keepalive:path==='close',signal:AbortSignal.timeout(15000)});
+  if(r.ok && r.headers.get('Content-Type')==='image/png') return createImageBitmap(await r.blob());
+  const result=await r.json(); if(result.error)throw Error(result.error); return result;
+}
+function controls(busy=false){
+  $('open').disabled=busy||!!token||!$('run').value; $('run').disabled=busy||!!token;
+  $('reset').disabled=$('close').disabled=!token; canvas.classList.toggle('live',!!token);
+}
+function closeView(reason='Preview closed.') {
+  if(token)post('close',{id:token}).catch(()=>{});
+  token=''; queue=[]; pointer=null; controls(); message(reason); $('instrument').textContent='Preview stopped';
+}
+async function frame(id){
+  if(token!==id)return;
+  try {
+    const image=await post('frame',{id,events:queue.splice(0,32)});
+    if(token===id){ctx.drawImage(image,0,0);message('');}
+    image.close();
+    if(token===id)setTimeout(()=>frame(id),110);
+  } catch(e){if(token===id)closeView(e.message);}
+}
+function send(item) {
+  if(!token)return;
+  if(item.kind==='move' && queue.at(-1)?.kind==='move')queue.pop();
+  if(queue.length<31||item.kind==='up')queue.push(item);
+}
+function point(e,kind){
+  const r=canvas.getBoundingClientRect();
+  const coord=(v,w,limit)=>Math.floor(Math.max(0,Math.min(limit-1,v*limit/w)));
+  return {kind,x:coord(e.clientX-r.left,r.width,960),y:coord(e.clientY-r.top,r.height,600)};
+}
+canvas.onpointerdown=e=>{if(!token||pointer!=null)return;pointer=e.pointerId;canvas.setPointerCapture(pointer);send(point(e,'down'));};
+canvas.onpointermove=e=>{if(pointer===e.pointerId)send(point(e,'move'));};
+canvas.onpointerup=canvas.onpointercancel=e=>{if(pointer===e.pointerId){send(point(e,'up'));pointer=null;}};
+canvas.addEventListener('wheel',e=>{if(!token)return;e.preventDefault();send({...point(e,'wheel'),dy:Math.max(-500,Math.min(500,e.deltaY))});},{passive:false});
+canvas.onkeydown=e=>{if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&/^[a-zA-Z]$/.test(e.key))send({kind:'key',key:e.key.toLowerCase()});};
+$('reset').onclick=()=>send({kind:'key',key:'r'});
+$('close').onclick=()=>closeView();
+$('open').onclick=async()=>{
+  controls(true);message('Opening a fresh offline browser…');
+  try {
+    const result=await post('start',{run:$('run').value});
+    token=result.id;controls();canvas.focus();
+    $('hash').textContent='SHA-256 '+result.digest.slice(0,16);
+    $('instrument').textContent='Bubblewrap · offline Chrome · 960 × 600 · software rendering';
+    frame(token);
+  } catch(e){closeView(e.message);}
+};
+window.addEventListener('pagehide',()=>closeView());
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&token)closeView('Paused while hidden. Reopen to continue.');});
+fetch('/list').then(r=>r.json()).then(items=>{
+  const wanted=new URLSearchParams(location.search).get('run');
+  for(const [id,hash] of Object.entries(items))$('run').add(new Option(id+' · '+hash.slice(0,8),id,false,wanted===id));
+  controls();message($('run').value?'Open the frozen bundle to explore it.':'No frozen scene yet.');
+}).catch(()=>message('The viewer is not available.'));
+</script>
+</body>
+</html>

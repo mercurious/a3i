@@ -114,6 +114,7 @@
       <div id="wk-board" class="rule"><h2>Trials by task</h2><table id="wk-matrix"><thead><tr><th>Baseline</th><th>Qwen4</th><th>Flint 1.1</th></tr></thead><tbody></tbody></table>
         <p class="quiet small" id="wk-order">Select a result to review it. Compare with a second timeline.</p></div>
       <div id="wk-score" class="rule" hidden><h2 id="wk-check-title">Verification</h2><div id="wk-markers"></div><p id="wk-result"></p>
+        <div id="wk-preview" class="rule" hidden><a id="wk-launch" target="_blank" rel="noopener">Explore in an isolated browser</a><div class="quiet small">Available between runs. Only rendered pixels leave the sandbox.</div></div>
         <form id="wk-form" class="rule"><div class="row spread"><label for="wk-verdict"><strong>Your assessment</strong></label><select id="wk-verdict"><option>Unreviewed</option><option>Approve</option><option>Mixed</option><option>Reject</option></select></div>
           <textarea id="wk-assessment" aria-label="Assessment notes" placeholder="What worked? What would you change?" rows="3" maxlength="8192"></textarea>
           <div class="row"><button class="primary">Save assessment</button><span role="status" class="quiet" id="wk-saved"></span></div>
@@ -300,6 +301,8 @@
       el('verdict').value=r?.verdict || 'Unreviewed'; el('assessment').value=r?.assessment || ''; el('saved').textContent=''; dirty=false;
     }
     picked=r; measures(r);
+    el('preview').hidden=!!active || !r?.ended || (r.meta.mode!=='creative' && r.meta.arm!=='feedback');
+    if(!el('preview').hidden) el('launch').href='http://127.0.0.1:18739/?run='+encodeURIComponent(r.id);
     stream(views[0],r,data.streams[selected]||[],!!other);stream(views[1],other,data.streams[compare]||[],!!other);
   }
   async function control(action,extra={}) {
