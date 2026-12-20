@@ -915,6 +915,9 @@ a throughput pair. Keep `frames.gz`, `cycles.gz` and `scheduler.tsv.gz`
 together: monotonic ns before the reads, then CPU ns, runnable wait ns,
 schedule count for each `schedule.names` entry in order, then ns after.
 Neither client send nor a scheduler sample supplies a compositor deadline.
+§4.140 used `shortlist 3` instead of `packed 3` with its own complete
+matched answer. `--background` changes only the private server's CPU
+weight (nice +10) at launch. Retained for diagnosis, not a recommendation.
 
 For the §4.131 rejected policy use `workbuild.py adaptive --policy packed`
 and qualify `adaptive` with its own three-proposal greedy run first.
@@ -1313,6 +1316,7 @@ says where.
 | `results/work/asahi-1220/{qwen,flint}-history-wire/` | 12-20 05:03–05:04 | §4.137. AC, 0.96 / 0.91 other cores. Both models executed all three calls. The third returned a repeat count, final answers correct. |
 | `results/work/asahi-1220/{qwen,flint}-count-coding/` | 12-20 05:08–05:29 | §4.138. AC, 0.98 / 1.00 other cores. Both reproduced, repaired, retested and handed back. Both passed 4 + 5 independent checks. No count triggered. Verified 166.67 / 1,027.32 s. |
 | `results/work/asahi-1220/qwen-head-harbor/` | 12-20 05:29–05:32 | §4.139. AC, 1.03 other cores. Qwen4 on the smaller proposal worker: verified at 156.53 s. 24.91 t/s on live tasks, 92.65 FPS worst. |
+| `results/work/asahi-1220/dispatch-weight-{A,B}{1,2}/` | 12-20 05:32–05:36 | §4.140. AC, 0.92–1.04 other cores. Actual 512-token prefix and two launch orders, nice 0 and +10. Comparable request time; no recovery to 118 FPS. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

@@ -7491,6 +7491,35 @@ suspend. **92.65 FPS worst**.
   prefer Qwen4 for verified turnaround, not as an unattended host
   administrator. Only the sandboxed service was tested.
 
+### 4.140 Lower CPU weight does not recover the desktop
+
+12-20 05:32–05:36, `lab/results/work/asahi-1220/dispatch-weight-{A,B}{1,2}/`.
+§4.129 observed scheduling delays on ordinary clients. Test the server
+side, not the user's applications. `shortlist`, same 512-token prefix
+as the tested answer (`ff0fa2573c8c…` for the prefix), gears, scrolling
+Chrome, Tern. **No preceding widget** and extra client instrumentation:
+not the performance arms. Nice 0 (A) vs +10 (B) at launch of only the
+private router, inherited by its worker. Not §4.3's idle class. Checked
+priorities before and after; one worker thread at +19 in both cases.
+Governor, controller, foreground and GPU settings unchanged. AC, 0.92–1.04
+other cores, ≥11.73 GiB available, 83.7 MiB swap used. No new halt,
+fault, driver timeout, OOM or suspend.
+
+| Order | Wall s | Worst FPS | Chrome late read / generate | Late presentations generating | Client / gears runnable wait ms |
+|---|---:|---:|---:|---:|---:|
+| A1 | 28.63 | 116.00 | 0.4 / 2.3% | 60 / 2,390 | 504 / 400 |
+| B1 | 28.19 | 116.61 | 0.5 / 1.5% | 41 / 2,349 | 358 / 294 |
+| B2 | 28.07 | 116.80 | 0.5 / 2.3% | 47 / 2,358 | 499 / 369 |
+| A2 | 27.46 | 116.61 | 0.3 / 2.1% | 52 / 2,349 | 334 / 331 |
+
+**Reject.** Comparable request time (within 5% both ways). The apparent
+runnable-wait improvement reverses; no arm holds 118. A2 also lacked
+a whole read window. Largest runnable delay on KWin main / panel in
+the comparable late send-to-display brackets 0.041 / 0.010 ms. The
+missing renderer and compositor deadlines remain unknown. No third
+pair to turn these two diagnostics into a speed claim. No setting
+to carry over to an installed server.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -7657,6 +7686,7 @@ decode runs unpaced (§4.9).
 | Command awareness | **Wire checked** (§4.137). | Three independent calls by each model. Only the third annotated. | Measure actual completion separately. |
 | Reader revisit | **Both complete** (§4.138). | 4 + 5 checks each; Qwen4 verified at 166.67 s, Flint 1,027.32 s. | No actual repeat annotation triggered. Earlier timeouts remain. |
 | Shortlist Harbor | **Repair passed** (§4.139). | Verified at 156.53 s, 24.91 tok/s including all draft costs and rejections. | 92.65 FPS worst. Not a general 25 t/s agent claim. |
+| Lower private worker CPU weight | **Rejected** (§4.140). | 116.61 / 116.80 worst FPS, still under 118. | No change to user or compositor processes. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
