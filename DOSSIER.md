@@ -7764,9 +7764,10 @@ the desktop is not a win.
 
 **Goal for one eight-hour persistent session.** Give the owner a local
 lab where they can watch Qwen4 diagnose a service, change a program and
-build a holiday scene, judge the work and stop it. Use what those tasks
-reveal to implement and evaluate one change that saves time on correct
-work or recovers desktop frames. Leave a repeatable lab, inspectable
+build a holiday scene, judge the work and stop it. Profile Qwen4 generation
+and implement and evaluate one acceleration toward **25 sustained tok/s
+(40 ms per delivered token), 30 tok/s stretch**, while keeping the desktop
+usable. Compare Flint on the same tasks. Leave a repeatable lab, inspectable
 artifacts and an evidence-based decision, not just a dashboard or a
 tokens/s result. The model under test does the work, not the supervising
 agent.
@@ -7879,24 +7880,73 @@ and decisions to the console notes. Don't require hourly acknowledgements.
 
 | Elapsed | Deliverable and decision |
 |---|---|
-| 0:00–0:30 | Record deadline, approvals, live state and available inputs. Read §4.31, §4.56, §4.101, §4.106, §13.2 and §13.4. Choose the frame question and freeze three briefs. |
+| 0:00–0:30 | Record deadline, approvals, live state and available inputs. Read §4.31, §4.56, §4.101, §4.106, §13.2 and §13.4. Freeze the three briefs, generation workload and frame checks. |
 | 0:30–2:30 | Build the smallest complete path from sandbox through live observation to independent checks. Get one real call visible early. Prove stop, reconnect and retention. Prepare the other two fixtures. |
-| 2:30–5:00 | Six live baselines on the shipped engine, paired by mode. Per model including tools: 15 min DevOps, 20 min coding, 30 min creative. Reserve the remaining 20 min for transitions and validation. |
-| 5:00–6:15 | Select a measured Qwen4 bottleneck, preferring a fix that could also help Flint. Isolate it on a short fixed replay, implement one change and verify correctness. |
-| 6:15–7:30 | Compare the change against the same model's control on identical work, reversing order. Revisit the affected live task from a clean workspace. Check for regressions and test transfer to Flint before claiming a shared gain. |
+| 2:30–5:00 | Six live baselines on the shipped engine, paired by mode. Per model including tools: 15 min DevOps, 20 min coding, 30 min creative. Record sustained rates and occupied context. Reserve 20 min for transitions, validation and the Qwen4 speedometer control. |
+| 5:00–6:15 | Account for Qwen4's time per token on a short fixed replay. Implement one acceleration with the largest credible saving, preferring a shared path if comparable. Verify correctness. |
+| 6:15–7:30 | Compare Qwen4 control and candidate in both orders, including the speedometer and sustained workload below. Revisit the affected live task from a clean workspace. Check desktop and task regressions; test transfer to Flint before claiming a shared gain. |
 | 7:30–8:00 | No new runs. Drain private clients, restore authorized state, verify the owner's services, retain artifacts and console, write up results and commit locally. Report what worked, failed, remains untested and needs owner review. |
 
-**Choose from evidence.** Start with the desktop miss. §4.101's Qwen4
-scrolling read had 8.8% late frames. Join client submission, presentation
-and available compositor deadlines before changing pacing. A missing
-timestamp is unknown. If that path needs privileged tracing, don't
-escalate. For a generation-bound task, profile the shipped ARM hybrid
-path: §4.56 spent 74% of elapsed time generating. Separate expert products,
-state/attention and synchronization before choosing a kernel. For a slow
-tool return, count new versus reread tokens and actual operation placement
-near 512 (§4.106). If the agent never acts, check reasoning controls and
-tool delivery before backend changes. No blanket MTP, narrower tiles or
-cache-format switch from prior isolated wins.
+#### Qwen4 generation target
+
+The owner's 17 tok/s is a reference, not the test control. At that rate
+each token costs 58.8 ms. Reaching 25 means saving 18.8 ms; 30 means
+saving 25.5 ms. **20–22 sustained tok/s is a useful first milestone, not
+the target.** Report the measured baseline, saving and remaining gap to
+40 ms. Don't claim a path to 25 without identifying where the remaining
+time could come from.
+
+Calculate effective ms/token as total generation ms divided by delivered
+output tokens, including draft, verification, rejection and replay time.
+Never count unaccepted proposals. Report both tok/s and ms/token on the
+live console and in the handback. Separate prompt, queue, load, cache
+and tool time. Faster reads, less reasoning or a different model may
+finish sooner but cannot count as faster Qwen4 generation.
+
+1. **Speedometer.** Mirror the widget's `runBenchmark()` in
+   `plasmoid/package/contents/ui/main.qml` through the private governor:
+   same `/completion` request, roughly 500 uncached input tokens, 128
+   out, ignore EOS, read `timings.predicted_per_second`. Keep the prompt
+   identical within a pair. Don't touch the installed widget or its
+   stored score. Label this a reproduction, not an installed measurement.
+2. **Sustained work.** Predeclare a short-context original-code task
+   with at least 512 generated tokens per measured reply, not copying a
+   file. Compare the median of three completed replies per arm on the
+   same input and sampler. Report shorter replies separately, not as a
+   pass or a reason to discard a failed task. Check the result against
+   live tool use, edits and creative generation. Show rate by actual
+   context depth where observed; don't extrapolate a short burst to 64K.
+   Keep the same GGUF, 65,536 capacity, tool correctness and cache reuse.
+   A speedometer-only win is not sustained throughput.
+
+Depth goals, not predictions or instructions to fill a context window.
+Use the live trials where they reach these depths; mark gaps unmeasured.
+
+| Occupied context | Target tok/s | Stretch tok/s |
+|---|---:|---:|
+| Short | 25 | 30 |
+| 8K | 24 | 28 |
+| 16K | 23 | 27 |
+| 32K | 21 | 25 |
+| 60K | 18 | 22 |
+
+**Choose from evidence.** Profile the shipped ARM hybrid decode, not
+the all-GPU op sum. §4.56 spent 74% of elapsed time generating. Separate
+routed expert and dense products, state/attention, memory traffic and
+thread waits. Estimate recoverable wall time before choosing a kernel;
+don't add overlapping thread times. The four-column panel does not
+accelerate a one-column product. If pursuing speculation, measure
+verification width, expert overlap, accepted output and total cycle
+time first (§4.31). At 2.5 delivered tokens per cycle the entire cycle
+must fit 100 ms for 25 tok/s or 83.3 ms for 30. No blanket MTP, GPU
+migration, narrower tiles or cache-format switch from isolated wins.
+
+**Desktop constraint.** §4.101's Qwen4 scrolling read had 8.8% late
+frames. Check frames from the baseline onward. Join client submission,
+presentation and available compositor deadlines before changing pacing.
+Missing timestamps are unknown; don't escalate for privileged tracing.
+If the agent never acts, check reasoning controls and tool delivery
+before backend changes. Distinguish these problems from slow decode.
 
 **Decision rule.** Name the primary outcome before changing anything.
 Compare correct work at equal quality, including tool time and retries.
@@ -7923,9 +7973,9 @@ B7's model assumptions. Verify the shipped `qwen4` shards and the pinned
 `flint` file with `lab/parity.py` (register the optional key first; see
 `lab/README.md`). Confirm the private router selects `Qwen4-35B-A3B-GGUF`
 or `flint-v1.1-GGUF`, never an alias for different weights. Only one model
-resident at a time. Use the hybrid preset, no draft, 65,536 context and
-private router/governor on 18733/18735, separate pace file, events and
-slots. Verify actual loaded libraries. Never aim a trial
+resident at a time. Start both controls with hybrid placement, no draft,
+65,536 context and private router/governor on 18733/18735, separate pace
+file, events and slots. Verify actual loaded libraries. Never aim a trial
 at 8088. No changes to installed services, driver, kernel, presets, Pi
 or the owner's launcher. No push, tag or release.
 
