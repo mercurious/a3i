@@ -3,6 +3,7 @@
 
     python3 console.py [port]      serves http://127.0.0.1:18737/ (or the port given); leave it open,
                                    it waits for a run, shows it, and keeps the last one on screen until the next
+    python3 console.py [port] --work SESSION   add the retained Pi timeline and controls; /?bench keeps the ordinary view
 
 What progress.py keeps is all it reads, so nothing is switched on in the run (progress.py says what is kept).
 The page is the governor's dashboard, ../governor/src/dashboard.html, which the governor serves at
@@ -28,15 +29,19 @@ The page is redrawn once a second, text and its curves, with no animation: a bro
 a load on the GPU all the same (a terminal's animations alone cost 20-27% of prompt speed, DOSSIER.md section
 4.50), so a run watched in the console is a run with the console open, and is said to be.
 """
+import argparse
+import contextlib
 import http.server
 import json
+import os
+import sqlite3
 import pathlib
 import statistics
-import sys
 import time
 import urllib.parse
 
 import progress
+import witness
 
 PORT = 18737  # 18733 llama-server, 18734 gate0's page, 18735 the governor, 18736 Splash
 PAGE = pathlib.Path(__file__).resolve().parent.parent / "governor/src/dashboard.html"
@@ -157,29 +162,119 @@ def state(query):
     return out
 
 
+def owner_socket(client, port):
+    """Linux: require our UID at the client end, not just a loopback peer."""
+    for family, ip in (("tcp", "0100007F"), ("tcp6", "0000000000000000FFFF00000100007F")):
+        pair = [f"{ip}:{client:04X}", f"{ip}:{port:04X}"]
+        with open("/proc/net/" + family) as sockets:
+            for row in sockets:
+                fields = row.split()
+                if fields[1:3] == pair and fields[3] == "01":
+                    return int(fields[7]) == os.getuid()
+    return False
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
-    def do_GET(self):
-        url = urllib.parse.urlsplit(self.path)
-        if url.path == "/state":
-            body, kind = json.dumps(state(urllib.parse.parse_qs(url.query))).encode(), "application/json"
-        elif url.path == "/":
-            body, kind = PAGE.read_bytes(), "text/html; charset=utf-8"
-        else:
-            self.send_error(404)
-            return
-        self.send_response(200)
+    def allowed(self):
+        if not self.server.work:
+            return True
+        port = self.server.server_port
+        host = f"127.0.0.1:{port}"
+        if (self.headers.get("Host") == host
+                and self.headers.get("Origin", "http://" + host) == "http://" + host
+                and self.headers.get("Sec-Fetch-Site") not in ("cross-site", "same-site")
+                and owner_socket(self.client_address[1], port)):
+            return True
+        self.send_error(403)
+        return False
+
+    def reply(self, body, kind="application/json", code=200):
+        if kind == "application/json":
+            body = json.dumps(body, ensure_ascii=False, allow_nan=False).encode()
+        self.send_response(code)
         self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         self.end_headers()
-        self.wfile.write(body)
+        with contextlib.suppress(BrokenPipeError, ConnectionResetError):
+            self.wfile.write(body)
+
+    def do_GET(self):
+        if not self.allowed():
+            return
+        url = urllib.parse.urlsplit(self.path)
+        qs = urllib.parse.parse_qs(url.query)
+        session = self.server.work
+        try:
+            if url.path == "/state":
+                self.reply(state(qs))
+                return
+            if url.path == "/":
+                page = PAGE.read_bytes()
+                if session and url.query != "bench":
+                    extra = pathlib.Path(__file__).with_name("work.html").read_bytes()
+                    page = page.replace(b"<!-- lab:work -->", extra)
+                self.reply(page, "text/html; charset=utf-8")
+                return
+            if session and url.path == "/work":
+                self.reply(witness.feed(session, qs))
+                if self.headers.get("X-A3i-Witness") == "dashboard":
+                    self.server.seen = time.monotonic()
+                return
+            if session and url.path == "/watch":
+                self.reply(dict(session=session, seen_s=round(time.monotonic() - self.server.seen, 1)
+                                if self.server.seen else None))
+                return
+            if session and url.path.startswith("/capture/"):
+                png = witness.image(session, url.path.removeprefix("/capture/"))
+                if png:
+                    self.reply(png, "image/png")
+                    return
+        except (ValueError, OverflowError) as e:
+            self.reply({"error": str(e)}, code=400)
+            return
+        self.send_error(404)
+
+    def do_POST(self):
+        if not self.allowed():
+            return
+        if (self.path != "/control" or not self.server.work or self.headers.get("X-A3i-Witness") != "dashboard"
+                or self.headers.get("Content-Type") != "application/json"
+                or self.headers.get("Origin") != f"http://127.0.0.1:{self.server.server_port}"):
+            self.send_error(403)
+            return
+        try:
+            size = int(self.headers.get("Content-Length", 0))
+            if not 0 < size <= 65536:
+                raise ValueError("bad control size")
+            data = json.loads(self.rfile.read(size))
+            if (not isinstance(data, dict) or data.get("session") != self.server.work
+                    or data.get("action") not in ("pause", "resume", "stop", "end", "review")
+                    or not isinstance(data.get("run"), str)):
+                raise ValueError("invalid session or control")
+            self.reply(witness.control(**data))
+        except (TypeError, ValueError, sqlite3.Error) as e:
+            self.reply({"error": str(e)}, code=409)
 
     def log_message(self, *args):
         pass
 
 
 def main():
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else PORT
+    parser = argparse.ArgumentParser()
+    parser.add_argument("port", nargs="?", type=int, default=PORT)
+    parser.add_argument("--work")
+    args = parser.parse_args()
+    port = args.port
+    if args.work:
+        with contextlib.closing(witness.connect(args.work)) as db:
+            witness.status(db)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.work = args.work
+    server.seen = None
     print(f"console.py: http://127.0.0.1:{port}/", flush=True)
     try:
         server.serve_forever()

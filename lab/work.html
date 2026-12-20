@@ -1,0 +1,337 @@
+<!-- Lab-only section of the shared dashboard. The installed build never fetches trial data. -->
+<style>
+  body:has(#work) { margin: 0; --ink-blue: light-dark(#15548d,#8fc7f6); --pass: light-dark(#13664d,#78d7aa);
+    --fail: light-dark(#a53126,#ff938b); --amber: light-dark(#884609,#e7b373); --wash: color-mix(in srgb,var(--c1) 10%,Canvas); }
+  body:has(#work) > .grid { display: none; }
+  #work { max-width: 1640px; margin: auto; padding: 14px clamp(12px,2vw,28px) 20px; overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums; accent-color: var(--c1); scrollbar-color: var(--line) transparent; }
+  #work ::selection { background: var(--ink-blue); color: Canvas; }
+  #work :is(button,select,textarea) { font: inherit; color: inherit; background: Canvas; border: 1px solid var(--line);
+    border-radius: 5px; padding: 5px 8px; min-width: 0; max-width: 100%; caret-color: var(--ink-blue); }
+  #work :is(select,button,summary) { cursor: pointer; }
+  #work :is(button,select):disabled { color: var(--muted); background: var(--card); cursor: default; }
+  #work :is(button,select):enabled:hover { border-color: var(--muted); background: var(--card); }
+  #work button.danger:enabled, #work .bad { color: var(--fail); }
+  #work button.primary:enabled { background: var(--ink-blue); color: Canvas; }
+  #work button.primary:enabled:hover { background: CanvasText; }
+  #work button:active { transform: translateY(1px); }
+  #work .row { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; min-width:0; }
+  #work :is(h1,h2,p,figure,pre) { margin:0; }
+  #work h1 { font-size:18px; line-height:1.2; letter-spacing:-.02em; }
+  #work h2 { font-size:14px; font-weight:600; }
+  #work .good { color:var(--pass); } #work .warn { color:var(--amber); }
+  #work a { color:var(--ink-blue); text-underline-offset:2px; }
+  #work .spread { justify-content:space-between; }
+  #work .quiet { color:var(--muted); }
+  #work .small { font-size:12px; }
+  #work .rule { border-top:1px solid var(--line); padding-top:10px; margin-top:10px; }
+  #work header { padding-bottom:9px; border-bottom:1px solid var(--line); }
+  #work #wk-ack:empty { display:none; } #work #wk-ack { margin-top:6px; }
+  #work .actions { gap:5px; }
+  #wk-current { margin:10px 0; }
+  #wk-live { flex:1 1 290px; } #wk-live strong { font-size:15px; }
+  #wk-count { font-size:15px; }
+  #wk-note { padding:7px 10px; background:var(--wash); border-radius:4px; }
+  #wk-note summary { list-style-position:outside; margin-left:15px; }
+  #wk-notes { max-height:210px; overflow:auto; margin-top:7px; }
+  #wk-notes > div { padding:4px 0; border-top:1px solid var(--line); white-space:pre-wrap; }
+  #wk-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(275px,320px); column-gap:22px; align-items:start; }
+  #wk-layout > * { min-width:0; }
+  #wk-rail { grid-column:2; grid-row:1; }
+  #wk-review { grid-column:1; grid-row:1; }
+  #wk-select { flex:1; max-width:360px; }
+  #wk-toggle { margin-left:auto; }
+  #wk-matrix { border-collapse:collapse; text-align:left; width:100%; margin-top:4px; table-layout:fixed; }
+  #wk-matrix :is(th,td) { padding:3px; border-bottom:1px solid var(--line); }
+  #wk-matrix th { font-weight:500; } #wk-matrix th:first-child { padding-left:0; width:32%; }
+  #wk-matrix td { text-align:left; color:var(--muted); }
+  #wk-matrix button { padding:3px 4px; border:0; width:100%; text-align:left; color:var(--ink-blue); background:none; }
+  #wk-matrix button[aria-pressed=true] { background:var(--wash); outline:1px solid var(--ink-blue); }
+  #wk-matrix button[data-state=passed] { color:var(--pass); } #wk-matrix button:is([data-state=failed],[data-state=timeout]) { color:var(--fail); }
+  #wk-matrix button:hover { text-decoration:underline; text-underline-offset:2px; }
+  #wk-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:9px 0; }
+  #wk-stats b { display:block; font:600 17px/1.35 ui-monospace,monospace; color:CanvasText; }
+  #wk-stats > div { color:var(--muted); font-size:12px; }
+  #wk-streams { display:flex; gap:12px; } #wk-streams > section { min-width:0; flex:1; }
+  #wk-streams h2 { margin-top:4px; }
+  #work .timeline { height:clamp(265px,49vh,770px); overflow:auto; overscroll-behavior:contain; margin:7px 0;
+    border:1px solid var(--line); border-radius:6px; background:color-mix(in srgb, CanvasText 2%, Canvas); }
+  #work .timeline:empty::before { content:'Waiting for the first event.'; display:block; padding:12px; color:var(--muted); }
+  #work .event { padding:8px 11px; border-top:1px solid var(--line); }
+  #work .event:first-child { border-top:none; }
+  #work .event header { display:flex; gap:8px; flex-wrap:wrap; color:var(--muted); font-size:12px; border:0; padding:0; align-items:baseline; }
+  #work .event header strong { color:CanvasText; font-weight:600; }
+  #work .event header small { margin-left:auto; font:inherit; }
+  #work .event[data-kind=thinking] :is(strong,pre) { color:var(--muted); }
+  #work .event[data-kind=draft] strong { color:var(--amber); }
+  #work .event:is([data-kind=command],[data-kind=file],[data-kind=prompt]) strong { color:var(--ink-blue); }
+  #work .event:is([data-kind=error],[data-pass=false]) strong { color:var(--fail); }
+  #work .event[data-pass=true] strong { color:var(--pass); }
+  #work .event pre { font-size:12px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; margin-top:3px; tab-size:4; }
+  #work .event:is([data-kind=answer],[data-kind=thinking],[data-kind=prompt],[data-kind=note],[data-kind=check]) pre { font:inherit; white-space:pre-wrap; }
+  #work .event details { margin-top:3px; }
+  #work .captures { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr)); gap:10px; margin-top:7px; }
+  #work .captures img { width:100%; aspect-ratio:1.6; object-fit:contain; display:block; border:1px solid var(--line); border-radius:4px; }
+  #work figcaption { margin-top:4px; }
+  #work .event .captures { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #work .event .captures figcaption { font-size:11px; }
+  #wk-assessment { width:100%; resize:vertical; min-height:60px; margin:7px 0 4px; }
+  #wk-markers { margin:7px 0; display:grid; grid-template-columns:minmax(0,1fr) max-content; gap:3px 9px; }
+  #wk-result { white-space:pre-wrap; }
+  #wk-detail .card { background:none; border:0; padding:9px 0; }
+  #wk-detail > summary { font-weight:600; }
+  #work .theme { margin:0!important; }
+  #work footer { display:flex; gap:8px 15px; flex-wrap:wrap; align-items:center; }
+  @media(max-width:850px) {
+    #wk-layout { display:flex; flex-direction:column; gap:0; }
+    #wk-layout > * { width:100%; } #wk-rail { display:contents; }
+    #wk-board { order:2; width:100%; } #wk-score { order:3; width:100%; } #wk-detail { order:4; width:100%; }
+    #wk-streams:has(#wk-right:not([hidden])) { flex-direction:column; }
+    #wk-streams:has(#wk-right:not([hidden])) .timeline { height:33vh; }
+  }
+  @media(max-width:520px) {
+    #work { padding:10px; } #work h1 { font-size:16px; }
+    #work :is(button,select) { font-size:12px; padding:5px 6px; }
+    #work .actions { width:100%; } #work .actions button { flex:auto; }
+    #wk-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #wk-stats b { display:inline; margin-right:4px; font-size:15px; }
+    #wk-select { flex-basis:100%; max-width:none; } #wk-compare { max-width:61%; }
+    #work .timeline { height:40vh; }
+  }
+</style>
+<main id="work">
+  <header class="row spread">
+    <div class="row"><h1>a3i lab</h1><span id="wk-status" role="status">Connecting</span><span class="quiet small" id="wk-id"></span></div>
+    <div class="row actions"><button id="wk-pause" disabled>Pause before next</button><button id="wk-stop" disabled>Stop trial</button><button class="danger" id="wk-end" disabled>Stop session</button></div>
+  </header>
+  <div id="wk-ack" role="status"></div>
+  <div id="wk-current" class="row spread"><div id="wk-live"><strong id="wk-title">Private trials</strong><div id="wk-action"></div><div class="quiet small" id="wk-sandbox"></div></div>
+    <div><div id="wk-count" class="num"></div><div class="quiet small" id="wk-fresh"></div></div>
+  </div>
+  <details id="wk-note"><summary id="wk-latest">Engineering notes</summary><div id="wk-notes"></div></details>
+  <div id="wk-layout">
+    <aside id="wk-rail">
+      <div id="wk-board" class="rule"><h2>Trials by task</h2><table id="wk-matrix"><thead><tr><th>Baseline</th><th>Qwen4</th><th>Flint 1.1</th></tr></thead><tbody></tbody></table>
+        <p class="quiet small" id="wk-order">Select a result to review it. Compare with a second timeline.</p></div>
+      <div id="wk-score" class="rule" hidden><h2 id="wk-check-title">Verification</h2><div id="wk-markers"></div><p id="wk-result"></p>
+        <form id="wk-form" class="rule"><div class="row spread"><label for="wk-verdict"><strong>Your assessment</strong></label><select id="wk-verdict"><option>Unreviewed</option><option>Approve</option><option>Mixed</option><option>Reject</option></select></div>
+          <textarea id="wk-assessment" aria-label="Assessment notes" placeholder="What worked? What would you change?" rows="3" maxlength="8192"></textarea>
+          <div class="row"><button class="primary">Save assessment</button><span role="status" class="quiet" id="wk-saved"></span></div>
+        </form>
+      </div>
+      <details id="wk-detail" class="rule" hidden><summary>Request and cache details</summary></details>
+    </aside>
+    <section class="rule" id="wk-review">
+      <div class="row"><select id="wk-select" aria-label="Review trial"><option value="">Follow current trial</option></select>
+        <select id="wk-compare" aria-label="Compare trial"><option value="">Compare with…</option></select>
+        <label id="wk-toggle"><input type="checkbox" id="wk-follow" checked> Follow text</label>
+      </div>
+      <div id="wk-stats"></div><div class="small quiet" id="wk-context"></div>
+      <div id="wk-streams"><section id="wk-left"><h2></h2><div tabindex="0" aria-label="Trial timeline" class="timeline"></div><div class="captures" hidden></div></section>
+        <section id="wk-right" hidden><h2></h2><div tabindex="0" aria-label="Comparison timeline" class="timeline"></div><div class="captures" hidden></div></section></div>
+    </section>
+  </div>
+  <footer class="rule small quiet"><a href="/?bench">Ordinary bench</a><span id="wk-until"></span><span>Local only · text and stills</span></footer>
+</main>
+<script>
+// The lab mounts these controls before the shared dashboard starts its poll loop.
+(() => {
+  const el = name => document.getElementById('wk-' + name);
+  el('detail').append(document.getElementById('inference-card'), document.getElementById('cache-card'));
+  document.querySelector('#work footer').prepend(document.querySelector('.theme'));
+  const modes = {devops:'DevOps', coding:'Coding', creative:'Creative', witness:'Tool check', proof:'Isolation',
+    speed:'Speedometer', code:'Original code', profile:'Decode profile', control:'Controls', qualify:'Correctness'};
+  const names = {qwen4:'Qwen4', flint:'Flint 1.1'};
+  const label = r => [modes[r.meta.mode] || r.meta.mode, names[r.meta.key], r.meta.arm].filter(Boolean).join(' · ');
+  const headers = {'X-A3i-Witness':'dashboard'};
+  const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
+  const stat = (n, d=1) => n == null ? '–' : fmt(n,d);
+  const at = seconds => seconds == null ? '–' : clockOf(Math.max(0,seconds));
+  const options = new URLSearchParams(location.search);
+  let selection = options.get('run') || '', compare = options.get('compare') || '', session, active, picked, dirty = false;
+  let notesKey, rowsKey, metaKey, detailKey, generation = 0, busy = false, lastContact = 0;
+  const views = [el('left'),el('right')].map(element => {
+    const box = element.querySelector('.timeline');
+    for (const event of ['wheel','touchmove','keydown','pointerdown']) box.addEventListener(event, () => el('follow').checked = false, {passive:true});
+    return {element, box, gallery:element.querySelector(':scope > .captures'), seq:0, blocks:new Map()};
+  });
+  const cells = new Map();
+  for (const mode of ['devops','coding','creative']) {
+    const row = el('matrix').tBodies[0].insertRow();
+    const heading = document.createElement('th'); heading.scope = 'row'; heading.textContent = modes[mode]; row.append(heading);
+    for (const key of Object.keys(names)) {
+      const cell = row.insertCell(); cell.textContent = 'Pending'; cells.set(mode+key,cell);
+    }
+  }
+  function choose(id, second) {
+    if (dirty && picked?.id !== id && !confirm('Discard the unsaved assessment?')) { el('select').value=selection; return; }
+    if (selection !== id) dirty=false;
+    selection=id; compare=second === id ? '' : second;
+    el('select').value=id; el('compare').value=compare;
+    const params=new URLSearchParams(); if(id)params.set('run',id); if(compare)params.set('compare',compare);
+    history.replaceState(null,'',params.size?'/?'+params:'/');
+    rowsKey=null; generation++; pollWork();
+  }
+  el('select').onchange = () => choose(el('select').value, compare);
+  el('compare').onchange = () => choose(selection, el('compare').value);
+  el('follow').onchange = () => { if (el('follow').checked) for(const v of views) v.box.scrollTop=v.box.scrollHeight; };
+  function board(runs, current) {
+    const key = JSON.stringify([current,runs.map(r=>[r.id,r.state,r.verdict])]);
+    if(rowsKey === key) return;
+    rowsKey=key;
+    for (const name of ['select','compare']) {
+      const select=el(name);
+      for(const r of runs.slice(select.length-1)) select.add(new Option(`${label(r)} · ${r.id}`,r.id));
+      select.value = name==='select'?selection:compare;
+      if(name==='compare') for(const option of select.options) option.disabled=!!option.value && option.value===current;
+    }
+    for(const r of runs) {
+      const cell=cells.get(r.meta.mode+r.meta.key);
+      if (!cell || r.meta.arm!=='baseline') continue;
+      const button=document.createElement('button'); button.textContent=r.state; button.dataset.state=r.state;
+      button.setAttribute('aria-pressed',r.id===current); button.title=`${label(r)} · ${r.verdict}`;
+      button.setAttribute('aria-label',`${label(r)}: ${r.state}`);
+      button.onclick=()=>choose(r.id,compare);
+      cell.replaceChildren(button);
+    }
+  }
+  function still(id, caption) {
+    const f=document.createElement('figure'), a=document.createElement('a'), img=document.createElement('img');
+    a.href='/capture/'+id; a.target='_blank'; a.rel='noopener'; img.src=a.href; img.alt=caption; img.loading='lazy';
+    const note=document.createElement('figcaption'); note.textContent=caption;
+    a.append(img); f.append(a,note); return f;
+  }
+  const kinds={prompt:'Prompt',thinking:'Thinking',draft:'Drafting tool arguments',answer:'Answer',command:'Executing',
+    output:'Tool output',file:'File change',check:'Independent check',browser:'Browser',error:'Error',note:'Lab',request:'Private governor',
+    retry:'Retry',compaction:'Compaction',result:'Tool result',stop:'Stopped',diff:'Diff',turn:'Turn',wire:'Request settings'};
+  function append(view, r, e) {
+    const d=e.data, id=d.block && `${e.turn}:${d.block}`;
+    let item=id && view.blocks.get(id);
+    if (!item) {
+      const root=line('','event'), header=document.createElement('header'), pre=document.createElement('pre');
+      root.dataset.kind=e.kind;
+      const title=document.createElement('strong'), count=document.createElement('small');
+      header.append(Object.assign(document.createElement('span'),{textContent:at(e.t-(r.started || r.created))+(e.turn?` · T${e.turn}`:'')}),title,count);
+      root.append(header);
+      if(d.fold) {
+        const details=document.createElement('details'), summary=document.createElement('summary'); summary.textContent=d.fold;
+        details.append(summary,pre); root.append(details);
+      } else root.append(pre);
+      if (d.images?.length) {
+        const figures=line('','captures');
+        d.images.forEach((image,i)=>figures.append(still(image,['Initial','After drag','Reset'][i]||'Capture')));
+        root.append(figures); view.gallery.hidden=false;
+        view.gallery.append(still(d.images[0],`${d.title} · ${at(e.t-(r.started||r.created))} · ${d.digest?.slice(0,10)||''}`));
+      }
+      view.box.append(root); item={root,pre,title,count,n:0}; if(id) view.blocks.set(id,item);
+    }
+    if (d.pass!=null) item.root.dataset.pass=d.pass;
+    text(item.title,d.title || kinds[e.kind] || e.kind);
+    if (d.replace) { item.pre.textContent=''; item.n=0; }
+    if(e.text) {
+      if(!item.pre.firstChild) item.pre.textContent=e.text; else item.pre.firstChild.appendData(e.text);
+      item.n+=new TextEncoder().encode(e.text).length;
+    }
+    if(id) text(item.count,`${fmt(item.n)} B`);
+    view.seq=e.seq;
+  }
+  function stream(view, r, events, paired) {
+    view.element.hidden=!r && view===views[1];
+    if(view.id!==r?.id) {
+      view.id=r?.id; view.seq=0; view.blocks.clear(); view.box.replaceChildren(); view.gallery.replaceChildren(); view.gallery.hidden=true;
+    }
+    const h=view.element.querySelector('h2');
+    text(h, r ? `${label(r)} · ${r.state}`+(paired && r.metrics.rate ? ` · ${stat(r.metrics.rate)} t/s` : '') : 'Timeline');
+    if(!r) return;
+    for(const e of events) if(e.seq>view.seq) append(view,r,e);
+    if(events.length && el('follow').checked) view.box.scrollTop=view.box.scrollHeight;
+  }
+  function measures(r) {
+    if (!r) return;
+    const m=r.metrics, key=JSON.stringify([r.id,r.state,m]);
+    if (key===metaKey) return;
+    metaKey=key;
+    const measurements=[[stat(m.rate),'tok/s'],[stat(m.cost),'ms/token'],[stat(m.summarized?m.worst:m.fps),m.summarized?'FPS worst':'FPS'],[stat(m.watts),m.summarized?'W mean':'W system']];
+    el('stats').replaceChildren(...measurements.map(([v,unit])=>{const node=line(unit); node.prepend(Object.assign(document.createElement('b'),{textContent:v})); return node;}));
+    text(el('context'),[m.rateLabel,m.context!=null?`${fmt(m.context)} / 65,536 context`:null,m.cached!=null?`${fmt(m.cached)} reused`:null,
+      m.tokens!=null?`${fmt(m.tokens)} delivered`:null,m.rss!=null?`${stat(m.rss)} GiB ${m.summarized?'peak ':''}RSS`:null,
+      m.free!=null?`${stat(m.free)} GiB ${m.summarized?'least ':''}available`:null,
+      m.late!=null?`${stat(m.late)}% Chrome late reading`:null, !m.summarized && m.worst!=null?`worst ${stat(m.worst)} FPS`:null,
+      m.wall!=null?`${at(m.wall)} wall · ${at(m.awake_s)} awake`:null].filter(Boolean).join(' · '));
+    const markers=[['Load',m.load],['First stream',m.firstStream],['First executed tool',m.firstTool],['First file change',m.firstFile],
+      ['First visible render',m.firstRender],['First usable result',m.firstWorking],['Agent settled',m.settled],['Verified finish',m.verified]];
+    el('markers').replaceChildren(...markers.filter(([,v])=>v!=null).flatMap(([key,v])=>[line(key,'quiet'),line(v<60?`${fmt(v,1)} s`:at(v),'num')]));
+    const facts=r.meta.mode==='witness' && m.independent?`Tool and answer check: ${r.state}`:m.independent;
+    text(el('result'),[m.selfCheck,facts,m.outcome,m.artifact].filter(Boolean).join('\n') || 'No independent result yet.');
+    const details=JSON.stringify([m.active,m.latest,m.cache]);
+    if(details!==detailKey) {
+      detailKey=details;el('detail').hidden=!m.active&&!m.latest;
+      const live=m.active?[reading(m.active)]:[], latest=m.latest?reading(m.latest):null;
+      drawInference(live,latest); drawCache(m.cache||{},null,live,latest);
+    }
+  }
+  function drawWork(data) {
+    const {runs,now,selected,notes}=data;
+    session=data.session; active=runs.find(r=>r.id===session.active);
+    const r=runs.find(x=>x.id===selected), other=runs.find(x=>x.id===compare && x.id!==selected);
+    const closed=['ended','finished'].includes(session.state), action=active?.metrics.action;
+    text(el('status'),session.cancel?'Stopping':session.state==='paused'?'Paused before next':closed?'Closed · review':active?'Live':'Between trials');
+    el('status').className=active?'good':'';
+    text(el('id'),session.name+(session.active?' / '+session.active:''));
+    text(el('title'),active?label(active):closed?'Session closed':'Private laboratory');
+    text(el('action'),action || (closed?'Select a retained run to inspect the evidence.':'Waiting for the next action.'));
+    text(el('sandbox'),active?[active.meta.model,active.meta.thinking,active.metrics.sandbox || active.meta.sandbox,active.metrics.next].filter(Boolean).join(' · '):'');
+    const elapsed=active?.metrics.wall ?? (active?.started?Math.max(0,now-active.started):0);
+    text(el('count'),active?.started?`${at(elapsed)} wall · ${at(active.awake)} awake`+(active.metrics.wall==null?` · ${at(active.meta.limit-elapsed)} left`:''):'');
+    const lag=active?now-active.last:0, lost=active && now-active.pulse>12;
+    text(el('fresh'), active ? `${lost?'Runner silent · ':lag>25?'Quiet stream · ':''}last event ${Math.floor(Math.max(0,lag))} s ago` : `${runs.length} retained runs`);
+    el('fresh').className=lost?'bad':lag>25?'warn':'quiet small';
+    text(el('until'),closed?'Assessment remains open':`Hardware cutoff ${timeOf(session.deadline)}`);
+    el('pause').disabled=closed; text(el('pause'),session.state==='paused'?'Resume':'Pause before next');
+    el('stop').disabled=!active || !!session.cancel || closed; el('end').disabled=closed;
+    const nk=notes[0]?.t;
+    if(notesKey!==nk) {
+      notesKey=nk;const entry=n=>`${timeOf(n.t)}${n.run?' · '+n.run:''}  ${n.message}`;
+      text(el('latest'),notes.length?entry(notes[0]):'Engineering notes');
+      el('notes').replaceChildren(...notes.slice(1).map(n=>line(entry(n))));
+    }
+    board(runs,selected); el('score').hidden=!r;
+    if(picked?.id!==r?.id || (!dirty && (picked?.verdict!==r?.verdict || picked?.assessment!==r?.assessment))) {
+      el('verdict').value=r?.verdict || 'Unreviewed'; el('assessment').value=r?.assessment || ''; el('saved').textContent=''; dirty=false;
+    }
+    picked=r; measures(r);
+    stream(views[0],r,data.streams[selected]||[],!!other);stream(views[1],other,data.streams[compare]||[],!!other);
+  }
+  async function control(action,extra={}) {
+    const ack=el(action==='review'?'saved':'ack'); ack.textContent='Sending…';
+    try {
+      const response=await fetch('/control',{method:'POST',headers:{...headers,'Content-Type':'application/json'},
+        body:JSON.stringify({session:session.name,action,run:session.active,...extra})});
+      const data=await response.json(); if(!response.ok)throw Error(data.error);
+      ack.textContent=data.message; ack.className='good';
+      if(action==='review') dirty=false;
+      await pollWork();
+    } catch(e) { ack.className='bad'; ack.textContent='Not confirmed: '+e.message; }
+  }
+  el('pause').onclick=()=>control(session.state==='paused'?'resume':'pause');
+  el('stop').onclick=()=>control('stop');
+  el('end').onclick=()=>{ if(confirm('Stop this session and cancel every pending trial?')) control('end'); };
+  el('form').oninput=()=>{dirty=true;el('saved').textContent='Unsaved';if(!selection)choose(picked.id,compare);};
+  el('form').onsubmit=e=>{e.preventDefault();control('review',{run:picked.id,verdict:el('verdict').value,text:el('assessment').value});};
+  window.pollWork = async function() {
+    if(busy)return; busy=true;
+    try {
+      let more;
+      do {
+        const epoch=generation;
+        const query=new URLSearchParams({run:selection,compare,seen:views[0].id||'',cursor:views[0].seq,other:views[1].id===compare?views[1].seq:0});
+        const response=await fetch('/work?'+query,{headers,signal:AbortSignal.timeout(7000)});
+        const data=await response.json(); if(!response.ok)throw Error(data.error);
+        if(epoch!==generation)break;
+        drawWork(data);lastContact=Date.now();more=data.more;
+      } while(more);
+    } catch(e) { el('status').className='bad'; text(el('status'),`Feed lost${lastContact?' · '+at((Date.now()-lastContact)/1000):''}. Retrying`); throw e; }
+    finally {busy=false;}
+  };
+})();
+</script>

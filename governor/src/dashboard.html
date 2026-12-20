@@ -213,6 +213,7 @@
   </section>
 
 </div>
+<!-- lab:work -->
 <script>
 const $ = (id) => document.getElementById(id);
 const GOVERNOR = location.pathname.startsWith("/a3i/");  // else lab/console.py
@@ -787,6 +788,7 @@ $("next").onclick = () => showPage(page + 1);
 /* lab/console.py: /state has the run, its rows and readings, and the texts by offset. */
 const lab = { request: "", said: 0, started: 0 };
 async function pollLab() {
+  if (window.pollWork) return pollWork();
   const s = await (await fetch("/state?" + new URLSearchParams(lab))).json();
   if (s.status === "waiting") {
     $("status").textContent = "waiting";
