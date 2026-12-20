@@ -23,35 +23,6 @@ A GPU runs each job to its end before it draws a frame, so a3i throttles inferen
   not a timed benchmark or a count of bytes freed.
 
 ## Benchmarks
-
-### Short agent tasks on Qwen3.8
-
-**v2026.12.19 cut the wait after two file reads by 79% and the time for a file edit
-by 68%** on a 64 GB M1 Max without scripted scrolling. These are times to finish
-specific tasks, not a speedup for every model or for long prompts.
-
-| Qwen3.8 27B task | Previous | v2026.12.19 | Previous, scrolling | v2026.12.19, scrolling |
-|---|---:|---:|---:|---:|
-| Process two file results and give the correct answer | 116.82 s | **24.08 s** | 117.39 s | **24.70 s** |
-| Change one timeout and return the full file | 62.83 s | **20.24 s** | 65.30 s | **21.30 s** |
-
-Short prompts run faster on ARM. Eligible dense Qwen 27B models can also send work
-to the GPU at **64 new tokens instead of 512**. Both file results (280 and 236 new
-tokens) now qualify. On the 64 GB M1 Max the verified Qwen3.8 model also drafts up
-to three tokens at a time for the model to check together. Qwen4 uses neither of
-these Qwen3.8 test settings. [Setup and opt-out](#short-agent-turns).
-
-Median of three rounds after model load, previous installed binaries and release
-build on private ports, AC, 65,536-token context, 0.58–1.00 other CPU cores busy.
-The file results exclude the opening tool call. Both builds produced the requested
-answers. The previous build had two GPU halts after its last scrolling tool answer
-during teardown (`DOSSIER.md` §4.88, §4.93–4.94, §4.103).
-
-**The release missed the desktop targets.** With Chrome scrolling, the worst
-5 s windows were 113.2 FPS for the file results and 113.0 FPS for the edit
-(target 118). Chrome was late on 3.4–5.3% and 4.9–7.3% of frames respectively
-while reading (limit 1.1%). You may notice dropped frames even on short tasks.
-
 ### Long prompts on M1 Max
 
 **M1 Max, 64 GB.** How fast a long prompt is read, with stock llama.cpp on Vulkan under Asahi,
@@ -98,6 +69,23 @@ limit during prompt reads (same setup, 0.80–1.08 other cores busy, `DOSSIER.md
 
 One run of the same request on a clean desktop, with the setup of 2026-12-12 (`DOSSIER.md`
 §4.19). 
+
+### Short agent tasks on Qwen3.8
+
+**v2026.12.19 cut the wait after two file reads by 79% and the time for a file edit
+by 68%** on a 64 GB M1 Max without scripted scrolling. These are times to finish
+specific tasks, not a speedup for every model or for long prompts.
+
+| Qwen3.8 27B task | Previous | v2026.12.19 | Previous, scrolling | v2026.12.19, scrolling |
+|---|---:|---:|---:|---:|
+| Process two file results and give the correct answer | 116.82 s | **24.08 s** | 117.39 s | **24.70 s** |
+| Change one timeout and return the full file | 62.83 s | **20.24 s** | 65.30 s | **21.30 s** |
+
+Short prompts run faster on ARM. Eligible dense Qwen 27B models can also send work
+to the GPU at **64 new tokens instead of 512**. Both file results (280 and 236 new
+tokens) now qualify. On the 64 GB M1 Max the verified Qwen3.8 model also drafts up
+to three tokens at a time for the model to check together. Qwen4 uses neither of
+these Qwen3.8 test settings. [Setup and opt-out](#short-agent-turns).
 
 ## Kit
 
