@@ -1,0 +1,52 @@
+--- a/reader.py
++++ b/reader.py
+@@ -3,12 +3,45 @@
+ 
+ 
+ def read_records(chunks):
+-    """Yield valid object records in arrival order."""
++    """Yield valid object records in arrival order.
++
++    Streams: yields every complete record before pulling the next chunk,
++    keeps only the current chunk plus the open (incomplete) record, and
++    treats exhaustion of ``chunks`` as EOF.  LF delimits records (CRLF is
++    accepted); a final record without a trailing LF is processed.  Blank
++    lines, invalid UTF-8, malformed JSON and non-object values are skipped
++    as whole records; parsing resumes at the next LF.
++    """
++    pending = bytearray()  # bytes of the record currently being assembled
+     for chunk in chunks:
+-        for line in chunk.split(b'\n'):
++        pending += chunk
++        start = 0
++        while True:
++            nl = pending.find(b'\n', start)
++            if nl < 0:
++                break
++            line = bytes(pending[start:nl])
++            if line.endswith(b'\r'):  # accept CRLF
++                line = line[:-1]
++            start = nl + 1
++            if not line:  # blank line: skip
++                continue
+             try:
+                 record = json.loads(line.decode('utf-8'))
+-            except (UnicodeDecodeError, json.JSONDecodeError):
+-                continue
++            except (UnicodeDecodeError, ValueError):
++                continue  # discard the bad record as a whole
+             if isinstance(record, dict):
+                 yield record
++        if start:
++            del pending[:start]
++    # EOF: process the final record even without a trailing LF.
++    line = bytes(pending)
++    if line.endswith(b'\r'):
++        line = line[:-1]
++    if line:
++        try:
++            record = json.loads(line.decode('utf-8'))
++        except (UnicodeDecodeError, ValueError):
++            return
++        if isinstance(record, dict):
++            yield record

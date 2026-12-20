@@ -199,7 +199,7 @@ class Events:
                 if self.mode=='coding' and info['tool']=='bash' and 'unittest' in info['command']:
                     if 'Ran 4 tests' in output and 'FAILED' in output:
                         info['reproduced']=True
-                    if passed and 'Ran 4 tests' in output and re.search(r'^OK\\s*$',output,re.M):
+                    if 'Ran 4 tests' in output and 'OK' in output.splitlines():
                         t.mark('firstWorking')
                         info['suite_passed']=True
                 if self.mode=='devops' and info['tool']=='bash' and passed:
@@ -234,8 +234,6 @@ def drive(g, argv, events, bridge):
             buf=bytearray()
             while True:
                 g.check()
-                if bridge.error or events.files.error:
-                    raise bridge.error or events.files.error
                 now=time.monotonic()
                 if not events.started and now-start>45:
                     raise RuntimeError('sandbox or Pi discovery timed out')
@@ -245,6 +243,11 @@ def drive(g, argv, events, bridge):
                 if not selector.select(.2):
                     continue
                 data=os.read(proc.stdout.fileno(),65536)
+                # The filter can notice the deadline inside select() and close
+                # the stream first. Its stop takes precedence over Pi's EOF.
+                g.check()
+                if bridge.error or events.files.error:
+                    raise bridge.error or events.files.error
                 if not data:
                     break
                 volume+=len(data)

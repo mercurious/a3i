@@ -759,11 +759,17 @@ dashboard takes `?run=LABEL&compare=LABEL` or follows new trials. Select
 a row to hold the view. Scroll the timeline to stop following text. The
 comparison, assessment, stop and pause controls are outside the boxes.
 Images are inert PNGs; don't open a generated HTML file in a host browser.
-For an interactive inspection with an isolated renderer use
-`python3 scene.py preview results/.progress-work/SESSION/LABEL/final NEW_OUT`.
-This accepts real `drag X Y TO_X TO_Y`, `key r` and `shot` commands and
-prints the path of each still. No display, GPU or network access is given
-to the page. `scene.py check BUNDLE NEW_OUT` runs the controlled checks.
+For interactive inspection, `python3 viewer.py SESSION` serves the
+receiver at `http://127.0.0.1:18739/`. Open **Explore in an isolated
+browser** beside the trial assessment. The receiver checks the frozen
+digest and starts a new software Chrome only on demand, between trials.
+Drag, wheel and letter keys go in, rendered pixels come out. It stops
+on close, loss of the viewer, new inference or after three minutes. Its
+frame rate is not a desktop measurement. Without the web receiver use
+`python3 scene.py preview results/.progress-work/SESSION/LABEL/final NEW_OUT`
+with `drag X Y TO_X TO_Y`, `key r` and `shot` to save stills. No host
+display, GPU device or outside network is given to the page.
+`scene.py check BUNDLE NEW_OUT` runs the controlled checks.
 
 On this Linux host a session is named once (`python3 progress.py work
 new SESSION UTC_CUTOFF`, an ISO timestamp, **before** the handback
@@ -793,7 +799,13 @@ chat go through 18738 to 18735; port 8088 in the box is private loopback.
 No personal Pi state is used. Executed code and reviewers run in separate
 offline boxes. `result.json` has timings and grades, not a conversation.
 `workloads/` separates the seed files from the independent checks.
+`python3 workreview.py SESSION LABEL` joins the executed tool receipts
+to the frozen submission and retains the diff or scene archive.
+`python3 workresults.py SESSION` summarizes completed and incomplete
+trials by mode, including observed depth ranges. A trial can run out of
+time even when its last saved revision passes the independent checks.
 
+### Workloads and gates
 
 ```sh
 python3 run.py synthetic        # job length, priority, queue depth, crude duty cycles
