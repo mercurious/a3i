@@ -7,7 +7,9 @@ loop may call dispatch, after checking generation, scene and authorization.
 
 from dataclasses import dataclass, replace
 from functools import lru_cache
+import os
 import re
+import subprocess
 from time import monotonic
 
 import gi
@@ -43,7 +45,7 @@ def _tab_request(request, label):
 
 def ends_task(target, request):
     """Only after verification: a named tab switch is a goal, not a waypoint."""
-    return target.kind == 'confirm' or (
+    return target.kind in ('confirm', 'folder') or (
         target.kind == 'tab' and _tab_request(request, _normal(target.name)))
 
 
@@ -60,6 +62,30 @@ def _unique_path(matches, tab_only):
 def manual(text):
     """Deny known sensitive contexts, never treat absence as authorization."""
     return bool(_MANUAL.search(_normal(text).replace('_', ' ').replace('-', ' ')))
+
+
+def _folder_request(request):
+    return bool(re.fullmatch(r'(?:please )?open (?:the |this )?selected folder(?: please)?[.!?]*',
+                             _normal(request)))
+
+
+def _folder_metadata(name, label, description, state, count):
+    # Dolphin's accessible description starts with the MIME comment. Accept
+    # only the positive English folder type, never a link or an unknown type.
+    _require(count == 1 and {'active', 'selected', 'focused', 'enabled', 'showing'} <= state,
+             'Select exactly one folder in Dolphin')
+    _require(name.isprintable() and len(name) <= 100 and _normal(name) == label
+             and not manual(name), 'The outlined name does not match the selection')
+    _require(re.match(r'^,\s*Folder(?:,|$)', description, re.I),
+             'Only ordinary Dolphin folders can be opened this way')
+
+
+def _dolphin(window):
+    try:
+        return _normal(window.app) == 'dolphin' and os.path.samefile(
+            f'/proc/{window.pid}/exe', '/usr/bin/dolphin')
+    except OSError:
+        return False
 
 
 class AccessError(ValueError):
@@ -234,7 +260,7 @@ class _Read:
             raise AccessError(_missing_window())
         return active
 
-    def scan(self, window, label=None, *, tab_only=False):
+    def scan(self, window, label=None, *, tab_only=False, folder_view=False):
         # Never request text, values, descriptions, or names of text fields.
         # Incomplete walks cannot establish uniqueness or authorize visual input.
         matches = []
@@ -254,7 +280,9 @@ class _Read:
             _require(role not in ('dialog', 'alert', 'password_text') and 'modal' not in state
                      and not ('focused' in state and field),
                      'Finish the dialog or field manually')
-            if label and not field and node != window.node:
+            if folder_view and role == 'list' and 'active' in state and not field:
+                matches.append((role, path))
+            if (label or folder_view) and not field and node != window.node:
                 if role == 'page_tab' or _ACTION in self.call(node, 'GetInterfaces', 'as'):
                     name = _normal(self.name(node))
                     _require(name not in ('allow', 'grant access', 'authorize', 'authenticate',
@@ -267,6 +295,21 @@ class _Read:
             pending.extend(path + (child,) for child in children)
         _require(self.window(window.root, window.node) == window, 'The active window changed')
         return _unique_path(matches, tab_only)
+
+    def folder(self, path, label):
+        view = path[-1]
+        _require(self.role(view) == 'list' and {'active', 'enabled', 'showing'} <= self.state(view)
+                 and _SELECTION in self.call(view, 'GetInterfaces', 'as'),
+                 'Focus the folder list in Dolphin')
+        count = self.prop(view, 'NSelectedChildren', _SELECTION)
+        _require(count == 1, 'Select exactly one folder in Dolphin')
+        item = self.call(view, 'GetSelectedChild', '(so)', _SELECTION, GLib.Variant('(i)', (0,)))
+        _require(item[0] == view[0] and self.prop(item, 'Parent') == view
+                 and self.role(item) == 'list_item', 'The folder selection changed')
+        state, name = self.state(item), self.name(item)
+        _folder_metadata(name, label, self.prop(item, 'Description'), state, count)
+        _require(_normal(self.name(view)) != label, 'I couldn’t distinguish these folders')
+        return Target('folder', name, state, 'list_item', path + (item,))
 
     def target(self, path, label):
         _require(len(path) >= 2)
@@ -306,6 +349,21 @@ def resolve(window, label, request):
     read = _Read()
     _require(read.active() == window, 'The active window changed')
     key = _normal(label)
+    if _folder_request(request):
+        _require(_dolphin(window), 'Use this command in Dolphin')
+        # Read the actual KDE preference again after confirmation. A second
+        # click on a single-click desktop could land in the newly opened view.
+        try:
+            mode = subprocess.run(['kreadconfig6', '--file', 'kdeglobals', '--group', 'KDE',
+                                   '--key', 'SingleClick', '--default', 'false'],
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                  timeout=1, check=True).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            raise AccessError('Could not check Dolphin’s click setting') from None
+        _require(mode == b'false', 'Open this folder manually in single-click mode')
+        view = read.scan(window, folder_view=True)
+        _require(view, 'Focus the folder list in Dolphin')
+        return read.folder(view, key)
     tab_only = _tab_request(request, key)
     path = read.scan(window, key, tab_only=tab_only)
     if path is None:
@@ -336,6 +394,13 @@ def current(window):
     return _Read(0.075).window(window.root, window.node) == window
 
 
+def folder_current(window, target):
+    read = _Read(0.075)
+    return (_dolphin(window) and target.kind == 'folder'
+            and read.folder(target.path[:-1], _normal(target.name)) == target
+            and read.window(window.root, window.node) == window)
+
+
 def dispatch(window, target):
     """No walks here: recheck the exact worker-resolved chain and action only."""
     _require(target.path and target.path[0] == window.node and not manual(target.name))
@@ -354,11 +419,16 @@ def dispatch(window, target):
 
 
 def _same_destination(window, current, target):
-    # Selecting a folder tab can change the caption, never the process or
-    # accessible window. Only allow this after dispatch, not during approval.
-    if target.kind == 'tab':
+    # Navigating into a folder or changing tabs can update the caption.
+    # The process and accessible window must still be identical.
+    if target.kind in ('tab', 'folder'):
         window = replace(window, title=current.title)
     return current == window
+
+
+def _opened_folder(window, current, target, view, name):
+    return (_same_destination(window, current, target) and window.title != current.title
+            and view == target.path[:-1] and _normal(name) == _normal(target.name))
 
 
 def verified(window, target, request):
@@ -371,6 +441,13 @@ def verified(window, target, request):
         if not _same_destination(window, current, target):
             return None
         key = _normal(target.name)
+        if target.kind == 'folder':
+            if not _folder_request(request) or not _dolphin(current):
+                return None
+            view = read.scan(current, folder_view=True)
+            if not view or not _opened_folder(window, current, target, view, read.name(view[-1])):
+                return None
+            return current
         if read.scan(current, key, tab_only=_tab_request(request, key)) != target.path:
             return None
         node = target.path[-1]

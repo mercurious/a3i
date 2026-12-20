@@ -90,7 +90,7 @@ class Turn:
         if self.pending or (approval and dest != approval[2]):
             raise ValueError('Destination changed')
         if dest.target.kind not in ('tab', 'expand'):
-            if dest.target.kind not in ('visual', 'confirm') or not approval:
+            if dest.target.kind not in ('visual', 'confirm', 'folder') or not approval:
                 raise ValueError('A new confirmation is required')
             if approval[3] is not frame:
                 raise ValueError('The reviewed frame was replaced — ask again')

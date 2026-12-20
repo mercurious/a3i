@@ -738,7 +738,7 @@ if [ -z "$CARGO" ]; then
 fi
 
 if [ "$WINGSUIT" != 0 ]; then
-    for pkg in qt6-qtdeclarative-devel qt6-qtwayland layer-shell-qt xdg-desktop-portal-kde \
+    for pkg in qt6-qtdeclarative-devel qt6-qtwayland layer-shell-qt xdg-desktop-portal-kde kf6-kconfig \
         python3-gobject-base python3-pillow at-spi2-core pipewire-gstreamer \
         gstreamer1-plugins-base libei pulseaudio-utils binutils; do
         rpm -q "$pkg" >/dev/null 2>&1 || add_pkg Wingsuit "$pkg"

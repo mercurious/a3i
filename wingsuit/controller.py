@@ -425,15 +425,17 @@ class Controller:
                   lambda target: self.target(frame, target, box, say), access=True)
 
     def target(self, frame, target, box, effect):
+        if target.kind == 'folder':
+            effect = f'Double-click to open the selected folder “{target.name}”'
         dest = Destination(self.window, target, self.geometry, self.strip, self.model.id,
                            self.model.session, box, effect, self.transcript, len(self.steps) + 1)
         if target.kind in ('tab', 'expand'):
             self.prepare(dest, frame)
             return
-        if target.kind == 'visual' and not (self.pointer and self.pointer.ready):
+        if target.kind in ('visual', 'folder') and not (self.pointer and self.pointer.ready):
             self.fail('No matching pointer — choose this control manually')
             return
-        if not policy.clear_effect(target, effect):
+        if target.kind != 'folder' and not policy.clear_effect(target, effect):
             self.fail('Unclear effect — choose this control manually')
             return
         def propose(fresh):
@@ -471,11 +473,14 @@ class Controller:
             except ValueError as exc:
                 self.fail(str(exc))
                 return
-            if dest.target.kind == 'visual':
-                if not self.pointer or not policy.current(dest.window) or not self.turn.live(gen):
-                    self.fail('The pointer or active window changed — ask again')
+            if dest.target.kind in ('visual', 'folder'):
+                folder = dest.target.kind == 'folder'
+                valid = (policy.folder_current(dest.window, dest.target) if folder
+                         else policy.current(dest.window))
+                if not self.pointer or not valid or not self.turn.live(gen):
+                    self.fail('The pointer, selection or active window changed — ask again')
                     return
-                self.pointer.click(dest.box)
+                self.pointer.click(dest.box, double=folder)
             else:
                 policy.dispatch(dest.window, dest.target)
         except policy.AccessError as exc:
@@ -490,15 +495,17 @@ class Controller:
         later(350, lambda: self.turn.live(gen) and self.capture(lambda after: self.verify(dest, fresh, after)))
 
     def verify(self, dest, before, after):
+        failure = ('I couldn’t verify that Dolphin opened the folder. Check the location bar.'
+                   if dest.target.kind == 'folder' else UNVERIFIED)
         if before.same(after):
-            self.finish(UNVERIFIED)
+            self.finish(failure)
             return
         def checked(window):
             if window is None:
-                self.finish(UNVERIFIED)
+                self.finish(failure)
                 return
             self.window = window
-            verb = {'tab': 'Selected', 'expand': 'Expanded'}.get(dest.target.kind, 'Changed')
+            verb = {'tab': 'Selected', 'expand': 'Expanded', 'folder': 'Opened'}.get(dest.target.kind, 'Changed')
             self.steps.append(f'{verb} {dest.target.name}')
             if policy.ends_task(dest.target, dest.request) or len(self.steps) == 6:
                 self.finish(self.steps[-1], speak=True)

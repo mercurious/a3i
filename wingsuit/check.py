@@ -157,8 +157,25 @@ def offline():
     turn.authorize(gen, nav, dark, dark)
     refused(turn.authorize, gen, replace(nav, step=2), dark, dark)
     # At 1.5× scale the last protected pixel is 240 native pixels to the left.
-    folder = replace(dest, target=policy.Target('confirm', 'Pictures', frozenset({'selected'}), 'list_item'),
-                     request='Open the selected folder', effect='Open Pictures')
+    state = frozenset({'active', 'enabled', 'selected', 'showing', 'focused'})
+    path = (window.node, ('app', '/list'), ('app', '/item'))
+    folder = replace(dest, window=window, target=policy.Target('folder', 'Pictures', state, 'list_item', path),
+                     request='Open the selected folder', effect='Double-click to open the selected folder “Pictures”')
+    assert policy._folder_request('Open the selected folder.')
+    assert not policy._folder_request('Open the selected file')
+    assert not policy._folder_request('Delete the selected folder')
+    for description in (', Text File', ', link to Folder at /tmp', 'hidden, Folder', '', ', Folder shortcut'):
+        refused(policy._folder_metadata, 'Pictures', 'pictures', description, state, 1)
+    for name, flags, count in [('Other', state, 1), ('Pictures', state - {'selected'}, 1),
+                               ('Pictures', state, 2), ('Pictures', state, 0)]:
+        refused(policy._folder_metadata, name, 'pictures', ', Folder', flags, count)
+    opened = replace(window, title='Pictures — Dolphin')
+    assert policy._opened_folder(window, opened, folder.target, path[:-1], 'Pictures')
+    assert not policy._opened_folder(window, opened, folder.target, path[:-1], 'Other')
+    assert not policy._opened_folder(window, window, folder.target, path[:-1], 'Pictures')
+    assert not policy._opened_folder(window, opened, folder.target, path[:-2], 'Pictures')
+    assert not policy._opened_folder(window, replace(opened, pid=0), folder.target, path[:-1], 'Pictures')
+    refused(turn.authorize, turn.invalidate('act'), folder, dark, dark)
     for changed in (border, light):
         gen = turn.invalidate('act')
         refused(turn.propose, gen, folder, dark, changed)

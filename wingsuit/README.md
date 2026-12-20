@@ -44,6 +44,8 @@ XDG_CONFIG_HOME="$T/test-config" "$T/app/llamatalk/models.sh" fetch --dir "$LLAM
 
 **Confirm once** checks the same active window, control, request and display mapping. Both named actions and image-only clicks require identical pixels in the marked area and a 160-logical-pixel border, clipped to the display. Changes farther away can go unnoticed. Cancel if the surrounding task or destination has changed.
 
+**“Open the selected folder”** in Dolphin is a separate confirmed double-click on a double-click desktop. Select one ordinary folder in the file list. Wingsuit checks its accessible name and English folder type, rejects links and multiple selections, and shows the double-click explicitly. Check the outline before confirming: the click goes to its centre. A changed caption and the matching destination in the same file list are required for a verified result. No automatic retry.
+
 Delegation needs the target application to expose its active window through desktop accessibility (AT-SPI). If it is off, enable accessibility in Plasma before trying **Hold to act**. This is a desktop-wide setting that lets other local accessibility clients inspect controls too. Wingsuit never turns it on automatically. Focus the target window first; a global hold shortcut lets you keep focus there.
 
 ## Supervised acceptance only

@@ -158,7 +158,7 @@ class Pointer:
         notify()
         return False
 
-    def click(self, box):
+    def click(self, box, *, double=False):
         if (not isinstance(box, (tuple, list)) or len(box) != 4
                 or any(type(n) not in (int, float) for n in box)):
             raise ValueError('Invalid pointer target')
@@ -176,12 +176,15 @@ class Pointer:
         try:
             lib.ei_device_pointer_motion_absolute(device, x, y)
             lib.ei_device_frame(device, lib.ei_now(self._context))
-            try:
-                lib.ei_device_button_button(device, _BTN_LEFT, True)
-                lib.ei_device_frame(device, lib.ei_now(self._context))
-            finally:
-                lib.ei_device_button_button(device, _BTN_LEFT, False)
-                lib.ei_device_frame(device, lib.ei_now(self._context))
+            # One confirmed gesture at one position. Never retry a click
+            # based on a missing visual result.
+            for _ in range(2 if double else 1):
+                try:
+                    lib.ei_device_button_button(device, _BTN_LEFT, True)
+                    lib.ei_device_frame(device, lib.ei_now(self._context))
+                finally:
+                    lib.ei_device_button_button(device, _BTN_LEFT, False)
+                    lib.ei_device_frame(device, lib.ei_now(self._context))
         finally:
             lib.ei_device_stop_emulating(device)
 
