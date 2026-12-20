@@ -106,7 +106,7 @@ Note: README "Build" mirrors `install.sh`; change both together. `patch/README.m
 
 ## Important Files
 
-- **Next sprint: desktop responsiveness.** Start at `DOSSIER.md` §13.2, §13.4. The owner approved shipping `v2026.12.19` despite the desktop miss (§4.101–4.108), not lowering the bars. The one-session run approval is **spent**. No standing approval for more runs, installation changes, pushes or tags. Completed benchmarks are evidence, not startup commands.
+- **Qwen4 handback.** Start at `DOSSIER.md` §13.5, §13.4. The 12-19 and 12-20 one-session run approvals are **spent**. No standing approval for more runs, installation changes, pushes or tags. The `v2026.12.19` desktop exception is not a lower bar. The private `--b3`, `--experts` and `--local` policies (§4.109–4.116) are not release settings. Completed benchmarks are evidence, not startup commands. §14 is a separate offline plan.
 - **Short turns**: `A3I_DENSE_SHORT=1` lowers the default 512 floor to 64 only on the matching dense hybrid worker. `A3I_MTP=1` selects three embedded proposals in the preset only for the verified Qwen3.8 file on M1 Max with 64 GB. `A3I_SLOT_BRANCH=1` can include one earlier longer conversation when saving a text slot; disk storage remains opt-in. Keep `install.sh`'s `qwen38`, `systemd/a3i-presets` and `lab/parity.py` on the same GGUF.
 
 - `governor/src/main.rs` — the whole governor (`Config`, `pattern()`, `ctl_*`, `Governor`, `idle_watch`, `forward`, `run`).

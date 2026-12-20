@@ -6330,7 +6330,7 @@ and `wall_ms` within 0.73 ms of client finish across all 48 requests.
 | Scroll 512 | 10.94 / 11.31 / 12.38 / 12.51 | 7.02 / 8.18 | 2.71 / 3.03 | 20.40 / 3.59 | 30.2 / 15.6 |
 | Scroll 128 | 3.43 / 3.82 / 4.95 / 5.09 | 3.30 / 4.46 | 2.81 / 3.12 | 9.14 / 3.66 | 67.4 / 15.3 |
 
-- **42.5% / 47.1% less elapsed on the returns**, 30.5% / 34.3%
+- **42.4% / 47.1% less elapsed on the returns**, 30.5% / 34.3%
   including the opening. Rates count 616 evaluated positions and
   56 generation intervals for 59 samples. No gain from shorter output.
   The smallest turn went the other way: 2.97 → 3.15 s clean. No
@@ -6587,6 +6587,90 @@ Worker queue ≤0.24 ms over a sequence's returns.
   while reading **293/11,499 → 304/9,947** (2.55 → 3.06%).
   No rounding the frame gate and no permission to ship.
 
+### 4.116 Cold check of the private short-graph candidate
+
+12-20 12:19–12:36. `BENCH_ROUTER=local-private python3 bench.py run
+2026-12-20-local`, `lab/results/bench/`. §4.115's build, 65,536,
+one worker, fixed active 8 ms. AC, both Tern pages open, Reduce Motion
+on. Three cold requests per model and desktop block, one warm-up per
+model apart. Medians of rates and Chrome late fraction reading; lowest
+eligible five-second FPS per phase. Shares of the same block in
+§4.101, **not** a simultaneous control.
+
+| Model, block | Prompt / generation t/s | Of §4.101 | Worst FPS read / generation | Chrome late | Other cores | Least available GiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Gemma clean | 312.1 / 20.0 | 98.6 / 101.5% | 115.73 / 119.90 | – | 0.47–0.55 | 46.68 |
+| Gemma scroll | 321.0 / 19.8 | 109.8 / 108.1% | 117.81 / 119.98 | 2.8% | 0.66–0.79 | 46.11 |
+| Inkling clean | 107.4 / 7.0 | 100.8 / 99.7% | 112.22 / 116.60 | – | 0.68–0.74 | 21.91 |
+| Inkling scroll | 106.2 / 6.6 | 105.4 / 99.7% | 117.11 / 116.10 | 1.3% | 0.88–0.96 | 21.22 |
+| Qwen4 clean | 202.6 / 15.2 | 100.6 / 95.6% | 110.03 / 114.82 | – | 0.70–0.78 | 16.57 |
+| Qwen4 scroll | 201.7 / 15.2 | 106.0 / 98.1% | 109.51 / 118.53 | 6.8% | 0.89–1.03 | 16.09 |
+
+**18/18** at the original lengths (6,792 + 512, 3,393 + 192,
+3,046 + 192), no cached prompt tokens. Both lab flags only in
+Qwen4's worker. Its four-token tails had one CPU split, not the
+3,042-position batch. Do not attribute differences on Gemma or
+Inkling to the new decision. No GPU halt, fault, timeout, OOM or
+suspend. **All three miss desktop.** No requests through the
+installed workers: the private regression deliberately omits the
+installed block. The full §12.5 release gate is unverified; the known
+failure already holds the speed work back.
+
+### 4.117 Private Qwen4 return and handback
+
+12-20 12:37–12:39. One functional check of the actual `a3i-preview
+--continuity --remember` launcher on AC, both dashboards shown,
+normal idle detection (16 ms after 10 s), temporary `XDG_CACHE_HOME`,
+8 GiB private cache. No timed A/B or frame claim. `continuity-eject/`
+in `lab/results/b7/`. The enclosing counter read 3.18 cores; it
+includes the still-running launcher's children, **not** an estimate
+of background work alone.
+
+1. On an empty private router, stream §4.109's opening request.
+   `missing`, `cold`, 2,076 evaluated, correct `inspect(/lab)`.
+   Eject with `POST /models/unload` through the private governor.
+   Save 2,100 positions, 318,507,152 bytes, 174 ms.
+2. Submit the inventory result with **no explicit load**. Automatic
+   load 14,465 ms, disk restore 635 ms, worker queue 0.031 ms,
+   2,100 matched and reused from disk, 335 evaluated, zero reread.
+   Same observed session. Governor first tool output 25,219 ms,
+   client complete arguments at 26,225 ms, correct `inspect(/lab/cache)`
+   through stream end at 26,342 ms. In this request the load cost
+   more than the 9,756 ms read, despite a successful restore.
+3. Interrupt the launcher. Exit 0, one new private 460,060,648-byte
+   file, mode 0600, no partial. Remove the disposable trial home.
+   `local-agreement/dense.log`: 598,284 original dense outputs also
+   matched bitwise against the final lab CPU with the routed flag on.
+
+**Machine account.** `lab/results/b7/dec20-session/{clock.json,live.log,
+drain.log}` and each command's log there. Continuous clock, EST, AC.
+11:15:12.728 start (monotonic 5,560.571); 12:45:12.728 deadline
+(10,960.571). The installed worker was idle with a previous task,
+**no slot directory or saved files** and persistence already set to
+32 GiB. 13.96 GiB available, not enough for another 36 GB model.
+Recreated the missing private path, asked the installed governor to
+save the resident state once and checked a new file was present before
+releasing the worker. No benchmark requests through the installation.
+No existing file replaced, read for testing or deleted. No conversation
+used as a fixture. The checkpoint is not recovery of the earlier purge.
+
+| Elapsed, approximate | Use |
+|---|---|
+| 0–22 min | Preserve the idle model, control, product comparison, placements, two orders, third rounds, Chrome and frame-cycle join |
+| 22–23 min | Disposable cache failure and recovery checks |
+| 23–64 min | Isolated builds, selector and CPU alternatives, agreement, complete tasks, analysis and troubleshooting |
+| 64–82 min | Three-model private cold regression |
+| 82–84 min | Qwen4 return, compatibility, shutdown and reloading the idle model |
+
+At 12:39:14 Qwen4 loaded again, no active requests. Same service PIDs,
+same installed completion cursor, 32 GiB limit and one 3,270,081,260-byte
+checkpoint. No owner prompt sent to force restoration. Available
+17.24 GiB, swap used 31.0 → 141.4 MiB. Zero GPU halt, fault or timeout
+lines, zero OOM kills or suspends throughout. Private listeners drained,
+console and temporary screen inhibitor stopped; installed governor and
+dashboard still up. Including cleanup, **5,057.54 s (84 min 18 s)**,
+342.46 s to spare. **Authorization spent.** No deployment, tag or push.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6723,12 +6807,14 @@ decode runs unpaced (§4.9).
 | Corrected Gate 4 replay | **36/36 correct, frames failed** (§4.107). | Matching histories, same output, queue apart, both reuse modes with and without Chrome | Keep the receipts, not just a textual claim of prior tool use. |
 | Draft without early offload | **All six edits correct, frames failed** (§4.108). | No paced submits, 1.3–1.8% late reading, 114.8 FPS worst | A slower option with less scrolling loss, not a release. |
 | B3 short Qwen4 placement | **57/57 CPU matches; both types of products moved** (§4.109). | Exact prefixes from the sysop loop, scheduler assignments, no speed inferred from submits | Other operations changed even below the lower floor. |
-| B3 Qwen4 at 128 | **48/48 correct, returns 42.5 / 47.1% sooner, desktop failed** (§4.110). | Three rounds each, ≥5% less elapsed, ≥118 FPS worst, ≤1.1% late Chrome frames reading | Keep 512 installed; 4.11% late reading the returns at 128. |
+| B3 Qwen4 at 128 | **48/48 correct, returns 42.4 / 47.1% sooner, desktop failed** (§4.110). | Three rounds each, ≥5% less elapsed, ≥118 FPS worst, ≤1.1% late Chrome frames reading | Keep 512 installed; 4.11% late reading the returns at 128. |
 | B9 sysop cycle | **138/138 late probe updates sent early** (§4.111). | Client send against predicted refresh; distinguish feedback receipt | Missing compositor, render and scanout times. |
 | B6 storage loss | **Private restart, failure, recovery, source and missing data passed** (§4.112). | No lost inference, honest retention counts, disk off respected, no diagnostic texts | Deleted state cannot be reconstructed without history. |
 | B3 private worker selection | **Six loads correct, 57 CPU matches, neither faster policy met Chrome** (§4.113). | Same sysop task on selected 128 and six-thread short host reads | No global threshold or thread change. |
 | B3 routed ARM products | **79,298,560 bitwise matches, speed screen passed; desktop failed** (§4.114). | Same 59 output tokens on the returns with four batch threads | Check the remaining non-product GPU work separately. |
 | B3 local graph | **32/32 correct; 9.5% shorter returns, desktop failed** (§4.115). | Check actual CPU splits, complete tool arguments, full task, pooled and individual Chrome reads | 117.694 FPS without paced work is not 118. Keep lab-only. |
+| B3 private cold | **18/18 lengths, all three missed desktop** (§4.116). | Clean and scroll on local graph candidate, no installed worker requests | Full release qualification not run. |
+| Qwen4 disk return | **Correct** (§4.117). | Eject and automatic load, 2,100 reused, 335 evaluated, correct arguments | Not a speed comparison. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
@@ -8101,6 +8187,53 @@ pacer. Do not repeat §4.42's fixed gap. Compare any adaptive policy against
 the shipped active and idle budgets at equal work, including a cold first
 visit, a return and a foreground GPU workload. A faster answer that stalls
 the desktop is not a win.
+
+### 13.5 Qwen4 sysop handoff
+
+**The one-session 12-20 run authorization is spent.** §§4.109–4.117
+record the controls, rejected settings, private regression and shutdown.
+Review the storage and telemetry changes independently. Keep every
+speed policy in the lab; no new desktop exception and no release approval.
+
+12-20. **Keep reliability and speed separate.** The governor changes
+and missing-path fix belong together (§4.112). No model, cache-limit,
+service, driver, kernel or pacing default changed. A missing directory
+no longer blocks a worker. A saved file is not a backup. If the file
+or its compatible build disappears, the client must provide history.
+Check `/a3i/requests` for `disk_restore`, `source`, `matched`, `reused`,
+`read`, `reread`, `tool_result`, `first_ms`, `first_kind`,
+`first_tool_ms` and `wall_ms`. See [the governor's examples](governor/README.md#why-was-my-last-tool-turn-slow).
+
+- **B3, no production switch.** With the original worker and a lower
+  inherited floor, time after a tool result fell substantially, not
+  because more tokens were reused or fewer were written (§4.110).
+  The 78-position graph still had CPU products but its other work
+  changed. Do not copy the lower floor into the unit. The model-bound
+  selector reproduced the direction and failed Chrome (§4.113).
+- **ARM.** Grouping work within each expert kept the outputs bitwise
+  identical (§4.114). Allowing no optional weight offload on the
+  short graph lowered the pooled late fraction in the screen, not
+  consistently the wall compared with grouping alone. The combined
+  policy got closest to the intended experience on the scrolling
+  returns (§4.115). It did not fix opening reads or qualify for release.
+  The 65,536 engine here saw a 2,076–2,767-token synthetic conversation,
+  not the owner's history and not a claim at 60,000 tokens.
+- **B9.** No evidence for a fixed gap, another dispatch cut or a
+  decode campaign. First join a sent probe update to KWin's selected
+  refresh, scene/render start and completion, fence readiness and
+  scanout. Can we account for the missed updates on a short CPU
+  graph separately from the GPU-heavy opening? §4.111 only establishes
+  the client side. A capture needs the owner's permission and a useful
+  locally available clock join. Stop if those events cannot be joined,
+  or on the first new GPU fault, halt, timeout or OOM. No justification
+  for an unattended eight-hour sweep before that. Keep the same calls,
+  output lengths, Chrome foreground and §11.4/§12.5 bars. §14 is a
+  separate offline track.
+
+[Private turn and recovery previews](lab/README.md#private-turn-and-recovery-previews).
+The lab flags, builds and private ports are not part of the installer.
+Stopping the preview is rollback; no unit edits. No live benchmarks
+are authorized by these instructions.
 
 ## 14. Hardware calibration and the a3i agent skill
 

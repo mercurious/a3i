@@ -2,10 +2,10 @@
 
 Instruments and raw data behind `../DOSSIER.md`. Unprivileged; nothing here installs anything.
 
-The owner's 2026-12-19 full-steam-ahead run approval is **spent**.
-See [`../DOSSIER.md` §13.2](../DOSSIER.md#132-b7-dense-products-and-the-driver)
-for the 12-19 release exception and the remaining desktop work. The
-commands below record the method, not permission to start another run.
+The 12-19 and 12-20 one-session run approvals are **spent**.
+See [`../DOSSIER.md` §13.5](../DOSSIER.md#135-qwen4-sysop-handoff)
+for the Qwen4 handoff and remaining desktop work. The commands below
+record the method, not permission to start another run.
 
 ## Build
 
@@ -1120,6 +1120,8 @@ says where.
 | `results/b7/sysop-{build,products,select,policies}/` | 12-20 11:38–11:51 | `../DOSSIER.md` §4.113. AC, 0.36–1.11 other cores. Build error then 57 matches, six loads, control / six threads on short reads / earlier offload and reverse. Both faster, Chrome missed. Dashboard tab changed by postflight, still open. |
 | `results/b7/expert-{panel,agreement,screen}/` | 12-20 11:52–12:02 | `../DOSSIER.md` §4.114. AC, 0.12–1.06 other cores. Bad case delimiter stopped the first CPU reference. Corrected: 79,298,560 bitwise matches, faster routed products and sysop returns, missed desktop. |
 | `results/b7/local-{agreement,screen,third}/` | 12-20 12:06–12:19 | `../DOSSIER.md` §4.115. AC, 0.24–1.32 other cores. Decline optional weight offload on the selected short graphs, one CPU split each. 32/32 correct, faster than control, desktop still missed. |
+| `results/bench/2026-12-20-local*` | 12-20 12:19–12:36 | `../DOSSIER.md` §4.116. AC, 0.47–1.03 other cores, 18 uncached requests through the private router. Three models, three rounds, clean and scrolling; no installed block. All missed desktop. |
+| `results/b7/{continuity-eject,dec20-session}/`, `local-agreement/dense.log` | 12-20 11:15–12:39 | `../DOSSIER.md` §4.117. AC. Private Qwen4 return via the launcher, 3.18 cores including the launcher and its children. Original dense outputs, session and safety record. No installed inference. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 
