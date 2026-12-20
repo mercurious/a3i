@@ -44,18 +44,43 @@ model_bytes() {   # the GGUF files of one model, without a projector
     fi | awk '{ sum += $1 } END { printf "%d\n", sum }'
 }
 
+# Only the measured 64 GB M1 Max with the default hybrid floor.
+measured_host() {
+    [[ ${GGML_OP_OFFLOAD_MIN_BATCH:-512} == 512 ]] &&
+        grep -zFxq 'apple,t6001' /sys/firmware/devicetree/base/compatible &&
+        awk '/^MemTotal:/ { ok = $2 >= 56 * 1048576 } END { exit !ok }' /proc/meminfo
+}
+
+has_digest() {
+    local digest
+    digest=$(sha256sum <"$1") || return 1
+    [[ ${digest%% *} == "$2" ]]
+}
+
 # An MTP preset is a promise that this exact file has the tested head.
-# A different quant, a second GGUF or an unsupported machine stays draft-free.
 native_head() (
-    local file=$1/Qwen3.8-27B-UD-Q4_K_XL.gguf digest
-    [[ ${A3I_MTP:-0} == 1 && ${GGML_OP_OFFLOAD_MIN_BATCH:-512} == 512 && -f $file ]] || return 1
-    grep -zFxq 'apple,t6001' /sys/firmware/devicetree/base/compatible || return 1
-    awk '/^MemTotal:/ { exit !($2 >= 56 * 1048576) }' /proc/meminfo || return 1
+    [[ ${A3I_MTP:-0} == 1 ]] || return 1
+    measured_host || return 1
     shopt -s nullglob dotglob nocaseglob
     local files=("$1"/*.gguf)
-    [[ ${#files[@]} == 1 && $(stat -Lc %s "$file") == 17659407264 ]] || return 1
-    digest=$(sha256sum <"$file") || return 1
-    [[ ${digest%% *} == 2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211 ]]
+    local file=$1/Qwen3.8-27B-UD-Q4_K_XL.gguf
+    [[ ${#files[@]} == 1 && -f $file && $(stat -Lc %s "$file") == 17659407264 ]] || return 1
+    has_digest "$file" 2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211
+)
+
+# The router matches this path against the actual first shard after merging
+# presets. Neither the directory name nor a quantization label is enough.
+qwen4_short() (
+    measured_host || return 1
+    shopt -s nullglob dotglob nocaseglob
+    local files=("$1"/*.gguf)
+    local first=$1/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
+    local second=$1/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf
+    [[ ${#files[@]} == 2 && -f $first && -f $second &&
+        $(stat -Lc %s "$first") == 24719106144 && $(stat -Lc %s "$second") == 11520258240 ]] || return 1
+    has_digest "$first" df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6 || return 1
+    has_digest "$second" 419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4 || return 1
+    printf 'a3i-qwen4-short = %s\n' "$first"
 )
 
 tmp=$out.$$
@@ -76,6 +101,8 @@ tmp=$out.$$
                 printf '\n[%s]\nngl = 0\nb = 4096\nub = 4096\nt = %s\ntb = %s\n' "$name" "$threads" "$batch_threads"
                 if [[ $name == Qwen3.8-27B-GGUF ]] && native_head "$path"; then
                     printf 'spec-type = draft-mtp\nspec-draft-n-max = 3\n'
+                elif [[ $name == Qwen4-35B-A3B-GGUF && ${A3I_QWEN4_SHORT:-0} == 1 ]]; then
+                    qwen4_short "$path" || printf 'a3i-presets: Qwen4 short offload not selected; keeping the configured threshold\n' >&2
                 fi
             fi
         done

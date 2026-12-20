@@ -43,6 +43,10 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Added
 
+- [Experimental Qwen4 short offload](README.md#qwen4-short-offload) on the 64 GB
+  M1 Max. `A3I_QWEN4_SHORT=1` lets the verified hybrid worker offload from 128
+  positions. The default stays 512: the faster setting missed both desktop targets.
+
 - Agents can identify tool-result turns, first tool output, matching tokens reread
   and disk restore outcomes in [the local request history](governor/README.md#why-was-my-last-tool-turn-slow),
   even with dashboard texts off.
@@ -55,6 +59,25 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 As with other server rebuilds, old slot files do not match the new build.
 Keep your chat history: the first turn after updating can require a full read.
+
+### Measured
+
+Qwen4 synthetic disk audit, from the first tool result through the correct
+proposal. M1 Max 64 GB, AC, 0.52–1.19 other cores, private router, 65,536
+context, active 8 ms budget. Three rounds per cell, median times, worst
+eligible FPS and pooled late frames on the returns. All 48 replies correct
+with identical output lengths (`DOSSIER.md` §4.109–4.110).
+
+| Desktop | Threshold | Next call ready | Three returns | Worst FPS | Chrome late reading |
+|---|---:|---:|---:|---:|---:|
+| Clean | 512 | 11.34 s | 22.53 s | 114.50 | – |
+| Clean | 128 | 4.91 s | 12.97 s | 115.11 | – |
+| Scrolling | 512 | 12.38 s | 24.36 s | 119.11 | 0.62% |
+| Scrolling | 128 | 4.95 s | 12.88 s | 116.21 | 4.11% |
+
+These are threshold comparisons, not a new long-prompt baseline. The
+three-model cold check in §4.116 was for a different CPU experiment, not
+this option. The 128 setting has not passed full release qualification.
 
 ## 2026-12-19
 

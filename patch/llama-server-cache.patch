@@ -1,5 +1,5 @@
 diff --git a/common/arg.cpp b/common/arg.cpp
-index 7b9db42..e102652 100644
+index 7b9db42..8b94939 100644
 --- a/common/arg.cpp
 +++ b/common/arg.cpp
 @@ -3683,10 +3683,14 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
@@ -19,6 +19,31 @@ index 7b9db42..e102652 100644
              // if doesn't end with DIRECTORY_SEPARATOR, add it
              if (!params.slot_save_path.empty() && params.slot_save_path[params.slot_save_path.size() - 1] != DIRECTORY_SEPARATOR) {
                  params.slot_save_path += DIRECTORY_SEPARATOR;
+@@ -4883,6 +4887,12 @@ void common_params_add_preset_options(std::vector<common_arg> & args) {
+         [](common_params &, const std::string &) { /* unused */ }
+     ).set_env(COMMON_ARG_PRESET_DEDUP_CACHE_MODELS).set_preset_only());
+ 
++    args.push_back(common_arg(
++        {"a3i-qwen4-short"}, "PATH",
++        "first shard of the hybrid Qwen4 model verified for earlier offload by a3i-presets",
++        [](common_params &, const std::string &) { /* consumed by the router, not a worker argument */ }
++    ).set_env(COMMON_ARG_PRESET_QWEN4_SHORT).set_preset_only());
++
+     // args.push_back(common_arg(
+     //     {"pin"},
+     //     "in server router mode, do not unload this model if models_max is exceeded",
+diff --git a/common/arg.h b/common/arg.h
+index 21c0924..d9ef85c 100644
+--- a/common/arg.h
++++ b/common/arg.h
+@@ -14,6 +14,7 @@
+ #define COMMON_ARG_PRESET_LOAD_ON_STARTUP    "__PRESET_LOAD_ON_STARTUP"
+ #define COMMON_ARG_PRESET_STOP_TIMEOUT       "__PRESET_STOP_TIMEOUT"
+ #define COMMON_ARG_PRESET_DEDUP_CACHE_MODELS "__PRESET_DEDUP_CACHE_MODELS"
++#define COMMON_ARG_PRESET_QWEN4_SHORT       "__PRESET_QWEN4_SHORT"
+ 
+ //
+ // CLI argument parsing
 diff --git a/common/common.cpp b/common/common.cpp
 index 9ea6b51..124acdc 100644
 --- a/common/common.cpp
@@ -991,7 +1016,7 @@ index 85eb49e..83a6063 100644
          task.slot_action.filename = filename;
          task.slot_action.filepath = filepath;
 diff --git a/tools/server/server-models.cpp b/tools/server/server-models.cpp
-index a8077bd..13eb3de 100644
+index a8077bd..ec7fc55 100644
 --- a/tools/server/server-models.cpp
 +++ b/tools/server/server-models.cpp
 @@ -353,6 +353,7 @@ void server_model_meta::update_caps(const common_params & base) {
@@ -1016,7 +1041,26 @@ index a8077bd..13eb3de 100644
      }
  
      // offline discovery cannot see video; a loaded model reports it
-@@ -1132,7 +1140,7 @@ std::optional<server_model_meta> server_models::get_meta(const std::string & nam
+@@ -576,6 +584,18 @@ static void set_child_env(std::vector<std::string> & env, const std::string & ke
+     env.push_back(key + "=" + value);
+ }
+ 
++// The local preset generator checks the machine and hashes both shards.
++// Match its first shard against the final merged model path, not an alias.
++static bool qwen4_short_enabled(const common_preset & preset) {
++    std::string verified, model, layers;
++    return preset.get_option(COMMON_ARG_PRESET_QWEN4_SHORT, verified) && !verified.empty() &&
++           preset.get_option("LLAMA_ARG_MODEL", model) && model == verified &&
++           preset.get_option("LLAMA_ARG_N_GPU_LAYERS", layers) && layers == "0" &&
++           common_get_env("A3I_QWEN4_SHORT") == "1" &&
++           common_get_env("GGML_OP_OFFLOAD_MIN_BATCH") == "512" &&
++           common_get_env("GGML_VK_QUEUE_PRIORITY_LOW") == "1" && !common_get_env("GGML_VK_PACE_CTL").empty();
++}
++
+ // where the unfinished downloads are remembered, inside the model cache
+ static std::string unfinished_downloads_path() {
+     return hf_cache::get_cache_path() + "/unfinished-downloads.json";
+@@ -1132,7 +1152,7 @@ std::optional<server_model_meta> server_models::get_meta(const std::string & nam
      return std::nullopt;
  }
  
@@ -1025,7 +1069,7 @@ index a8077bd..13eb3de 100644
      std::unique_lock<std::mutex> lk(mutex);
      if (need_reload) {
          lk.unlock();
-@@ -1144,6 +1152,11 @@ std::vector<server_model_meta> server_models::get_all_meta() {
+@@ -1144,6 +1164,11 @@ std::vector<server_model_meta> server_models::get_all_meta() {
      result.reserve(mapping.size());
      for (const auto & [name, inst] : mapping) {
          result.push_back(inst.meta);
@@ -1037,7 +1081,7 @@ index a8077bd..13eb3de 100644
      }
      return result;
  }
-@@ -1247,6 +1260,15 @@ void server_models::load(const std::string & name, const load_options & opts) {
+@@ -1247,6 +1272,15 @@ void server_models::load(const std::string & name, const load_options & opts) {
          std::vector<std::string> child_env  = base_env; // copy
          child_env.push_back(std::string(SERVER_ENV_ROUTER_PORT) + "=" + std::to_string(base_params.port));
  
@@ -1053,7 +1097,17 @@ index a8077bd..13eb3de 100644
          if (opts.role == SERVER_ROLE_DOWNLOAD) {
              inst.meta.status = SERVER_MODEL_STATUS_DOWNLOADING;
              child_env.push_back(std::string(SERVER_ENV_CHILD_ROLE) + "=" + server_role_type_to_str(SERVER_ROLE_DOWNLOAD));
-@@ -1278,6 +1300,7 @@ void server_models::load(const std::string & name, const load_options & opts) {
+@@ -1268,6 +1302,9 @@ void server_models::load(const std::string & name, const load_options & opts) {
+             }
+             set_child_env(child_env, "LLAMA_ARG_MMPROJ_AUTO", mmproj ? "1" : "0");
+             set_child_env(child_env, "LLAMA_ARG_SPEC_TYPE", spec_types.empty() ? "none" : spec_types);
++        } else if (opts.role == SERVER_ROLE_INSTANCE && qwen4_short_enabled(inst.meta.preset)) {
++            set_child_env(child_env, "GGML_OP_OFFLOAD_MIN_BATCH", "128");
++            SRV_INF("a3i: %s: Qwen4 hybrid offload from 128 positions\n", inst.meta.name.c_str());
+         }
+ 
+         SRV_INF("%s", "spawning server instance with args:\n");
+@@ -1278,6 +1315,7 @@ void server_models::load(const std::string & name, const load_options & opts) {
  
          // the child writes its commands to stdout and its logs to stderr
          int options = subprocess_option_no_window;
@@ -1061,7 +1115,7 @@ index a8077bd..13eb3de 100644
          if (!inst.subproc->sproc.create(child_args, options, child_env)) {
              throw std::runtime_error("failed to spawn server instance");
          }
-@@ -1588,7 +1611,8 @@ void server_models::wait(std::unique_lock<std::mutex> & lk, const std::string &
+@@ -1588,7 +1626,8 @@ void server_models::wait(std::unique_lock<std::mutex> & lk, const std::string &
      });
  }
  
@@ -1071,7 +1125,7 @@ index a8077bd..13eb3de 100644
      auto meta = get_meta(name);
      if (!meta.has_value()) {
          throw std::runtime_error("model name=" + name + " is not found");
-@@ -1607,11 +1631,20 @@ bool server_models::ensure_model_ready(const std::string & name, const std::func
+@@ -1607,11 +1646,20 @@ bool server_models::ensure_model_ready(const std::string & name, const std::func
  
      bool queued   = false;
      bool did_load = false;
@@ -1092,7 +1146,7 @@ index a8077bd..13eb3de 100644
              sched->join(lk, name);
              sched->tick(lk);
              queued = true;
-@@ -1638,6 +1671,7 @@ bool server_models::ensure_model_ready(const std::string & name, const std::func
+@@ -1638,6 +1686,7 @@ bool server_models::ensure_model_ready(const std::string & name, const std::func
              if (stopping_models.count(name)) {
                  // a stopping instance takes no new request, the next instance serves it
                  if (!queued) {
@@ -1100,7 +1154,7 @@ index a8077bd..13eb3de 100644
                      sched->join(lk, name);
                      sched->tick(lk);
                      queued = true;
-@@ -1650,7 +1684,20 @@ bool server_models::ensure_model_ready(const std::string & name, const std::func
+@@ -1650,7 +1699,20 @@ bool server_models::ensure_model_ready(const std::string & name, const std::func
              }
              const server_model_status status = it->second.meta.status;
  
@@ -1121,7 +1175,7 @@ index a8077bd..13eb3de 100644
                  break;
              }
              if (status == SERVER_MODEL_STATUS_DOWNLOADING || status == SERVER_MODEL_STATUS_DOWNLOADED) {
-@@ -2179,7 +2226,7 @@ void server_models_routes::init_routes() {
+@@ -2179,7 +2241,7 @@ void server_models_routes::init_routes() {
          uint64_t ticket = models.conv_models.remember(conv_id, name);
          // a dead socket must not cancel a session request, only a stop does (checked right below)
          auto should_stop = ticket == 0 ? req.should_stop : nullptr;
@@ -1130,7 +1184,7 @@ index a8077bd..13eb3de 100644
          if (ticket != 0 && !models.conv_models.alive(conv_id, ticket)) {
              SRV_INF("request for conv_id=%s cancelled while model name=%s was loading\n",
                      conv_id.c_str(), name.c_str());
-@@ -2218,7 +2265,7 @@ void server_models_routes::init_routes() {
+@@ -2218,7 +2280,7 @@ void server_models_routes::init_routes() {
          }
          auto res = std::make_unique<server_http_res>();
          json models_json = json::array();

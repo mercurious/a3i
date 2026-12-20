@@ -71,7 +71,8 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   less on a Mac with less than 28 GB of RAM, from the drop-in `install.sh` writes: root README
   "Configure"). Models under 12 GiB use the GPU; larger models under `~/models` use
   hybrid presets by default. See [Short agent turns](../README.md#short-agent-turns)
-  for Qwen3.8 drafting and offload. The small-memory drop-in raises the GPU heap from half of RAM to
+  for Qwen3.8 drafting and offload, and [Qwen4 short offload](../README.md#qwen4-short-offload)
+  for the separate experimental opt-in. The small-memory drop-in raises the GPU heap from half of RAM to
   ¾ (`HK_SYSMEM`), without which no 4B model loads on 8 GB. After a change there,
   `systemctl --user daemon-reload` and `restart a3i-llama`.
 - It carries the 8 ms budget and `GGML_VK_PACE_HEAVY_GRAPHS` in its environment, so the prompt

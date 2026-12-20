@@ -166,11 +166,12 @@ def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=F
         preset = Path(tmp) / 'models.ini'
         # The lab controls the draft per arm after checking the full weights in begin().
         subprocess.run([PRESETS, parity.MODELS_DIR, preset],
-                       env=dict(os.environ, A3I_HYBRID_MIN_GB='12', A3I_MTP='0'), check=True)
+                       env=dict(os.environ, A3I_HYBRID_MIN_GB='12', A3I_MTP='0', A3I_QWEN4_SHORT='0'), check=True)
         if mtp:
             native_head(preset)
         shared = dict(os.environ, A3I_EVENTS=str(Path(tmp) / 'events'))
         shared.pop('A3I_DENSE_SHORT', None)
+        shared.pop('A3I_QWEN4_SHORT', None)
         shared.pop('A3I_SLOT_BRANCH', None)
         cfg = dict(bench.LOW, GGML_OP_OFFLOAD_MIN_BATCH=str(floor), GGML_VK_PACE_CTL=str(gate1.CTL),
                    GGML_VK_PACE_BUDGET_US=str(budget), GGML_VK_PACE_HEAVY_GRAPHS='1', LD_LIBRARY_PATH=str(root / 'bin'))

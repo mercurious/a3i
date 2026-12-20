@@ -8192,8 +8192,9 @@ the desktop is not a win.
 
 **The one-session 12-20 run authorization is spent.** §§4.109–4.117
 record the controls, rejected settings, private regression and shutdown.
-Review the storage and telemetry changes independently. Keep every
-speed policy in the lab; no new desktop exception and no release approval.
+After handback the owner requested the 128 threshold as an experimental
+opt-in for `v2026.12.20`. The desktop bars stand. No default speed
+change. No new machine run authorized.
 
 12-20. **Keep reliability and speed separate.** The governor changes
 and missing-path fix belong together (§4.112). No model, cache-limit,
@@ -8204,12 +8205,18 @@ Check `/a3i/requests` for `disk_restore`, `source`, `matched`, `reused`,
 `read`, `reread`, `tool_result`, `first_ms`, `first_kind`,
 `first_tool_ms` and `wall_ms`. See [the governor's examples](governor/README.md#why-was-my-last-tool-turn-slow).
 
-- **B3, no production switch.** With the original worker and a lower
+- **B3, opt-in only.** With the original worker and a lower
   inherited floor, time after a tool result fell substantially, not
   because more tokens were reused or fewer were written (§4.110).
   The 78-position graph still had CPU products but its other work
-  changed. Do not copy the lower floor into the unit. The model-bound
+  changed. Do not lower the router's global floor. The private model-bound
   selector reproduced the direction and failed Chrome (§4.113).
+  [A3I_QWEN4_SHORT](README.md#qwen4-short-offload) defaults to 0. It
+  selects that threshold alone for the verified two-shard hybrid worker
+  with normal pacing and idle detection. The three-round numbers are
+  §4.110's fixed-budget comparison, not a new run of the release selector.
+  §4.116 tested `local`, **not** 128. Full cold and installed qualification
+  of the opt-in remains open.
 - **ARM.** Grouping work within each expert kept the outputs bitwise
   identical (§4.114). Allowing no optional weight offload on the
   short graph lowered the pooled late fraction in the screen, not

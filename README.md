@@ -109,8 +109,28 @@ specific tasks, not a speedup for every model or for long prompts.
 Short prompts run faster on ARM. Eligible dense Qwen 27B models can also send work
 to the GPU at **64 new tokens instead of 512**. Both file results (280 and 236 new
 tokens) now qualify. On the 64 GB M1 Max the verified Qwen3.8 model also drafts up
-to three tokens at a time for the model to check together. Qwen4 uses neither of
-these Qwen3.8 test settings. [Setup and opt-out](#short-agent-turns).
+to three tokens at a time for the model to check together.
+[Qwen3.8 setup and opt-out](#short-agent-turns).
+
+### Qwen4 tool results
+
+On a synthetic disk audit, Qwen4 inspected two directories and a configuration
+file, then proposed what to remove and what to keep. With Chrome scrolling,
+the next call's arguments were ready **7.43 seconds sooner** after the first
+tool result. The agent reused the same 7,245 positions and read the same 616
+on the three returns. The gain came from reading tool results faster, not
+from writing a shorter answer.
+
+| GPU threshold | Next call ready | Three returns through final answer | Worst FPS on returns | Chrome late while reading returns |
+|---|---:|---:|---:|---:|
+| 512 (default) | 12.38 s | 24.36 s | 119.11 | 0.62% |
+| 128 (experimental) | 4.95 s | 12.88 s | 116.21 | 4.11% |
+
+Three rounds per setting on the 64 GB M1 Max, AC, 0.70–1.19 other CPU
+cores busy, private router at 65,536 context. Median times after model load,
+worst five-second window and pooled Chrome frames. **128 missed both desktop
+targets.** [Opt in only if shorter waits matter more than smooth scrolling](#qwen4-short-offload).
+See [DOSSIER.md §4.110](DOSSIER.md#4110-qwen4-time-through-the-cleanup-proposal).
 
 ## Kit
 
@@ -321,6 +341,30 @@ Environment=A3I_MTP=0
 Then `systemctl --user restart a3i-llama`. To go back to the defaults remove
 those two lines and restart. This does not disable the ARM speedup.
 
+### Qwen4 short offload
+
+**Experimental, off by default.** This lowers the GPU threshold from 512 to
+128 positions for the Qwen4 worker alone. It helps with medium tool results,
+not every turn: the shortest reply in the [audit](#qwen4-tool-results) took
+slightly longer. Earlier offload can change answers even with greedy sampling.
+Leave it off for smoother scrolling.
+
+Use the 64 GB M1 Max and the two `Qwen4-35B-A3B-UD-Q4_K_XL` shards from
+`install.sh --models qwen4` as the only GGUFs in `~/models/Qwen4-35B-A3B-GGUF/`.
+Run `systemctl --user edit a3i-llama.service` and add:
+
+```ini
+[Service]
+Environment=A3I_QWEN4_SHORT=1
+```
+
+When no request is running, `systemctl --user restart a3i-llama`.
+Opting in adds a SHA-256 check of both shards at service start. A different
+model, a custom threshold or a non-hybrid preset keeps its usual setting.
+After loading Qwen4, look for `Qwen4 hybrid offload from 128 positions` in
+`journalctl --user -u a3i-llama -b`. To undo, remove the line or set it to
+`0` and restart. Don't lower `GGML_OP_OFFLOAD_MIN_BATCH` for the whole router.
+
 ## Configure
 
 | To change | Where |
@@ -330,6 +374,7 @@ those two lines and restart. This does not disable the ARM speedup.
 | GPU memory one model may use (Honeykrisp's default, half of RAM; on a Mac with less than 28 GB of RAM, ¾) | `HK_SYSMEM` (bytes) in that same `a3i-context.conf` |
 | Which models keep their weights in RAM (12 GiB and more; 0 for none, 1 for all) | `A3I_HYBRID_MIN_GB` in `systemd/a3i-llama.service`; `systemd/a3i-presets` writes the router's preset file from it at every start |
 | Earlier dense offload and embedded drafting | `A3I_DENSE_SHORT` and `A3I_MTP` in `a3i-llama.service` (1; set either to 0 to disable it). See [Short agent turns](#short-agent-turns) |
+| Earlier Qwen4 offload (experimental) | `A3I_QWEN4_SHORT` in `a3i-llama.service` (0; [opt in to 128](#qwen4-short-offload)) |
 | Retain a longer text conversation behind a short request when saving to disk | `A3I_SLOT_BRANCH` in `a3i-llama.service` (1; 0 saves only the live slot). Does not turn on disk caching |
 | Slots (1), models loaded at once (1) | `ExecStart` of `systemd/a3i-llama.service` |
 | Budget while the desktop is in use (8 ms; 3 ms was the default until 2026-12-12) | `--budget-us` on the `ExecStart` of `systemd/a3i-governor.service`; `GGML_VK_PACE_BUDGET_US` in `a3i-llama.service` is what holds with the governor stopped |

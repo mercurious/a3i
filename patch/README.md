@@ -58,6 +58,12 @@ on a later request using the new state.
   to 64 only for host-weighted dense `qwen35` with embedding width 5,120, feed-forward
   width 17,408 and Q4_K_M file type. Requires the control file and LOW queue. No change
   to a custom threshold or routed Qwen4. Offload is per operation, not per request.
+- `A3I_QWEN4_SHORT=1` is separate and **off by default**. On the 64 GB M1 Max,
+  `a3i-presets` verifies both Qwen4 UD-Q4_K_XL shards before writing the
+  `a3i-qwen4-short` preset key. The router checks the final model path, zero GPU
+  layers, LOW queue, pace control and inherited 512 before setting **only that
+  worker** to 128. No new shader or dispatch cut. Faster tool results, more late
+  Chrome frames (`../DOSSIER.md` §4.109–4.113).
 - `A3I_MTP=1` in `a3i-presets` selects three built-in draft positions on the verified
   27B GGUF on the 64 GB M1 Max. Short target verification uses the generation threads.
   A full pending recurrent window can back up within its bound after restore (§4.89).
@@ -65,7 +71,7 @@ on a later request using the new state.
 - `A3I_SLOT_BRANCH=1` lets an explicit save append one previous, longer text state
   from RAM. One slot only, no projector or adapter. A damaged appendix does not
   invalidate the primary state. The governor still decides whether to save anything
-  and limits the disk cache. The service sets all three switches; 0 disables each.
+  and limits the disk cache. The service sets all four switches; 0 disables each.
 
 ## Paced submission for ggml-vulkan
 

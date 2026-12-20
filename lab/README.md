@@ -950,8 +950,11 @@ For **unqualified laboratory comparisons**, `./a3i-preview --qwen4 gpu` or `host
 worker's floor to 128. `host` uses six threads below 512. `panel` groups four assignments
 of the same expert at the original thread count. `local` adds the short offload restriction.
 Each uses a fixed 8 ms budget, no persistent slots. Eligibility includes both Qwen4 shard
-hashes and the 64 GB M1 Max. Do not put these settings on a systemd unit. These profiles
-can change answers. Stop the preview to go back to the installed worker.
+hashes and the 64 GB M1 Max. Do not put lab variables on a systemd unit. The installed
+[Qwen4 opt-in](../README.md#qwen4-short-offload) selects only the 128 threshold,
+with the usual governor idle policy. The lab router suppresses that opt-in so a
+control stays a control. These profiles can change answers. Stop the preview to
+go back to the installed worker.
 
 `b3_sysop.py` names the input **result** by the next required action: `details`, `state`,
 `answer`. The opening `inventory` call is in `task_s` but not `elapsed_s`. The latter
