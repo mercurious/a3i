@@ -170,6 +170,10 @@ class Filter(http.server.BaseHTTPRequestHandler):
             b.lock.release()
 
 
+class CallLimit(RuntimeError):
+    """Pi exhausted the private request budget before handing back."""
+
+
 class Bridge:
     def __init__(self, guard, key):
         self.g = guard
@@ -213,11 +217,13 @@ class Bridge:
                     tool_results=sum(m['role']=='tool' for m in messages),
                     prior_replayed=(not self.last_reasoning or replay.strip()==self.last_reasoning.strip()),
                     reasoning_in_bytes=len(replay.encode()), request_sha256=digest(json.dumps(body)))
+        if trial.meta.get('history'):
+            call['command_counts']=sum(m['role']=='tool' and '[Pi command history:' in m['content'] for m in messages)
         if not call['prior_replayed']:
             raise ValueError('reasoning was not returned on the next turn')
+        if len(self.calls)>=160:
+            raise CallLimit('160-request limit reached')
         self.calls.append(call)
-        if len(self.calls)>160:
-            raise ValueError('request limit reached')
         with (trial.root / 'wire.jsonl').open('a') as f:
             f.write(json.dumps(data) + '\n')
         if len(self.calls)==1:

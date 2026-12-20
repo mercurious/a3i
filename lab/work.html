@@ -47,7 +47,7 @@
   #wk-matrix td { text-align:left; color:var(--muted); }
   #wk-matrix button { padding:3px 4px; border:0; width:100%; text-align:left; color:var(--ink-blue); background:none; }
   #wk-matrix button[aria-pressed=true] { background:var(--wash); outline:1px solid var(--ink-blue); }
-  #wk-matrix button[data-state=passed] { color:var(--pass); } #wk-matrix button:is([data-state=failed],[data-state=timeout]) { color:var(--fail); }
+  #wk-matrix button[data-state=passed] { color:var(--pass); } #wk-matrix button:is([data-state=failed],[data-state=timeout],[data-state=incomplete]) { color:var(--fail); }
   #wk-matrix button:hover { text-decoration:underline; text-underline-offset:2px; }
   #wk-matrix th button { color:inherit; padding-left:0; }
   #wk-matrix .arm { padding:10px 0 3px; font-size:12px; color:var(--muted); }
@@ -202,7 +202,7 @@
     for(const r of runs) {
       if(!tasks.includes(r.meta.mode)) continue;
       const cpu=r.metrics.review?.cpu_build;
-      const shared=cpu && runs.some(x=>x.meta.mode===r.meta.mode && x.meta.key!==r.meta.key &&
+      const shared=cpu && !r.meta.history && runs.some(x=>x.meta.mode===r.meta.mode && x.meta.key!==r.meta.key &&
         x.metrics.review?.cpu_build===cpu && x.meta.arm!==r.meta.arm && !x.meta.history);
       const key=r.meta.history?'command counts':shared?`${cpu} CPU`:r.meta.arm;
       if(!groups.has(key)) groups.set(key,[]);
@@ -217,18 +217,25 @@
         const entries=all.filter(r=>r.meta.mode===mode);
         if(!entries.length && arm!=='baseline') continue;
         const row=target.insertRow(), heading=document.createElement('th'); heading.scope='row'; row.append(heading);
-        const [a,b]=Object.keys(names).map(key=>entries.findLast(r=>r.meta.key===key));
+        // Preserve separate arms on the same CPU build. Only a linked
+        // continuation replaces its interrupted segment in this table.
+        const linked=new Set(entries.map(r=>r.meta.previous));
+        const columns=Object.keys(names).map(key=>entries.filter(r=>r.meta.key===key && !linked.has(r.id)));
+        const [a,b]=columns.map(series=>series[0]);
         if(a && b) {
           const pair=button(modes[mode],()=>choose(a.id,b.id));
           pair.title='Compare both timelines'; pair.setAttribute('aria-label',`Compare ${modes[mode]} · ${arm}`);
           heading.append(pair);
         } else heading.textContent=modes[mode];
-        for(const r of [a,b]) {
+        for(const series of columns) {
           const cell=row.insertCell();
-          if(!r) { cell.textContent=arm==='baseline'?'Pending':'–'; continue; }
-          const pick=button(r.state,()=>choose(r.id,compare)); pick.dataset.state=r.state;
-          pick.setAttribute('aria-pressed',r.id===current); pick.title=`${label(r)} · ${r.verdict}`;
-          pick.setAttribute('aria-label',`${label(r)}: ${r.state}`); cell.append(pick);
+          if(!series.length) { cell.textContent=arm==='baseline'?'Pending':'–'; continue; }
+          for(const r of series) {
+            const title=series.length===1?r.state:`${r.meta.build||r.id} · ${r.state}`;
+            const pick=button(title,()=>choose(r.id,compare)); pick.dataset.state=r.state;
+            pick.setAttribute('aria-pressed',r.id===current); pick.title=`${label(r)} · ${r.verdict}`;
+            pick.setAttribute('aria-label',`${label(r)}: ${r.state}`); cell.append(pick);
+          }
         }
       }
     }
@@ -259,7 +266,7 @@
     el('select').value=id; el('compare').value=compare;
     const params=new URLSearchParams(); if(id)params.set('run',id); if(compare)params.set('compare',compare);
     history.replaceState(null,'',params.size?'/?'+params:'/');
-    rowsKey=null; generation++; pollWork();
+    rowsKey=null; generation++; pollWork(true);
   }
   el('select').onchange = () => choose(el('select').value, compare);
   el('compare').onchange = () => choose(selection, el('compare').value);
@@ -455,7 +462,7 @@
       const data=await response.json(); if(!response.ok)throw Error(data.error);
       ack.textContent=data.message; ack.className='good';
       if(action==='review') dirty=false;
-      await pollWork();
+      await pollWork(true);
     } catch(e) { ack.className='bad'; ack.textContent='Not confirmed: '+e.message; }
   }
   el('pause').onclick=()=>control(session.state==='paused'?'resume':'pause');
@@ -463,8 +470,15 @@
   el('end').onclick=()=>{ if(confirm('Stop this session and cancel every pending trial?')) control('end'); };
   el('form').oninput=()=>{dirty=true;el('saved').textContent='Unsaved';if(!selection)choose(picked.id,compare);};
   el('form').onsubmit=e=>{e.preventDefault();control('review',{run:picked.id,verdict:el('verdict').value,text:el('assessment').value});};
-  window.pollWork = async function() {
-    if(busy)return; busy=true;
+  let refreshPending=false;
+  window.pollWork = async function(immediate=false) {
+    refreshPending ||= immediate;
+    if(busy)return;
+    // Keep a one-second live heartbeat. A drained session only has
+    // owner reviews left to synchronize; a local selection always wins.
+    if(!refreshPending && !session?.active && ['finished','ended'].includes(session?.state)
+        && Date.now()-lastContact<30000) return;
+    busy=true;refreshPending=false;
     try {
       let more;
       do {

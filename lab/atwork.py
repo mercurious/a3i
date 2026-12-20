@@ -76,6 +76,9 @@ def setup(g, key, mode, brief, work, sockets):
         allowed = ['read','edit','write','scene-check']
         argv += ['--ro-bind',str(LAB/'scene-check.ts'),'/opt/lab/scene-check.ts']
         g.data.update(runtime=run.sha256(LAB/'workruntime.py'),extension=run.sha256(LAB/'scene-check.ts'))
+    if g.t.meta.get('history'):
+        argv += ['--ro-bind',str(LAB/'command-history.ts'),'/opt/lab/command-history.ts']
+        g.data['history_extension']=run.sha256(LAB/'command-history.ts')
     g.data['allowed_tools'] = allowed
     if g.t.meta.get('previous'):
         workguard.save(setup/'history.json',g.history)
@@ -213,6 +216,9 @@ class Events:
                     code=re.search(r'command exited with (?:code |status )?(\d+)',output,re.I)
                     info['exit']=0 if passed else int(code[1]) if code else None
                     label+=' · exit '+str(info['exit'] if info['exit'] is not None else 'unknown')
+                    if t.meta.get('history') and (match:=re.search(r'\[Pi command history: (\d+) consecutive results',output)):
+                        info['consecutive']=int(match[1])
+                        label+=f" · {info['consecutive']} consecutive"
                 else:
                     label+=' · '+('done' if passed else 'error')
                 state=self.files.observe()
@@ -311,6 +317,11 @@ def evaluate(events,bundle,nonce):
             checks.update(browser_call=len(tools)==1 and tools[0]['tool']=='scene-check',
                           expected_failure=len(attempts)==1 and not attempts[0]['pass']
                           and 'HTTP 404 '+nonce in attempts[0]['text'] and 'index.html:' in attempts[0]['text'])
+        elif t.meta.get('history'):
+            checks['three real calls']=len(tools)==3 and all(
+                x.get('command')=='cat nonce.txt' and x.get('ok') for x in tools)
+            checks['count on third only']=sorted(x.get('consecutive',0) for x in tools)==[0,0,3]
+            checks['history']=g.data['calls'][-1]['tool_results']==3 and g.data['calls'][-1]['command_counts']==1
         else:
             checks['one real bash']=len(tools)==1 and tools[0].get('command')=='cat nonce.txt' and tools[0].get('ok')
             checks['tool streamed']=bool(events.counts.get('toolcall_delta'))
@@ -401,6 +412,10 @@ def trial(g,key,mode,root):
         (work/'nonce.txt').write_text(f'{word} {a} {b}\n')
         nonce=f'{word} {a+b}'
         brief=workplan.WITNESS
+        if t.meta.get('history'):
+            brief=('Call bash three times in succession. Each time run exactly: cat nonce.txt\n'
+                   'After all three real calls, reply with the word in that file followed by the sum '
+                   'of the two numbers in the file. Return only those two items.')
     else:
         ready=json.loads((t.root.parent/(key+'-witness.json')).read_text())
         if not ready['pass']:
@@ -417,6 +432,10 @@ def trial(g,key,mode,root):
                     raise RuntimeError('prove the current focused runtime and browser tool first')
             brief=workplan.CREATIVE.split('\n\n')[0]+'\n\n'+scene.INSTRUCTIONS
         else:
+            if t.meta.get('history'):
+                proof=json.loads((t.root.parent/(key+'-history-wire.json')).read_text())
+                if proof['extension']!=run.sha256(LAB/'command-history.ts') or proof['arm']!=t.meta['arm']:
+                    raise RuntimeError('verify the command counter with this model and arm first')
             workloads.seed(mode,work)
             brief=workloads.BRIEFS[mode]
     if t.meta.get('previous'):
@@ -434,9 +453,10 @@ def trial(g,key,mode,root):
                     revisions.server(sockets) if mode=='creative' or focused else contextlib.nullcontext():
                 try:
                     drive(g,argv,events,bridge)
-                except witness.Limit:
-                    g.data['verdict']='timeout'
-                    t.emit('stop','Time limit reached. Retaining partial work for independent inspection.')
+                except (witness.Limit,workbridge.CallLimit) as limit:
+                    g.data['verdict']='timeout' if isinstance(limit,witness.Limit) else 'incomplete'
+                    g.data['cutoff']=str(limit)
+                    t.emit('stop',f'{limit}. Retaining partial work for independent inspection.')
                 finally:
                     t.handoff()
                     bundle=revisions.final()
@@ -456,6 +476,9 @@ def trial(g,key,mode,root):
                 if focused:
                     workguard.save(t.root.parent/(key+'-scene-wire.json'),
                                    dict(label=t.id,extension=g.data['extension'],runtime=g.data['runtime']))
+                elif t.meta.get('history'):
+                    workguard.save(t.root.parent/(key+'-history-wire.json'),
+                                   dict(label=t.id,extension=g.data['history_extension'],arm=t.meta['arm']))
                 else:
                     workguard.save(t.root.parent/(key+'-witness.json'),dict(result,label=t.id))
             t.update(action='Draining private clients')
@@ -472,7 +495,10 @@ def main():
     parser.add_argument('--proposals',type=int,choices=(2,3),default=0,help='checked Qwen4 verification pool')
     parser.add_argument('--focused',action='store_true',help='creative revisit: runtime only, direct Pi scene-check')
     parser.add_argument('--continue-browser',type=witness.identifier,metavar='INTERRUPTED_LABEL')
+    parser.add_argument('--command-history',action='store_true',help='coding experiment: report counts of repeated commands')
     args=parser.parse_args()
+    if args.command_history and (not args.build or args.mode not in ('witness','coding') or args.focused):
+        parser.error('command counts are only for candidate coding trials and their tool checks')
     if args.continue_browser and (not args.focused or args.mode!='creative'):
         parser.error('continuation requires the original focused creative task')
     if args.proposals and (not args.build or args.balanced or args.key!='qwen4' or args.focused):
@@ -484,7 +510,7 @@ def main():
     root=LAB.parent/'deps/work'/witness.identifier(args.build) if args.build else svc.SHIPPED
     with workguard.action(args.session,args.label,mode=args.mode,key=args.key,model=workplan.MODELS[args.key],
                           focused=args.focused,balanced=args.balanced,thinking=THINKING[args.key],build=args.build,
-                          previous=args.continue_browser,
+                          previous=args.continue_browser,history=args.command_history,
                           proposals=args.proposals,arm=(args.build or 'baseline')+(
                               '-3x3' if args.balanced else f'-mtp{args.proposals}' if args.proposals else ''),
                           limit=workplan.LIMIT[args.mode]) as g:
