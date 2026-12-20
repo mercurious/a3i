@@ -137,6 +137,9 @@ this option. The 128 setting has not passed full release qualification.
 
 ### Fixed
 
+- Pi can turn Qwen3.8 thinking off or select low, medium or xhigh even on the
+  first request after a cold start. [Existing Pi configs and sandboxes](README.md#omp-and-pi)
+  need the model override in their own `models.json`.
 - Long prompts no longer stop the Qwen3.8 worker when a wide
   product would exceed the GPU's buffer limit. The same 5,991-token prompt
   that stopped the previous build completed (`DOSSIER.md` §4.99).

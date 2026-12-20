@@ -46,7 +46,7 @@ DO_DEPS=1 DO_KERNEL=1 DO_BUILD=1 DO_SERVICES=1 DO_WIDGET=1 CHECK=0 YES=0 AUTO=0
 REF_IS_TAG=0
 DIED=''
 DO_HARNESSES=${A3I_HARNESSES:-1}
-declare -A harness_sha=([omp]='' [pi]='')
+declare -A harness_sha=([omp]='' [pi]='' [pi_models]='')
 NEEDPKG=()          # packages missing now; those installed here are recorded for uninstall
 git_auth=()
 SUDO_ASKED=0
@@ -506,8 +506,8 @@ if [ -f "$STATE" ]; then
     fi
     prev_kernel_state=$(sed -n 's/^kernel_arg=//p' "$STATE")
     prev_packages=$(sed -n 's/^packages=//p' "$STATE")
-    for agent in omp pi; do
-        harness_sha[$agent]=$(sed -n "s/^harness_$agent=//p" "$STATE")
+    for key in "${!harness_sha[@]}"; do
+        harness_sha[$key]=$(sed -n "s/^harness_$key=//p" "$STATE")
     done
 fi
 # The argument was there when a3i was installed and this release does not find it on the boot
@@ -841,7 +841,7 @@ fi
 # Install only a missing config: an existing file belongs to the user, even if
 # it contains no llama.cpp entry. omp also reads models.yaml and legacy JSON.
 install_harness() {
-    local agent=$1 name=$2 dir=$HOME/.$1/agent src=$DIR/harnesses/$1/$2 file
+    local agent=$1 name=$2 key=${3:-$1} dir=$HOME/.$1/agent src=$DIR/harnesses/$1/$2 file
     if [ ! -d "$dir" ] && ! have "$agent"; then
         say "$agent not found; its configuration is in $src"
         return
@@ -873,7 +873,7 @@ install_harness() {
         cat "$src" >"$tmp"
         ln -T "$tmp" "$dir/$name"
     )
-    harness_sha[$agent]=$(sha256sum <"$src" | cut -d' ' -f1)
+    harness_sha[$key]=$(sha256sum <"$src" | cut -d' ' -f1)
     say "installed $dir/$name"
 }
 
@@ -881,6 +881,7 @@ install_harnesses() {
     if [ "$DO_HARNESSES" = 1 ]; then
         install_harness omp models.yml
         install_harness pi auth.json
+        install_harness pi models.json pi_models
     else
         say "harness configuration skipped"
     fi
@@ -1425,8 +1426,8 @@ umask 077
     if [ "$WINGSUIT" != 0 ] || { [ "$installed" = 1 ] && [ -f "$DIR/deps/wingsuit/.wingsuit" ]; }; then
         printf 'wingsuit=1\n'
     fi
-    for agent in omp pi; do
-        printf 'harness_%s=%s\n' "$agent" "${harness_sha[$agent]}"
+    for key in "${!harness_sha[@]}"; do
+        printf 'harness_%s=%s\n' "$key" "${harness_sha[$key]}"
     done
     printf 'unit_dir=%s\n'     "$UNIT_DIR"
     printf 'packages=%s\n'     "$packages"

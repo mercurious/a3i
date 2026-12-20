@@ -146,7 +146,7 @@ See [DOSSIER.md §4.110](DOSSIER.md#4110-qwen4-time-through-the-cleanup-proposal
 | `governor/` | `a3i-governor`, a small Rust proxy in front of `llama-server` that sets the pace | `governor/README.md` |
 | `systemd/` | User units that run the server and the governor with the desktop session | `governor/README.md`, "As services" |
 | `plasmoid/` | A Plasma 6 panel widget: a3i's state, the models, load and eject, the services | `plasmoid/README.md` |
-| `harnesses/` | Router discovery through the governor | [omp models.yml](harnesses/omp/models.yml) · [Pi auth.json](harnesses/pi/auth.json) |
+| `harnesses/` | Router discovery through the governor | [omp models.yml](harnesses/omp/models.yml) · [Pi auth.json](harnesses/pi/auth.json) · [Pi models.json](harnesses/pi/models.json) |
 | `lab/` | The instruments and raw results | `lab/README.md` |
 | `DOSSIER.md` | Why it is built this way, and every measurement | |
 | `CHANGELOG.md` | What changed for an installation, and what each change measured | |
@@ -203,6 +203,10 @@ minutes.
 ### Harness Configurations
 If `omp` or `pi` is on `PATH` or its agent directory exists, the installer copies the matching
 [router config](#harness-configurations) only if the file is missing. 
+- For Pi it also copies [models.json](harnesses/pi/models.json) if missing: Qwen3.8's thinking
+  levels before the router first loads it. For an existing file, merge just
+  `providers["llama.cpp"].modelOverrides["Qwen3.8-27B-GGUF"]`; a sandbox with its own
+  `PI_CODING_AGENT_DIR` needs it there too.
 - It does not install either harness.
 - `--no-harnesses` or `A3I_HARNESSES=0` skips both.
 - Uninstall offers to remove only copies a3i created and you have not changed.
