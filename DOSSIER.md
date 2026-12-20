@@ -7412,6 +7412,56 @@ the unseen word and the correct sum. 21 / 24 streamed argument
 events, worst 117.38 / 107.60 FPS. A working counter is not evidence
 that the model will need it or heed it.
 
+### 4.138 Two completed reader repairs
+
+12-20 05:08–05:29, `lab/results/work/asahi-1220/{qwen,flint}-count-coding/`.
+Same task digest `d1f216d7…` and starting project `67bbf820…` as
+§4.111. Fresh boxes, §4.137 candidate workers, Pi 1.10.0, same system
+instructions and tools, temperature 0, seed 42, no prior history or
+slots. 1,200 s each. Qwen4 first. AC, Tern and gears; no synthetic
+scroll. 0.98 / 1.00 other cores, 57.51 / 59.66 W system, ≤83.7 MiB
+swap used. No new halt, fault, driver timeout, OOM or suspend.
+
+| Model | First tool / reproduced / green s | Settled / verified s | Tools / timed replies | Read / generated / reused | tok/s · ms/token | Peak RSS / least available GiB | Worst FPS |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Qwen4 | 11.52 / 42.68 / 79.77 | 166.27 / 166.67 | 9 / 8 | 3,027 / 2,154 / 18,554 | 24.25 · 41.24 | 14.07 / 11.09 | 97.72 |
+| Flint | 8.14 / 218.73 / 458.57 | 1,026.92 / 1,027.32 | 14 / 12 | 4,491 / 16,082 / 116,006 | 17.05 · 58.64 | 3.07 / 23.63 | 88.41 |
+
+**Both handed back.** Both reproduced `test_split_read` before
+editing, changed only `reader.py`, showed the diff, ran the suite
+on the exact delivered bytes and explained the repair. Independent
+review: **4 original + 5 held-out tests on each**. Seven / eleven
+live hits after the cold request. No compactions or retries. Neither
+agent received even one command-count annotation. These cases do not
+show that the counter prevented §4.111's loop.
+
+- **Qwen4** wrote at 76.33 s. A bytearray carries fragments to LF,
+  then decode and parse. The command with the first green suite
+  exited 1 because `diff` saw the change. It wrote a separate probe,
+  including a split UTF-8 codepoint, CRLF and escaped newlines.
+  Reran the original suite at 127.78 s. 1,446/2,106 proposals accepted;
+  88.82 s generating, 76.90 s reading, 14.06 s load separately,
+  0.41 ms queued, 0.19 s in observed tools. The 591-token probe
+  turn ran at 26.06 t/s, the 697-token final at 22.76. Peak occupied
+  context 5,176. The initial fast repair didn't depend on seeing
+  another solution.
+- **Flint** checked delimiters and pull order before editing, wrote
+  and ran the suite in a single command. Parsed records separately.
+  Carries an open fragment by concatenation; a long line in many
+  small pieces can be copied repeatedly. Its **own probe failed**:
+  it expected a valid empty object to be noise. It corrected its
+  expectation, reran the check and tested more malformed records,
+  partial UTF-8 and incremental delivery. Last original suite 905.19 s.
+  49,690 thinking bytes. 943.02 s generating, 82.82 s reading, 9.29 s
+  load separately, 0.69 ms queued, 0.37 s in observed tools. Completed
+  requests wholly inside 914–5,913 / 9,942–15,256 / 17,295–19,646
+  delivered 21.03 / 16.05 / 13.65 t/s. Two crossings counted separately.
+- **Choose Qwen4 for this task**: much earlier correct result and
+  handoff, same held-out score. Flint's independent probes are a
+  strength and its worker takes less memory. Different actions and
+  output lengths; the completion-time ratio is not an engine speedup.
+  Both still miss the desktop bar.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -7576,6 +7626,7 @@ decode runs unpaced (§4.9).
 | Repeated expert hits | **Isolated only** (§4.135). | 1,089,229 exact. Two faster totals, one large loss. | Require the whole target. |
 | Full target with multi-hit panel | **Rejected** (§4.136). | All accuracy checks passed; 97.71 ms at four positions, not ≤90.15. | No expensive pairs. |
 | Command awareness | **Wire checked** (§4.137). | Three independent calls by each model. Only the third annotated. | Measure actual completion separately. |
+| Reader revisit | **Both complete** (§4.138). | 4 + 5 checks each; Qwen4 verified at 166.67 s, Flint 1,027.32 s. | No actual repeat annotation triggered. Earlier timeouts remain. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
