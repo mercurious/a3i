@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 b3_sysop.py LABEL clean|scroll|cycle FLOOR [FLOOR ...]
+"""python3 b3_sysop.py LABEL clean|scroll|cycle|cycle-scroll FLOOR... | control|gpu|host ... | control|panel|local ...
 
 Qwen4, fresh worker per floor. Measure elapsed time from submitting the
 first tool result through the final proposal, including inter-turn gaps;
@@ -7,7 +7,15 @@ task_s includes the opening call too. Require three exact calls, the same
 answer and observed warm reads below 512. Look for >=5% less elapsed time,
 >=118 FPS worst and <=1.1% late Chrome frames reading. A missing window
 does not pass. Fixed synthetic replies only; nothing is executed. cycle
-uses §4.69's second Wayland probe on one worker, not for speed.
+and cycle-scroll add §4.69's second Wayland probe and disable the private
+governor's text view on one worker. Not for speed.
+Numeric floors: shipped server, lab-wide override. Named policies:
+private b7-server --b3, unmodified parent floor, Qwen4 selection only.
+Including local selects --local, otherwise panel selects --experts for
+all arms. Run b7_panel.py with the corresponding build first.
+
+python3 b3_sysop.py report LABEL ...   offline, one JSON line per sequence
+Only pool equal input digests, correct work and equal generated lengths.
 """
 import json
 import math
@@ -198,12 +206,17 @@ def windows(r):
              power=run.POWER.within(start, end), **gate0.window_stats(start, end))
 
 
-def measure(data, row, floor):
-    row.update(floor=floor, turns=[])
-    with svc.router(data, row, svc.SHIPPED, False, floor=floor) as proc:
+def measure(data, row, choice, root):
+    policy = choice if isinstance(choice, str) else None
+    floor = (128 if policy == 'gpu' else 512) if policy else choice
+    row.update(floor=floor, policy=policy, turns=[])
+    with svc.router(data, row, root, False, floor=512 if policy else floor,
+                    policy=policy, no_texts=bool(data.get('cycle'))) as proc:
         pid = svc.load(data, row, proc.pid, MODEL, floor)
-        log = run.RES / (row['name'] + '-router.log')
-        row['low_logged'] = 'queue global priority LOW' in log.read_text()
+        log = (run.RES / (row['name'] + '-router.log')).read_text()
+        row['low_logged'] = 'queue global priority LOW' in log
+        if ('using six host threads below 512' in log) != (policy == 'host'):
+            raise RuntimeError('unexpected host thread pool')
         if not row['low_logged'] or row['workers'][0]['env']['GGML_VK_QUEUE_PRIORITY_LOW'] != '1':
             raise RuntimeError('worker did not confirm the LOW queue')
         rendered = [agent.render(body) for body in data['inputs']]
@@ -237,19 +250,72 @@ def measure(data, row, floor):
 
 
 def main(label, block, floors):
-    data = svc.begin(label, [MODEL], len(STAGES) * len(floors), svc.SHIPPED)
-    data.update(model_name='Qwen4', inputs=conversation(), expected=ANSWER, scroll=block == 'scroll', floors=floors)
+    root = svc.SHIPPED
+    if isinstance(floors[0], str):
+        root = next(k for k, choices in svc.POLICIES.items() if set(floors) <= set(choices))
+    data = svc.begin(label, [MODEL], len(STAGES) * len(floors), root)
+    data.update(model_name='Qwen4', inputs=conversation(), expected=ANSWER, scroll=block.endswith('scroll'), floors=floors)
     if data['scroll']:
         gate0.serve()
-    if block == 'cycle':
+    if block.startswith('cycle'):
         data['cycle'] = replay.cycle_probe()
     for i, floor in enumerate(floors, 1):
-        b7_profile.capture(data, f'{block}-{floor}-{i}', 'sysop', lambda row: measure(data, row, floor))
+        b7_profile.capture(data, f'{block}-{floor}-{i}', 'sysop', lambda row: measure(data, row, floor, root))
+
+
+def chrome(row, turns):
+    # gate0's complete reports only, never an average of rounded percentages.
+    late = frames = 0
+    for turn in turns:
+        start, end = turn['prefill']['span']
+        for at, report in row['reports']:
+            if start + 1 <= at <= end:
+                late += int(report['late'])
+                frames += int(report['frames'])
+    return dict(late=late, frames=frames) if frames else None
+
+
+def report(labels):
+    reference = None
+    for label in labels:
+        data = json.loads((run.LAB / 'results/b7' / label / 'sysop.json').read_text())
+        for row in data['runs']:
+            out = dict(label=label, name=row['name'], policy=row.get('policy') or row['floor'])
+            if 'error' in row:
+                print(json.dumps(dict(out, error=row['error'])))
+                continue
+            turns = row['turns']
+            if len(turns) != len(STAGES) or not all(correct(i, t) for i, t in enumerate(turns)):
+                raise ValueError(f'{label}: incomplete or incorrect work')
+            signature = [(t['prompt_sha256'], t['timings']['predicted_n']) for t in turns]
+            if reference is None:
+                reference = signature
+            if reference != signature:
+                raise ValueError(f'{label}: rendered inputs or output lengths differ; compare separately')
+            warm = turns[1:]
+            timings = [t['timings'] for t in warm]
+            read = sum(t['prompt_n'] for t in timings)
+            generated = sum(t['predicted_n'] for t in timings)
+            prompt_s = sum(t['prompt_ms'] for t in timings) / 1000
+            gen_s = sum(t['predicted_ms'] for t in timings) / 1000
+            out.update(task_s=row['task_s'], elapsed_s=row['elapsed_s'], prompt_s=prompt_s, generation_s=gen_s,
+                       first_s=[t['first_delta_s'] for t in warm], tool_s=[t['tool_ready_s'] for t in warm[:-1]],
+                       finish_s=[t['wall_s'] for t in warm], matched=sum(t['observed']['matched'] for t in warm),
+                       reused=sum(t['cache_n'] for t in timings), read=read, generated=generated, read_tps=read/prompt_s,
+                       generation_tps=(generated-len(warm))/gen_s, fps=row['worst_fps'], task_fps=row['task']['worst_fps'],
+                       chrome_reading=chrome(row, warm), task_chrome_reading=chrome(row, turns))
+            print(json.dumps(out, separators=(',', ':'), allow_nan=False))
 
 
 if __name__ == '__main__':
-    if (len(sys.argv) < 4 or not re.fullmatch(r'\w[\w-]*', sys.argv[1]) or sys.argv[2] not in ('clean', 'scroll', 'cycle')
-            or (sys.argv[2] == 'cycle' and len(sys.argv) != 4)
-            or not all(s.isdigit() and 64 <= int(s) <= 512 for s in sys.argv[3:])):
+    if len(sys.argv) > 2 and sys.argv[1] == 'report' and all(re.fullmatch(r'\w[\w-]*', s) for s in sys.argv[2:]):
+        report(sys.argv[2:])
+        sys.exit(0)
+    if (len(sys.argv) < 4 or not re.fullmatch(r'\w[\w-]*', sys.argv[1])
+            or sys.argv[2] not in ('clean', 'scroll', 'cycle', 'cycle-scroll')
+            or (sys.argv[2].startswith('cycle') and len(sys.argv) != 4)
+            or not (all(s.isdigit() and 64 <= int(s) <= 512 for s in sys.argv[3:])
+                    or any(set(sys.argv[3:]) <= set(choices) for choices in svc.POLICIES.values()))):
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2], list(map(int, sys.argv[3:])))
+    choices = sys.argv[3:]
+    main(sys.argv[1], sys.argv[2], list(map(int, choices)) if choices[0].isdigit() else choices)

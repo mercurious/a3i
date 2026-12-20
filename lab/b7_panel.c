@@ -38,10 +38,11 @@ static void compute(struct ggml_cgraph * graph, struct ggml_cplan * plan) {
     if (ggml_graph_compute(graph, plan) != GGML_STATUS_SUCCESS) abort();
 }
 
-static size_t run(enum ggml_type type, int m, int n, int k, int planes, int pad, int threads, FILE * ref, int write_ref) {
-    struct ggml_context * ctx = ggml_init((struct ggml_init_params){.mem_size = 64u << 20});
-    struct ggml_tensor * a = ggml_new_tensor_2d(ctx, type, k, m);
-    struct ggml_tensor * b = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, k + pad, n, planes);
+static size_t graph(enum ggml_type type, int m, int n, int k, int planes, int pad, int threads,
+                    FILE * ref, int write_ref, FILE * routes) {
+    struct ggml_context * ctx = ggml_init((struct ggml_init_params){.mem_size = (routes ? 320u : 64u) << 20});
+    struct ggml_tensor * a = ggml_new_tensor_3d(ctx, type, k, m, routes ? 256 : 1);
+    struct ggml_tensor * b = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, k + pad, routes ? planes : n, routes ? n : planes);
     init_weights(a);
     float * src = b->data;
     for (int64_t i = 0; i < ggml_nelements(b); ++i) {
@@ -49,7 +50,25 @@ static size_t run(enum ggml_type type, int m, int n, int k, int planes, int pad,
     }
     if (n > 4) memset(src, 0, k * sizeof(float));
     if (pad) b = ggml_view_2d(ctx, b, k, n, b->nb[1], 0);
-    struct ggml_tensor * dst = ggml_mul_mat(ctx, a, b);
+    struct ggml_tensor * dst;
+    if (routes) {
+        // The top eight are a strided view, not eight consecutive ids per token in memory.
+        struct ggml_tensor * all = ggml_new_tensor_2d(ctx, GGML_TYPE_I32, 256, n);
+        struct ggml_tensor * ids = ggml_view_2d(ctx, all, 8, n, all->nb[1], 0);
+        for (int i = 0; i < n; ++i) {
+            for (int j = 0; j < 8; ++j) {
+                int id = fgetc(routes);
+                if (id == EOF) {
+                    fprintf(stderr, "incomplete expert ids\n");
+                    exit(2);
+                }
+                ((int32_t *) all->data)[i*256+j] = id;
+            }
+        }
+        dst = ggml_mul_mat_id(ctx, a, b, ids);
+    } else {
+        dst = ggml_mul_mat(ctx, a, b);
+    }
     struct ggml_cgraph * graph = ggml_new_graph(ctx);
     ggml_build_forward_expand(graph, dst);
     struct ggml_cplan plan = ggml_graph_plan(graph, threads, NULL);
@@ -89,6 +108,10 @@ static size_t run(enum ggml_type type, int m, int n, int k, int planes, int pad,
     return count;
 }
 
+static size_t run(enum ggml_type type, int m, int n, int k, int planes, int pad, int threads, FILE * ref, int write_ref) {
+    return graph(type, m, n, k, planes, pad, threads, ref, write_ref, NULL);
+}
+
 int main(int argc, char ** argv) {
     if (argc != 2 && argc != 3) return 2;
     const int write_ref = !strcmp(argv[1], "record");
@@ -101,7 +124,21 @@ int main(int argc, char ** argv) {
     fprintf(stderr, "CPU %s\n", info.dli_fname);
     const enum ggml_type types[] = {GGML_TYPE_Q5_K, GGML_TYPE_IQ4_XS, GGML_TYPE_Q4_K, GGML_TYPE_Q6_K};
     size_t total = 0;
-    for (size_t t = 0; t < sizeof(types)/sizeof(*types); ++t) {
+    const char * path = getenv("A3I_PANEL_CASES");
+    if (path) {
+        FILE * routes = fopen(path, "rb");
+        if (!routes) return 2;
+        int type, m, n, k, slots;
+        char line[128];
+        while (fgets(line, sizeof(line), routes)) {
+            if (!strchr(line, '\n') || sscanf(line, "%d %d %d %d %d", &type, &m, &n, &k, &slots) != 5) {
+                fprintf(stderr, "invalid expert case header\n");
+                return 2;
+            }
+            total += graph(type, m, n, k, slots, 0, 4, ref, write_ref, routes);
+        }
+        if (!total || ferror(routes) || fclose(routes)) return 2;
+    } else for (size_t t = 0; t < sizeof(types)/sizeof(*types); ++t) {
         if (!ref) {
             const int widths[] = {1, 4, 8, 16, 64};
             for (int i = 0; i < 5; ++i) run(types[t], 2048, widths[i], 5120, 1, 0, i ? 4 : 6, NULL, 0);

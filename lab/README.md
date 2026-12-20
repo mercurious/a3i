@@ -858,7 +858,19 @@ python3 b6_loss.py <new-label>            # actual private worker, disposable sl
 python3 b3_sysop.py <control> clean 512   # four fixed chat requests, one Qwen4 worker per floor
 python3 b3_batches.py <new-label> <control> 128  # CPU checks, then one-sample placements, not timings
 python3 b3_sysop.py <new-label> clean 128 128 512  # finish the two orders; use scroll for Chrome
-python3 b3_sysop.py <new-label> cycle 128  # client and presentation join, not a speed arm
+python3 b3_sysop.py <new-label> cycle-scroll 128  # client and presentation join, --no-texts, not a speed arm
+python3 b3_sysop.py report <control> <other-label> ... # offline; check equal inputs, answers and lengths
+# Lab-only selector; don't set a global threshold on a multi-model installation.
+./b7-server --b3
+python3 b3_batches.py <new-label> <control> 128 --b3  # product agreement on this build
+python3 b7_router.py <new-label> --b3                 # model switch, opt-out and custom floor
+python3 b3_sysop.py <new-label> clean control host gpu gpu host control  # replace clean with scroll for Chrome
+./b7-server --experts             # same worker plus CPU grouping, no new GPU path
+python3 b7_panel.py <new-label> --experts   # compare each output before timing
+python3 b3_sysop.py <new-label> scroll control panel panel control
+./b7-server --local               # short host read without optional weight offload
+python3 b7_panel.py <new-label> --local
+python3 b3_sysop.py <new-label> scroll control local panel panel local control
 unset BENCH_GOVERNOR
 # After the paced CPU check above and a short greedy request, using a2 and icd from Build:
 BENCH_BLOCKS=clean,scroll BENCH_ROUNDS=2 python3 bench.py tune small \
@@ -922,6 +934,31 @@ Keep the es2gears window visible: an occluded window gets no frame callbacks and
 Keep the governor running and the dashboard open in Tern. For `tune` open `python3 console.py`'s
 page before the run and unload any model in the installed router. A GPU halt or OOM kill stops
 that server's arm; keep its rows and the error. Record the work beside the server, not just its speed.
+
+### Private turn and recovery previews
+
+With an empty, idle installation, the release governor still serving the dashboard, and
+`BENCH_GOVERNOR` pointing at the private governor built above, run `./a3i-preview --continuity`
+from `lab/` after `./b7-server --continuity`. Use `http://127.0.0.1:18735/v1` and the
+dashboard on that port, not 8088, for test conversations. To exercise persistence, use
+a **new** private `XDG_CACHE_HOME` and `--remember` (8 GiB). Use synthetic inputs only.
+Ctrl-C closes both private processes. The normal endpoint and its saved slots are separate.
+
+For **unqualified laboratory comparisons**, `./a3i-preview --qwen4 gpu` or `host` uses
+`--b3`, `panel` uses `--experts`, and `local` uses `--local`. `gpu` lowers the verified
+worker's floor to 128. `host` uses six threads below 512. `panel` groups four assignments
+of the same expert at the original thread count. `local` adds the short offload restriction.
+Each uses a fixed 8 ms budget, no persistent slots. Eligibility includes both Qwen4 shard
+hashes and the 64 GB M1 Max. Do not put these settings on a systemd unit. These profiles
+can change answers. Stop the preview to go back to the installed worker.
+
+`b3_sysop.py` names the input **result** by the next required action: `details`, `state`,
+`answer`. The opening `inventory` call is in `task_s` but not `elapsed_s`. The latter
+includes the gaps between returns. Each policy runs on a fresh worker. Numeric floors use
+the shipped server. For named comparisons, include `local` to use that build for all arms,
+otherwise `panel` selects the expert build; all other named arms use `--b3`. Reported
+generation rates count intervals after sample one. Pool Chrome reports over the three
+actual prompt intervals, not the periods of tool-call generation. Compare idle separately.
 
 ## Results
 
@@ -1076,6 +1113,11 @@ says where.
 | `results/b7/range-{cold,warm}{,-scroll}/`, `results/b7/gate4-turns.jsonl` | 12-19 08:05–08:19 | `../DOSSIER.md` §4.107. AC, 0.78–0.95 other cores. Nine fixed turns with and without reuse, with and without scrolling. `replay.json` and logs; offline ledger includes earlier Gate 4 cases and failures |
 | `results/b7/range-mtp-edit{,-scroll}/`, `results/b7/preview-exit/live.log` | 12-19 08:19–08:26 | `../DOSSIER.md` §4.108. AC, 0.66–1.02 other cores. Six exact edits with embedded drafting alone. No paced submits, frames below the bar. Last live service and slot metadata check |
 | `results/b7/{sysop-control,sysop-batches}/` | 12-20 11:15–11:20 | `../DOSSIER.md` §4.109. AC, 0.33–0.68 other cores. Qwen4 cleanup proposal, 57 CPU comparisons and the 512/128 scheduler logs at three measured return widths. See `dec20-session/` for run logs and dashboard checks. |
+| `results/b7/sysop-{control,screen,third,scroll}/` | 12-20 11:15–11:35 | `../DOSSIER.md` §4.110. AC, 0.52–1.19 other cores. Three rounds on each floor, clean and scrolling. All 48 answers correct, 128 faster, Chrome late on 82 of 1,994 frames reading the returns. |
+| `results/b7/sysop-cycle/` | 12-20 11:35–11:37 | `../DOSSIER.md` §4.111. AC, 0.72 other cores, scroll at 128, no texts on private governor. The probe sent all 138 late updates early on the three resumed reads. |
+| `results/b7/{slot-init,slot-recovery}/` | 12-20, recovery 11:37 | `../DOSSIER.md` §4.112. Startup without inference, then private Gemma on AC, 0.66 other cores. Directory, slot and write access loss, re-enable, damage, disk off, live/RAM/disk reuse versus cold, disabled observations and private dashboard. |
+| `results/b7/sysop-{build,products,select,policies}/` | 12-20 11:38–11:51 | `../DOSSIER.md` §4.113. AC, 0.36–1.11 other cores. Build error then 57 matches, six loads, control / six threads on short reads / earlier offload and reverse. Both faster, Chrome missed. Dashboard tab changed by postflight, still open. |
+| `results/b7/expert-{panel,agreement,screen}/` | 12-20 11:52–12:02 | `../DOSSIER.md` §4.114. AC, 0.12–1.06 other cores. Bad case delimiter stopped the first CPU reference. Corrected: 79,298,560 bitwise matches, faster routed products and sysop returns, missed desktop. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

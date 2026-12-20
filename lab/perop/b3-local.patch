@@ -1,0 +1,89 @@
+--- a/ggml/include/ggml-backend.h
++++ b/ggml/include/ggml-backend.h
+@@ -379,6 +379,7 @@
+ 
+     // Allocate and compute graph on the backend scheduler
+     GGML_API bool                 ggml_backend_sched_alloc_graph(ggml_backend_sched_t sched, struct ggml_cgraph * graph); // returns success
++    GGML_API bool                 ggml_backend_sched_alloc_graph_no_offload(ggml_backend_sched_t sched, struct ggml_cgraph * graph);
+     GGML_API enum ggml_status     ggml_backend_sched_graph_compute(ggml_backend_sched_t sched, struct ggml_cgraph * graph);
+     GGML_API enum ggml_status     ggml_backend_sched_graph_compute_async(ggml_backend_sched_t sched, struct ggml_cgraph * graph);
+     GGML_API void                 ggml_backend_sched_synchronize(ggml_backend_sched_t sched);
+--- a/ggml/src/ggml-backend.cpp
++++ b/ggml/src/ggml-backend.cpp
+@@ -2545,6 +2545,16 @@
+     return true;
+ }
+ 
++// Decline optional offload of host weights only for this allocation. Explicit
++// device assignments and backend compatibility checks are still authoritative.
++bool ggml_backend_sched_alloc_graph_no_offload(ggml_backend_sched_t sched, struct ggml_cgraph * graph) {
++    const bool previous = sched->op_offload;
++    sched->op_offload = false;
++    const bool allocated = ggml_backend_sched_alloc_graph(sched, graph);
++    sched->op_offload = previous;
++    return allocated;
++}
++
+ enum ggml_status ggml_backend_sched_graph_compute(ggml_backend_sched_t sched, struct ggml_cgraph * graph) {
+     enum ggml_status err = ggml_backend_sched_graph_compute_async(sched, graph);
+     ggml_backend_sched_synchronize(sched);
+--- a/src/llama-cparams.h
++++ b/src/llama-cparams.h
+@@ -20,6 +20,7 @@
+     int32_t  n_threads;       // number of threads to use for generation
+     int32_t  n_threads_batch; // number of threads to use for batch processing
+     bool     lab_qwen4_host = false;
++    bool     lab_qwen4_local = false;
+ 
+     int32_t  nextn_layer_offset = 0;
+ 
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -200,6 +200,9 @@
+ 
+     cparams.n_threads               = params.n_threads;
+     cparams.n_threads_batch         = params.n_threads_batch;
++    const char * local = getenv("A3I_B3_LOCAL");
++    cparams.lab_qwen4_local = local && strcmp(local, "1") == 0 && model.arch == LLM_ARCH_QWEN4EXP &&
++            model.type == LLM_TYPE_35B_A3B && model.n_gpu_layers() == 0;
+     const char * host_pool = getenv("A3I_B3_HOST_POOL");
+     cparams.lab_qwen4_host = host_pool && strcmp(host_pool, "1") == 0 && model.arch == LLM_ARCH_QWEN4EXP &&
+             model.type == LLM_TYPE_35B_A3B && model.n_gpu_layers() == 0 &&
+@@ -1863,11 +1866,21 @@
+             return nullptr;
+         }
+ 
+-        if (!ggml_backend_sched_alloc_graph(sched.get(), gf)) {
++        // Reuse requires the same ubatch shape. Leave one-position generation
++        // and the ordinary wide hybrid graph on the original scheduler.
++        const bool local_read = cparams.lab_qwen4_local && ubatch.n_tokens > 1 && ubatch.n_tokens < 512;
++        const bool allocated = local_read ? ggml_backend_sched_alloc_graph_no_offload(sched.get(), gf)
++                                          : ggml_backend_sched_alloc_graph(sched.get(), gf);
++        if (!allocated) {
+             LLAMA_LOG_ERROR("%s: failed to allocate graph\n", __func__);
+             ret = GGML_STATUS_ALLOC_FAILED;
+             return nullptr;
+         }
++        if (local_read) {
++            const auto backend = ggml_backend_sched_get_tensor_backend(sched.get(), ggml_graph_node(gf, -1));
++            LLAMA_LOG_INFO("a3i lab: short read %u, splits %d, output %s\n", (unsigned) ubatch.n_tokens,
++                    ggml_backend_sched_get_n_splits(sched.get()), backend ? ggml_backend_name(backend) : "unknown");
++        }
+ 
+         gf_res_prev_active = res;
+     }
+--- a/tools/server/server-models.cpp
++++ b/tools/server/server-models.cpp
+@@ -1281,8 +1281,11 @@
+             if (policy == "gpu") {
+                 set_child_env(child_env, "GGML_OP_OFFLOAD_MIN_BATCH", "128");
+                 SRV_INF("a3i lab: %s: offload from 128 positions\n", inst.meta.name.c_str());
+-            } else if (policy == "panel") {
++            } else if (policy == "panel" || policy == "local") {
+                 set_child_env(child_env, "A3I_B3_PANEL", "1");
++                if (policy == "local") {
++                    set_child_env(child_env, "A3I_B3_LOCAL", "1");
++                }
+                 SRV_INF("a3i lab: %s: grouped host experts below 512 positions\n", inst.meta.name.c_str());
+             } else if (policy == "host") {
+                 set_child_env(child_env, "A3I_B3_HOST_POOL", "1");

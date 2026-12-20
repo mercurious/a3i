@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""python3 b7_router.py LABEL [--preview|--agent]   check dense selection and rollback, not speed.
+"""python3 b7_router.py LABEL [--preview|--agent|--b3]   check selection and rollback, not speed.
 
 Normal model directory, a3i-presets, one worker, 65,536 tokens, governor
 and cache observations, all on private lab paths and ports. Require a 64
 floor only on the opted-in dense worker, and the original one after a
 model switch, with the switch off and with a custom inherited floor.
+--b3: only the verified Qwen4 worker gets 128, not the router, other
+models or workers inheriting an explicit custom floor.
 """
 import contextlib
 import os
@@ -34,7 +36,11 @@ ARM6 = run.LAB.parent / 'deps/b7/arm6'
 PREVIEW = run.LAB.parent / 'deps/b7/preview'
 AGENT = run.LAB.parent / 'deps/b7/agent'
 CONTINUITY = run.LAB.parent / 'deps/b7/continuity'
-BUILDS = {root.name: root for root in (DENSE, ARM, ARM6, PREVIEW, AGENT)}
+B3 = run.LAB.parent / 'deps/b7/b3'
+EXPERTS = run.LAB.parent / 'deps/b7/experts'
+LOCAL = run.LAB.parent / 'deps/b7/local'
+BUILDS = {root.name: root for root in (DENSE, ARM, ARM6, PREVIEW, AGENT, B3, EXPERTS, LOCAL)}
+POLICIES = {B3: ('control', 'gpu', 'host'), EXPERTS: ('control', 'panel'), LOCAL: ('control', 'panel', 'local')}
 SHIPPED = run.LAB / 'llama-paced'
 PRESETS = run.LAB.parent / 'systemd/a3i-presets'
 GOV = f'http://127.0.0.1:{gate2.GOVERNOR_PORT}'
@@ -116,25 +122,34 @@ def native_head(preset):
 
 @contextlib.contextmanager
 def router(data, row, root, enabled, floor=512, budget=bench.BUDGET_US, *, slot_dir=None, mtp=False, branch=False,
-           no_texts=False, placement=False):
+           no_texts=False, placement=False, policy=None):
     b7_profile.watched()
     b7_profile.check(data)
     if mtp and 'qwen38' not in data['files']:
         raise RuntimeError('need a verified Qwen3.8 model for MTP')
+    if policy and 'qwen4' not in data['files']:
+        raise RuntimeError('need both verified Qwen4 shards for B3')
     with services(row, root, enabled, floor, budget, slot_dir=slot_dir, mtp=mtp, branch=branch,
-                  no_texts=no_texts, placement=placement) as (proc, _):
+                  no_texts=no_texts, placement=placement, policy=policy) as (proc, _):
         yield proc
     b7_profile.check(data)
 
 
 @contextlib.contextmanager
 def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=False, slot_dir=None, mtp=False,
-             branch=False, no_texts=False, placement=False):
+             branch=False, no_texts=False, placement=False, policy=None):
     """The measured startup path, also used by a3i-preview without lab telemetry."""
     b7_queue.lab_free()
     with socket.socket() as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.bind(('127.0.0.1', gate2.GOVERNOR_PORT))
+    if any(k.startswith('A3I_B3_') for k in os.environ):
+        raise RuntimeError('unset inherited B3 overrides')
+    if policy:
+        compatible = Path('/sys/firmware/devicetree/base/compatible').read_bytes().split(b'\0')
+        if (policy not in POLICIES.get(root, ()) or b'apple,t6001' not in compatible
+                or os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE') < 60 * 2**30):
+            raise RuntimeError('B3 requires the private build and M1 Max with 64 GB')
     if branch and (root not in (AGENT, CONTINUITY, SHIPPED) or not slot_dir):
         raise RuntimeError('secondary slots need a compatible build and private disk cache')
     gate1.CTL.unlink(missing_ok=True)
@@ -161,6 +176,8 @@ def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=F
                    GGML_VK_PACE_BUDGET_US=str(budget), GGML_VK_PACE_HEAVY_GRAPHS='1', LD_LIBRARY_PATH=str(root / 'bin'))
         if enabled:
             cfg['A3I_DENSE_SHORT'] = '1'
+        if policy and policy != 'control':
+            cfg.update(A3I_B3_FILE=str(run.MODELS['qwen4']), A3I_B3_POLICY=policy)
         if branch:
             cfg['A3I_SLOT_BRANCH'] = '1'
         cmd = [str(root / 'bin/llama-server'), '--models-dir', str(parity.MODELS_DIR), '--models-preset', str(preset),
@@ -174,7 +191,7 @@ def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=F
         proxy = [str(gate2.GOVERNOR), '--listen', f'127.0.0.1:{gate2.GOVERNOR_PORT}', '--upstream', gate1.URL,
                  '--ctl', str(gate1.CTL), '--slot-dir', str(slots), '--slot-cache-gb', '8' if slot_dir else '0',
                  '--budget-us', str(budget)]
-        if not preview:
+        if not preview or policy:
             proxy.extend(['--idle-s', '0'])
         if no_texts:
             proxy.append('--no-texts')
@@ -214,7 +231,8 @@ def load(data, row, router_pid, key, expected, url=GOV):
     state = model_state(url, name, 'loaded')
     elapsed = time.monotonic() - started
     pid = worker_pid(router_pid)
-    wanted = {FLOOR, 'GGML_VK_PACE_CTL', 'GGML_VK_QUEUE_PRIORITY_LOW', 'A3I_DENSE_SHORT', 'A3I_SLOT_BRANCH', 'LD_LIBRARY_PATH'}
+    wanted = {FLOOR, 'GGML_VK_PACE_CTL', 'GGML_VK_QUEUE_PRIORITY_LOW', 'A3I_DENSE_SHORT', 'A3I_SLOT_BRANCH',
+              'LD_LIBRARY_PATH', 'A3I_B3_HOST_POOL', 'A3I_B3_PANEL', 'A3I_B3_LOCAL'}
     env = {k: v for item in Path(f'/proc/{pid}/environ').read_bytes().split(b'\0')
            for k, _, v in [item.decode(errors='replace').partition('=')] if k in wanted}
     worker = dict(model=name, pid=pid, load_s=elapsed, args=state['args'], env=env, mapped=run.mapped(pid, LIBS),
@@ -231,6 +249,15 @@ def load(data, row, router_pid, key, expected, url=GOV):
     if env.get(FLOOR) != str(expected) or any(env.get(k) != row['env'].get(k) for k in
             ('GGML_VK_PACE_CTL', 'GGML_VK_QUEUE_PRIORITY_LOW', 'A3I_SLOT_BRANCH')):
         raise RuntimeError(f'unexpected worker configuration: {env}')
+    if 'A3I_B3_POLICY' in row['env']:
+        selected = key == 'qwen4' and row['env'][FLOOR] == '512'
+        host = selected and row['env']['A3I_B3_POLICY'] == 'host'
+        panel = selected and row['env']['A3I_B3_POLICY'] in ('panel', 'local')
+        local = selected and row['env']['A3I_B3_POLICY'] == 'local'
+        if ((env.get('A3I_B3_HOST_POOL') == '1') != host or (env.get('A3I_B3_PANEL') == '1') != panel or
+                (env.get('A3I_B3_LOCAL') == '1') != local or
+                (selected and args[args.index('--model')+1] != str(run.MODELS[key]))):
+            raise RuntimeError('wrong B3 selection')
     lib = Path(row['env']['LD_LIBRARY_PATH']) / 'libggml-vulkan.so'
     if (worker['mapped'].get(str(lib)) != run.sha256(lib) or not all(worker['mapped'].values())
             or '/usr/lib64/libvulkan_asahi.so' not in worker['mapped']):
@@ -257,19 +284,27 @@ def unload(data, key, pid, url=GOV, *, save=False):
 
 def selection(label, root):
     data = begin(label, ['qwen38', 'small', 'mid', 'qwen4'], 0, root)
-    for name, enabled, floor, models in [('enabled', True, 512, ['qwen38', 'small', 'mid', 'qwen4']),
-                                         ('disabled', False, 512, ['qwen38']), ('custom', True, 256, ['qwen38'])]:
+    target = 'qwen4' if root == B3 else 'qwen38'
+    data['model_name'] = target
+    for name, enabled, floor, models in [('enabled', True, 512, ['qwen4', 'small', 'mid', 'qwen38']),
+                                         ('disabled', False, 512, [target]), ('custom', True, 256, [target])]:
         def check(row):
-            with router(data, row, root, enabled, floor, mtp=(root == AGENT and name == 'enabled')) as proc:
+            policy = 'gpu' if root == B3 and enabled else None
+            with router(data, row, root, enabled, floor, mtp=(root in (AGENT, B3) and name == 'enabled'), policy=policy) as proc:
                 for model in models:
-                    expected = 64 if name == 'enabled' and model == 'qwen38' else floor
+                    expected = floor
+                    if name == 'enabled':
+                        if model == 'qwen38':
+                            expected = 64
+                        elif model == 'qwen4' and root == B3:
+                            expected = 128
                     pid = load(data, row, proc.pid, model, expected)
                     unload(data, model, pid)
         b7_profile.capture(data, name, 'selection', check)
-    progress.note('Dense selection checked; other models, custom threshold and rollback left on the original path.')
+    progress.note('Worker selection, switch, custom threshold and rollback checked.')
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2 or sys.argv[2:] not in ([], ['--preview'], ['--agent']) or not re.fullmatch(r'\w[\w-]*', sys.argv[1]):
+    if len(sys.argv) < 2 or sys.argv[2:] not in ([], ['--preview'], ['--agent'], ['--b3']) or not re.fullmatch(r'\w[\w-]*', sys.argv[1]):
         sys.exit(__doc__)
     selection(sys.argv[1], BUILDS[sys.argv[2][2:]] if sys.argv[2:] else DENSE)

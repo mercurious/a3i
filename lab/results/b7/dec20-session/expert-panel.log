@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "/home/dave/a3i/lab/b7_panel.py", line 111, in <module>
+    main(sys.argv[1], svc.BUILDS[sys.argv[2][2:]] if sys.argv[2:] else svc.ARM)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/b7_panel.py", line 94, in main
+    b7_profile.capture(data, f'{action}-{name}', 'panel', lambda row: compare(row, name, action, ref))
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/b7_profile.py", line 115, in capture
+    fn(row)
+    ~~^^^^^
+  File "/home/dave/a3i/lab/b7_panel.py", line 94, in <lambda>
+    b7_profile.capture(data, f'{action}-{name}', 'panel', lambda row: compare(row, name, action, ref))
+                                                                      ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/b7_panel.py", line 75, in compare
+    raise RuntimeError(f'{name} exited {rc} or loaded wrong CPU: {first}; see {log}')
+RuntimeError: shipped exited -6 or loaded wrong CPU: CPU /home/dave/a3i/lab/llama-paced/bin/libggml-cpu-armv8.2_2.so; see /home/dave/a3i/lab/results/b7/expert-panel/record-shipped.log

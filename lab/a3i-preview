@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the ARM preview beside an idle installation. Ctrl-C closes the preview.
 
-Build once with lab/b7-server --agent. Nothing is installed. This preview uses
+Build once with lab/b7-server --agent, --continuity or --b3. Nothing is installed. This preview uses
 its own router, governor, control block, sockets and slot directory.
 It does not share conversations with the installed service.
 """
@@ -29,7 +29,16 @@ def main():
     parser.add_argument('--remember', action='store_true',
                         help='keep up to 8 GiB of recoverable conversation data, including the previous longer text '
                              'thread, in $XDG_CACHE_HOME/a3i-preview/slots (default: off)')
+    build = parser.add_mutually_exclusive_group()
+    build.add_argument('--continuity', action='store_true', help='use the separate --continuity build')
+    build.add_argument('--qwen4', choices=['control', 'gpu', 'host', 'panel', 'local'],
+                       help='unqualified lab policy for verified Qwen4 only, 8 ms even while idle')
     args = parser.parse_args()
+    if args.qwen4 and args.remember:
+        parser.error('keep experimental Qwen4 policies separate from saved conversations')
+    root = svc.CONTINUITY if args.continuity else svc.AGENT
+    if args.qwen4:
+        root = next(k for k, choices in svc.POLICIES.items() if args.qwen4 in choices)
     # The server creates the slot files, including the temporary file before
     # rename. Protect the file itself as well as its containing directory.
     os.umask(0o077)
@@ -37,8 +46,8 @@ def main():
         sys.exit('a3i-preview: needs Asahi compute preemption')
     if os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE') < 60 * 2**30:
         sys.exit('a3i-preview: the 65,536-token preview requires the 64 GB setup')
-    if not (svc.AGENT / 'build.txt').is_file() or not gate2.GOVERNOR.is_file():
-        sys.exit('a3i-preview: build the release governor and run lab/b7-server --agent first')
+    if not (root / 'build.txt').is_file() or not gate2.GOVERNOR.is_file():
+        sys.exit(f'a3i-preview: build the governor and run lab/b7-server --{root.name} first')
     if progress.watched() is not None:
         sys.exit('a3i-preview: lab run in flight')
     cache = None
@@ -58,7 +67,10 @@ def main():
     if any(k.startswith(('GGML_', 'LLAMA_ARG_', 'HK_')) or k in ('LD_PRELOAD', 'VK_DRIVER_FILES',
            'VK_ADD_DRIVER_FILES', 'VK_ICD_FILENAMES') for k in os.environ):
         sys.exit('a3i-preview: unset driver and inference overrides before starting')
-    svc.manifest(svc.AGENT)
+    svc.manifest(root)
+    if args.qwen4:
+        print('Checking both Qwen4 shards before starting the private router...', flush=True)
+        parity.check_files('qwen4')
     if args.mtp:
         parity.register('qwen38')
         print('Checking Qwen3.8 weights before enabling MTP…', flush=True)
@@ -67,9 +79,11 @@ def main():
     with tempfile.TemporaryDirectory(prefix='a3i-preview-', dir=gate1.CTL.parent) as tmp:
         run.RES = Path(tmp)
         gate1.CTL = run.RES / 'pace'
-        with svc.services({'name': 'preview'}, svc.AGENT, args.short, preview=True, mtp=args.mtp,
-                          slot_dir=cache, branch=args.remember) as (router, governor):
+        with svc.services({'name': 'preview'}, root, args.short, preview=True, mtp=args.mtp,
+                          slot_dir=cache, branch=args.remember, policy=args.qwen4) as (router, governor):
             print('a3i ARM preview · experimental, desktop gate not passed')
+            if args.qwen4:
+                print('Qwen4 lab policy:', args.qwen4, '· active 8 ms, disk cache off')
             print('Short dense offload:', 'on, from 64 tokens' if args.short else 'off')
             print('Qwen3.8 drafting:', 'embedded MTP, up to three proposals' if args.mtp else 'off')
             print('Conversation files:', f"up to 8 GiB in {cache / 'slots'}" if cache else 'off')

@@ -1,0 +1,89 @@
+--- a/src/llama-cparams.h
++++ b/src/llama-cparams.h
+@@ -19,6 +19,7 @@
+     uint32_t n_outputs_max_per_seq;
+     int32_t  n_threads;       // number of threads to use for generation
+     int32_t  n_threads_batch; // number of threads to use for batch processing
++    bool     lab_qwen4_host = false;
+ 
+     int32_t  nextn_layer_offset = 0;
+ 
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -200,6 +200,13 @@
+ 
+     cparams.n_threads               = params.n_threads;
+     cparams.n_threads_batch         = params.n_threads_batch;
++    const char * host_pool = getenv("A3I_B3_HOST_POOL");
++    cparams.lab_qwen4_host = host_pool && strcmp(host_pool, "1") == 0 && model.arch == LLM_ARCH_QWEN4EXP &&
++            model.type == LLM_TYPE_35B_A3B && model.n_gpu_layers() == 0 &&
++            params.n_threads == 6 && params.n_threads_batch == 4;
++    if (cparams.lab_qwen4_host) {
++        LLAMA_LOG_INFO("a3i lab: using six host threads below 512, four otherwise\n");
++    }
+     cparams.yarn_ext_factor         = params.yarn_ext_factor  >= 0.0f ? params.yarn_ext_factor  : hparams.yarn_ext_factor;
+     cparams.yarn_attn_factor        = params.yarn_attn_factor >= 0.0f ? params.yarn_attn_factor : hparams.yarn_attn_factor;
+     cparams.yarn_beta_fast          = params.yarn_beta_fast   >= 0.0f ? params.yarn_beta_fast   : hparams.yarn_beta_fast;
+@@ -1880,7 +1887,10 @@
+     // alongside Vulkan for wide prompts, or change the draft context.
+     const bool host_verify = cparams.n_rs_seq == 3 && ubatch.n_tokens <= cparams.n_rs_seq + 1 &&
+             n_outputs == ubatch.n_tokens && model.arch == LLM_ARCH_QWEN35 && model.n_gpu_layers() == 0;
+-    const auto status = graph_compute(res->get_gf(), ubatch.n_tokens > 1 && !host_verify);
++    // Below the shipped offload floor Qwen4's dense and expert matrices
++    // stay on the CPU. Leave the wide GPU graph on its own batch pool.
++    const bool short_host = cparams.lab_qwen4_host && ubatch.n_tokens < 512;
++    const auto status = graph_compute(res->get_gf(), ubatch.n_tokens > 1 && !host_verify && !short_host);
+     if (status != GGML_STATUS_SUCCESS) {
+         LLAMA_LOG_ERROR("%s: failed to compute graph, compute status: %d\n", __func__, status);
+         ret = status;
+--- a/tools/server/server-models.h
++++ b/tools/server/server-models.h
+@@ -89,6 +89,7 @@
+     json architecture = server_model_architecture_json(false, false, false, {"text"});
+     uint32_t n_ctx_train = 0; // trained context, read from the GGUF metadata; 0 when unknown
+     bool short_dense_batches = false; // qualified host-weighted products, never inferred from a filename
++    bool lab_qwen4 = false;
+ 
+     // only populated with --models-memory-margin, see server_models_sched
+     server_model_memory_info memory = {};
+--- a/tools/server/server-models.cpp
++++ b/tools/server/server-models.cpp
+@@ -354,6 +354,7 @@
+     architecture = server_model_architecture_json(false, false, false, {"text"});
+     n_ctx_train  = 0;
+     short_dense_batches = false;
++    lab_qwen4 = false;
+ 
+     // resolve the model file offline; do not download
+     common_params params;
+@@ -408,6 +409,11 @@
+         short_dense_batches = info.arch == "qwen35" && info.n_embd == 5120 && info.n_ff == 17408 &&
+                 info.file_type == LLAMA_FTYPE_MOSTLY_Q4_K_M &&
+                 preset.get_option("LLAMA_ARG_N_GPU_LAYERS", ngl) && ngl == "0";
++        // The lab supplies the absolute first shard only after checking both SHA-256s.
++        lab_qwen4 = info.arch == "qwen4exp" && info.n_embd == 2048 &&
++                info.file_type == LLAMA_FTYPE_MOSTLY_Q4_K_M &&
++                preset.get_option("LLAMA_ARG_N_GPU_LAYERS", ngl) && ngl == "0" &&
++                common_get_env("A3I_B3_FILE") == params.model.path;
+     }
+ 
+     // offline discovery cannot see video; a loaded model reports it
+@@ -1268,6 +1274,18 @@
+             set_child_env(child_env, "GGML_OP_OFFLOAD_MIN_BATCH", "64");
+             SRV_INF("a3i: %s: dense hybrid offload from 64 tokens\n", inst.meta.name.c_str());
+         }
++        if (opts.role == SERVER_ROLE_INSTANCE && inst.meta.lab_qwen4 &&
++                !common_get_env("GGML_VK_PACE_CTL").empty() && common_get_env("GGML_VK_QUEUE_PRIORITY_LOW") == "1" &&
++                common_get_env("GGML_OP_OFFLOAD_MIN_BATCH") == "512") {
++            const std::string policy = common_get_env("A3I_B3_POLICY");
++            if (policy == "gpu") {
++                set_child_env(child_env, "GGML_OP_OFFLOAD_MIN_BATCH", "128");
++                SRV_INF("a3i lab: %s: offload from 128 positions\n", inst.meta.name.c_str());
++            } else if (policy == "host") {
++                set_child_env(child_env, "A3I_B3_HOST_POOL", "1");
++                SRV_INF("a3i lab: %s: host pool below 512 positions\n", inst.meta.name.c_str());
++            }
++        }
+ 
+         if (opts.role == SERVER_ROLE_DOWNLOAD) {
+             inst.meta.status = SERVER_MODEL_STATUS_DOWNLOADING;

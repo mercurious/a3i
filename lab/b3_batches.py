@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 b3_batches.py LABEL SYSOP_CONTROL FLOOR
+"""python3 b3_batches.py LABEL SYSOP_CONTROL FLOOR [--b3]
 
 Before timing a lower Qwen4 floor, check the newly eligible wide products
 of the actual conversation against CPU. Use the shipped libraries and
@@ -57,6 +57,10 @@ def dense(widths):
 def products(data, row):
     # Test programs discover backends beside the executable first. Keep the
     # harness out of the installed tree, and check actual mappings by hash.
+    if data.get('b3'):
+        route.products(data, row, data['widths'], harness=svc.B3 / 'bin', dense=dense(data['widths']))
+        print('Private CPU matches', row['passed'], 'widths', data['widths'], flush=True)
+        return
     lib = svc.SHIPPED / 'bin'
     with tempfile.TemporaryDirectory(dir=svc.CONTINUITY) as tmp:
         exe = Path(tmp)
@@ -113,7 +117,7 @@ def observe(data, row, floor, turns):
         b7_queue.archive(path)
 
 
-def main(label, control, floor):
+def main(label, control, floor, private):
     prior = json.loads((run.LAB / 'results/b7' / control / 'sysop.json').read_text())
     base = prior['runs'][0]
     turns = base['turns']
@@ -134,7 +138,14 @@ def main(label, control, floor):
             widths.add(event['read'] - 4)
     if not widths:
         raise RuntimeError('no newly eligible products')
-    data = svc.begin(label, [sysop.MODEL], 4 * (len(turns) - 1), svc.CONTINUITY)
+    data = svc.begin(label, [sysop.MODEL] if not private else [], 0 if private else 4 * (len(turns) - 1),
+                     svc.B3 if private else svc.CONTINUITY)
+    if private:
+        # No model loads here. Recheck the products on the rebuilt backend,
+        # not the already observed split logs or placement timings.
+        data.update(b3=True, model_name='Qwen4', control=control, widths=sorted(widths))
+        b7_profile.capture(data, 'products', 'batches', lambda row: products(data, row))
+        return
     if any(prior[k] != data[k] for k in ('files', 'governor', 'presets')):
         raise RuntimeError('model, governor or presets differ from the control')
     data.update(inputs=prior['inputs'], model_name='Qwen4', control=control, widths=sorted(widths))
@@ -144,7 +155,7 @@ def main(label, control, floor):
 
 
 if __name__ == '__main__':
-    if (len(sys.argv) != 4 or not all(re.fullmatch(r'\w[\w-]*', s) for s in sys.argv[1:3]) or
-            not sys.argv[3].isdigit() or not 64 <= int(sys.argv[3]) < 512):
+    if (len(sys.argv) < 4 or sys.argv[4:] not in ([], ['--b3']) or not all(re.fullmatch(r'\w[\w-]*', s) for s in sys.argv[1:3])
+            or not sys.argv[3].isdigit() or not 64 <= int(sys.argv[3]) < 512):
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2], int(sys.argv[3]))
+    main(sys.argv[1], sys.argv[2], int(sys.argv[3]), bool(sys.argv[4:]))

@@ -23,13 +23,22 @@ case "$*" in
         targets=(llama-server test-backend-ops)
         patches=(lab/perop/{narrow-route,export-test,replay-routes}.patch)
         ;;
-    --agent|--continuity)
+    --agent|--continuity|--b3|--experts|--local)
         variant=${1#--}
         targets=(llama-server test-backend-ops)
         undo=()
         patches=(patch/ggml-cpu-arm.patch lab/perop/export-test.patch)
-        if [[ $variant == continuity ]]; then
+        if [[ $variant != agent ]]; then
             patches+=(lab/perop/replay-routes.patch)
+        fi
+        if [[ $variant != agent && $variant != continuity ]]; then
+            patches+=(lab/perop/b3-short.patch)
+        fi
+        if [[ $variant == experts || $variant == local ]]; then
+            patches+=(lab/perop/b3-panel.patch)
+        fi
+        if [[ $variant == local ]]; then
+            patches+=(lab/perop/b3-local.patch)
         fi
         ;;
     --dense) variant=dense; targets=(llama-server); patches=() ;;
@@ -47,7 +56,7 @@ case "$*" in
             patches+=(lab/spec/{timing,b8-passes}.patch)
         fi
         ;;
-    *)       echo "usage: $0 [--trace|--vectors|--q5|--qualify|--route|--dense|--arm|--arm6|--preview|--mtp|--agent|--continuity]" >&2; exit 2 ;;
+    *)       echo "usage: $0 [--trace|--vectors|--q5|--qualify|--route|--dense|--arm|--arm6|--preview|--mtp|--agent|--continuity|--b3|--experts|--local]" >&2; exit 2 ;;
 esac
 case $variant in
     server|trace|vectors|q5|qualify|route) undo+=(lab/perop/b7-dense.patch) ;;
@@ -81,11 +90,11 @@ case $variant in
         ;;
     vectors|q5) files=("$dir/bin/test-backend-ops") ;;
     qualify) files+=("$dir"/bin/{test-backend-ops,libllama.so}) ;;
-    dense|arm|arm6|preview|mtp|agent|continuity|route) files+=("$dir"/bin/{libllama-common.so,libllama.so,libggml-cpu-*.so}) ;;
+    dense|arm|arm6|preview|mtp|agent|continuity|b3|experts|local|route) files+=("$dir"/bin/{libllama-common.so,libllama.so,libggml-cpu-*.so}) ;;
 esac
-if [[ $variant == route || $variant == agent || $variant == continuity ]]; then
-    files+=("$dir/bin/test-backend-ops")
-fi
+case $variant in
+    route|agent|continuity|b3|experts|local) files+=("$dir/bin/test-backend-ops") ;;
+esac
 if [[ $variant == q5 || $variant == qualify ]]; then
     files+=("$dir"/ggml/src/ggml-vulkan/vulkan-shaders.spv/mul_mat_vec_q5_k_f32_f32_{subgroup_no_shmem,packed}.spv)
 fi

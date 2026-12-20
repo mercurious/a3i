@@ -6432,6 +6432,105 @@ dashboard displayed live, RAM and disk rollback, disk divergence,
 refusal and save failure (`dashboard.log`); `loss.json` retains the
 controls and the governor observations. No new data channel.
 
+### 4.113 Select one routed worker; compare its short CPU pool
+
+12-20 11:38–11:51. **Private only.** `lab/b7-server --b3`,
+`lab/perop/b3-short.patch` above the current stack. Logs under
+`lab/results/b7/sysop-{build,products,select,policies}/`. Initial build
+stopped at two missing variadic log arguments; no model started.
+Corrected implementation `e6b69d74dc79…`, Vulkan `4bbf57596541…`,
+ARM `a19957356015…`, same Fedora driver as §4.109. The private
+governor is `1dcc23cf2cfb…`. **57/57** product comparisons on this
+build before timing. AC, 0.36 other cores.
+
+- `b7_router.py --b3`. Require an M1 Max with 64 GB, both shard
+  digests and the first shard's path, `qwen4exp`, width 2,048,
+  file type 15, `ngl=0`, LOW, pacing control and the 512 default.
+  The **worker** gets 128 before device discovery; the parent stays
+  at 512. Six loads, confirmed in the actual child environments:
+  Qwen4 128, Gemma and Inkling 512, Qwen3.8 64 with the native draft;
+  Qwen4 with the option off 512, explicit 256 kept. AC, 0.58–0.74
+  other cores, ≥16.80 GiB available after load. Not a cold bench.
+- Alternative `host`: at 512, §4.109 found all 1,032 dense and 240
+  routed assignments below the floor on CPU. Short **microbatches**
+  use the six generation threads, retaining §4.18's four threads for
+  wide reads. Not `-tb 6` for the entire worker. Measured worker CPU
+  use during the three returns was 5.79–5.93 cores against 4.18–4.32.
+- First look: same private build for all six scrolling sequences, in
+  table order then reverse, §4.110's elapsed and frame measures.
+  **24/24 correct**; same inputs, 84 generated, 7,245 reused on returns.
+  AC, 0.56–1.11 other cores, ≥15.99 GiB available, ≤95 MiB swap used.
+  Both Tern pages open. Shown on entry, another tab at exit: the
+  extra postflight visibility assertion stopped there, **after** all
+  frame clients exited 0. Both webviews were unfrozen and the console
+  showed 24/24. Time of the tab change unknown. Retain every cell;
+  record foreground status separately from the open-page requirement.
+  No halt, fault, timeout, OOM or suspend.
+
+| Private selection | First tool output s | Returns s | Whole task s | Worst FPS returns / task | Late reading returns |
+|---|---:|---:|---:|---:|---:|
+| Control | 10.48 / 10.44 | 22.90 / 22.76 | 41.90 / 42.10 | 118.09 / 109.82 | 0.78 / 1.47% |
+| Host | 9.55 / 9.16 | 21.11 / 19.37 | 38.72 / 36.83 | 118.39 / 111.62 | 1.35 / 1.83% |
+| GPU | 3.86 / 3.84 | 13.38 / 14.66 | 29.53 / 31.54 | 117.80 / 111.20 | 2.67 / 3.77% |
+
+Host saved 7.8 / 14.9% on the loop; GPU 41.6 / 35.6%. Neither
+met the Chrome bar. No case to substitute threads for every model.
+Test the actual CPU expert loop with the original four threads next.
+
+### 4.114 Four assignments to the same expert on ARM
+
+12-20 11:52–12:02. AC, Tern Reduce Motion on and both dashboards
+open on a background tab. `lab/results/b7/expert-{panel,agreement,screen}/`.
+The dense four-column kernels of §4.75 do **not** handle routed
+`MUL_MAT_ID`. Qwen4's wide dense q8_0 products already have
+llamafile's ARM 3 × 3 kernel. The routed CPU loop instead computes a
+dot for each selected expert row separately. In §4.37's 39 layers,
+the fractions of assignments in complete groups of four for the same
+expert are **18,556/24,336 (76.3%)** at 78, **52,984/60,840 (87.1%)**
+at 195 and **93,912/103,272 (90.9%)** at 331. Parity ids at the
+observed widths; not a routing capture of the new sysop prompt.
+
+`lab/b7-server --experts`, `lab/perop/b3-panel.patch` on §4.113.
+Keep the four batch threads and the 512 threshold. For the selected
+Qwen4 worker, gather the existing Q8_K conversions in groups of four
+according to the server's expert map. Reuse the ARM q4_K, q5_K and
+q6_K products, no weight repack. Disjoint output rows per thread,
+at most eight activation blocks on its stack. Leave one to three
+remaining assignments on the original dot. No change to generation,
+wide offload, submitted shader or driver.
+
+- `b7_panel.py --experts`. First reference generator aborted before a
+  comparison: literal backslash-n instead of a line break before
+  binary ids. No model or GPU fault. Fixed the delimiter and checked
+  all 40 case records before restarting. Preserve the failed record.
+- Compare against shipped ARM `97b883f4c3ac…`, four projections,
+  one shared activation or eight distinct ones, strided top-eight
+  ids, synthetic data, widths 1, 4, 5, 78, 95, 195, 204, 331, 511,
+  512. **79,298,560/79,298,560 outputs bitwise equal** on private
+  `a1b0a3ba710d…` both disabled and enabled. Three timing rounds
+  at 195 *after* both comparisons, activation conversion included,
+  0.12–0.47 other cores. No frame claims from this harness.
+
+| Product, output × input | Nodes | Shipped ms | Private off ms | Grouped ms |
+|---|---:|---:|---:|---:|
+| q4_K 512 × 2,048 | 48 | 10.99 | 10.98 | 5.86 |
+| q5_K 512 × 2,048 | 30 | 13.12 | 13.06 | 7.04 |
+| q5_K 2,048 × 512 | 16 | 15.79 | 15.76 | 8.21 |
+| q6_K 2,048 × 512 | 23 | 18.72 | 18.69 | 8.65 |
+
+Count-weighted sum of these medians **1.604 / 1.601 / 0.823 s**.
+Not the elapsed read. On §4.110's scrolling returns, two orders,
+the same private worker with and without the opt-in:
+**24.29 → 21.98 s and 22.72 → 21.46 s** (9.5 / 5.6% saved).
+Whole task 43.58 → 40.29 and 41.85 → 39.47 s. Identical inputs,
+all 16 replies correct, identical output lengths and reuse.
+Worst FPS on returns **117.01 / 117.33** off / on; over the task
+111.71 / 112.40. Chrome late on 44/3,930 returned read frames
+off, 60/3,550 on. 0.70–1.06 other cores, ≥16.08 GiB available at
+request ends. No halt, fault, timeout, OOM or suspend. **Still not
+a desktop pass.** The grouped worker still made 738 / 723 paced
+submits on these CPU-product reads.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6571,6 +6670,8 @@ decode runs unpaced (§4.9).
 | B3 Qwen4 at 128 | **48/48 correct, returns 42.5 / 47.1% sooner, desktop failed** (§4.110). | Three rounds each, ≥5% less elapsed, ≥118 FPS worst, ≤1.1% late Chrome frames reading | Keep 512 installed; 4.11% late reading the returns at 128. |
 | B9 sysop cycle | **138/138 late probe updates sent early** (§4.111). | Client send against predicted refresh; distinguish feedback receipt | Missing compositor, render and scanout times. |
 | B6 storage loss | **Private restart, failure, recovery, source and missing data passed** (§4.112). | No lost inference, honest retention counts, disk off respected, no diagnostic texts | Deleted state cannot be reconstructed without history. |
+| B3 private worker selection | **Six loads correct, 57 CPU matches, neither faster policy met Chrome** (§4.113). | Same sysop task on selected 128 and six-thread short host reads | No global threshold or thread change. |
+| B3 routed ARM products | **79,298,560 bitwise matches, speed screen passed; desktop failed** (§4.114). | Same 59 output tokens on the returns with four batch threads | Check the remaining non-product GPU work separately. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened

@@ -1,0 +1,115 @@
+--- a/ggml/src/ggml-cpu/arch/arm/host-panel.h
++++ b/ggml/src/ggml-cpu/arch/arm/host-panel.h
+@@ -18,7 +18,8 @@
+ 
+ // Each SDOT lane follows one token for the entire inner product. Four
+ // consecutive bytes from each of four tokens make one SIMD register.
+-static inline void pack(panel & p, const block_q8_K (&q)[4]) {
++template<class Columns>
++static inline void pack(panel & p, const Columns & q) {
+     for (int col = 0; col < 4; ++col) {
+         p.d[col] = q[col].d;
+         for (int g = 0; g < 8; ++g) {
+@@ -126,6 +127,76 @@
+     return result;
+ }
+ 
++// ggml_compute_forward_mul_mat_id already converted the activations to
++// contiguous Q8_K and grouped (expert slot, position) pairs by expert.
++// Gather only four assigned rows at a time. Do not requantize, repack
++// weights, or change the summation order of the dense panel.
++struct assigned {
++    const block_q8_K * col[4];
++    int block;
++    const block_q8_K & operator[](int j) const { return col[j][block]; }
++};
++
++static bool expert(const ggml_compute_params * params, ggml_tensor * dst, int64_t id,
++                   int64_t count, const int32_t * pairs) {
++    const auto * a = dst->src[0];
++    const auto * b = dst->src[1];
++    if (count < 4 || b->ne[2] >= 512 || b->type != GGML_TYPE_F32 || a->extra ||
++            (a->type != GGML_TYPE_Q4_K && a->type != GGML_TYPE_Q5_K && a->type != GGML_TYPE_Q6_K) ||
++            a->ne[0] > 8*QK_K || a->ne[1] < 32 || !ggml_is_contiguous(a) || !ggml_is_contiguous(dst)) {
++        return false;
++    }
++    static const bool enabled = [] {
++        const char * flag = getenv("A3I_B3_PANEL");
++        return flag && strcmp(flag, "1") == 0;
++    }();
++    if (!enabled) {
++        return false;
++    }
++
++    // Disjoint output rows per thread, no additional barrier per expert.
++    const int64_t rows = a->ne[1];
++    const int64_t begin = rows*params->ith/params->nth;
++    const int64_t end = rows*(params->ith + 1)/params->nth;
++    const int blocks = a->ne[0]/QK_K;
++    const auto * weights = (const char *) a->data + id*a->nb[2];
++    const auto * acts = (const block_q8_K *) params->wdata;
++    const auto vec_dot = ggml_get_type_traits_cpu(a->type)->vec_dot;
++    for (int64_t i = 0; i < count; i += 4) {
++        const int n = count - i < 4 ? (int) (count - i) : 4;
++        assigned input;
++        float * out[4];
++        for (int j = 0; j < n; ++j) {
++            const int64_t slot = pairs[2*(i + j)];
++            const int64_t pos = pairs[2*(i + j) + 1];
++            input.col[j] = acts + (pos*b->ne[1] + slot%b->ne[1])*blocks;
++            out[j] = (float *) dst->data + (pos*dst->ne[1] + slot)*rows;
++        }
++        if (n < 4) {
++            for (int j = 0; j < n; ++j) {
++                for (int64_t r = begin; r < end; ++r) {
++                    vec_dot(a->ne[0], out[j] + r, 0, weights + r*a->nb[1], 0, input.col[j], 0, 1);
++                }
++            }
++            break;
++        }
++        panel packed[8];
++        for (int l = 0; l < blocks; ++l) {
++            input.block = l;
++            pack(packed[l], input);
++        }
++        for (int64_t r = begin; r < end; ++r) {
++            const void * weight = weights + r*a->nb[1];
++            float32x4_t v;
++            if (a->type == GGML_TYPE_Q4_K) v = product((const block_q4_K *) weight, packed, blocks);
++            else if (a->type == GGML_TYPE_Q5_K) v = product((const block_q5_K *) weight, packed, blocks);
++            else v = product((const block_q6_K *) weight, packed, blocks);
++            for (int j = 0; j < 4; ++j) out[j][r] = v[j];
++        }
++    }
++    return true;
++}
++
+ static bool mul_mat(const ggml_compute_params * params, ggml_tensor * dst) {
+     const auto * a = dst->src[0];
+     const auto * b = dst->src[1];
+--- a/ggml/src/ggml-cpu/tiled/tiled.cpp
++++ b/ggml/src/ggml-cpu/tiled/tiled.cpp
+@@ -1243,6 +1243,11 @@
+     if (params->use_ref) {
+         return false;
+     }
++#if defined(__AARCH64EL__) && defined(__ARM_FEATURE_DOTPROD) && !defined(__ARM_FEATURE_MATMUL_INT8)
++    if (ggml_tiled_matmul_enabled() && a3i::expert(params, dst, cur_a, cne1, expert_rows)) {
++        return true;
++    }
++#endif
+     if (!ggml_tiled_supported(dst->src[0], dst->src[1])) {
+         return false;
+     }
+--- a/tools/server/server-models.cpp
++++ b/tools/server/server-models.cpp
+@@ -1281,6 +1281,9 @@
+             if (policy == "gpu") {
+                 set_child_env(child_env, "GGML_OP_OFFLOAD_MIN_BATCH", "128");
+                 SRV_INF("a3i lab: %s: offload from 128 positions\n", inst.meta.name.c_str());
++            } else if (policy == "panel") {
++                set_child_env(child_env, "A3I_B3_PANEL", "1");
++                SRV_INF("a3i lab: %s: grouped host experts below 512 positions\n", inst.meta.name.c_str());
+             } else if (policy == "host") {
+                 set_child_env(child_env, "A3I_B3_HOST_POOL", "1");
+                 SRV_INF("a3i lab: %s: host pool below 512 positions\n", inst.meta.name.c_str());
