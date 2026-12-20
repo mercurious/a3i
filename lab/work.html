@@ -49,6 +49,17 @@
   #wk-matrix button[aria-pressed=true] { background:var(--wash); outline:1px solid var(--ink-blue); }
   #wk-matrix button[data-state=passed] { color:var(--pass); } #wk-matrix button:is([data-state=failed],[data-state=timeout]) { color:var(--fail); }
   #wk-matrix button:hover { text-decoration:underline; text-underline-offset:2px; }
+  #wk-matrix th button { color:inherit; padding-left:0; }
+  #wk-matrix .arm { padding:10px 0 3px; font-size:12px; color:var(--muted); }
+  #wk-engine { padding-top:8px; }
+  #wk-engine summary { font-weight:600; }
+  #wk-engine table { width:100%; border-collapse:collapse; margin:7px 0; }
+  #wk-engine :is(td,th) { padding:2px 0; font-weight:normal; text-align:right; }
+  #wk-engine th:first-child { text-align:left; }
+  #wk-engine p { margin:5px 0; }
+  #wk-engine button { font-size:12px; padding:2px 5px; }
+  #work .receipt { color:var(--muted); font-size:12px; margin-top:4px; }
+  #work .receipt:empty { display:none; }
   #wk-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:9px 0; }
   #wk-stats b { display:block; font:600 17px/1.35 ui-monospace,monospace; color:CanvasText; }
   #wk-stats > div { color:var(--muted); font-size:12px; }
@@ -112,7 +123,9 @@
   <div id="wk-layout">
     <aside id="wk-rail">
       <div id="wk-board" class="rule"><h2>Trials by task</h2><table id="wk-matrix"><thead><tr><th>Baseline</th><th>Qwen4</th><th>Flint 1.1</th></tr></thead><tbody></tbody></table>
-        <p class="quiet small" id="wk-order">Select a result to review it. Compare with a second timeline.</p></div>
+        <p class="quiet small" id="wk-order">Choose a result to inspect it. Choose a task to compare both models.</p>
+        <details id="wk-engine" hidden><summary>Generation comparisons</summary><div></div></details>
+      </div>
       <div id="wk-score" class="rule" hidden><h2 id="wk-check-title">Verification</h2><div id="wk-markers"></div><p id="wk-result"></p>
         <div id="wk-preview" class="rule" hidden><a id="wk-launch" target="_blank" rel="noopener">Explore in an isolated browser</a><div class="quiet small">Available between runs. Only rendered pixels leave the sandbox.</div></div>
         <form id="wk-form" class="rule"><div class="row spread"><label for="wk-verdict"><strong>Your assessment</strong></label><select id="wk-verdict"><option>Unreviewed</option><option>Approve</option><option>Mixed</option><option>Reject</option></select></div>
@@ -156,12 +169,64 @@
     for (const event of ['wheel','touchmove','keydown','pointerdown']) box.addEventListener(event, () => el('follow').checked = false, {passive:true});
     return {element, box, gallery:element.querySelector(':scope > .captures'), seq:0, blocks:new Map()};
   });
-  const cells = new Map();
-  for (const mode of ['devops','coding','creative']) {
-    const row = el('matrix').tBodies[0].insertRow();
-    const heading = document.createElement('th'); heading.scope = 'row'; heading.textContent = modes[mode]; row.append(heading);
-    for (const key of Object.keys(names)) {
-      const cell = row.insertCell(); cell.textContent = 'Pending'; cells.set(mode+key,cell);
+  for (const v of views) {
+    v.receipt=document.createElement('div'); v.receipt.className='receipt'; v.box.before(v.receipt);
+  }
+  const tasks=['devops','coding','creative'];
+  function button(title, action) {
+    const b=document.createElement('button'); b.textContent=title; b.onclick=action; return b;
+  }
+  function trials(runs,current) {
+    const target=el('matrix').tBodies[0];
+    target.replaceChildren();
+    const groups=new Map([['baseline',[]]]);
+    for(const r of runs) {
+      if(!tasks.includes(r.meta.mode)) continue;
+      if(!groups.has(r.meta.arm)) groups.set(r.meta.arm,[]);
+      groups.get(r.meta.arm).push(r);
+    }
+    for(const [arm,all] of groups) {
+      if(arm!=='baseline') {
+        const header=document.createElement('th'); header.colSpan=3; header.className='arm';
+        header.textContent=`Candidate · ${arm}`; target.insertRow().append(header);
+      }
+      for(const mode of tasks) {
+        const entries=all.filter(r=>r.meta.mode===mode);
+        if(!entries.length && arm!=='baseline') continue;
+        const row=target.insertRow(), heading=document.createElement('th'); heading.scope='row'; row.append(heading);
+        const [a,b]=Object.keys(names).map(key=>entries.find(r=>r.meta.key===key));
+        if(a && b) {
+          const pair=button(modes[mode],()=>choose(a.id,b.id));
+          pair.title='Compare both timelines'; pair.setAttribute('aria-label',`Compare ${modes[mode]} · ${arm}`);
+          heading.append(pair);
+        } else heading.textContent=modes[mode];
+        for(const r of [a,b]) {
+          const cell=row.insertCell();
+          if(!r) { cell.textContent=arm==='baseline'?'Pending':'–'; continue; }
+          const pick=button(r.state,()=>choose(r.id,compare)); pick.dataset.state=r.state;
+          pick.setAttribute('aria-pressed',r.id===current); pick.title=`${label(r)} · ${r.verdict}`;
+          pick.setAttribute('aria-label',`${label(r)}: ${r.state}`); cell.append(pick);
+        }
+      }
+    }
+  }
+  function comparisons(results) {
+    const section=el('engine'), area=section.querySelector('div');
+    section.hidden=!results.length; area.replaceChildren();
+    for(const m of results) {
+      const target=document.createElement('table');
+      area.append(line(`${names[m.model]} · ${m.arm} · ${m.completed} matched`,'quiet small'), target);
+      for(const [title,values] of [['Median',['Shipped','Candidate']],['Widget t/s',m.widget_tps],
+            ['Code t/s',m.code_tps],['Code ms/token',m.code_ms_per_token],['Worst FPS',m.worst_fps],['Max late read %',m.late_read_pct]]) {
+        const row=target.insertRow(), h=document.createElement('th'); h.textContent=title; row.append(h);
+        for(const value of values) row.insertCell().textContent=typeof value==='string'?value:stat(value,2);
+      }
+      const verdict=document.createElement('p');
+      verdict.textContent=`${stat(Math.abs(m.saved_pct),1)}% ${m.saved_pct>=0?'less':'more'} time per token · ${m.correct}/${m.completed} pairs correct. `+
+        `Speed gate: ${m.speed_bar?'met':'not met'}. Desktop: ${m.desktop_bar?'met':'not met'}.`;
+      const links=line('','row');
+      m.labels.forEach(([a,b],i)=>links.append(button(`Pair ${i+1}`,()=>choose(a,b))));
+      area.append(verdict,links);
     }
   }
   function choose(id, second) {
@@ -177,7 +242,8 @@
   el('compare').onchange = () => choose(selection, el('compare').value);
   el('follow').onchange = () => { if (el('follow').checked) for(const v of views) v.box.scrollTop=v.box.scrollHeight; };
   function board(runs, current) {
-    const key = JSON.stringify([current,runs.map(r=>[r.id,r.state,r.verdict])]);
+    const results=runs.flatMap(r=>r.metrics.comparison?[r.metrics.comparison]:[]);
+    const key = JSON.stringify([current,runs.map(r=>[r.id,r.state,r.verdict]),results]);
     if(rowsKey === key) return;
     rowsKey=key;
     for (const name of ['select','compare']) {
@@ -186,15 +252,7 @@
       select.value = name==='select'?selection:compare;
       if(name==='compare') for(const option of select.options) option.disabled=!!option.value && option.value===current;
     }
-    for(const r of runs) {
-      const cell=cells.get(r.meta.mode+r.meta.key);
-      if (!cell || r.meta.arm!=='baseline') continue;
-      const button=document.createElement('button'); button.textContent=r.state; button.dataset.state=r.state;
-      button.setAttribute('aria-pressed',r.id===current); button.title=`${label(r)} · ${r.verdict}`;
-      button.setAttribute('aria-label',`${label(r)}: ${r.state}`);
-      button.onclick=()=>choose(r.id,compare);
-      cell.replaceChildren(button);
-    }
+    trials(runs,current); comparisons(results);
   }
   function still(id, caption) {
     const f=document.createElement('figure'), a=document.createElement('a'), img=document.createElement('img');
@@ -245,6 +303,17 @@
     const h=view.element.querySelector('h2');
     text(h, r ? `${label(r)} · ${r.state}`+(paired && r.metrics.rate ? ` · ${stat(r.metrics.rate)} t/s` : '') : 'Timeline');
     if(!r) return;
+    const m=r.metrics, review=m.review;
+    const facts=review?[
+      `Independent: ${review.independent==null?'unknown':review.independent?'pass':'fail'}`,
+      `First tool ${at(m.firstTool)} · usable ${at(m.firstWorking)} · finish ${at(m.verified)}`,
+      `${review.tools} tools (${stat(review.observed_tool_union_s,2)} s) · ${review.requests} timed replies`,
+      `${at(m.prompt_s)} reading · ${at(m.generation_s)} generating · ${stat(review.queue_ms,1)} ms queued`,
+      review.longest_repeat?`${review.longest_repeat.count} identical command starts in a row`:'',
+      r.meta.mode==='creative'?`${review.browser_attempts} browser checks · ${m.selfCheck||'no self-check'}`:'',
+      paired?`${stat(m.cost)} ms/token · ${stat(m.worst)} FPS worst · ${stat(m.rss)} GiB peak RSS`:''
+    ].filter(Boolean):[];
+    text(view.receipt,facts.join(' · '));
     for(const e of events) if(e.seq>view.seq) append(view,r,e);
     if(events.length && el('follow').checked) view.box.scrollTop=view.box.scrollHeight;
   }
@@ -255,10 +324,11 @@
     metaKey=key;
     const measurements=[[stat(m.rate),'tok/s'],[stat(m.cost),'ms/token'],[stat(m.summarized?m.worst:m.fps),m.summarized?'FPS worst':'FPS'],[stat(m.watts),m.summarized?'W mean':'W system']];
     el('stats').replaceChildren(...measurements.map(([v,unit])=>{const node=line(unit); node.prepend(Object.assign(document.createElement('b'),{textContent:v})); return node;}));
-    text(el('context'),[m.rateLabel,m.context!=null?`${fmt(m.context)} / 65,536 context`:null,m.cached!=null?`${fmt(m.cached)} reused`:null,
+    const depth=m.summarized?m.depth:m.context, reused=m.summarized?m.reused:m.cached;
+    text(el('context'),[m.rateLabel,depth!=null?`${fmt(depth)} / 65,536 ${m.summarized?'peak ':''}context`:null,reused!=null?`${fmt(reused)} reused`:null,
       m.tokens!=null?`${fmt(m.tokens)} delivered`:null,m.rss!=null?`${stat(m.rss)} GiB ${m.summarized?'peak ':''}RSS`:null,
       m.free!=null?`${stat(m.free)} GiB ${m.summarized?'least ':''}available`:null,
-      m.late!=null?`${stat(m.late)}% Chrome late reading`:null, !m.summarized && m.worst!=null?`worst ${stat(m.worst)} FPS`:null,
+      m.late!=null?`${stat(m.late)}% Chrome late on last read`:null, !m.summarized && m.worst!=null?`worst ${stat(m.worst)} FPS`:null,
       m.wall!=null?`${at(m.wall)} wall · ${at(m.awake_s)} awake`:null].filter(Boolean).join(' · '));
     const markers=[['Load',m.load],['First stream',m.firstStream],['First executed tool',m.firstTool],['First file change',m.firstFile],
       ['First visible render',m.firstRender],['First usable result',m.firstWorking],['Agent settled',m.settled],['Verified finish',m.verified]];

@@ -802,8 +802,12 @@ offline boxes. `result.json` has timings and grades, not a conversation.
 `python3 workreview.py SESSION LABEL` joins the executed tool receipts
 to the frozen submission and retains the diff or scene archive.
 `python3 workresults.py SESSION` summarizes completed and incomplete
-trials by mode, including observed depth ranges. A trial can run out of
-time even when its last saved revision passes the independent checks.
+trials by mode, including observed depth ranges. `--publish` adds the
+receipts and matched comparisons to finished runs in the private console.
+Select a task name to put its two timelines side by side. **Generation
+comparisons** links the two original-code answers of each pair. A trial
+can run out of time even when its last saved revision passes the independent
+checks. Publication doesn't change the owner's verdict or notes.
 
 ### Private generation comparison
 

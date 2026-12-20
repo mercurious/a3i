@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 workresults.py SESSION  — offline, no inference, no execution of submitted code.
+"""python3 workresults.py SESSION [--publish] — offline, no inference or submitted code execution.
 
 One outcome per case, never a pooled contest. Compare fixed inputs by pair,
 including failures. A claim needs three completed >=512-token code replies
@@ -7,6 +7,7 @@ per arm, identical model, settings and quality, >=5% shorter generation and
 the separate desktop gates. Depth means observed occupied tokens, not capacity.
 """
 from collections import defaultdict
+import contextlib
 import itertools
 import json
 import statistics
@@ -124,8 +125,12 @@ def pairs(runs):
                 raise ValueError(f'{ident}: different request bytes')
         widget=[r['requests'][0] for r in (a,b)]
         code=[r['requests'][1] for r in (a,b)]
-        yield dict(result,complete=all(r['state']=='passed' for r in (a,b)),
-                   widget_tps=[r['server_rate'] for r in widget],code_tps=[r['rate'] for r in code],
+        yield dict(result,complete=all(r.get('complete') for r in (a,b)),
+                   verified=[r['state']=='passed' for r in (a,b)],
+                   widget_tps=[r['server_rate'] for r in widget],
+                   widget_ms_per_token=[r['cost_ms'] for r in widget],
+                   code_tps=[r['rate'] for r in code],
+                   code_prompt_s=[r['observed']['timings']['prompt_ms']/1000 for r in code],
                    code_ms_per_token=[r['cost_ms'] for r in code],
                    code_generated=[r['observed']['timings']['predicted_n'] for r in code],
                    code_equal=code[0]['answer_sha256']==code[1]['answer_sha256'],
@@ -142,15 +147,48 @@ def comparison(rows):
             groups[r['model'],r['arm']].append(r)
     for (key,arm),cases in groups.items():
         complete=[r for r in cases if r['complete']]
-        out=dict(model=key,arm=arm,attempts=len(cases),qualified=len(complete))
+        out=dict(model=key,arm=arm,attempts=len(cases),completed=len(complete),
+                 correct=sum(all(r['verified']) for r in complete))
         if complete:
-            for field in ('widget_tps','code_tps','code_ms_per_token','generation_s'):
+            for field in ('widget_tps','widget_ms_per_token','code_tps','code_ms_per_token','code_prompt_s','generation_s'):
                 out[field]=[statistics.median(r[field][i] for r in complete) for i in (0,1)]
             a,b=out['code_ms_per_token']
             out.update(saved_pct=100*(1-b/a),saved_ms=a-b,remaining_25_ms=b-40,remaining_30_ms=b-1000/30,
                        both_orders={r['first']==r['labels'][0] for r in complete}=={True,False},
                        same_answers=all(r['code_equal'] for r in complete))
+            out['speed_bar']=(len(complete)>=3 and len(complete)==out['correct']==len(cases) and out['both_orders']
+                              and out['same_answers'] and out['saved_pct']>=5)
+            out['labels']=[r['labels'] for r in complete]
+            out['worst_fps']=[min((r['fps'][i] for r in complete if r['fps'][i] is not None),default=None)
+                              for i in (0,1)]
+            out['late_read_pct']=[max((late for r in complete for late in r['desktop'][i]['read']['late_pct']),
+                                      default=None) for i in (0,1)]
+            out['desktop_bar']=all(
+                fps is not None and fps>=118 and not desktop['read']['missing_chrome']
+                and not desktop['read']['missing_windows'] and not desktop['generation']['missing_windows']
+                and max(desktop['read']['late_pct'],default=100)<=1.1
+                for row in complete for fps,desktop in zip(row['fps'],row['desktop']))
         yield out
+
+
+def publish(session, summary):
+    """Attach review fields to finished runs only. Never touch the stream or the owner's assessment."""
+    updates=defaultdict(dict)
+    for r in summary['trials']:
+        updates[r['label']]['review']={k:r[k] for k in ('requests','tools','observed_tool_union_s','queue_ms',
+            'reasoning_bytes','browser_attempts','independent','nonzero_tools','longest_repeat')}
+    for r in summary['medians']:
+        if r['completed']:
+            updates[r['labels'][0][0]]['comparison']=r
+    with contextlib.closing(witness.connect(session)) as db,db:
+        db.execute('begin immediate')
+        for label,update in updates.items():
+            row=db.execute('select metrics from runs where id=? and ended is not null',(label,)).fetchone()
+            if not row:
+                raise ValueError('no completed trial: '+label)
+            metrics=json.loads(row[0])
+            metrics.update(update)
+            db.execute('update runs set metrics=? where id=?',(json.dumps(metrics,allow_nan=False),label))
 
 
 def main(session):
@@ -160,6 +198,8 @@ def main(session):
     paired=list(pairs(runs))
     summary=dict(trials=trials,pairs=paired,medians=list(comparison(paired)))
     workguard.save(root/'summary.json',summary)
+    if sys.argv[2:]:
+        publish(session,summary)
     for row in trials:
         print(row['label'],row['state'],row['agent_s'],row.get('rate'),row.get('worst'),row.get('depth'))
     for row in summary['medians']:
@@ -167,6 +207,6 @@ def main(session):
 
 
 if __name__=='__main__':
-    if len(sys.argv)!=2:
+    if len(sys.argv) not in (2,3) or sys.argv[2:] not in ([],['--publish']):
         sys.exit(__doc__)
     main(sys.argv[1])
