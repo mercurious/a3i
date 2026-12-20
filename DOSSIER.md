@@ -7203,6 +7203,88 @@ independently triggered a pause on a fresh worker too (`adaptive-greedy`,
 It can save poor drafts but misses profitable work even with reset.
 The one run with pauses is not a three-round speed claim.
 
+### 4.132 Where a real draft cycle goes
+
+12-20 04:33–04:36, `lab/results/work/asahi-1220/tally-*/`. AC, Tern,
+0.49–0.99 other cores, ≥12.85 GiB available, at most 83.7 MiB swap
+used. No new halt, fault, driver timeout, OOM or suspend. No synthetic
+scroll. Private trace-only CPU `3505209b…` with the **same** target
+`2a05f343…` as §4.127. 834,445 matched CPU outputs, 65 greedy ids,
+all first-boundary and short narrow scores and alternate continuations
+after each legal trim checked first.
+
+`tally-mtp3`: raw 222 in, 65/65 identical to shipped. Worst 117.98
+FPS including the read. Across the **2,939.52 ms instrumented** generation
+interval, 66 proposals, 41 accepted, 22 accept calls. §4.126's one
+extra delivered position was real: **one serial target graph and its
+catch-up** after the last full group. Not evidence for the source of
+a different residual on a tool call.
+
+| Distinct CPU graph | Count | ms per accept call, total divided by 22 |
+|---|---:|---:|
+| Target, four positions, 120 routed products, six workers | 22 | 103.39 |
+| One-position draft with output, six workers | 66 | 19.69 |
+| Update draft state without scores, four or six workers | 23 | 4.63 |
+| Target, one-position tail, six workers | 1 | 2.38 |
+| Outside CPU graphs, including trace overhead | – | 3.52 |
+
+Graph envelopes do not overlap. The native 20.56 ms draft timer
+**includes** the draft work. At each node take first worker in to
+last out. The first analysis stopped at the reconstructed split:
+the first draft started 1.30 ms before response end less generation,
+inside the 2.27 ms of request wall outside the two timers. Bound
+the start by request start plus read, keep the whole graph and require
+the independent native counts to reconcile. No new request.
+
+- Target: Q8_0 **33.64** ms, experts **35.94** (Q5_K 14.62, Q4_K
+  11.01, Q6_K 10.31), output **6.38**, delta state 6.04, BF16 4.89,
+  attention 1.92, between nodes 0.75. Measured union of routed weights
+  **1,701 MB** versus **2,674 MB** counted once per selection. The
+  36.4% difference is potential reuse, **not** measured traffic
+  reduction. The release already groups routes but computes a dot
+  again for each hit. Test §4.113's rejected single-position idea
+  no further. Test whether multiple **different** activations for
+  one selected expert can share its unpacking in verification.
+- The three draft output projections alone took **15.44 ms**, 1,252
+  MB per call, versus the **single** four-column target projection
+  of 417 MB. `[INFERENCE]` Scoring 50,176 instead of 248,320 rows
+  for the proposal only could save about **12.32 ms per cycle** at
+  equal payload rate, before additional graph work or lost acceptance.
+  This is large enough to test, but smaller than §4.127's 18.33 ms
+  gap to 30. Never restrict the target's vocabulary.
+
+### 4.133 Fewer rows only when making a guess
+
+12-20 04:38–04:40, `lab/results/work/asahi-1220/{head-cpu,head-greedy,prose-head}/`.
+AC, Tern, 0.69–0.92 other cores, ≥12.62 GiB available, ≤83.7 MiB
+swap. No new fault, halt, driver timeout, OOM or suspend. Gears during
+inference, worst 117.91 / 105.89 FPS; no scrolling comparison yet.
+
+`shortlist` (`8861723f…`), same §4.127 CPU. In the Qwen4 **proposal**
+graph alone, one activation at a time, no adapter or scale override:
+a view of the first 49,152 Q6_K rows plus the last 1,024 (including
+EOS 248046 and the file controls). The 65-token replay used only
+the prefix. Fill the other proposal scores with −∞; leave every id
+in its original position. No new weight file or quantization. The
+**target** still scores all 248,320 rows. A token missing from the
+proposal set can be delivered by the target. The initial build
+refused to link: b13019 builds model files as CMake unity sources.
+Compile a private copy of the affected include list and replace only
+that object and the verified pool-selection object.
+
+- Two independent inputs on a 2,048 × 248,320 matrix. 496,640
+  comparisons including dirty destinations. Every retained score
+  bitwise identical to the original single-column graph, every omitted
+  slot −∞. No CPU kernel, routing or rollback change.
+- `head-greedy` matched all 65 ids, **41/66** accepted as with the
+  full proposal. Time inside the 22 draft calls 419.43 → 160.81 ms
+  total. A short qualification, not throughput evidence.
+- `prose-head` exactly matched §4.131's 192 prose and 65 subsequent
+  code ids, including **four** prose ids outside both slices. Prose
+  **84/317** accepted instead of 85/314, 60.56 ms/token versus 60.02
+  shipped. The short code control took 39.19 ms/token. One sequence,
+  no general sampling, language or prose claim. Time complete replies.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -7361,6 +7443,8 @@ decode runs unpaced (§4.9).
 | Desktop timing | **Miss** (§4.129). | 116 late consecutive generation updates already sent, little runnable delay on the two measured compositor threads. | Missing compositor deadlines. No pacing change. |
 | Harbor on both architectures | **Both repairs passed** (§4.130). | Qwen4 24.10 tok/s, Flint 19.38 in these cases; 96.1 / 92.7 FPS. | Different actions, not attribution. |
 | Selective drafting | **Rejected** (§4.131). | Better on one weak-acceptance case, worse on the next short code request. | Keep the timings and exact-id checks. |
+| Real verification cycle | **Accounted** (§4.132). | 66 draft graphs, 22 four-position targets, one serial tail. 15.44 ms per cycle in the three draft projections. | Profiling, not speed. |
+| Restricted proposals | **Qualified** (§4.133). | 496,640 scores checked; 257 exact delivered ids including four outside the proposal set. | Never mask the target. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
