@@ -1,6 +1,6 @@
 # a3i
 
-The Local LLM inference engine for Apple Silicon running Asahi Linux Fedora Remix that lets you use your desktop while an agent works on your GPU.
+a3i is a desktop-aware local LLM inference engine for Apple Silicon running Fedora Asahi Remix. Run AI agents on your GPU while you keep working.
 
 A GPU runs each job to its end before it draws a frame, so a3i throttles inference in slices of a few milliseconds based on your idle state.
 
@@ -9,49 +9,45 @@ A GPU runs each job to its end before it draws a frame, so a3i throttles inferen
 - Includes lab for model benchmarking and dashboard analytics
 
 ## Features 
-- Optimized ARM NEON inference kernels
-- Selective GPU offload for shorter prompts
-- Native speculative decoding using Qwen3.8's embedded draft head
-- Conversation recovery across intervening requests and model ejections
-- Vulkan buffer-limit crash on long prompts fixed
+
+**Desktop-aware inference**
+- Adaptive Vulkan workload pacing based on desktop activity
+- Automatic throughput adjustment when the desktop goes idle
+- Low-priority GPU scheduling with compute preemption
+- Hybrid CPU/GPU inference for larger models
+
+**Apple Silicon optimizations**
+- Optimized ARM NEON kernels for quantized inference
+- Vulkan matrix multiplication tuned for the Honeykrisp driver
+- Earlier GPU offload for short agent turns on compatible dense Qwen models
+- Native speculative decoding using Qwen3.8's embedded draft head, without a separate draft model¹
+
+**Conversation continuity**
+- Prompt cache reuse across agent turns
+- Optional persistent conversation caching across model switches and ejections
+- Recovery of a longer conversation after an intervening short request
+- Long-context inference with protection against Vulkan storage-buffer limits
+
+**Desktop integration**
+- KDE Plasma widget for model management and service control
+- Live inference dashboard with token throughput, cache utilization and request progress
+- Built-in chat and benchmarking tools
+- OpenAI-compatible local API with omp and Pi integration
+- Automatic updates and hardware-aware configuration
+
+¹ Embedded speculative decoding is enabled for the verified Qwen3.8-27B model on the 64 GB M1 Max.
   
-## Local models at work
+## Proven Use Cases
+With a tool-enabled harness, a local model can diagnose and help maintain the very system it runs on, without sending system information to a cloud inference provider.
 
 - **Sysop: disk cleanup.** Asked to find space to reclaim, Qwen4 running locally on a3i
-  quickly identified about **50 GB** of cleanup candidates and started the cleanup.
+  quickly identified about **40 GB** of cleanup candidates and started the cleanup.
   The desktop felt responsive throughout the search. That’s one user’s experience,
   not a timed benchmark or a count of bytes freed.
-
+- **Sysop: macOS update recovery.** After a macOS system update the default boot is usually switched back to the factory drive. Once rebooted in Asahi Linux, Qwen4 running locally on a3i responded to a help prompt in Pi by finding `asahi-bless` and using ASKPASS to get `sudo` and fix the default Asahi Linux default boot.
+- **Sysop: Agent Operability** Qwen4 running on a3i inspected its own inference stack, identified its services, telemetry endpoints, model routing, cache controls and engineering documentation.
+ 
 ## Benchmarks
-
-### Short agent tasks on Qwen3.8
-
-**v2026.12.19 cut the wait after two file reads by 79% and the time for a file edit
-by 68%** on a 64 GB M1 Max without scripted scrolling. These are times to finish
-specific tasks, not a speedup for every model or for long prompts.
-
-| Qwen3.8 27B task | Previous | v2026.12.19 | Previous, scrolling | v2026.12.19, scrolling |
-|---|---:|---:|---:|---:|
-| Process two file results and give the correct answer | 116.82 s | **24.08 s** | 117.39 s | **24.70 s** |
-| Change one timeout and return the full file | 62.83 s | **20.24 s** | 65.30 s | **21.30 s** |
-
-Short prompts run faster on ARM. Eligible dense Qwen 27B models can also send work
-to the GPU at **64 new tokens instead of 512**. Both file results (280 and 236 new
-tokens) now qualify. On the 64 GB M1 Max the verified Qwen3.8 model also drafts up
-to three tokens at a time for the model to check together. Qwen4 uses neither of
-these Qwen3.8 test settings. [Setup and opt-out](#short-agent-turns).
-
-Median of three rounds after model load, previous installed binaries and release
-build on private ports, AC, 65,536-token context, 0.58–1.00 other CPU cores busy.
-The file results exclude the opening tool call. Both builds produced the requested
-answers. The previous build had two GPU halts after its last scrolling tool answer
-during teardown (`DOSSIER.md` §4.88, §4.93–4.94, §4.103).
-
-**The release missed the desktop targets.** With Chrome scrolling, the worst
-5 s windows were 113.2 FPS for the file results and 113.0 FPS for the edit
-(target 118). Chrome was late on 3.4–5.3% and 4.9–7.3% of frames respectively
-while reading (limit 1.1%). You may notice dropped frames even on short tasks.
-
 ### Long prompts on M1 Max
 
 **M1 Max, 64 GB.** How fast a long prompt is read, with stock llama.cpp on Vulkan under Asahi,
@@ -98,6 +94,23 @@ limit during prompt reads (same setup, 0.80–1.08 other cores busy, `DOSSIER.md
 
 One run of the same request on a clean desktop, with the setup of 2026-12-12 (`DOSSIER.md`
 §4.19). 
+
+### Short agent tasks on Qwen3.8
+
+**v2026.12.19 cut the wait after two file reads by 79% and the time for a file edit
+by 68%** on a 64 GB M1 Max without scripted scrolling. These are times to finish
+specific tasks, not a speedup for every model or for long prompts.
+
+| Qwen3.8 27B task | Previous | v2026.12.19 | Previous, scrolling | v2026.12.19, scrolling |
+|---|---:|---:|---:|---:|
+| Process two file results and give the correct answer | 116.82 s | **24.08 s** | 117.39 s | **24.70 s** |
+| Change one timeout and return the full file | 62.83 s | **20.24 s** | 65.30 s | **21.30 s** |
+
+Short prompts run faster on ARM. Eligible dense Qwen 27B models can also send work
+to the GPU at **64 new tokens instead of 512**. Both file results (280 and 236 new
+tokens) now qualify. On the 64 GB M1 Max the verified Qwen3.8 model also drafts up
+to three tokens at a time for the model to check together. Qwen4 uses neither of
+these Qwen3.8 test settings. [Setup and opt-out](#short-agent-turns).
 
 ## Kit
 

@@ -7943,3 +7943,183 @@ pacer. Do not repeat §4.42's fixed gap. Compare any adaptive policy against
 the shipped active and idle budgets at equal work, including a cold first
 visit, a return and a foreground GPU workload. A faster answer that stalls
 the desktop is not a win.
+
+## 14. Hardware calibration and the a3i agent skill
+
+**Plan, 2026-12-20. Not implemented. Start with C1 only.** This is a
+separate track from §13.4, not a change to its bars or permission to run
+experiments. A person with a different compatible Mac should be able to
+clone a3i and ask an agent to tune it. They should get a reason to keep
+the defaults, a reversible local improvement, or a precise account of
+what remains untested. The project should be able to learn from all three.
+
+### 14.1 Division of work
+
+Put the repeatable decisions in a Python 3 standard-library controller
+(`lab/calibrate.py`, proposed). It owns discovery, compatibility checks,
+allowed experiments, resource limits, measurements, verdicts, application
+and rollback. Reuse the lab; do not build a second benchmark suite.
+The same recorded inputs and policy version must give the same decision
+without an agent, network access or the original machine.
+
+Put the research procedure in `skills/a3i-tune/SKILL.md` (proposed).
+The agent explains the machine, finds relevant evidence, proposes which
+uncertainty to resolve next and writes up the result. It cannot waive a
+failed check, turn conjecture into a setting, or issue arbitrary shell
+commands through a profile. Three entry points:
+
+| Request | Result | Boundary |
+|---|---|---|
+| Discover | Capability report, matching evidence and unknowns | Read only; no load, install or upload |
+| Tune | Bounded comparison against the installed policy, local recommendation | Approval for the listed runs; separate approval to apply |
+| Research | Sourced architecture notes, falsifiable hypotheses and optional evidence package | Experimental builds and runs opt-in; publishing a separate decision |
+
+### 14.2 C1. Replay two machines without touching either
+
+First commit: implement `python3 lab/calibrate.py replay <gate2.json>`
+from the repository root. Read `lab/gate2.py` for the verdict arithmetic,
+`lab/air.py` for the 60 Hz adaptation and §4.12, §4.14 and §4.19 for
+conditions. Extract pure comparison code shared with the gate. Keep the
+old commands, output formats and archived files intact. Do not import
+machine setup on the replay path. No models, server, Wayland, GPU, systemd
+or live hardware queries required.
+
+Recompute each cell from observations and the historical bars, **not**
+the stored pass flags. Emit stable JSON with input digest, policy version,
+model, desktop workload, route, phase, reference, measured speed share,
+worst FPS, applicable thresholds, decision and reasons. Compare with the
+stored verdict as a cross-check. Keep safety observations separate from
+the historical throughput/frame result.
+
+| Input under `lab/results/` | Required historical result |
+|---|---|
+| `gate2.json` | M1 Max, 120 Hz: 16/16; separately flag the two end-of-run GPU timeouts reported in §4.12 |
+| `air/2026-12-10/gate2.json` | M1 Air, 60 Hz: 12/16; generation speed beside Chromium, not frames |
+| `air/gate2.json` | M1 Air, 60 Hz: 12/16; Gemma generation speed, not frames |
+
+Keep facts available only in the run notes in a cited companion record
+keyed by input digest, not a filename exception in the evaluator. Missing
+evidence is unknown, never zero or pass. Check a missing reference, an
+absent frame window, a changed stored verdict and a value exactly at a bar
+in memory. A historical pass is not a present-day recommendation. These
+runs do not establish optimal budgets, thread counts or offload boundaries.
+Stop here until replay agrees cell by cell. Document the command in
+`lab/README.md` when it exists.
+
+### 14.3 C2. Discover and plan offline
+
+Add `discover` and `plan`. Keep three versioned JSON records separate:
+
+| Record | Minimum contents |
+|---|---|
+| Machine | SoC identifier, GPU and exposed Vulkan limits/features, CPU capacities and ARM features, physical and available RAM, display modes and active refresh, kernel, preemption evidence, Mesa/ICD and a3i/backend revisions |
+| Plan | Machine and policy digests, workload/model identity and context, baseline, candidate deltas, evidence for each, prerequisites, run order, maximum requests and elapsed time, memory reserve, stop conditions and unresolved questions |
+| Result | Plan digest, actual loaded libraries and model hashes, conditions, raw observation references, per-constraint verdicts, selected delta or reason for none |
+
+Reuse `install.sh`, `systemd/a3i-presets`, `lab/run.py` and
+`lab/parity.py` for the facts they already collect. Separate stable
+compatibility keys from transient headroom, power and competing load.
+Record unknown fields explicitly. Do not infer kernel support from the
+chip name, pipeline residency from core count, or GPU allocation limits
+from installed RAM. Leave the backend's own learning in place (§4.30).
+
+Replace the manual choices in `lab/air.py` with explicit planning inputs
+before retiring any adapter. Resolve probe calibration, corpus, model fit,
+context and display bars without assuming the Max's paths or 120 Hz.
+Preserve the documented 60 Hz policy; an unqualified display mode needs
+a stated policy, not a silently relaxed bar. A missing required capability
+blocks execution but still permits a discovery report.
+
+**Exit:** archived Max and Air descriptions produce explainable plans.
+An explicitly hypothetical third machine exercises partial matches,
+missing preemption evidence, insufficient RAM and unknown refresh without
+claiming support or starting work. A changed driver invalidates dependent
+evidence. A related chip supplies hypotheses only.
+
+### 14.4 C3. Run a bounded comparison
+
+Start with one fitting model and one configuration difference, not a
+sweep. Use `lab/bench.py`'s variant grouping, warm-up, conditions and
+incremental saving; use the gate routes for end-to-end governor checks.
+Direct backend timing alone cannot qualify an installation. Reuse
+`lab/progress.py`, `lab/console.py` and the private runtime pattern in
+`lab/a3i-preview`. Remove machine-specific assumptions at the boundary,
+not by weakening that preview's guards.
+
+1. Show the exact plan, costs and stop rules. Require owner approval for
+   that plan. Recheck its identity, available memory, an idle installation,
+   private ports and the dashboard before load. Never unload a user's model
+   or borrow a conversation. Keep the dashboard open and serving throughout.
+2. Isolate binaries, router, governor, control file, slots and output.
+   Use fixed public inputs. Compare equal work, including the relevant
+   interactive path and foreground load. Record power, other CPU use,
+   boot state and display conditions; never repeat to clean them up.
+3. Stop the **whole plan** on a new GPU fault/halt, OOM, loss of required
+   observations, breached limits or cancellation. `bench.tune` can record
+   an arm error and continue; that is not a safety supervisor. Preserve
+   partial evidence, follow §4.29's runaway procedure and clean up only
+   owned resources. Never automatically resume after a fault.
+4. Gate correctness and safety first, then desktop presentation and memory
+   headroom, then compare latency, prompt and generation speed and power.
+   Require actual presentation evidence where §13.4 calls for it. Keep
+   defaults on an unresolved tie within measurement noise; report no
+   qualifying candidate if even the baseline fails. Never average away
+   a failed required cell.
+
+**Exit:** check interruption, stale approval, missing data and terminal
+faults by replay before asking for a live comparison. A live qualification
+needs fresh permission. Expand one variable at a time to context, CPU
+threads, batch sizes, GPU/hybrid placement and pacing. Exclude kernel
+changes, shader variants and new engine patches from ordinary tuning.
+Research on those follows the existing correctness and short-trace gates
+before timing (§4.25, §4.29–4.30). Do not retry rejected approaches
+without new evidence.
+
+### 14.5 C4. Apply and undo a local profile
+
+Generate a reviewable delta, not a replacement installation. Tie each
+setting to its machine, software, model/workload scope and qualifying
+result. Validate a closed list of typed settings and ranges. An unknown
+schema, mismatch, stale result or incomplete qualification cannot apply.
+Keep model-specific guards such as the exact MTP file check.
+
+Use the existing installer, unit overrides and preset generator; the
+runtime INI is regenerated at startup. Show the diff and any restart
+before asking to apply. Save prior values, absence of files and service
+state, write atomically, verify effective settings and health, restore on
+failure. Provide explicit rollback that preserves later unrelated edits.
+Keep local profiles outside the checkout and revalidate on update.
+
+**Exit:** in disposable state, apply twice, roll back twice, interrupt
+between writes, reject a stale profile and recover a failed health check.
+No live installation changes without separate permission.
+
+### 14.6 C5. Teach the skill and return findings upstream
+
+Ship the three procedures in §14.1 with the commands that actually exist.
+Give a fresh agent a clone and the request “Tune a3i for this Mac.”
+It should explain the closest evidence, propose the smallest useful next
+step and stop at the right permission boundary without session history.
+
+For unfamiliar hardware, trace each opportunity through **silicon →
+kernel/Mesa exposure → llama.cpp/a3i implementation → observed benefit**.
+Record dated primary sources and revisions, local capability readings,
+what would disprove the hypothesis and the cheapest discriminating check.
+An unavailable driver feature is a useful finding, not a reason to enable it.
+Classify claims as verified, derived, hypothesis or rejected, with scope
+and invalidation conditions. Keep negative and inconclusive results.
+
+Propose `hardware/apple/<soc>/` for reviewed architecture notes and
+scoped profiles, indexed by `hardware/README.md`. Keep raw project runs
+in `lab/results/`, their index in `lab/README.md` and general conclusions
+in §4 and §9. Build a local, allowlisted export from the records, not a
+copy of logs or progress files. Include reproducible public workload IDs,
+versions, settings, conditions, measurements, failures and citations.
+Exclude prompts, answers, private model names, serials, hostnames, user
+paths and credentials. Show the owner the complete export. No telemetry,
+automatic push or promotion of a contributor's profile to a default.
+
+**Exit:** a reviewer can reproduce the verdict offline from the export,
+identify unsupported claims and inspect a failed trial without receiving
+private data. Promotion to shipped defaults is a separate reviewed change
+under the normal release and measurement rules.
