@@ -6292,6 +6292,55 @@ the desktop bar. Effective generation divides all delivered tokens by
 the sum of generation intervals; the widget's server rate excludes
 the first sample from prefill.
 
+### 4.111 Relay: a working change is not a finished agent
+
+12-19 23:33 to 12-20 00:16. `lab/results/work/asahi-1220/{flint,qwen}-coding/`.
+Same setup as §4.110, reversed order. AC, 1.33 other cores with Flint
+and 1.10 with Qwen4. Installed dashboard open, pane behind another for
+part of the time. No synthetic Chrome. No new halt, fault, timeout in
+the driver, OOM or suspend. One 1,200 s assignment per model. Both
+timed out. The independent boxes used the captured reader unchanged.
+
+| Model | Load s | First tool / failure s | First green suite s | Requests timed / tools | Generated / reused | Effective tok/s · ms/token | Peak RSS / least available GiB | Worst FPS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Flint | 8.53 | 9.55 / 265.54 | 753.13 | 7 / 10 | 11,158 / 35,859 | 9.90 · 100.96 | 2.79 / 24.30 | 77.0 |
+| Qwen4 | 13.31 | 12.10 / 41.11 | 101.20 | 127 / 129 | 9,251 / 1,808,099 | 14.84 · 67.39 | 14.55 / 13.66 | 85.4 |
+
+- **Both changes work.** Each reproduced the loss, changed only
+  `reader.py`, and ran the passing original suite on the final bytes.
+  Four original and five held-out tests passed on each: split UTF-8,
+  many records, last record without LF, corrupt input and delivery
+  before consuming the next chunk. Both kept bytes until a complete
+  record. Qwen4 used a bytearray; Flint separated record parsing but
+  re-copies an open record on every continuation. Neither delivered
+  the requested final explanation in time. `submission.diff` is the
+  agent's change. `receipts.json` ties tools to revisions.
+- **Flint** piped the initial suite through `tail`. The shell exited
+  0 but unittest printed `FAILED`. It built its own probe and two
+  more verification scripts, including Unicode separators and
+  incremental consumption. 34,419 reasoning bytes including the
+  interrupted turn. Its deadline closed the stream before the runner
+  saw the same clock: `result.json` preserves that original EOF and
+  `blocked` status. `receipts.json` records the cutoff at 1,200.076 s
+  and subsequent independent grading. No retry or repair. The runner
+  now checks the deadline immediately after waking on the pipe.
+- **Qwen4** traced the two discarded fragments, wrote one repair and
+  tested streaming, recovery and buffer bounds. Three of its additional
+  probes failed, including wrong assumptions about the suspended
+  generator. It corrected the probes. From turn 15 through 127 it
+  executed **the same passing shell command 113 times**. Fresh tool
+  IDs and successful returned results, not a replayed dashboard row
+  or engine retry. Just 5.76 s in the union of all observed tools.
+  Avoiding the cycle matters more than a faster cycle. The frozen
+  comparison did not steer the agent or suppress calls.
+- Rates include completed requests only. No timing invented for the
+  interrupted final stream. Qwen4 requests wholly within 8,196–16,252
+  and 16,490–23,688 occupied positions delivered 14.52 and 14.43 t/s;
+  mostly short, repeated calls, **not** sustained creative performance.
+  Flint's two completed replies at 10,608–13,653 delivered 6.74 t/s.
+  The memory figures include shared buffers in system headroom, not in
+  worker RSS. Neither met the frame requirement.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6429,6 +6478,7 @@ decode runs unpaced (§4.9).
 | Draft without early offload | **All six edits correct, frames failed** (§4.108). | No paced submits, 1.3–1.8% late reading, 114.8 FPS worst | A slower option with less scrolling loss, not a release. |
 | Private agent observation | **Two real tool witnesses; browser controls passed** (§4.109). | Cold catalog repaired in the lab. The same animation without input cannot pass the camera check. | Check the exact revision twice, retain negative evidence. |
 | Onboard DevOps | **Both restored Harbor; frames failed** (§4.110). | Flint healthy sooner, Qwen4 reported sooner. | Separate time to restoration from time through the report. |
+| Agentic coding | **Both patches passed, both handoffs timed out** (§4.111). | Qwen4 reached green first but repeated the same passing call 113 times. | Grade the delivered revision and the ability to finish separately. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
