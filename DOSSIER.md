@@ -6658,6 +6658,40 @@ pass fits, even on six threads. Before trying a head, locate the
 arithmetic change and test whether shared weight reads can retain
 single-token rounding. Do not widen the four-thread prompt pool.
 
+### 4.119 Faster generation of the same unedited program
+
+12-20 01:57–02:21, `lab/results/work/asahi-1220/qwen-team-{A,B}{1,2,3}/`.
+Fresh shipped controls (A) vs the unpinned ordered rows and six-worker
+rendezvous (B, §4.117). §4.116 protocol and task, both Tern dashboards,
+Chrome scrolling, gears. AC, 1.06–1.16 other cores, 59.88–61.51 W mean
+system power over the work by arm, ≥14.49 GiB available, ≤83.8 MiB
+swap used. No new halt, fault, driver timeout, OOM or suspend. Only the
+ARM backend changed. 65,536 context, 6/4 threads, 512 threshold, no
+draft, no prompt reuse. No CPU tracing in the timed arms.
+
+| Pair | Widget A / B tok/s | Code A / B ms/token | Saved | Worst A / B FPS | Chrome late reading code A / B | Late generating code A / B |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 17.08 / 19.06 | 62.80 / 56.97 | 9.3% | 94.0 / 94.6 | 9.1 / 10.3% | 3.9 / 3.4% |
+| 2, B first | 16.62 / 18.61 | 62.81 / 54.51 | 13.2% | 92.7 / 93.6 | 3.9 / 0.0% | 3.5 / 2.8% |
+| 3 | 16.87 / 18.88 | 60.86 / 57.64 | 5.3% | 94.9 / 92.7 | 8.3 / 6.3% | 3.4 / 3.4% |
+
+**Meets the named speed bar, not the target or the desktop bar.**
+Same prompt and answer digests within each pair for original code.
+All six generated exactly the same 3,324 tokens through stop as §4.116
+and passed 23 own and 137 independent cases each. Median generation
+**208.76 → 189.37 s**, or **15.92 → 17.55 t/s**, 62.80 → 56.97 ms per
+delivered token. 5.83 ms saved, **9.3% less time**. Reading took 6.99 s
+on both at this precision. Occupied positions 245–3,569, not 65,536.
+The separate widget reproduction rose from 16.87 to 18.88 t/s (58.81
+→ 52.56 ms per delivered token counting its first sample). On the
+sustained task 16.97 / 23.64 ms still have to go to reach 25 / 30.
+
+Worst eligible 92.65 / 92.73 FPS; peak late reading 9.1 / 10.3%.
+Some reads lacked a whole window. Even the 245-token requests with
+**zero** paced submissions missed. No claim of desktop recovery,
+no attribution to one component of the paired change, no release.
+Check real tool use, cache continuity and the contrasting Flint path.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6803,6 +6837,7 @@ decode runs unpaced (§4.9).
 | Qwen4 with 3+3 | **Reject** (§4.116). | Same 3,324 tokens six times. 0.68% more time per token, 95 → 103 FPS worst. | Keep normal placement. Neither desktop passes. |
 | Six-worker synchronization | **Exact CPU outputs** (§4.117). | 424 → 340 µs median on dependent operations. | Check greedy IDs and a real answer. |
 | Qwen4 verification | **Do not enable a draft** (§4.118). | Matching the checkpoint split restored serial winners. Widths 2–16 each changed four. | Locate the first different layer before attributing any gain. |
+| Unpinned team | **Speed yes, desktop no** (§4.119). | 15.92 → 17.55 sustained, 16.87 → 18.88 on the widget reproduction. 92.73 FPS worst candidate. | Lab only. Keep aiming at 40 ms and 118 FPS. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
