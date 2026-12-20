@@ -6295,6 +6295,54 @@ new assignment did not move the whole graph: 526 dense and 123
 routed assignments remained on CPU. Placement arms 0.49 / 0.59
 other cores. No halt, fault, timeout, suspend or OOM.
 
+### 4.110 Qwen4: time through the cleanup proposal
+
+12-20 11:15–11:35, `lab/results/b7/sysop-{control,screen,third,scroll}/`.
+§4.109. Change **only** `GGML_OP_OFFLOAD_MIN_BATCH` in the private
+router, one model used. Not an installation setting. A = 512, B = 128.
+Clean AB BA AB, scrolling BA AB BA. Fresh worker for each sequence.
+Three rounds, medians except the individual loop times, worst eligible
+five-second windows and pooled counts of Chrome's complete one-second
+reports inside the measured reads. From client send, not including
+model load. Frames include inter-turn time. Both Tern dashboards shown,
+Reduce Motion on, AC, ≥16.08 GiB available at request ends, ≤96.5 MiB
+system swap used. No new fault, timeout, GPU halt, suspend or OOM.
+
+**48/48 correct** with the same rendered ids by digest, parsed arguments,
+visible text and output lengths (25, 26, 27, 6). No reasoning delta.
+On the three returns **7,245/7,861 input positions reused** (2,100,
+2,460, 2,685), all matching positions, all from the live slot. No
+save, load or RAM transfer on these returns. ≤0.65 ms worker queue
+in total per loop. `first_ms` within 1.39 ms of client first output
+and `wall_ms` within 0.73 ms of client finish across all 48 requests.
+
+| Desktop, floor | Three returns s | Median s | Whole task s | Load apart s | Worst FPS returns / whole | Chrome late reading returns / whole | Other cores |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Clean 512 | 22.618 / 21.905 / 22.531 | 22.53 | 41.43 | 12.56 | 114.50 / 110.71 | – | 0.52–0.72 |
+| Clean 128 | 12.839 / 12.967 / 13.502 | **12.97** | 28.78 | 12.81 | 115.11 / 112.40 | – | 0.58–1.00 |
+| Scroll 512 | 24.528 / 24.356 / 23.196 | 24.36 | 43.96 | 12.81 | 119.11 / 110.76 | 0.62% / 2.35% | 0.79–1.19 |
+| Scroll 128 | 14.450 / 12.854 / 12.884 | **12.88** | 28.89 | 12.55 | 116.21 / 113.00 | 4.11% / 5.13% | 0.70–0.99 |
+
+| Returns, floor | First sample / first tool delta / complete arguments / finish on inventory result, s | Next tool delta / arguments, s | First text of proposal / finish, s | Read / generate s | Read / generate t/s |
+|---|---:|---:|---:|---:|---:|
+| Clean 512 | 9.91 / 10.29 / 11.34 / 11.46 | 6.65 / 7.78 | 2.66 / 2.97 | 18.83 / 3.49 | 32.7 / 16.0 |
+| Clean 128 | 3.43 / 3.83 / 4.91 / 5.04 | 3.32 / 4.46 | 2.82 / 3.15 | 9.17 / 3.68 | 67.2 / 15.2 |
+| Scroll 512 | 10.94 / 11.31 / 12.38 / 12.51 | 7.02 / 8.18 | 2.71 / 3.03 | 20.40 / 3.59 | 30.2 / 15.6 |
+| Scroll 128 | 3.43 / 3.82 / 4.95 / 5.09 | 3.30 / 4.46 | 2.81 / 3.12 | 9.14 / 3.66 | 67.4 / 15.3 |
+
+- **42.5% / 47.1% less elapsed on the returns**, 30.5% / 34.3%
+  including the opening. Rates count 616 evaluated positions and
+  56 generation intervals for 59 samples. No gain from shorter output.
+  The smallest turn went the other way: 2.97 → 3.15 s clean. No
+  claim of a universal crossover or that 64 would be better.
+- **Reject as a default.** While reading the returns Chrome reported
+  38/6,097 frames late at 512 and **82/1,994** at 128. Per
+  sequence 0.42 / 0.74 / 0.73% against 3.18 / 4.40 / 5.12%, at
+  loaded idle 0–0.2%. Even the proposal's read with no paced
+  submits had 2.1 / 1.7 / 0.8% late at 128. Fewer paced submits
+  (median 733 → 331 on scrolling returns) do not establish a more
+  responsive desktop. Keep the candidate in the lab.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6430,6 +6478,8 @@ decode runs unpaced (§4.9).
 | B3 Qwen4 tool call | **512 only in both orders, frames failed** (§4.106). | CPU, greedy, actual 511/512 assignments, up to 2,048 new positions before the tail | No routed switch. |
 | Corrected Gate 4 replay | **36/36 correct, frames failed** (§4.107). | Matching histories, same output, queue apart, both reuse modes with and without Chrome | Keep the receipts, not just a textual claim of prior tool use. |
 | Draft without early offload | **All six edits correct, frames failed** (§4.108). | No paced submits, 1.3–1.8% late reading, 114.8 FPS worst | A slower option with less scrolling loss, not a release. |
+| B3 short Qwen4 placement | **57/57 CPU matches; both types of products moved** (§4.109). | Exact prefixes from the sysop loop, scheduler assignments, no speed inferred from submits | Other operations changed even below the lower floor. |
+| B3 Qwen4 at 128 | **48/48 correct, returns 42.5 / 47.1% sooner, desktop failed** (§4.110). | Three rounds each, ≥5% less elapsed, ≥118 FPS worst, ≤1.1% late Chrome frames reading | Keep 512 installed; 4.11% late reading the returns at 128. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
