@@ -33,6 +33,7 @@ ARM = run.LAB.parent / 'deps/b7/arm'
 ARM6 = run.LAB.parent / 'deps/b7/arm6'
 PREVIEW = run.LAB.parent / 'deps/b7/preview'
 AGENT = run.LAB.parent / 'deps/b7/agent'
+CONTINUITY = run.LAB.parent / 'deps/b7/continuity'
 BUILDS = {root.name: root for root in (DENSE, ARM, ARM6, PREVIEW, AGENT)}
 SHIPPED = run.LAB / 'llama-paced'
 PRESETS = run.LAB.parent / 'systemd/a3i-presets'
@@ -114,25 +115,28 @@ def native_head(preset):
 
 
 @contextlib.contextmanager
-def router(data, row, root, enabled, floor=512, budget=bench.BUDGET_US, *, slot_dir=None, mtp=False, branch=False):
+def router(data, row, root, enabled, floor=512, budget=bench.BUDGET_US, *, slot_dir=None, mtp=False, branch=False,
+           no_texts=False, placement=False):
     b7_profile.watched()
     b7_profile.check(data)
     if mtp and 'qwen38' not in data['files']:
         raise RuntimeError('need a verified Qwen3.8 model for MTP')
-    with services(row, root, enabled, floor, budget, slot_dir=slot_dir, mtp=mtp, branch=branch) as (proc, _):
+    with services(row, root, enabled, floor, budget, slot_dir=slot_dir, mtp=mtp, branch=branch,
+                  no_texts=no_texts, placement=placement) as (proc, _):
         yield proc
     b7_profile.check(data)
 
 
 @contextlib.contextmanager
-def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=False, slot_dir=None, mtp=False, branch=False):
+def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=False, slot_dir=None, mtp=False,
+             branch=False, no_texts=False, placement=False):
     """The measured startup path, also used by a3i-preview without lab telemetry."""
     b7_queue.lab_free()
     with socket.socket() as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.bind(('127.0.0.1', gate2.GOVERNOR_PORT))
-    if branch and (root != AGENT or not slot_dir):
-        raise RuntimeError('secondary slots need the agent build and private disk cache')
+    if branch and (root not in (AGENT, CONTINUITY, SHIPPED) or not slot_dir):
+        raise RuntimeError('secondary slots need a compatible build and private disk cache')
     gate1.CTL.unlink(missing_ok=True)
     if preview:
         # The governor restores this pattern on stop, before the router exits.
@@ -162,13 +166,18 @@ def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=F
         cmd = [str(root / 'bin/llama-server'), '--models-dir', str(parity.MODELS_DIR), '--models-preset', str(preset),
                '--models-max', '1', '-c', str(bench.CTX), '--parallel', '1', '--flash-attn', 'on', '--fit', 'off',
                '--slot-save-path', str(slots), '--host', '127.0.0.1', '--port', str(run.PORT)]
-        if not preview:
+        if placement:
+            cfg['GGML_SCHED_DEBUG'] = '2'
+            cmd.extend(['-lv', '5'])
+        elif not preview:
             cmd.extend(['-lv', '4'])
         proxy = [str(gate2.GOVERNOR), '--listen', f'127.0.0.1:{gate2.GOVERNOR_PORT}', '--upstream', gate1.URL,
                  '--ctl', str(gate1.CTL), '--slot-dir', str(slots), '--slot-cache-gb', '8' if slot_dir else '0',
                  '--budget-us', str(budget)]
         if not preview:
             proxy.extend(['--idle-s', '0'])
+        if no_texts:
+            proxy.append('--no-texts')
         row.update(router=cmd, proxy=proxy, env=cfg, preset=preset.read_text(), mtp=mtp, workers=[])
         path = run.RES / (row['name'] + '-router.log')
         if not preview:

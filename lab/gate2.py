@@ -42,6 +42,8 @@ Results land in results/gate2.json (gate2-split.json, gate2-speed.json).
 import contextlib
 import http.client
 import json
+import os
+from pathlib import Path
 import signal
 import statistics
 import subprocess
@@ -53,7 +55,7 @@ import gate1
 import progress
 import run
 
-GOVERNOR = run.LAB.parent / "governor/target/release/a3i-governor"
+GOVERNOR = Path(os.environ.get("BENCH_GOVERNOR", run.LAB.parent / "governor/target/release/a3i-governor")).resolve()
 GOVERNOR_PORT = 18735  # 18733 is llama-server, 18734 serves gate0/ to Chrome
 PATTERN = (3000, 0, 0)
 # name, what is written to the control block first (None: the request goes through the governor), streamed

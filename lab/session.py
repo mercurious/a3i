@@ -87,11 +87,13 @@ def stream(body, started=None, *, port=run.PORT, timeout=180):
             for choice in event["choices"]:
                 if choice["finish_reason"]:
                     r["stop"] = choice["finish_reason"]
+                    r["finish_s"] = dt
                 delta = choice["delta"]
-                if delta.get("content") or delta.get("reasoning_content") or delta.get("tool_calls"):
-                    r.setdefault("first_delta_s", dt)
-                for key in ("content", "reasoning_content"):
+                for key, stamp in (("content", "first_text_s"), ("reasoning_content", "first_reasoning_s")):
                     if delta.get(key):
+                        if delta[key].strip():
+                            r.setdefault("first_delta_s", dt)
+                            r.setdefault(stamp, dt)
                         message[key] = message.get(key, "") + delta[key]
                 for part in delta.get("tool_calls", []):
                     if part["index"] != 0:
@@ -99,7 +101,15 @@ def stream(body, started=None, *, port=run.PORT, timeout=180):
                     call = message.setdefault("tool_calls", [{"type": "function", "function": {}}])[0]
                     if "id" in part:
                         call["id"] = part["id"]
-                    for key, text in part.get("function", {}).items():
+                    # A role, call ID or empty function header isn't usable output.
+                    for key, text in (part.get("function") or {}).items():
+                        if not text:
+                            continue
+                        if key in ("name", "arguments") and text.strip():
+                            r.setdefault("first_delta_s", dt)
+                            r.setdefault("first_tool_s", dt)
+                        if key == "arguments":
+                            r["last_argument_s"] = dt
                         call["function"][key] = call["function"].get(key, "") + text
         end = time.monotonic()
     if not all(k in r for k in ("queue_s", "first_token_s", "stop")):

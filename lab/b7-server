@@ -23,11 +23,14 @@ case "$*" in
         targets=(llama-server test-backend-ops)
         patches=(lab/perop/{narrow-route,export-test,replay-routes}.patch)
         ;;
-    --agent)
-        variant=agent
+    --agent|--continuity)
+        variant=${1#--}
         targets=(llama-server test-backend-ops)
         undo=()
         patches=(patch/ggml-cpu-arm.patch lab/perop/export-test.patch)
+        if [[ $variant == continuity ]]; then
+            patches+=(lab/perop/replay-routes.patch)
+        fi
         ;;
     --dense) variant=dense; targets=(llama-server); patches=() ;;
     --arm|--arm6|--preview|--mtp)
@@ -44,7 +47,7 @@ case "$*" in
             patches+=(lab/spec/{timing,b8-passes}.patch)
         fi
         ;;
-    *)       echo "usage: $0 [--trace|--vectors|--q5|--qualify|--route|--dense|--arm|--arm6|--preview|--mtp|--agent]" >&2; exit 2 ;;
+    *)       echo "usage: $0 [--trace|--vectors|--q5|--qualify|--route|--dense|--arm|--arm6|--preview|--mtp|--agent|--continuity]" >&2; exit 2 ;;
 esac
 case $variant in
     server|trace|vectors|q5|qualify|route) undo+=(lab/perop/b7-dense.patch) ;;
@@ -78,9 +81,9 @@ case $variant in
         ;;
     vectors|q5) files=("$dir/bin/test-backend-ops") ;;
     qualify) files+=("$dir"/bin/{test-backend-ops,libllama.so}) ;;
-    dense|arm|arm6|preview|mtp|agent|route) files+=("$dir"/bin/{libllama-common.so,libllama.so,libggml-cpu-*.so}) ;;
+    dense|arm|arm6|preview|mtp|agent|continuity|route) files+=("$dir"/bin/{libllama-common.so,libllama.so,libggml-cpu-*.so}) ;;
 esac
-if [[ $variant == route || $variant == agent ]]; then
+if [[ $variant == route || $variant == agent || $variant == continuity ]]; then
     files+=("$dir/bin/test-backend-ops")
 fi
 if [[ $variant == q5 || $variant == qualify ]]; then

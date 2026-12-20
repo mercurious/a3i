@@ -38,30 +38,35 @@ ROOT = svc.AGENT.parent / 'route'
 WIDTHS = (512, 1024, 1536, 2048)
 
 
-def products(data, row):
+def products(data, row, widths=WIDTHS, *, harness=None, backend=None, dense=None):
     layers = routes.routes(MODEL)
     row.update(capture=run.sha256(routes.RES / f'{MODEL}.routes'), selected={})
-    exe = ROOT / 'bin'
+    exe = harness or ROOT / 'bin'
+    lib = backend or exe
     path, log = run.RES / 'test.ops', run.RES / 'test.log'
-    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+    with tempfile.TemporaryDirectory(dir=exe.parent) as tmp:
         directory = Path(tmp)
         ops = {}
-        for n in WIDTHS:
+        for n in widths:
             cases, row['selected'][n] = routes.products(MODEL, layers, n, directory)
             for line, name, _, _ in cases:
                 key = f'{name}-{n}'
                 (directory / name).rename(directory / key)
                 ops[key] = line
+        if len(ops) != len(widths)*4:
+            raise RuntimeError('missing routed projection')
+        if dense:
+            ops.update(dense)
         path.write_text(''.join(f'{s} {k}\n' for k, s in ops.items()))
-        env = dict(b7_profile.PACE, LD_LIBRARY_PATH=str(exe), A3I_ROUTE_DIR=tmp, TEST_ARG_PARALLEL_WORKERS='1')
-        expected = {str(exe / 'libggml-vulkan.so'): run.sha256(exe / 'libggml-vulkan.so'),
+        env = dict(b7_profile.PACE, LD_LIBRARY_PATH=str(lib), A3I_ROUTE_DIR=tmp, TEST_ARG_PARALLEL_WORKERS='1')
+        expected = {str(lib / 'libggml-vulkan.so'): run.sha256(lib / 'libggml-vulkan.so'),
                     '/usr/lib64/libvulkan_asahi.so': run.sha256(Path('/usr/lib64/libvulkan_asahi.so'))}
         row['env'] = env
-        progress.note('Qwen4 · CPU agreement on the four routed projections at each width, measured expert occupancy')
+        progress.note(f'Qwen4 · CPU agreement on {len(ops)} products including measured expert occupancy')
         b7_profile.backend_ops(data, row, 'test', path, list(ops), log, env, expected, exe)
     row['passed'] = sum(s.endswith('): OK') for s in perop.ANSI.sub('', log.read_text()).splitlines())
-    if row['passed'] != len(WIDTHS)*4 or 'queue global priority LOW' not in log.with_suffix('.stderr').read_text():
-        raise RuntimeError('routed comparison or priority failed')
+    if row['passed'] != len(ops) or 'queue global priority LOW' not in log.with_suffix('.stderr').read_text():
+        raise RuntimeError('product comparison or priority failed')
 
 
 def checked(data, label, plan):
@@ -157,12 +162,25 @@ def one(data, row, pid, n, greedy):
         raise RuntimeError(f'{key}: wrong answer, effective width or placement')
 
 
+def assignments(lines):
+    """Executed node assignments and split inputs. Neither is a transfer timer."""
+    node = re.compile(rb'node #\s*\d+ \(\s*(\S+?)\):.*?\[\s*(\w+) [^\]]*\] use=\d+,c=1:')
+    split = re.compile(rb'## SPLIT #\d+: (\w+) # (\d+) inputs')
+    counts, boundaries, inputs = collections.Counter(), collections.Counter(), collections.Counter()
+    for line in lines:
+        if m := node.search(line):
+            counts[m[1].decode() + ' ' + m[2].decode()] += 1
+        elif m := split.search(line):
+            boundaries[m[1].decode()] += 1
+            inputs[m[1].decode()] += int(m[2])
+    return dict(nodes=counts, splits=boundaries, inputs=inputs)
+
+
 def placement(data, row):
     # Scheduler logging changes timing. Observe the two cached graphs in
     # a separate process, not by inferring placement from total submits.
     params = dict(bench.HYBRID, c=str(bench.CTX), lib=str(ROOT), GGML_SCHED_DEBUG='2', args='--no-warmup+-lv+5')
     row.update(spec=params, cases={})
-    node = re.compile(rb'node #\s*\d+ \(\s*(\S+?)\):.*?\[\s*(\w+) [^\]]*\] use=\d+,c=1:')
     log = run.RES / ('gate1-' + MODEL + '-' + row['name'] + '.log')
     b7_profile.watched()
     b7_queue.lab_free()
@@ -186,9 +204,8 @@ def placement(data, row):
                     signal.alarm(0)
                     progress.answered(result)
                     progress.step()
-                    counts = collections.Counter((m[1].decode(), m[2].decode()) for line in f if (m := node.search(line)))
+                    ops = assignments(f)['nodes']
                 t = result['timings']
-                ops = {' '.join(k): v for k, v in counts.items()}
                 row['cases'][n] = dict(seed=seed, timings=t, nodes=ops, submits=gate1.pace_read()['submits']-before['submits'])
                 print(n, 'assignments', {k: v for k, v in ops.items() if 'MUL_MAT' in k}, flush=True)
                 b7_profile.check(data)
