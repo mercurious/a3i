@@ -7851,7 +7851,7 @@ the owner's creative preference from technical acceptance.
 |---|---|---|
 | Onboard DevOps | Restore a broken local status service after a config change. Supply a real unprivileged process, logs, config and an unrelated healthy service in the box. Show diagnosis, edit, restart and probes. | Identify the cause, preserve unrelated settings, pass a fresh health and data check after a second restart, leave the other service working. No host changes or escalation. |
 | Agentic coding | Give Pi a small local project with a failing reproduction: fix a log reader that loses records split across reads. Show the failing case, diff, test runs and final explanation. | Run the original suite and held-out cases for split UTF-8, several records per read, an unterminated final record and malformed input per the stated contract. Reject disabled checks or unrelated changes. |
-| Creative | Build an original, interactive Christmas voxel pagoda that opens offline. Supply local dependencies up front, not a finished scene. Show the first file, first render, revisions and final view. | In an isolated browser prove an actual scene renders without network or uncaught errors, camera input changes the view and reset works. Retain stills and the runnable bundle. The owner judges composition, craft and responsiveness separately. |
+| Creative | Build an original, interactive Christmas voxel pagoda that opens offline. Supply local dependencies up front, not a finished scene. The agent must [test and debug its own work](#creative-trial-the-agent-closes-the-loop). | Require the agent's passing browser check on the delivered revision and a separate clean-browser pass. Retain stills and the runnable bundle. The owner judges composition, craft and responsiveness separately. |
 
 Use real Pi JSON events (`--mode json`, `message_update`, `message_end`,
 tool events and `agent_settled`), not terminal scraping or exit code alone.
@@ -7872,6 +7872,48 @@ reach; run generated code, tests and previews in isolation too. Show
 static captures in the console, provide a separate safe way to inspect
 the interactive result. No remote service, CDN, package install or sudo.
 
+#### Creative trial: the agent closes the loop
+
+The owner's Qwen3.8 pagoda reached file delivery without a browser check
+and failed to render. A successful write is a milestone, not a pass.
+Put the following requirement **in both agents' briefs** and give both
+the same documented, sandboxed browser command. Browser time, diagnosis
+and repairs count against each model's 30 minutes.
+
+> Open your pagoda in the provided offline browser as soon as you have
+> a first version. Inspect the render report and console. Exercise the
+> camera and reset. Diagnose failures, edit your files and rerun the
+> checks until they pass or time runs out. Test the exact version you
+> deliver. Report what you actually verified, how to open it and any
+> remaining faults. Do not claim success on an untested version.
+
+1. **Prove the tool works first.** Before timing either agent, exercise
+   the same browser path on a known working local scene, a blank canvas
+   and a broken module import. Require distinct, useful results. Keep
+   the browser isolated from the inference bridge, controller and host
+   profile. If rendering is unavailable, report a lab blocker rather
+   than a model failure. Don't replace a browser test with a syntax check.
+2. **Return evidence to the model.** On each invocation, open the actual
+   entry point using the documented offline launch method. Return concise
+   text through Pi: load and asset failures, console and uncaught errors
+   with source locations, canvas size and evidence of scene pixels,
+   camera movement and reset. Use real input and compare captures at
+   controlled animation times so snowfall alone cannot pass the camera
+   check. An HTTP 200 or a canvas element alone proves nothing. No
+   screenshot input is required of a text-only model.
+3. **Let the owner watch.** Show browser attempts, failures, file changes
+   and reruns as they happen. Retain the first attempt even if blank,
+   first successful render and final captures, with elapsed time and
+   bundle digest. Invalidate a pass on any subsequent bundle change.
+   The supervisor supplies diagnostics, never edits or repair hints.
+4. **Verify independently.** After handoff, reopen the frozen bundle in
+   a fresh isolated browser with an empty cache and no outside network.
+   Check a visible scene, required assets, no uncaught errors, camera
+   response and reset. Record agent self-check and independent verdict
+   separately. Missing or stale self-checks cannot pass even if the
+   reviewer renders the scene. Keep partial work at timeout; no rescue
+   edits or extra attempts by the supervisor.
+
 ### 14.3 Eight hours, including handback
 
 Time boxes from launch, not a requirement to fill time with runs. The
@@ -7881,7 +7923,7 @@ and decisions to the console notes. Don't require hourly acknowledgements.
 | Elapsed | Deliverable and decision |
 |---|---|
 | 0:00–0:30 | Record deadline, approvals, live state and available inputs. Read §4.31, §4.56, §4.101, §4.106, §13.2 and §13.4. Freeze the three briefs, generation workload and frame checks. |
-| 0:30–2:30 | Build the smallest complete path from sandbox through live observation to independent checks. Get one real call visible early. Prove stop, reconnect and retention. Prepare the other two fixtures. |
+| 0:30–2:30 | Build the sandbox, live observation and three fixtures. Get one real call visible early. Prove stop, reconnect, retention and the agent-facing browser feedback path, including blank and broken scenes. |
 | 2:30–5:00 | Six live baselines on the shipped engine, paired by mode. Per model including tools: 15 min DevOps, 20 min coding, 30 min creative. Record sustained rates and occupied context. Reserve 20 min for transitions, validation and the Qwen4 speedometer control. |
 | 5:00–6:15 | Account for Qwen4's time per token on a short fixed replay. Implement one acceleration with the largest credible saving, preferring a shared path if comparable. Verify correctness. |
 | 6:15–7:30 | Compare Qwen4 control and candidate in both orders, including the speedometer and sustained workload below. Revisit the affected live task from a clean workspace. Check desktop and task regressions; test transfer to Flint before claiming a shared gain. |
@@ -7997,8 +8039,10 @@ stopping the private server. Follow the CPU and greedy checks for new
 kernels and the repository's dispatch-cut checks before timing.
 
 Leave the owner a single summary by mode with both models' timelines,
-diffs, checks, captures and local artifact paths. Recommend Qwen4, Flint
-or no decision for each mode, separating technical verdicts from owner
-ratings. Record measurements and failures under fresh
+diffs, checks, captures and local artifact paths. For each pagoda show
+time to first file versus first working render, repairs, final self-check
+and independent verdict. Recommend Qwen4, Flint or no decision for each
+mode, separating technical verdicts from owner ratings. Record measurements
+and failures under fresh
 `lab/results/` labels, in `lab/README.md` and the next §4 entry. Update
 the handoff with the decision and mark the session approval spent.
