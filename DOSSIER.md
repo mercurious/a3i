@@ -6782,6 +6782,75 @@ driver timeout, OOM or suspend.
   history. A red browser check in these **witness** rows is required.
   The decision is whether the error reaches the model and it acts on it.
 
+### 4.122 The pagoda that the model tested
+
+12-20 02:28–03:21, `lab/results/work/asahi-1220/`. §4.121 setup,
+**not** the §4.114 scores. Both on `team`, no draft. Same brief digest
+`6e65ce30c2f0…`, same system instructions, Pi and tools. Flint first.
+AC, Tern and gears without synthetic scrolling. No new halt, fault,
+driver timeout, OOM or suspend. No model was shown the other's work.
+Neither was given a repair or an example. The owner's assessment is
+separate, not a technical field.
+
+**Flint**, `flint-studio`. First tool 12.98 s after the brief. Seven
+unsuccessful reads, then the fourth request spent the remaining clock
+planning. 60,839 bytes of emitted reasoning, last observed context
+16,673. Never wrote a file, never invoked the tool on this task.
+Fresh browser: 404, no canvas. **Timeout**. Only the first 457 tokens
+in three completed requests have full timings (17.90 t/s); do not
+use those to describe the half hour. 1.14 other cores, 57.37 W mean,
+2.53 GiB peak worker RSS, ≥24.46 GiB available, 77.40 FPS worst.
+
+**Qwen4**, `qwen-studio` and `qwen-studio-tail`: one assignment, one
+original 1,800 s deadline, including the interruption below. Times from
+the first brief, rounded. The workspace snapshots, Pi events, outgoing
+messages, tested digests and independent captures are separate records.
+
+| Elapsed | What actually happened |
+|---:|---|
+| 1:02 | Pi wrote `index.html`. |
+| 11:21 | Wrote `pagoda.js`: 10,096 generated tokens on this turn alone, 16.34 t/s from 2,137 to 12,233 occupied positions. |
+| 11:37 | First render: nonblank, but an uncaught `createRadialGradient` error at `pagoda.js:564:20`, no camera motion. Tool returned the error. |
+| 12:23 | Model edited the glow calculation. |
+| 13:00 | Its second invocation hit the lab browser's 35 s deadline, after a visible frame but before completing the motion test. **Blocked**, not a self-check pass. |
+| 17:12 | Same conversation continued after rechecking the browser. The model chose to reduce scene complexity. |
+| 20:02 | Camera now moved 36.02%, but R left a 33.81% difference. Rejected. |
+| 20:46 | Agent changed reset from interpolation to immediate. **First passing render.** |
+| 21:22 | Read back both files and verified that revision again. |
+| 21:55 / 22:00 | Agent handed off / independent browser passed. |
+
+The checker had sent Canvas 2D through software GLES. Switch **2D**
+to direct software raster, still no GPU, same isolated Chrome and
+software WebGL. `raster-proof` then caught stale pixels: **8.17%**
+initial variation on the known working animation. No credit. Wait for
+a native compositor paint in the isolated world before capturing, without
+advancing the submitted animation. `painted-proof`, `painted-feedback`
+passed all of §4.109's controls again, including the negative cases.
+No change to resolution, input, frame schedule or acceptance thresholds.
+These browser-only controls used 2.02–2.62 cores including the browsers.
+
+The interrupted Pi process was gone. Preserve the failed label; restore
+only its frozen bytes `aa9c7f175f5e…` and its own Pi messages in a new
+box, with the actual interrupted tool report. Check the preceding wire
+history and outstanding tool ID before forwarding. No new user turn,
+no additional time. The second load (13.33 s), reading 13,218 tokens
+again (93.09 s) and all harness downtime counted. Do not credit that
+read as a cache hit. First load 15.57 s outside the task clock.
+
+**13,763** delivered tokens in 842.54 s generating, **16.34 t/s,
+61.22 ms/token**, 157.05 s reading 16,934, 144,539 reused across the
+two segments. Last two replies wholly within 16,886–17,522: 16.01 t/s.
+1.57 / 1.07 other cores, 59.25 / 62.02 W, peak RSS 13.66 GiB, ≥12.80
+GiB available, 84.22 FPS worst. No desktop pass.
+
+**Technical pass for Qwen4.** Two agent passes and an independent
+empty-cache Chrome agree on `850112a15594…`, clean console/resources,
+19.20% neighboring contrast, 36.02% drag, 0.00% reset residual against
+0.58% idle animation. The isolated pixel viewer also received real
+drag and reset input. Inspect the art separately. Use the continuation's
+`scene.tar.gz`, not the earlier bundle. Nothing from this trial changes
+the six shipped-worker outcomes or measures an engine speedup.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6930,6 +6999,7 @@ decode runs unpaced (§4.9).
 | Unpinned team | **Speed yes, desktop no** (§4.119). | 15.92 → 17.55 sustained, 16.87 → 18.88 on the widget reproduction. 92.73 FPS worst candidate. | Lab only. Keep aiming at 40 ms and 118 FPS. |
 | Ordered verifier | **Fixed logit comparison passed** (§4.120). | Six workers, three positions 92.41 ms. Exact even after trimming and branching. | No speed claim without delivered output and all draft work. |
 | Direct scene tool | **Both identified the missing import** (§4.121). | Live result and answer after reload. Flint also matched 65 greedy IDs. | Keep the separate creative harness comparison distinct from engine attribution. |
+| Candidate creative | **Qwen4 technical pass** (§4.122). | Exceptions, drag and reset checked by the agent; final revision independently verified. Flint timed out without writing. | Owner judges craft and interaction separately. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
