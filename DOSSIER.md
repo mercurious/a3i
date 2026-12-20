@@ -7368,6 +7368,50 @@ medians only 6.04 ms. Two orders could save 5% of the 120.89 ms cycle,
 one large loss. Require full-model exactness and a four-position
 pass ≤90.15 ms instead of 96.19 before spending three more pairs.
 
+### 4.136 The expert result does not transfer to the whole target
+
+12-20 05:04–05:08. `lab/results/work/asahi-1220/{routed-greedy,routed-boundary,routed-widths,routed-rollback,routed-scores,joint-greedy}/`.
+AC, Tern, 0.43–0.84 other cores, ≥12.98 GiB available, at most
+83.7 MiB swap. No new halt, fault, driver timeout, OOM or suspend.
+Same §4.126 CPU tests with the new routed path, no synthetic scroll.
+Gears worst 118.30 over the width measurement including load; not a
+desktop verdict.
+
+Both the no-draft worker and the combination with the smaller
+proposal head (`joint`) matched **65/65** control ids. Boundary,
+short six-thread logits, every trim and the separate 496,640 proposal
+score checks passed. Four-position target **96.98 / 97.71 / 101.62 ms**,
+not ≤90.15. The other six-thread medians at widths 1 / 2 / 3 were
+53.14 / 75.39 / 92.96 ms. `joint-greedy` delivered 65 tokens in
+2,388.13 ms of generation, 41/66 accepted. The short result alone
+looks promising; it does **not** override the declared decision rule.
+**No application pairs on this combination.** Do not count §4.135's
+isolated totals toward the remaining 2.92 ms/token. Keep `shortlist`
+for the independent agent and desktop checks.
+
+### 4.137 A counter for the repeated commands
+
+12-20 05:03–05:04, `lab/results/work/asahi-1220/{qwen,flint}-history-wire/`.
+AC, Tern and gears, 0.96 / 0.91 other cores, ≥11.67 / 24.76 GiB
+available, ≤83.7 MiB swap. No new halt, fault, driver timeout, OOM or
+suspend. One private build alongside the Qwen4 tool proof. No scroll.
+
+§4.111's 113 repeated successful commands are not equivalent to 113
+new tests. In a separate candidate case, let the agent observe the
+repetition. A lab-only Pi extension appends the number of consecutive
+results for the identical command, and the number of tool errors in
+that sequence, from the **third** one. It never skips a command,
+changes the status, judges a test or instructs the model to finish.
+Same extension and shell access for both. No change to the original
+trials, prompts, tool definitions or time limits.
+
+On `shortlist` Qwen4 and `quartet` Flint, in fresh boxes, three
+`cat nonce.txt` calls each. Tool results on the four actual requests:
+0, 1, 2, 3. Messages carrying counts: **0, 0, 0, 1**. Both returned
+the unseen word and the correct sum. 21 / 24 streamed argument
+events, worst 117.38 / 107.60 FPS. A working counter is not evidence
+that the model will need it or heed it.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -7530,6 +7574,8 @@ decode runs unpaced (§4.9).
 | Restricted proposals | **Qualified** (§4.133). | 496,640 scores checked; 257 exact delivered ids including four outside the proposal set. | Never mask the target. |
 | Shortlist Qwen4 | **Speed pass, desktop fail** (§4.134). | 16.02 → 27.58 t/s on six identical programs. Widget 16.86 → 20.44. Cold/live/disk exact. 98.9 FPS and 8.1% late reading. | 2.92 ms/token still needed for 30. Private only. |
 | Repeated expert hits | **Isolated only** (§4.135). | 1,089,229 exact. Two faster totals, one large loss. | Require the whole target. |
+| Full target with multi-hit panel | **Rejected** (§4.136). | All accuracy checks passed; 97.71 ms at four positions, not ≤90.15. | No expensive pairs. |
+| Command awareness | **Wire checked** (§4.137). | Three independent calls by each model. Only the third annotated. | Measure actual completion separately. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened

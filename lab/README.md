@@ -828,6 +828,19 @@ It checks the old request prefix and the outstanding tool ID before sending.
 One continuation, original deadline including downtime. No continuation
 of an owner stop, a timeout, an ordinary test failure or a completed trial.
 The two parts link to each other in the console.
+**Full assignment and rate by depth** shows the two-part clock,
+including downtime; the timeline itself keeps the segment's own times.
+For other cases, **Generation by occupied context** counts whole timed
+replies; crossings stay together. A reader can keep an assessment after
+the session closes. The closed laboratory refreshes owner notes at a
+lower rate; selecting a trial still fetches it immediately.
+
+For §4.137, `atwork.py SESSION LABEL MODEL witness --command-history`
+with the respective qualified build, then the same options for `coding`.
+Use `--build shortlist --proposals 3` for Qwen4, `--build quartet` for
+Flint. The counter appends a fact to a real tool result from the third
+identical consecutive command. All calls still execute. The 160-request
+limit and the task deadline both freeze work for independent review.
 
 ### Private generation comparison
 
@@ -936,6 +949,10 @@ and `workops.py SESSION LABEL routed --routed quartet DECODE_PROFILE`.
 Only the recorded expert ids are replayed; not the answer or its weights.
 The reference must be the completed §4.112 profile. The checker includes
 two to four selected hits, repeated slots, omissions and scale application.
+The full check in §4.136 uses the same greedy, boundary, widths,
+`--rollback3` and `--head` steps with the `routed` CPU. `workbuild.py
+joint --head routed` combines it with the smaller proposal graph. This
+combination did not meet the four-position cutoff for application testing.
 
 ### Workloads and gates
 
@@ -1292,6 +1309,8 @@ says where.
 | `results/work/asahi-1220/{head-cpu,head-greedy,prose-head}/` | 12-20 04:38–04:40 | §4.133. AC, 0.69–0.92 other cores. Verified masked proposal graph and unchanged target including out-of-set ids. |
 | `results/work/asahi-1220/{qwen-head-{A,B}{1,2,3},shortlist-cache}/` | 12-20 04:40–05:01, 05:02–05:03 | §4.134. AC, 0.99–1.20 other cores. Six identical programs, 16.02 → 27.58 tok/s median; private widget 16.86 → 20.44. Worst 98.9 FPS, 8.1% late reading, no release. Cold, live and disk exact. |
 | `results/work/asahi-1220/routed-cpu/` | 12-20 05:01–05:02 | §4.135. AC, 0.70 other core. 1,089,229 exact CPU outputs. Multi-hit experts on four recorded route groups per graph, including a large loss on the third round. |
+| `results/work/asahi-1220/{routed-greedy,routed-boundary,routed-widths,routed-rollback,routed-scores,joint-greedy}/` | 12-20 05:04–05:08 | §4.136. AC, 0.43–0.84 other cores. Exact narrow target and trims. Reject: 97.71 ms at width four, not ≤90.15. |
+| `results/work/asahi-1220/{qwen,flint}-history-wire/` | 12-20 05:03–05:04 | §4.137. AC, 0.96 / 0.91 other cores. Both models executed all three calls. The third returned a repeat count, final answers correct. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 
