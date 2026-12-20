@@ -49,6 +49,7 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - **Open Wingsuit** below Activity in the panel widget launches the installed companion.
 - Plasma can identify Wingsuit for the global Stop shortcut. **Share and control** keeps the consent panel visible and explains a refused request.
 - Wingsuit recognizes the default MacBook microphone on PipeWire while rejecting speaker monitors.
+- Wingsuit explains when desktop accessibility is off and can verify a tab selection that changes the same window’s title.
 - Hold to ask can point to an unchanged control even if the clock or another part of the screen changed while the model answered.
 
 - [Experimental Qwen4 short offload](README.md#qwen4-short-offload) on the 64 GB

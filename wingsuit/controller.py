@@ -142,7 +142,7 @@ class Controller:
                 return False
             try:
                 then(future.result())
-            except ModelError as exc:
+            except (ModelError, policy.AccessError) as exc:
                 self.fail(str(exc))
             except Exception:
                 self.fail('Unable to verify the active window' if access else 'Wingsuit couldn’t complete this step')
@@ -348,7 +348,7 @@ class Controller:
         released = monotonic()
         def at_release():
             if monotonic() - released > 0.1:
-                raise ValueError('Focus unavailable')
+                raise policy.AccessError('Focus check was delayed. Hold to act again.')
             return policy.snapshot() if mode == 'act' else optional_window()
         mode = self.turn.mode
         self.work(at_release, self.focused, access=True)
@@ -492,10 +492,11 @@ class Controller:
         if before.same(after):
             self.finish(UNVERIFIED)
             return
-        def checked(ok):
-            if not ok:
+        def checked(window):
+            if window is None:
                 self.finish(UNVERIFIED)
                 return
+            self.window = window
             verb = {'tab': 'Selected', 'expand': 'Expanded'}.get(dest.target.kind, 'Changed')
             self.steps.append(f'{verb} {dest.target.name}')
             if dest.target.kind == 'confirm' or len(self.steps) == 6:

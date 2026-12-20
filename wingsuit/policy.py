@@ -5,7 +5,7 @@ any wait (including confirmation) and compare on the controller loop. Only that
 loop may call dispatch, after checking generation, scene and authorization.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 import re
 from time import monotonic
@@ -35,9 +35,13 @@ def manual(text):
     return bool(_MANUAL.search(_normal(text).replace('_', ' ').replace('-', ' ')))
 
 
+class AccessError(ValueError):
+    """A refusal safe to display, never raw D-Bus data."""
+
+
 def _require(ok, message='I couldn’t identify a safe control'):
     if not ok:
-        raise ValueError(message)
+        raise AccessError(message)
 
 
 _EXPAND = {'expand', 'show menu', 'show-menu', 'showmenu'}
@@ -92,6 +96,20 @@ _STATES = tuple((i // 32, 1 << (i % 32), value.value_nick.replace('-', '_'))
                 for i, value in Atspi.StateType.__enum_values__.items())
 
 
+def _missing_window():
+    try:
+        session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        enabled, = session.call_sync('org.a11y.Bus', '/org/a11y/bus', _DBUS + '.Properties',
+                                     'Get', GLib.Variant('(ss)', ('org.a11y.Status', 'IsEnabled')),
+                                     GLib.VariantType.new('(v)'), Gio.DBusCallFlags.NONE,
+                                     500, None).unpack()
+    except GLib.Error:
+        return 'Desktop accessibility is unavailable'
+    if not enabled:
+        return 'Desktop accessibility is off. Enable it in Plasma to use Hold to act.'
+    return 'Focus the window you want to control, then hold to act again'
+
+
 @lru_cache(maxsize=1)
 def _bus():
     session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
@@ -108,7 +126,7 @@ class _Read:
         try:
             self.bus = _bus()
         except GLib.Error:
-            raise ValueError('Accessibility is unavailable') from None
+            raise AccessError('Desktop accessibility is unavailable') from None
         self.deadline = monotonic() + seconds
 
     def call(self, node, method, result, interface=_ACCESSIBLE, args=None):
@@ -119,7 +137,7 @@ class _Read:
                                        GLib.VariantType.new('(' + result + ')'),
                                        Gio.DBusCallFlags.NO_AUTO_START, min(150, ms), None)
         except GLib.Error:
-            raise ValueError('I lost access to the control') from None
+            raise AccessError('I lost access to the control') from None
         return reply.unpack()[0]
 
     def prop(self, node, key, interface=_ACCESSIBLE):
@@ -171,7 +189,8 @@ class _Read:
                 if 'active' in self.state(node):
                     _require(active is None, 'More than one window is active')
                     active = self.window(root, node)
-        _require(active is not None, 'I couldn’t identify the active window')
+        if active is None:
+            raise AccessError(_missing_window())
         return active
 
     def scan(self, window, label=None):
@@ -291,24 +310,37 @@ def dispatch(window, target):
     return True
 
 
+def _same_destination(window, current, target):
+    # Selecting a folder tab can change the caption, never the process or
+    # accessible window. Only allow this after dispatch, not during approval.
+    if target.kind == 'tab':
+        window = replace(window, title=current.title)
+    return current == window
+
+
 def verified(window, target):
-    """Only a transition on the same named object is evidence, not a method return."""
+    """Return the current window only after a transition on the same named object."""
     if not target.path:
-        return False
+        return None
     try:
         read = _Read()
-        if read.active() != window or read.scan(window, _normal(target.name)) != target.path:
-            return False
+        current = read.active()
+        if not _same_destination(window, current, target):
+            return None
+        if read.scan(current, _normal(target.name)) != target.path:
+            return None
         node = target.path[-1]
         if read.role(node) != target.role or read.name(node) != target.name:
-            return False
+            return None
         state = read.state(node)
         if 'showing' not in state:
-            return False
+            return None
         if target.kind == 'tab':
-            return 'selected' in state and 'selected' not in target.state
-        if target.kind == 'expand':
-            return 'expanded' in state and 'collapsed' not in state and 'collapsed' in target.state
-        return ('checked' in state) != ('checked' in target.state) and 'indeterminate' not in state
+            changed = 'selected' in state and 'selected' not in target.state
+        elif target.kind == 'expand':
+            changed = 'expanded' in state and 'collapsed' not in state and 'collapsed' in target.state
+        else:
+            changed = ('checked' in state) != ('checked' in target.state) and 'indeterminate' not in state
+        return current if changed else None
     except ValueError:
-        return False
+        return None
