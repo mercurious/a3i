@@ -122,6 +122,15 @@ def offline():
     gen = turn.invalidate('act')
     refused(turn.authorize, gen, dest, dark, dark)
     nav = replace(dest, target=policy.Target(tab, 'Display', frozenset()))
+    hidden = frozenset({'active', 'enabled', 'sensitive'})
+    visible = hidden | {'showing', 'visible', 'resizable'}
+    assert not policy._active_candidate('frame', hidden)
+    assert policy._active_candidate('frame', visible)
+    for flag in ('visible', 'focused', 'modal'):
+        refused(policy._active_candidate, 'frame', hidden | {flag})
+    refused(policy._active_candidate, 'dialog', hidden)
+    refused(policy._active_candidate, 'dialog', visible)
+    refused(policy._active_candidate, 'frame', visible | {'modal'})
     window = policy.Window('Dolphin', 123, ('app', '/root'), ('app', '/window'), 'frame', 'Documents')
     selected = replace(window, title='Downloads')
     assert policy._same_destination(window, selected, nav.target)

@@ -96,6 +96,18 @@ _STATES = tuple((i // 32, 1 << (i % 32), value.value_nick.replace('-', '_'))
                 for i, value in Atspi.StateType.__enum_values__.items())
 
 
+def _active_candidate(role, state):
+    # Some applications keep ACTIVE on an unmapped frame after focus moves.
+    # A partly visible frame, focused object or dialog is not safe to ignore.
+    if role == 'frame' and state.isdisjoint({'showing', 'visible', 'focused', 'modal'}):
+        return False
+    _require('modal' not in state and role not in ('dialog', 'alert'),
+             'Finish the active dialog manually')
+    _require(role in ('frame', 'window') and 'showing' in state,
+             'Focus a visible application window, then hold to act again')
+    return True
+
+
 def _missing_window():
     try:
         session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
@@ -174,7 +186,7 @@ class _Read:
         role = self.role(node)
         _require({'active', 'showing'} <= state and 'modal' not in state
                  and role in ('frame', 'window') and self.prop(node, 'Parent') == root,
-                 'Use a single active application window')
+                 'The active window changed — focus it and try again')
         pid = self.call((_DBUS, '/org/freedesktop/DBus'), 'GetConnectionUnixProcessID',
                         'u', _DBUS, GLib.Variant('(s)', (node[0],)))
         app, title = self.name(root), self.name(node)
@@ -186,9 +198,11 @@ class _Read:
         active = None
         for root in self.children(_REGISTRY):
             for node in self.children(root):
-                if 'active' in self.state(node):
-                    _require(active is None, 'More than one window is active')
-                    active = self.window(root, node)
+                state = self.state(node)
+                if 'active' not in state or not _active_candidate(self.role(node), state):
+                    continue
+                _require(active is None, 'More than one visible window is active')
+                active = self.window(root, node)
         if active is None:
             raise AccessError(_missing_window())
         return active
