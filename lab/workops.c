@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "work-head.h"
 
 static uint32_t seed = 0x2b710a10;
 static uint32_t draw(void) {
@@ -283,6 +284,44 @@ static void bandwidth(void) {
     free(p);
 }
 
+// Exact logits for every retained row and negative infinity everywhere
+// else, including repeated execution when the previous mask is dirty.
+static void draft_head(FILE *ref, bool record) {
+    const int k=2048, m=248320;
+    struct ggml_context *ctx=ggml_init((struct ggml_init_params){.mem_size=ggml_row_size(GGML_TYPE_Q6_K,k)*m+(16u<<20)});
+    struct ggml_tensor *w=ggml_new_tensor_2d(ctx,GGML_TYPE_Q6_K,k,m);
+    weights(w->data,w->type,ggml_nbytes(w),false);
+    struct ggml_tensor *x=ggml_new_tensor_1d(ctx,GGML_TYPE_F32,k);
+    struct ggml_tensor *out=record?ggml_mul_mat(ctx,w,x):a3i_draft_scores(ctx,w,x);
+    GGML_ASSERT(out->ne[0]==m && ggml_nrows(out)==1);
+    struct ggml_cgraph *graph=ggml_new_graph(ctx);
+    ggml_build_forward_expand(graph,out);
+    float *expected=malloc(m*sizeof(float));
+    if (!expected) abort();
+    for (int n=0; n<2; ++n) {
+        for (int j=0; j<k; ++j) ((float *)x->data)[j]=((int)(draw()%131071)-65535)*3e-5f;
+        float *scores=out->data;
+        for (int i=0; i<m; ++i) scores[i]=INFINITY;
+        if (ggml_graph_compute_with_ctx(ctx,graph,6)!=GGML_STATUS_SUCCESS) abort();
+        if (record) {
+            compare(ref,true,scores,m);
+        } else {
+            if (fread(expected,sizeof(float),m,ref)!=(size_t)m) abort();
+            for (int i=0; i<m; ++i) {
+                const bool kept=i<A3I_DRAFT_PREFIX || i>=m-A3I_DRAFT_TAIL;
+                if (kept ? memcmp(scores+i,expected+i,sizeof(float))!=0 : scores[i]!=-INFINITY) {
+                    fprintf(stderr,"wrong proposal score at row %d: %a\n",i,scores[i]);
+                    exit(1);
+                }
+            }
+        }
+    }
+    free(expected);
+    ggml_free(ctx);
+    if ((!record && (fgetc(ref)!=EOF || ferror(ref))) || fclose(ref)) abort();
+    printf("%s %d\n",record?"recorded":"matched",2*m);
+}
+
 int main(int argc, char ** argv) {
     if (argc!=2 && argc!=3) return 2;
     ggml_cpu_init();
@@ -326,6 +365,13 @@ int main(int argc, char ** argv) {
         exercise(NULL,false,GGML_TYPE_Q5_K,2048,512,8,1,false,6,false,false);
         exercise(NULL,false,GGML_TYPE_Q5_K,512,2048,8,1,true,6,false,false);
         exercise(NULL,false,GGML_TYPE_Q6_K,512,2048,8,1,true,6,false,false);
+        return 0;
+    }
+    if (argc==3 && (!strcmp(argv[1],"full-head") || !strcmp(argv[1],"short-head"))) {
+        const bool full=!strcmp(argv[1],"full-head");
+        FILE *ref=fopen(argv[2],full?"wbx":"rb");
+        if (!ref) return 2;
+        draft_head(ref,full);
         return 0;
     }
     const bool deep = !strcmp(argv[1],"serial-attention") || !strcmp(argv[1],"verify-attention");

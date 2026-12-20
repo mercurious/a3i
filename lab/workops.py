@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 workops.py SESSION LABEL BUILD [--stream|--clusters|--columns|--attention|--gqa|--quad CONTROL]
+"""python3 workops.py SESSION LABEL BUILD [--stream|--clusters|--columns|--attention|--gqa|--head|--quad CONTROL]
 
 Compare single-column ARM results against the actual release module, including
 noncontiguous activations, unaligned tails, routed and skipped ids and scales.
@@ -58,7 +58,7 @@ def run_case(g,exe,root,label,action,ref=None,cores=None):
         raise RuntimeError('unexpected loaded ARM module: '+first)
     if ref:
         status,count=lines[0].split()
-        if status!=('recorded' if action in ('record','single','serial-attention') else 'matched') or int(count)<1:
+        if status!=('recorded' if action in ('record','single','serial-attention','full-head') else 'matched') or int(count)<1:
             raise RuntimeError('missing reference comparison')
         return int(count)
     where,*placement=lines.pop(0).split()
@@ -94,6 +94,17 @@ def main(session,label,build,mode,control=None):
         subprocess.run(command,check=True,timeout=20)
         g.data.update(command=command,source=run.sha256(src),checker=run.sha256(exe))
         ref=t.root/'release.f32'
+        if mode=='--head':
+            t.update(action='Comparing the draft row slices against every original score')
+            count=run_case(g,exe,svc.SHIPPED,'release','full-head',ref)
+            if count!=2*248320 or run_case(g,exe,root,'candidate','short-head',ref)!=count:
+                raise RuntimeError('incomplete proposal score comparison')
+            g.data.update(matches=count,reference=run.sha256(ref),head=run.sha256(run.LAB/'work-head.h'))
+            t.emit('check','Two full projections: retained scores bitwise equal, every excluded score −∞.',**{'pass':True})
+            workguard.save(t.root.parent/(build+'-head.json'),dict(label=t.id,backend=g.data['build']['cpu'],
+                           matches=count,header=g.data['head']))
+            print(count,'proposal scores checked',flush=True)
+            return
         t.update(action='Comparing every output bit of dense and routed products')
         deep=mode in ('--attention','--gqa','--quad')
         serial=deep or mode=='--columns'
@@ -148,7 +159,7 @@ def main(session,label,build,mode,control=None):
 if __name__=='__main__':
     if len(sys.argv)==6 and sys.argv[4]=='--quad':
         main(*sys.argv[1:])
-    elif len(sys.argv) in (4,5) and sys.argv[4:] in ([],['--stream'],['--clusters'],['--columns'],['--attention'],['--gqa']):
+    elif len(sys.argv) in (4,5) and sys.argv[4:] in ([],['--stream'],['--clusters'],['--columns'],['--attention'],['--gqa'],['--head']):
         main(*sys.argv[1:4],sys.argv[4] if len(sys.argv)==5 else None)
     else:
         sys.exit(__doc__)

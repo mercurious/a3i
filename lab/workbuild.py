@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """python3 workbuild.py NAME PATCH [PATCH ...]  (e.g. trace trace)
-   python3 workbuild.py NAME --verifier|--verifier3 COLUMNS_BUILD
+   python3 workbuild.py NAME --verifier|--verifier3|--head COLUMNS_BUILD
    python3 workbuild.py NAME --policy VERIFIED_THREE_PROPOSAL_BUILD
 
 Patch a temporary ovnfs of the shipped build-src, never that directory. Use
@@ -37,9 +37,10 @@ def build(name, patches):
     out = BASE/'deps/work'/witness.identifier(name)
     target = out/'bin'
     shipped = svc.SHIPPED/'bin'
-    overlay = {'--verifier':('libllama.so','src/llama-context.cpp'),
-               '--verifier3':('libllama.so','src/llama-context.cpp'),
-               '--policy':('libllama-common.so','common/speculative.cpp')}.get(patches[0])
+    overlay = {'--verifier':['verifier'],'--verifier3':['verifier3'],
+               '--head':['verifier3','head'],'--policy':['policy']}.get(patches[0])
+    allowed = {'verifier':'src/llama-context.cpp','verifier3':'src/llama-context.cpp',
+               'head':'src/models/qwen4exp.cpp','policy':'common/speculative.cpp'}
     source = svc.SHIPPED
     library = CPU
     if overlay:
@@ -55,8 +56,8 @@ def build(name, patches):
                 raise ValueError('need the three-proposal verification pool')
         elif 'verifier' in parent:
             raise ValueError('verification pool already selected')
-        patches=[patches[0][2:]]
-        library=(shipped/overlay[0]).resolve().name
+        patches=overlay
+        library=(shipped/('libllama-common.so' if patches==['policy'] else 'libllama.so')).resolve().name
     inputs = [run.LAB/'perop'/('work-'+witness.identifier(k)+'.patch') for k in patches]
     target.mkdir(parents=True)
     # No links back to a mutable installed module, even if this build is abandoned.
@@ -83,9 +84,9 @@ def build(name, patches):
     tree = Path(subprocess.check_output(['ovnfs','new',SOURCE,'--name',key],text=True).strip())
     try:
         touched = set()
-        for patch in inputs:
+        for change,patch in zip(patches,inputs):
             names = re.findall(r'^\+\+\+ b/(\S+)$',patch.read_text(),re.M)
-            if overlay and names!=[overlay[1]]:
+            if overlay and names!=[allowed[change]]:
                 raise ValueError('unexpected verification source')
             if not overlay and (not names or any(not n.startswith('ggml/src/ggml-cpu/') for n in names)):
                 raise ValueError('expected CPU source patch')
@@ -97,20 +98,32 @@ def build(name, patches):
                 continue
             row = recipes[path]
             src = Path(row['file'])
-            if not src.is_relative_to(SOURCE):
+            unity=None
+            if src.is_relative_to(SOURCE):
+                files=touched & {str(src.relative_to(SOURCE))}
+            elif src.is_relative_to(BUILD) and src.parent.name=='Unity':
+                # CMake combines the models into generated translation units
+                # containing absolute includes. Compile a private copy only.
+                unity=src.read_text()
+                files={f for f in touched if f'#include "{SOURCE/f}"' in unity}
+            else:
                 continue
-            src = src.relative_to(SOURCE)
-            if str(src) not in touched:
+            if not files:
                 continue
-            touched.remove(str(src))
+            touched-=files
             dest = out/(str(i)+'.o')
             cmd = shlex.split(row['command'].replace(str(SOURCE),str(tree)))
+            if unity:
+                local=tree/src.name
+                local.write_text(unity.replace(str(SOURCE)+'/',str(tree)+'/'))
+                cmd[cmd.index(str(src))]=str(local)
             cmd[cmd.index('-o')+1] = str(dest)
             cmd.extend(['-I'+str(run.LAB), '-ffile-prefix-map='+str(tree)+'='+str(SOURCE)])
             manifest['commands'].append(cmd)
-            manifest['sources'][str(src)] = [run.sha256(SOURCE/src), run.sha256(tree/src)]
-            for header in re.findall(r'#include "(work-[^/"]+\.h)"', (tree/src).read_text()):
-                manifest['headers'][header] = run.sha256(run.LAB/header)
+            for f in sorted(files):
+                manifest['sources'][f] = [run.sha256(SOURCE/f),run.sha256(tree/f)]
+                for header in re.findall(r'#include "(work-[^/"]+\.h)"', (tree/f).read_text()):
+                    manifest['headers'][header] = run.sha256(run.LAB/header)
             subprocess.run(cmd, cwd=BUILD, check=True)
             link[i] = str(dest)
         if touched or not manifest['commands']:
@@ -127,7 +140,7 @@ def build(name, patches):
             manifest.update(predecessor=source.name)
             manifest=dict(parent,policy=manifest)
         else:
-            manifest.update(cpu_build=source.name,proposals=3 if patches==['verifier3'] else 2)
+            manifest.update(cpu_build=source.name,proposals=3 if 'verifier3' in patches else 2)
             manifest=dict(parent,verifier=manifest)
     else:
         manifest.update(cpu=digest,shipped_cpu=original)

@@ -326,6 +326,12 @@ class Guard:
             checks = [cpu_build+'-cpu-check.json']
             if proposals:
                 checks.append(cpu_build+'-qwen4-greedy.json')
+                if 'work-head.patch' in verifier['patch']:
+                    head=json.loads((t.root.parent/(cpu_build+'-head.json')).read_text())
+                    if (head['backend']!=manifest['cpu'] or head['matches']!=496640
+                            or head['header']!=verifier['headers']['work-head.h']):
+                        raise RuntimeError('check masked draft scores on this CPU module first')
+                    self.data['head']=head
                 suffix='-rollback3.json' if proposals==3 else '-rollback.json'
                 rollback=json.loads((t.root.parent/(cpu_build+suffix)).read_text())
                 if rollback['backend']!=manifest['cpu']:
@@ -344,8 +350,15 @@ class Guard:
                 if proposals and check.startswith(t.meta['arm']+'-'):
                     if proof.get('target')!=verifier['sha256'] or proof.get('policy')!=(policy or {}).get('sha256'):
                         raise RuntimeError('recheck greedy IDs on the actual private target and policy')
-            if ('work-trace.patch' in manifest['patch']) != (t.meta['mode']=='profile'):
-                raise RuntimeError('traced builds are for profiling only')
+            tracing='work-trace.patch' in manifest['patch']
+            tally='work-tally.patch' in manifest['patch']
+            profiling=t.meta['mode']=='profile'
+            if tally:
+                if (tracing or (not profiling and t.meta['mode']!='qualify')
+                        or profiling!=bool(proposals) or profiling!=bool(os.environ.get('A3I_WORK_TALLY'))):
+                    raise RuntimeError('cycle observer requires a separate verification profile')
+            elif tracing!=profiling or (tracing and proposals):
+                raise RuntimeError('single-token traces are for no-draft profiling only')
         self.data['foreground'] = 'Tern dashboards, gears' + (', Chrome scroll' if scroll else '')
         row = self.data['services'] = dict(name='private')
         t.update(action='Starting the private router and governor')

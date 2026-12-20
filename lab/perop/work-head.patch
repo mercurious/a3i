@@ -1,0 +1,27 @@
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -2,6 +2,7 @@
+ #include "llama-impl.h"
+ #include "llama-memory-hybrid-idx.h"
+ #include "llama-memory-recurrent.h"
++#include "work-head.h"
+ 
+ #include <algorithm>
+ #include <cinttypes>
+@@ -677,7 +678,15 @@
+     cb(cur, "result_norm", -1);
+     res->t_embd = cur;
+ 
+-    cur = build_lora_mm(model.output, cur);
++    // Only a proposal. Neither graph::graph nor the target sampler
++    // sees this mask. An omitted id can still be sampled by the target.
++    if (n_tokens == 1 && ggml_nrows(cur) == 1 && model.n_gpu_layers() == 0 &&
++            model.output->type == GGML_TYPE_Q6_K && model.output->ne[1] == 248320 &&
++            loras->empty() && !get_weight_scale(model.output) && !get_input_scale(model.output)) {
++        cur = a3i_draft_scores(ctx0, model.output, cur);
++    } else {
++        cur = build_lora_mm(model.output, cur);
++    }
+     cb(cur, "result_output", -1);
+     res->t_logits = cur;
+ }
