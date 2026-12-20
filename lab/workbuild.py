@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """python3 workbuild.py NAME PATCH [PATCH ...]  (e.g. trace trace)
+   python3 workbuild.py NAME --verifier COLUMNS_BUILD
 
 Patch a temporary ovnfs of the shipped build-src, never that directory. Use
 only the ARM module's generated compile and link commands from build-a3i.
 First relink its unchanged objects and require byte identity with the shipped
 module. Replace only the affected translation units, not the server or GPU.
 The output is a new private deps/work/NAME/bin, never an installed path.
+--verifier retains the chosen CPU module and relinks only libllama with
+the two-proposal Qwen4 host verification pool. Loading it requires separate
+greedy, CPU-column and serialized rollback proofs in this lab session.
 """
 import json
 import os
@@ -31,14 +35,26 @@ def build(name, patches):
     workguard.installed()
     out = BASE/'deps/work'/witness.identifier(name)
     target = out/'bin'
-    target.mkdir(parents=True)
     shipped = svc.SHIPPED/'bin'
+    verifier = patches[0]=='--verifier'
+    source = svc.SHIPPED
+    if verifier:
+        if len(patches)!=2:
+            raise ValueError('supply the checked columns build')
+        source = out.parent/witness.identifier(patches[1])
+        parent = json.loads((source/'build.json').read_text())
+        if ('work-columns.patch' not in parent['patch'] or 'verifier' in parent or
+                run.sha256(source/'bin'/CPU)!=parent['cpu']):
+            raise ValueError('need the ordered verification columns')
+        patches=['verifier']
+    library = (shipped/'libllama.so').resolve().name if verifier else CPU
     inputs = [run.LAB/'perop'/('work-'+witness.identifier(k)+'.patch') for k in patches]
+    target.mkdir(parents=True)
     # No links back to a mutable installed module, even if this build is abandoned.
-    subprocess.run(['cp','--reflink=auto','-P',*(p for p in shipped.iterdir() if p.name!=CPU),target],check=True)
-    commands = subprocess.check_output(['ninja','-C',BUILD,'-t','commands','bin/'+CPU],text=True).splitlines()
+    subprocess.run(['cp','--reflink=auto','-P',*(p for p in (source/'bin').iterdir() if p.name!=library),target],check=True)
+    commands = subprocess.check_output(['ninja','-C',BUILD,'-t','commands','bin/'+library],text=True).splitlines()
     link = shlex.split(commands[-1])
-    if link[:2]!=[':', '&&'] or link[-2:]!=['&&',':'] or link[link.index('-o')+1]!='bin/'+CPU:
+    if link[:2]!=[':', '&&'] or link[-2:]!=['&&',':'] or link[link.index('-o')+1]!='bin/'+library:
         raise RuntimeError('unexpected CMake link command')
     link = link[2:-2]
     pos = link.index('-Xlinker')
@@ -47,21 +63,22 @@ def build(name, patches):
     del link[pos:pos+2]
     link[link.index('-o')+1] = str(out/'unchanged.so')
     subprocess.run(link, cwd=BUILD, check=True)
-    original = run.sha256(shipped/CPU)
+    original = run.sha256(shipped/library)
     if run.sha256(out/'unchanged.so') != original:
-        raise RuntimeError('relinked unmodified objects differ from the installed ARM backend')
-    link[link.index('-o')+1] = str(target/CPU)
+        raise RuntimeError('relinked unmodified objects differ from shipped '+library)
+    link[link.index('-o')+1] = str(target/library)
     recipes = {str(Path(r['output']).relative_to(BUILD)):r for r in json.loads((BUILD/'compile_commands.json').read_text())
                if r['output'].startswith(str(BUILD)+'/')}
-    manifest = dict(shipped_cpu=original, patch={p.name:run.sha256(p) for p in inputs},
-                    commands=[], sources={}, link=link, headers={})
+    manifest = dict(patch={p.name:run.sha256(p) for p in inputs},commands=[],sources={},link=link,headers={})
     key = 'a3i-arm-' + name
     tree = Path(subprocess.check_output(['ovnfs','new',SOURCE,'--name',key],text=True).strip())
     try:
         touched = set()
         for patch in inputs:
-            names = re.findall(r'^\+\+\+ b/(ggml/src/ggml-cpu/\S+)$',patch.read_text(),re.M)
-            if not names:
+            names = re.findall(r'^\+\+\+ b/(\S+)$',patch.read_text(),re.M)
+            if verifier and names!=['src/llama-context.cpp']:
+                raise ValueError('expected the verification pool selection only')
+            if not verifier and (not names or any(not n.startswith('ggml/src/ggml-cpu/') for n in names)):
                 raise ValueError('expected CPU source patch')
             with patch.open() as f:
                 subprocess.run(['patch','--batch','--forward','--fuzz=0','-p1','-d',tree],stdin=f,check=True)
@@ -70,7 +87,10 @@ def build(name, patches):
             if not path.endswith('.o'):
                 continue
             row = recipes[path]
-            src = Path(row['file']).relative_to(SOURCE)
+            src = Path(row['file'])
+            if not src.is_relative_to(SOURCE):
+                continue
+            src = src.relative_to(SOURCE)
             if str(src) not in touched:
                 continue
             touched.remove(str(src))
@@ -85,15 +105,20 @@ def build(name, patches):
             subprocess.run(cmd, cwd=BUILD, check=True)
             link[i] = str(dest)
         if touched or not manifest['commands']:
-            raise RuntimeError(f'expected translation units in the ARM link: {touched}')
+            raise RuntimeError(f'expected translation units in the {library} link: {touched}')
         subprocess.run(link, cwd=BUILD, check=True)
     finally:
         subprocess.run(['ovnfs','rm',key],check=True)
-    manifest['cpu'] = run.sha256(target/CPU)
-    if manifest['cpu'] == original:
-        raise RuntimeError('CPU module unchanged')
+    digest=run.sha256(target/library)
+    if digest == original:
+        raise RuntimeError(library+' unchanged')
+    if verifier:
+        manifest.update(shipped=original,library=library,sha256=digest,cpu_build=source.name,proposals=2)
+        manifest=dict(parent,verifier=manifest)
+    else:
+        manifest.update(cpu=digest,shipped_cpu=original)
     workguard.save(out/'build.json',manifest)
-    print(name, original, '->', manifest['cpu'])
+    print(name,library,original,'->',digest)
 
 
 if __name__=='__main__':

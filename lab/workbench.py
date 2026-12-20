@@ -203,7 +203,8 @@ def greedy(g,key,reference):
         g.t.emit('check','65/65 identical greedy token IDs',**{'pass':True})
         if g.t.meta['mode']=='qualify' and 'overlay' in g.data:
             workguard.save(g.t.root.parent/(g.t.meta['arm']+'-'+key+'-greedy.json'),
-                           dict(label=g.t.id, backend=g.data['overlay']['cpu'],matches=65))
+                           dict(label=g.t.id,backend=g.data['overlay']['cpu'],matches=65,
+                                target=g.data['overlay'].get('verifier',{}).get('sha256')))
 
 
 @contextlib.contextmanager
@@ -261,20 +262,24 @@ def main():
     parser.add_argument('mode',choices=['pair','greedy','profile'])
     parser.add_argument('--build')
     parser.add_argument('--balanced',action='store_true')
+    parser.add_argument('--mtp2',action='store_true',help='verified Qwen4 target, two embedded proposals')
     parser.add_argument('--pair')
     parser.add_argument('--reference')
     a=parser.parse_args()
     if (a.mode=='pair')!=bool(a.pair) or (a.mode=='profile' and not a.build):
         parser.error('name the pair only for a matched run, and the trace build for profiling')
+    if a.mtp2 and (not a.build or a.balanced or a.mode=='profile' or a.key!='qwen4'):
+        parser.error('the checked Qwen4 verifier requires its own private build')
     if a.balanced and not a.build:
         parser.error('the shipped control must be unmodified')
     if a.build and a.mode in ('greedy','profile') and not a.reference:
         parser.error('compare with the shipped greedy IDs first')
     root=run.LAB.parent/'deps/work'/witness.identifier(a.build) if a.build else svc.SHIPPED
     name={'profile':'profile','greedy':'qualify','pair':'code'}[a.mode]
-    arm=(a.build or 'shipped')+('-3x3' if a.balanced else '')
+    arm=(a.build or 'shipped')+('-3x3' if a.balanced else '-mtp2' if a.mtp2 else '')
+    draft='two embedded proposals' if a.mtp2 else 'no draft'
     with workguard.action(a.session,a.label,mode=name,key=a.key,model=workplan.MODELS[a.key],build=a.build,
-                          arm=arm,balanced=a.balanced,limit=480,thinking='Fixed replay · no draft') as g:
+                          arm=arm,balanced=a.balanced,mtp2=a.mtp2,limit=480,thinking='Fixed replay · '+draft) as g:
         if a.mode=='profile':
             os.environ['A3I_WORK_TRACE']=str(g.t.root/'decode.bin')
         with g.worker(a.key,root,scroll=a.mode=='pair'), \

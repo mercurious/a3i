@@ -251,9 +251,13 @@ class Guard:
             raise RuntimeError('wrong or overlapping private governor request')
         self.last = completed['id']
         t = completed['timings']
-        if not t or t.get('draft_n') or not t.get('predicted_n'):
-            raise RuntimeError('missing timings or unexpected draft')
+        if not t or not t.get('predicted_n'):
+            raise RuntimeError('missing timings')
         n = t['predicted_n']
+        drafted,accepted=t.get('draft_n',0),t.get('draft_n_accepted',0)
+        if (not 0<=accepted<=min(n,drafted) or
+                (n>1 and bool(drafted)!=bool(self.t.meta.get('mtp2')))):
+            raise RuntimeError('unexpected or inconsistent draft counts')
         ms = t['predicted_ms']
         split = end - ms / 1000
         start = split - t['prompt_ms'] / 1000
@@ -269,8 +273,9 @@ class Guard:
                       rate=row['rate'], cost=row['cost_ms'], rateLabel='Last request', tokens=n,
                       late=row['read'].get('chrome', {}).get('late_pct'))
         speed = f"{row['rate']:.2f} tok/s · {ms/n:.2f} ms/token" if ms else 'no decode interval'
+        draft = f' · {accepted}/{drafted} proposed tokens accepted' if drafted else ''
         self.t.emit('request', f"#{self.last}: {t['cache_n']} reused + {t['prompt_n']} read ({t['prompt_ms']/1000:.2f} s) · "
-                    f"{n} delivered in {ms/1000:.2f} s · {speed}")
+                    f"{n} delivered in {ms/1000:.2f} s · {speed}{draft}")
         return row
 
     @staticmethod
@@ -306,23 +311,42 @@ class Guard:
         t = self.t
         self.check()
         self.data['files'] = files(t, key)
+        mtp2=t.meta.get('mtp2',False)
+        if mtp2 and (key!='qwen4' or root==svc.SHIPPED or t.meta.get('balanced')):
+            raise RuntimeError('need the isolated Qwen4 two-proposal build')
         if root != svc.SHIPPED:
             manifest = json.loads((root/'build.json').read_text())
             self.data['overlay'] = manifest
-            checks = [root.name+'-cpu-check.json']
+            verifier=manifest.get('verifier')
+            if bool(verifier)!=mtp2:
+                raise RuntimeError('private target and requested proposal count do not agree')
+            cpu_build=verifier['cpu_build'] if mtp2 else root.name
+            checks = [cpu_build+'-cpu-check.json']
+            if mtp2:
+                checks.append(cpu_build+'-qwen4-greedy.json')
+                rollback=json.loads((t.root.parent/(cpu_build+'-rollback.json')).read_text())
+                if rollback['backend']!=manifest['cpu'] or verifier['proposals']!=2:
+                    raise RuntimeError('need the matching two-proposal rollback check')
+                self.data['rollback']=rollback
+                edge=json.loads((t.root.parent/(cpu_build+'-boundary.json')).read_text())
+                if edge['backend']!=manifest['cpu'] or edge['greedy']!=rollback['greedy']:
+                    raise RuntimeError('need matching serial scores across the KV padding boundary')
+                self.data['boundary']=edge
             if t.meta['mode'] not in ('qualify','profile'):
                 checks.append(t.meta['arm']+'-'+key+'-greedy.json')
             for check in checks:
                 proof = json.loads((t.root.parent/check).read_text())
                 if proof['backend'] != manifest['cpu'] or not proof['matches']:
                     raise RuntimeError('check this CPU module first: '+check)
+                if mtp2 and check.startswith(t.meta['arm']+'-') and proof.get('target')!=verifier['sha256']:
+                    raise RuntimeError('recheck greedy IDs on the actual private target')
             if ('work-trace.patch' in manifest['patch']) != (t.meta['mode']=='profile'):
                 raise RuntimeError('traced builds are for profiling only')
         self.data['foreground'] = 'Tern dashboards, gears' + (', Chrome scroll' if scroll else '')
         row = self.data['services'] = dict(name='private')
         t.update(action='Starting the private router and governor')
         selected = (MODELS[key], placement()) if t.meta.get('balanced') else None
-        with svc.router(self.data, row, root, False, placement=selected) as proc:
+        with svc.router(self.data, row, root, False, placement=selected, verify_two=mtp2) as proc:
             self.check()
             self.data['catalog'] = [m['id'] for m in run.http_json(svc.GOV + '/v1/models', timeout=3)['data']]
             if self.data['catalog'].count(MODELS[key]) != 1:
@@ -350,12 +374,20 @@ class Guard:
                 if (info['mapped'][str(cpu)] != manifest['cpu'] or
                         manifest['shipped_cpu'] != run.sha256(svc.SHIPPED/'bin'/cpu.name)):
                     raise RuntimeError('worker CPU hash differs from proof')
+                if mtp2:
+                    target=root/'bin'/verifier['library']
+                    if (info['mapped'].get(str(target))!=verifier['sha256'] or
+                            run.sha256(svc.SHIPPED/'bin'/target.name)!=verifier['shipped']):
+                        raise RuntimeError('private target library differs from proof')
                 for filename, value in info['mapped'].items():
                     path = Path(filename)
-                    if path != cpu and path.is_relative_to(root) and run.sha256(svc.SHIPPED/'bin'/path.name) != value:
-                        raise RuntimeError('non-CPU library changed: '+path.name)
+                    if path==cpu or (mtp2 and path==target):
+                        continue
+                    if path.is_relative_to(root) and run.sha256(svc.SHIPPED/'bin'/path.name) != value:
+                        raise RuntimeError('unexpected library changed: '+path.name)
             t.update(load=info['load_s'], action='Worker verified; starting frame observation')
-            t.emit('check', f"{MODELS[key]} · {bench.CTX:,} · CPU 6/4 · GPU floor 512 · LOW · no draft · {info['load_s']:.2f} s load",
+            draft='two embedded proposals' if mtp2 else 'no draft'
+            t.emit('check', f"{MODELS[key]} · {bench.CTX:,} · CPU 6/4 · GPU floor 512 · LOW · {draft} · {info['load_s']:.2f} s load",
                    title='Private worker on 18733 via 18735', **{'pass': True})
             if scroll:
                 gate0.serve()
