@@ -20,6 +20,14 @@ These checks need neither weights nor access to your desktop. Omitting the outpu
 
 The four speech assets must already pass `"$T/llamatalk/models.sh" check asr tts` in the shared directory or `LLAMATALK_MODELS`. Both CPU servers run only for the session, on loopback ports 8091 and 8093, separate from the model router. The default microphone must not be a monitor or loopback. English only.
 
+For a private speech setup, use the bundled manifest. The `fetch` line downloads missing weights from Hugging Face; run it only with approval. To reuse existing files, link them by their manifest names in `$LLAMATALK_MODELS` first. Scope the helper’s directory pointer to the test, not the desktop. Keep the exported variable in the shell launching Wingsuit.
+
+```sh
+export LLAMATALK_MODELS="$T/speech"
+XDG_CONFIG_HOME="$T/test-config" "$T/app/llamatalk/models.sh" fetch --dir "$LLAMATALK_MODELS" asr tts
+"$T/app/llamatalk/models.sh" check asr tts
+```
+
 **Wingsuit shares this display with your local model. Spoken requests and replies can appear on the local dashboard. Conversation state may be saved when disk caching is on. This uses the model’s current slot.** Check the displayed cache limit. `autoload=false` does not disable observation or saving. The governor’s `--no-texts` setting still applies. Wingsuit does not write recordings, frames or transcripts. Choose a display without sensitive information.
 
 - **Share display** permits guidance only. Hold **Ask** while speaking, then release. The outline is not a click. Move the strip to the other edge if it covers the control. Shortcut labels show what the portal actually bound.
@@ -29,6 +37,8 @@ The four speech assets must already pass `"$T/llamatalk/models.sh" check asr tts
 ## Supervised acceptance only
 
 No live acceptance or benchmark is implied by a successful build. Get separate approval before using hardware, model downloads or a live preview. For speech, run `python3 -B test/test_speech.py --roundtrip "$T/llamatalk"` from llamatalk separately on Asahi and ROCKNIX with the same payload. Record the outcomes independently.
+
+**Asahi, 2026-12-20:** the bundled CPU speech runtime passed on aarch64 Linux `7.3.4-dpalt6.asahi.fc45.aarch64+16k`. The in-memory transcript contained “blue” and “button” before and after interrupting a separate speech stream. Neither port had a listener after exit. This does not test the microphone, speaker, vision, desktop control or ROCKNIX.
 
 The installer’s two Qwen4 shards **do not include vision**. Leave `Qwen4-35B-A3B-GGUF` unchanged: short offload requires exactly two GGUFs. In a fresh temporary home `$P`, put absolute links to both `Qwen4-35B-A3B-UD-Q4_K_XL-0000{1,2}-of-00002.gguf` shards in `models/Qwen4-Wingsuit/` beside the [matching mmproj-F16.gguf](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/3260a77d6f04ad2a5b227b1915b6a1d148140fad/mmproj-F16.gguf) (899283200 bytes, SHA-256 `3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6`). Ordinary pacing only. Projector compatibility, image grounding and latency are unverified.
 
