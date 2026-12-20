@@ -306,7 +306,7 @@ def main():
     a=parser.parse_args()
     if (a.mode=='pair')!=bool(a.pair) or (a.mode=='profile' and not a.build):
         parser.error('name the pair only for a matched run, and the trace build for profiling')
-    if a.proposals and (not a.build or a.balanced or a.mode=='profile' or a.key!='qwen4'):
+    if a.proposals and (not a.build or a.balanced or a.key!='qwen4'):
         parser.error('the checked Qwen4 verifier requires its own private build')
     if a.balanced and not a.build:
         parser.error('the shipped control must be unmodified')
@@ -322,7 +322,10 @@ def main():
             continuity(g,a.key,root,a.reference)
         else:
             if a.mode=='profile':
-                os.environ['A3I_WORK_TRACE']=str(g.t.root/'decode.bin')
+                if a.proposals:
+                    os.environ['A3I_WORK_TALLY']=str(g.t.root/'passes.bin')
+                else:
+                    os.environ['A3I_WORK_TRACE']=str(g.t.root/'decode.bin')
             with g.worker(a.key,root,scroll=a.mode=='pair'), \
                     presentations(g) if a.mode=='profile' else contextlib.nullcontext():
                 g.t.start()
