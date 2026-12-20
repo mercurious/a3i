@@ -809,6 +809,14 @@ comparisons** links the two original-code answers of each pair. A trial
 can run out of time even when its last saved revision passes the independent
 checks. Publication doesn't change the owner's verdict or notes.
 
+For §4.121 use `--build team --focused` on `atwork.py ... witness`
+and then `creative`, separately for both models. Require the corresponding
+CPU and per-model greedy proofs first. The focused witness must report
+the actual missing module from an offline browser. The subsequent creative
+workspace starts empty. Pi gets `read`, `edit`, `write` and `scene-check`
+instead of a shell. The extension's only command is the same isolated browser
+client. No generated HTML or JavaScript is served by `console.py` or `viewer.py`.
+
 ### Private generation comparison
 
 `workplan.py` freezes the sampler, widget body and original scheduling
@@ -1198,6 +1206,7 @@ says where.
 | `results/work/asahi-1220/team-{greedy,widths,split}/` | 12-20 01:54–01:57 | §4.118. AC. 65/65 greedy. The full 222-token prefix changed two serial winners. With the actual 218+4 split, all 16 matched. `workwidth.py`, 0.70 other cores: four changed winners at every wider batch, 97.87 ms for three positions on six workers before draft work. |
 | `results/work/asahi-1220/qwen-team-{A,B}{1,2,3}/` | 12-20 01:57–02:21 | §4.119. AC, scrolling, 1.06–1.16 other cores. AB / BA / AB, `--build team`. Identical programs and tests. Median code 15.92 → 17.55 t/s, widget 16.87 → 18.88. Worst 92.65 / 92.73 FPS. Speed only. |
 | `results/work/asahi-1220/{team-locate,columns-*}/` | 12-20 02:22–02:25 | §4.120. AC, 0.47–0.74 other cores. First differing Q8_0 product and the ordered verifier. 482,189 exact CPU outputs, all logits exact at widths 2–4 on six threads, including the alternate continuation check after discarding zero to two of three positions. |
+| `results/work/asahi-1220/{qwen-scene-wire,flint-greedy,team-flint-greedy,flint-scene-wire}/` | 12-20 02:25–02:28 | §4.121. AC, 0.73–0.91 other cores. Both Pi agents invoked the browser tool and named the missing import. Flint 65/65 on the unpinned team. No depth or desktop pass from a tool check. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

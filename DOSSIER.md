@@ -6752,6 +6752,35 @@ Check the embedded head with two proposals and just the target
 verification on six threads. Keep the non-speculative result separate.
 Reject a different greedy trajectory or unsuccessful task.
 
+### 4.121 Put the browser on the tool list
+
+12-20 02:25–02:28, AC, Tern and gears, no synthetic Chrome.
+`lab/results/work/asahi-1220/{qwen-scene-wire,flint-greedy,team-flint-greedy,flint-scene-wire}/`.
+0.73–0.91 other cores, ≥15.17 GiB available. No new GPU halt, fault,
+driver timeout, OOM or suspend.
+
+- **Flint is not a second BF16 test.** Its file had no BF16 tensor
+  in the loader log. 221 tokens in, 65 out. `team` matched **65/65**
+  on this contrasting model, generation 2.69 / 2.43 s (release /
+  candidate). No full generation frame window. One short correctness
+  check, **not** a shared speed claim.
+- For the creative revisit use `team` with **no** draft. Same empty
+  workspace, creative brief, browser-native APIs, command, independent
+  browser and 30-minute limit. Change *how the agent reaches the
+  browser* on both sides. Replace the shell tool with `scene-check`
+  as an explicit Pi action. Same socket client under it. Only trusted
+  system programs and their read-only dependencies for the launcher,
+  Pi and client, no desktop packages. The system message explains where
+  the browser is and when to invoke it. No example scene or repair.
+- Verify before the clock: separate boxes with a broken module named
+  at random, no filename in the request. One real browser invocation
+  each, both reported that exact missing filename from the failure.
+  Qwen4 / Flint: first tool at 7.71 / 12.59 s, settled 15.81 / 20.04 s,
+  934 / 967 reused, worst 99.98 / 89.60 FPS. Actual request carried
+  read, edit, write, scene-check. Verified in Tern including refreshed
+  history. A red browser check in these **witness** rows is required.
+  The decision is whether the error reaches the model and it acts on it.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -6899,6 +6928,7 @@ decode runs unpaced (§4.9).
 | Qwen4 verification | **Do not enable a draft** (§4.118). | Matching the checkpoint split restored serial winners. Widths 2–16 each changed four. | Locate the first different layer before attributing any gain. |
 | Unpinned team | **Speed yes, desktop no** (§4.119). | 15.92 → 17.55 sustained, 16.87 → 18.88 on the widget reproduction. 92.73 FPS worst candidate. | Lab only. Keep aiming at 40 ms and 118 FPS. |
 | Ordered verifier | **Fixed logit comparison passed** (§4.120). | Six workers, three positions 92.41 ms. Exact even after trimming and branching. | No speed claim without delivered output and all draft work. |
+| Direct scene tool | **Both identified the missing import** (§4.121). | Live result and answer after reload. Flint also matched 65 greedy IDs. | Keep the separate creative harness comparison distinct from engine attribution. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
