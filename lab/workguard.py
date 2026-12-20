@@ -202,7 +202,9 @@ class Guard:
                 current, = snap['active']
                 values['active'] = current
                 if current.get('input') is not None:
-                    values.update(context=current['input'] + (current.get('generated') or 0), cached=current.get('reused'))
+                    values.update(context=current['input'] + (current.get('generated') or 0), cached=current.get('reused'),
+                                  tokens=current.get('generated'), rateLabel='Reading' if current.get('phase')=='reading'
+                                  else 'Generating', rate=None, cost=None)
                 if current.get('generated') and current.get('first_ms') is not None:
                     elapsed = current['wall_ms'] - current['first_ms']
                     if elapsed > 1500:
@@ -279,6 +281,18 @@ class Guard:
         t = self.t
         self.check()
         self.data['files'] = files(t, key)
+        if root != svc.SHIPPED:
+            manifest = json.loads((root/'build.json').read_text())
+            self.data['overlay'] = manifest
+            checks = [root.name+'-cpu-check.json']
+            if t.meta['mode'] not in ('qualify','profile'):
+                checks.append(root.name+'-'+key+'-greedy.json')
+            for check in checks:
+                proof = json.loads((t.root.parent/check).read_text())
+                if proof['backend'] != manifest['cpu'] or not proof['matches']:
+                    raise RuntimeError('check this CPU module first: '+check)
+            if ('work-trace.patch' in manifest['patch']) != (t.meta['mode']=='profile'):
+                raise RuntimeError('traced builds are for profiling only')
         self.data['foreground'] = 'Tern dashboards, gears' + (', Chrome scroll' if scroll else '')
         row = self.data['services'] = dict(name='private')
         t.update(action='Starting the private router and governor')
@@ -304,6 +318,14 @@ class Guard:
             if (cpu.name != 'libggml-cpu-armv8.2_2.so' or
                     info['mapped'][str(cpu)] != run.sha256(root / 'bin' / cpu.name)):
                 raise RuntimeError('wrong mapped CPU backend')
+            if root != svc.SHIPPED:
+                if (info['mapped'][str(cpu)] != manifest['cpu'] or
+                        manifest['shipped_cpu'] != run.sha256(svc.SHIPPED/'bin'/cpu.name)):
+                    raise RuntimeError('worker CPU hash differs from proof')
+                for filename, value in info['mapped'].items():
+                    path = Path(filename)
+                    if path != cpu and path.is_relative_to(root) and run.sha256(svc.SHIPPED/'bin'/path.name) != value:
+                        raise RuntimeError('non-CPU library changed: '+path.name)
             t.update(load=info['load_s'], action='Worker verified; starting frame observation')
             t.emit('check', f"{MODELS[key]} · {bench.CTX:,} · CPU 6/4 · GPU floor 512 · LOW · no draft · {info['load_s']:.2f} s load",
                    title='Private worker on 18733 via 18735', **{'pass': True})
