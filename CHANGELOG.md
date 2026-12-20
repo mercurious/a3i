@@ -53,6 +53,9 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   enabled, a3i recreates the private directory and leaves a cleanup warning. Deleted
   conversations are not recovered. Failed saves are reported, not counted as saved.
 
+As with other server rebuilds, old slot files do not match the new build.
+Keep your chat history: the first turn after updating can require a full read.
+
 ## 2026-12-19
 
 ### Added

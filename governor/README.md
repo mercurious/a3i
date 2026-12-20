@@ -202,6 +202,19 @@ other than the completion can trigger restoration. For a session, sum the final 
 tokens and divide by the sum of cached plus evaluated tokens over **the same** measured
 requests. Report sample counts; don't count every warm turn as a disk hit.
 
+To inspect one session's tool-result turns, substitute its numeric `session` from
+the current governor instance. Totals only include measured values; `add` on
+an empty list yields null.
+
+```sh
+curl -fsS http://127.0.0.1:8088/a3i/requests | jq --argjson s 1 '
+  [.requests[] | select(.session == $s and .tool_result)] as $turns |
+  {turns:($turns|length), wall_ms:([$turns[].wall_ms]|add),
+   measured_rereads:([$turns[].reread|numbers]|length),
+   tokens_reread:([$turns[].reread|numbers]|add),
+   disk:($turns | group_by(.disk_restore) | map({outcome:.[0].disk_restore,n:length}))}'
+```
+
 ## Slot cache
 
 With `--slot-cache-gb` above 0 (the unit: `A3I_SLOT_CACHE_GB`, root README "Configure") the
