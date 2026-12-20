@@ -47,6 +47,7 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   speech, a separate Qwen4 vision entry and experimental Plasma guidance and confirmed actions.
 - `install.sh --local` uses the current a3i checkout without switching releases.
 - Wingsuit recognizes the default MacBook microphone on PipeWire while rejecting speaker monitors.
+- Hold to ask can point to an unchanged control even if the clock or another part of the screen changed while the model answered.
 
 - [Experimental Qwen4 short offload](README.md#qwen4-short-offload) on the 64 GB
   M1 Max. `A3I_QWEN4_SHORT=1` lets the verified hybrid worker offload from 128

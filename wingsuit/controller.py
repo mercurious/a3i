@@ -48,6 +48,18 @@ def optional_window():
         return None
 
 
+def ask_guidance(frame, fresh, result):
+    """A snapshot answer is not authority to point at a changed control."""
+    if result['op'] == 'point':
+        box, label = result['box'], result['label']
+        if frame.crop(box) == fresh.crop(box):
+            return f'Look for {label}', box
+        return f'I saw {label}, but that area changed. Hold to ask again.', None
+    if result['op'] == 'answer':
+        return 'From the snapshot: ' + result['say'], None
+    return result['say'], None
+
+
 class Controller:
     def __init__(self, preview):
         self.loop = GLib.MainLoop()
@@ -391,14 +403,16 @@ class Controller:
             return
         if op != 'activate':
             def guide(fresh):
-                if not frame.same(fresh):
+                if self.turn.mode == 'ask' and op in ('point', 'answer', 'clarify'):
+                    text, marker = ask_guidance(frame, fresh, result)
+                    if marker and self.window:
+                        self.previous = (self.window, dict(label=label, question=self.transcript))
+                    self.finish(text, marker, speak=bool(marker))
+                elif not frame.same(fresh):
                     self.fail(CHANGED)
-                    return
-                if op == 'done':
+                elif op == 'done':
                     self.finish(self.steps[-1] if self.steps else UNVERIFIED, speak=bool(self.steps))
                 elif op == 'point':
-                    if self.window and self.turn.mode == 'ask':
-                        self.previous = (self.window, dict(label=label, question=self.transcript))
                     self.finish(f'Look for {label}', box, speak=True)
                 else:
                     # A free-form answer can repeat commands seen on the display.
