@@ -1,0 +1,33 @@
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1193,6 +1193,8 @@
+ 
+ // ggml_compute_forward_mul_mat
+ 
++#include "work-matvec.h"
++
+ static void ggml_compute_forward_mul_mat_one_chunk(
+     const struct ggml_compute_params * params,
+     struct ggml_tensor * dst,
+@@ -1225,6 +1227,21 @@
+     }
+ 
+     const void * wdata = (src1->type == vec_dot_type) ? src1->data : params->wdata;
++#ifdef A3I_MATVEC
++    if (!params->use_ref && type == GGML_TYPE_BF16 && ne00 % 4 == 0 &&
++            ne11 == 1 && ne12 == 1 && ne13 == 1) {
++        const char * x = (const char *) src0->data;
++        float * out = (float *) dst->data;
++        int64_t r = ir0_start;
++        for (; r + 8 <= ir0_end; r += 8) {
++            a3i_bf16_eight(ne00, out + r, x + r*nb01, nb01, wdata);
++        }
++        for (; r < ir0_end; ++r) {
++            vec_dot(ne00, out + r, 0, x + r*nb01, 0, wdata, 0, 1);
++        }
++        return;
++    }
++#endif
+     const size_t row_size = ggml_row_size(vec_dot_type, ne10);
+ 
+     assert(ne12 % ne02 == 0);

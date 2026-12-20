@@ -8,6 +8,8 @@
 #include <arm_neon.h>
 #include <dlfcn.h>
 #include <math.h>
+#include <omp.h>
+#include <sched.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -178,6 +180,12 @@ int main(int argc, char ** argv) {
     if (!dladdr(dlsym(RTLD_NEXT,"ggml_graph_compute"),&info)) return 2;
     printf("CPU %s\n",info.dli_fname);
     if (!strcmp(argv[1],"stream")) {
+        int cpu[6] = {-1,-1,-1,-1,-1,-1};
+        #pragma omp parallel num_threads(6)
+        {
+            cpu[omp_get_thread_num()] = sched_getcpu();
+        }
+        printf("placement %d %d %d %d %d %d\n",cpu[0],cpu[1],cpu[2],cpu[3],cpu[4],cpu[5]);
         bandwidth();
         exercise(NULL,false,GGML_TYPE_Q8_0,2048,12288,0,1,false,6,false,false);
         exercise(NULL,false,GGML_TYPE_Q8_0,4096,2048,0,1,false,6,false,false);

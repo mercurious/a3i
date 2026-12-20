@@ -27,6 +27,29 @@ from workplan import MODELS
 
 OUT = run.LAB / 'results/work'
 URL = f'http://127.0.0.1:{console.PORT}'
+BALANCED = (2, 3, 4, 6, 8, 9)
+
+
+def placement():
+    for cpu, group in ((2, '2-5'), (6, '6-9')):
+        path = Path(f'/sys/devices/system/cpu/cpu{cpu}/cache/index2/shared_cpu_list')
+        if path.read_text().strip() != group or not set(BALANCED).issubset(os.sched_getaffinity(0)):
+            raise RuntimeError('need the two verified Firestorm clusters')
+    return BALANCED
+
+
+def pinned(pid):
+    masks = []
+    for task in Path(f'/proc/{pid}/task').iterdir():
+        try:
+            mask = os.sched_getaffinity(int(task.name))
+        except ProcessLookupError:
+            continue
+        if len(mask)==1:
+            masks.append(dict(tid=int(task.name),cpu=next(iter(mask))))
+    if not set(BALANCED).issubset(item['cpu'] for item in masks):
+        raise RuntimeError(f'not all six decode workers pinned: {masks}')
+    return masks
 
 
 def save(path, data):
@@ -237,6 +260,8 @@ class Guard:
         row = dict(name=name, observed=completed, span=[begin, end], cost_ms=ms/n,
                    rate=n*1000/ms if ms else None, **detail)
         self.observed.append(row)
+        if self.t.meta.get('balanced') and 'pinned' not in self.data:
+            self.data['pinned']=pinned(self.pid)
         self.frames(row, start, split, end)
         progress.timed(t)
         progress.step()
@@ -286,7 +311,7 @@ class Guard:
             self.data['overlay'] = manifest
             checks = [root.name+'-cpu-check.json']
             if t.meta['mode'] not in ('qualify','profile'):
-                checks.append(root.name+'-'+key+'-greedy.json')
+                checks.append(t.meta['arm']+'-'+key+'-greedy.json')
             for check in checks:
                 proof = json.loads((t.root.parent/check).read_text())
                 if proof['backend'] != manifest['cpu'] or not proof['matches']:
@@ -296,7 +321,8 @@ class Guard:
         self.data['foreground'] = 'Tern dashboards, gears' + (', Chrome scroll' if scroll else '')
         row = self.data['services'] = dict(name='private')
         t.update(action='Starting the private router and governor')
-        with svc.router(self.data, row, root, False) as proc:
+        selected = (MODELS[key], placement()) if t.meta.get('balanced') else None
+        with svc.router(self.data, row, root, False, placement=selected) as proc:
             self.check()
             self.data['catalog'] = [m['id'] for m in run.http_json(svc.GOV + '/v1/models', timeout=3)['data']]
             if self.data['catalog'].count(MODELS[key]) != 1:
@@ -308,6 +334,8 @@ class Guard:
             args = info['args']
             expected = {'--model': str(run.MODELS[key]), '--ctx-size': '65536', '--n-gpu-layers': '0',
                         '--threads': '6', '--threads-batch': '4', '--batch-size': '4096', '--ubatch-size': '4096'}
+            if selected:
+                expected.update({'--cpu-mask':hex(sum(1 << c for c in selected[1])),'--cpu-strict':'1'})
             info['actual'] = {k: args[args.index(k)+1] for k in expected if k in args}
             if info['actual'] != expected:
                 raise RuntimeError(f"not the expected hybrid worker: {info['actual']}")

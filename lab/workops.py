@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 workops.py SESSION LABEL BUILD [--stream]
+"""python3 workops.py SESSION LABEL BUILD [--stream|--clusters]
 
 Compare single-column ARM results against the actual release module, including
 noncontiguous activations, unaligned tails, routed and skipped ids and scales.
@@ -8,11 +8,14 @@ measures payload rate, never a full model speed or the desktop gate.
 """
 import json
 import os
+import resource
 import statistics
 import subprocess
 import sys
+import time
 
 import b7_router as svc
+import bench
 import run
 import witness
 import workbuild
@@ -30,14 +33,24 @@ def validate(root):
     return manifest
 
 
-def run_case(g,exe,root,label,action,ref=None):
+def run_case(g,exe,root,label,action,ref=None,cores=None):
     g.check()
     lib=root/'bin'
     cmd=[exe,action]+([ref] if ref else [])
     log=g.results/(label+'.log')
+    env=dict(os.environ,LD_LIBRARY_PATH=str(lib))
+    if cores:
+        env.update(OMP_PROC_BIND='close', OMP_PLACES=','.join('{%d}'%i for i in cores))
+    before=resource.getrusage(resource.RUSAGE_CHILDREN)
+    start, busy=time.monotonic(),bench.busy_seconds()
     with log.open('x') as f, g.blocking():
-        p=subprocess.run(cmd,stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,timeout=45,
-                         env=dict(os.environ,LD_LIBRARY_PATH=str(lib)))
+        p=subprocess.run(cmd,stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,timeout=45,env=env)
+    seconds=time.monotonic()-start
+    after=resource.getrusage(resource.RUSAGE_CHILDREN)
+    own=after.ru_utime-before.ru_utime+after.ru_stime-before.ru_stime
+    g.cpu+=own
+    g.data.setdefault('conditions',{})[label]=dict(seconds=seconds,child_cores=own/seconds,
+                                                 other_cores=(bench.busy_seconds()-busy-own)/seconds)
     if p.returncode:
         raise RuntimeError(f'{action} exited {p.returncode}: {log}')
     first,*lines=log.read_text().splitlines()
@@ -48,6 +61,11 @@ def run_case(g,exe,root,label,action,ref=None):
         if status!=('recorded' if action=='record' else 'matched') or int(count)<1:
             raise RuntimeError('missing reference comparison')
         return int(count)
+    where,*placement=lines.pop(0).split()
+    measured=list(map(int,placement))
+    if where!='placement' or (cores and measured!=cores):
+        raise RuntimeError(f'wrong worker placement: {measured} instead of {cores}')
+    g.data['conditions'][label]['cpus']=measured
     rows={}
     for line in lines:
         dtype,k,m,top,size,us,speed=line.split()
@@ -57,7 +75,7 @@ def run_case(g,exe,root,label,action,ref=None):
     return rows
 
 
-def main(session,label,build,stream):
+def main(session,label,build,mode):
     root=workbuild.BASE/'deps/work'/witness.identifier(build)
     with workguard.action(session,label,mode='qualify',arm=build,limit=180) as g:
         t=g.t
@@ -81,19 +99,25 @@ def main(session,label,build,stream):
         t.emit('check',f'{count:,} bitwise matches including tails, scaling, skipped and repeated experts.',**{'pass':True})
         print(count,'bitwise matches',flush=True)
         workguard.save(t.root.parent/(build+'-cpu-check.json'),dict(label=t.id,backend=g.data['build']['cpu'],matches=count))
-        if not stream:
+        if not mode:
             return
         g.data['rounds']=[]
         cpu={'shipped':svc.SHIPPED,build:root}
+        layouts={}
+        if mode=='--clusters':
+            # The trace observed four Firestorms on one cluster and two on
+            # the other. Change only the split of those six workers.
+            layouts={'4+2':[2,3,4,5,8,9],'3+3':[2,3,4,6,8,9]}
+            cpu={key:root for key in layouts}
         for i,order in enumerate([list(cpu),list(reversed(cpu)),list(cpu)]):
             pair={}
             for arm in order:
                 name=f'{i+1}-{arm}'
                 t.update(action='Six-thread streaming graph · '+name)
-                pair[arm]=run_case(g,exe,cpu[arm],name,'stream')
+                pair[arm]=run_case(g,exe,cpu[arm],name,'stream',cores=layouts.get(arm))
             g.data['rounds'].append(pair)
         summary=g.data['medians']={}
-        for op in g.data['rounds'][0]['shipped']:
+        for op in g.data['rounds'][0][next(iter(cpu))]:
             summary[op]=[statistics.median(r[arm][op]['us'] for r in g.data['rounds']) for arm in cpu]
             a,b=summary[op]
             print(op,a,b,f'{(1-b/a)*100:+.1f}%')
@@ -101,6 +125,6 @@ def main(session,label,build,stream):
 
 
 if __name__=='__main__':
-    if len(sys.argv) not in (4,5) or sys.argv[4:] not in ([],['--stream']):
+    if len(sys.argv) not in (4,5) or sys.argv[4:] not in ([],['--stream'],['--clusters']):
         sys.exit(__doc__)
-    main(*sys.argv[1:4],bool(sys.argv[4:]))
+    main(*sys.argv[1:4],sys.argv[4] if len(sys.argv)==5 else None)

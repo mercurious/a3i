@@ -185,6 +185,11 @@ def greedy(g,key,reference):
     g.t.handoff()
     if len(row['tokens'])!=65:
         raise RuntimeError('missing greedy token IDs')
+    tokens=run.http_json(svc.GOV+'/tokenize',dict(model=body['model'],content=body['prompt'],
+                         add_special=True,parse_special=True),timeout=10)['tokens']
+    if len(tokens)!=row['observed']['timings']['prompt_n']:
+        raise RuntimeError('fixed replay tokenization mismatch')
+    g.data['prefix_ids']=tokens
     if reference:
         ref=json.loads((g.results.parent/witness.identifier(reference)/'result.json').read_text())
         expected,=ref['requests']
@@ -255,17 +260,21 @@ def main():
     parser.add_argument('key',choices=workplan.MODELS)
     parser.add_argument('mode',choices=['pair','greedy','profile'])
     parser.add_argument('--build')
+    parser.add_argument('--balanced',action='store_true')
     parser.add_argument('--pair')
     parser.add_argument('--reference')
     a=parser.parse_args()
     if (a.mode=='pair')!=bool(a.pair) or (a.mode=='profile' and not a.build):
         parser.error('name the pair only for a matched run, and the trace build for profiling')
+    if a.balanced and not a.build:
+        parser.error('the shipped control must be unmodified')
     if a.build and a.mode in ('greedy','profile') and not a.reference:
         parser.error('compare with the shipped greedy IDs first')
     root=run.LAB.parent/'deps/work'/witness.identifier(a.build) if a.build else svc.SHIPPED
     name={'profile':'profile','greedy':'qualify','pair':'code'}[a.mode]
-    with workguard.action(a.session,a.label,mode=name,key=a.key,model=workplan.MODELS[a.key],
-                          arm=a.build or 'shipped',limit=480,thinking='Fixed replay · no draft') as g:
+    arm=(a.build or 'shipped')+('-3x3' if a.balanced else '')
+    with workguard.action(a.session,a.label,mode=name,key=a.key,model=workplan.MODELS[a.key],build=a.build,
+                          arm=arm,balanced=a.balanced,limit=480,thinking='Fixed replay · no draft') as g:
         if a.mode=='profile':
             os.environ['A3I_WORK_TRACE']=str(g.t.root/'decode.bin')
         with g.worker(a.key,root,scroll=a.mode=='pair'), \

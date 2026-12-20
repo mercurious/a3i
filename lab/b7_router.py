@@ -114,18 +114,18 @@ def native_head(preset):
 
 
 @contextlib.contextmanager
-def router(data, row, root, enabled, floor=512, budget=bench.BUDGET_US, *, slot_dir=None, mtp=False, branch=False):
+def router(data, row, root, enabled, floor=512, budget=bench.BUDGET_US, *, slot_dir=None, mtp=False, branch=False, placement=None):
     b7_profile.watched()
     b7_profile.check(data)
     if mtp and 'qwen38' not in data['files']:
         raise RuntimeError('need a verified Qwen3.8 model for MTP')
-    with services(row, root, enabled, floor, budget, slot_dir=slot_dir, mtp=mtp, branch=branch) as (proc, _):
+    with services(row, root, enabled, floor, budget, slot_dir=slot_dir, mtp=mtp, branch=branch, placement=placement) as (proc, _):
         yield proc
     b7_profile.check(data)
 
 
 @contextlib.contextmanager
-def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=False, slot_dir=None, mtp=False, branch=False):
+def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=False, slot_dir=None, mtp=False, branch=False, placement=None):
     """The measured startup path, also used by a3i-preview without lab telemetry."""
     b7_queue.lab_free()
     with socket.socket() as sock:
@@ -150,6 +150,14 @@ def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=F
                        env=dict(os.environ, A3I_HYBRID_MIN_GB='12', A3I_MTP='0'), check=True)
         if mtp:
             native_head(preset)
+        if placement:
+            model, cores = placement
+            section = f'[{model}]\n'
+            text = preset.read_text()
+            if preview or text.count(section) != 1 or section + 'ngl = 0\n' not in text:
+                raise ValueError('need a single lab-only hybrid section for CPU placement')
+            mask = sum(1 << i for i in cores)
+            preset.write_text(text.replace(section, section + f'cpu-mask = {mask:#x}\ncpu-strict = 1\n'))
         shared = dict(os.environ, A3I_EVENTS=str(Path(tmp) / 'events'))
         shared.pop('A3I_DENSE_SHORT', None)
         shared.pop('A3I_SLOT_BRANCH', None)
