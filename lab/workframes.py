@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 workframes.py SESSION LABEL BUILD PROPOSALS VERIFIED_CODE_LABEL
+"""python3 workframes.py SESSION LABEL BUILD PROPOSALS VERIFIED_CODE_LABEL [--background]
 
 One short diagnostic, never a performance arm. Same original-code request
 capped at 512 output tokens with a scrolling Chrome and the §4.69 feedback
@@ -7,6 +7,9 @@ client. Collect read-only per-thread schedstat counters for compositor,
 panel, gears and client, and check the prefix of the previous complete code.
 The counter changes when the task runs. A bracket isn't a render deadline,
 GPU execution time or proof that the scheduler caused a late presentation.
+--background: nice +10 on the private router and its worker only; same
+scheduler class, foreground, GPU budgets and governor. Compare the worst
+eligible FPS window and late-reading percentage at comparable request time.
 """
 import bisect
 import contextlib
@@ -160,14 +163,33 @@ def join(g,marks):
     print('late intervals',json.dumps({k:v['late'] for k,v in joins.items()}))
 
 
-def main(session,label,build,proposals,reference):
+def weights(g):
+    values={}
+    for role,pid in [('controller',0),('router',g.router_pid),('worker',g.pid),('gears',run.GEARS.proc.pid)]:
+        values[role]=os.getpriority(os.PRIO_PROCESS,pid)
+    expected=values['controller']+(10 if g.t.meta['background'] else 0)
+    threads=[]
+    for entry in (Path('/proc')/str(g.pid)/'task').iterdir():
+        try:
+            threads.append(os.getpriority(os.PRIO_PROCESS,int(entry.name)))
+        except ProcessLookupError:
+            continue
+    if (values['controller']!=0 or values['gears']!=0 or values['router']!=expected
+            or values['worker']!=expected or min(threads)!=expected):
+        raise ValueError(f'unexpected nice values: {values}, worker threads {threads}')
+    return dict(values,threads=sorted(threads))
+
+
+def main(session,label,build,proposals,reference,option=None):
     proposals=int(proposals)
     if proposals not in (2,3):
         raise ValueError('expected the verified Qwen4 worker')
     root=run.LAB.parent/'deps/work'/witness.identifier(build)
     arm=f'{build}-mtp{proposals}'
+    background=option=='--background'
     with workguard.action(session,label,mode='desktop',key='qwen4',model=workplan.MODELS['qwen4'],
-                          build=build,proposals=proposals,arm=arm,limit=210,thinking='Presentation diagnostic') as g:
+                          build=build,proposals=proposals,arm=arm,limit=210,background=background,
+                          thinking='Private worker nice +10' if background else 'Private worker nice 0') as g:
         control=json.loads((g.results.parent/witness.identifier(reference)/'result.json').read_text())
         if control['state']!='passed' or control['meta']['arm']!=arm or control['code']!=workplan.original('qwen4'):
             raise ValueError('need a complete, independently tested answer on this worker')
@@ -177,16 +199,19 @@ def main(session,label,build,proposals,reference):
         g.data.update(reference=reference,code=dict(control['code'],max_tokens=512))
         with g.worker('qwen4',root,scroll=True):
             g.t.start()
-            g.t.note('512-token prefix for presentation and CPU scheduling only. The compositor deadline is unknown. No changed pacing or CPU priority.')
+            g.data['nice_before']=weights(g)
+            g.t.note(f"Same 512-token prefix. Private worker nice {g.data['nice_before']['worker']}, "
+                     "controller and gears nice 0. No change to GPU pacing. Compositor deadline unavailable.")
             with workbench.presentations(g) as probe, sample(g,probe) as marks:
                 row,answer=workbench.request(g,'qwen4','Desktop diagnostic',g.data['code'])
                 g.t.handoff()
+            g.data['nice_after']=weights(g)
             if not answer or not text.startswith(answer) or row['observed']['timings']['predicted_n']!=512:
                 raise RuntimeError('not the first 512 tokens of the matched answer')
             join(g,marks)
 
 
 if __name__=='__main__':
-    if len(sys.argv)!=6:
+    if len(sys.argv) not in (6,7) or sys.argv[6:] not in ([],['--background']):
         sys.exit(__doc__)
     main(*sys.argv[1:])

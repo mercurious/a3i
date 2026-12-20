@@ -115,7 +115,7 @@ def native_head(preset):
 
 @contextlib.contextmanager
 def router(data, row, root, enabled, floor=512, budget=bench.BUDGET_US, *, slot_dir=None, mtp=False, branch=False,
-           placement=None, proposals=0):
+           placement=None, proposals=0, background=False):
     b7_profile.watched()
     b7_profile.check(data)
     if mtp and 'qwen38' not in data['files']:
@@ -124,14 +124,14 @@ def router(data, row, root, enabled, floor=512, budget=bench.BUDGET_US, *, slot_
                       data['files']!={name:h for name,_,h in parity.FILES['qwen4']}):
         raise RuntimeError('need a checked private Qwen4 verifier')
     with services(row, root, enabled, floor, budget, slot_dir=slot_dir, mtp=mtp, branch=branch,
-                  placement=placement, proposals=proposals) as (proc, _):
+                  placement=placement, proposals=proposals, background=background) as (proc, _):
         yield proc
     b7_profile.check(data)
 
 
 @contextlib.contextmanager
 def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=False, slot_dir=None,
-             mtp=False, branch=False, placement=None, proposals=0):
+             mtp=False, branch=False, placement=None, proposals=0, background=False):
     """The measured startup path, also used by a3i-preview without lab telemetry."""
     b7_queue.lab_free()
     with socket.socket() as sock:
@@ -184,6 +184,12 @@ def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=F
                '--slot-save-path', str(slots), '--host', '127.0.0.1', '--port', str(run.PORT)]
         if not preview:
             cmd.extend(['-lv', '4'])
+        if background:
+            if preview or not proposals or root==SHIPPED:
+                raise ValueError('lower weight is only for private verification diagnostics')
+            # Only the private router and the worker it starts. No changes
+            # by PID, to the governor, or to the foreground session.
+            cmd=['nice','-n','10',*cmd]
         proxy = [str(gate2.GOVERNOR), '--listen', f'127.0.0.1:{gate2.GOVERNOR_PORT}', '--upstream', gate1.URL,
                  '--ctl', str(gate1.CTL), '--slot-dir', str(slots), '--slot-cache-gb', '8' if slot_dir else '0',
                  '--budget-us', str(budget)]

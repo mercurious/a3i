@@ -363,7 +363,11 @@ class Guard:
         row = self.data['services'] = dict(name='private')
         t.update(action='Starting the private router and governor')
         selected = (MODELS[key], placement()) if t.meta.get('balanced') else None
-        with svc.router(self.data, row, root, False, placement=selected, proposals=proposals,slot_dir=slot_dir) as proc:
+        background=t.meta.get('background',False)
+        if background and t.meta['mode']!='desktop':
+            raise ValueError('lower weight requires a separate desktop diagnostic')
+        with svc.router(self.data, row, root, False, placement=selected, proposals=proposals,
+                        slot_dir=slot_dir,background=background) as proc:
             self.router_pid=proc.pid
             self.check()
             self.data['catalog'] = [m['id'] for m in run.http_json(svc.GOV + '/v1/models', timeout=3)['data']]
