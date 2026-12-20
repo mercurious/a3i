@@ -53,6 +53,7 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - Hold to act can identify Dolphin when a hidden application still reports itself as active.
 - “Switch to the Downloads tab” now distinguishes the tab from other controls named Downloads. Two matching tabs still stop the action.
 - Wingsuit reports a verified tab switch immediately instead of asking the model for another step.
+- Unrelated changes during a voice request no longer prevent Wingsuit from showing a confirmation. A changed target or a screen change during confirmation still stops the action.
 - Hold to ask can point to an unchanged control even if the clock or another part of the screen changed while the model answered.
 
 - [Experimental Qwen4 short offload](README.md#qwen4-short-offload) on the 64 GB

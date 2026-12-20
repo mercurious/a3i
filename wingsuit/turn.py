@@ -49,10 +49,14 @@ class Turn:
     def live(self, gen):
         return gen == self.generation and self.mode is not None and monotonic() < self.deadline
 
-    def propose(self, gen, dest, frame):
-        self.check(gen, dest, frame)
+    def propose(self, gen, dest, decision, fresh):
+        self.check(gen, dest, decision)
+        # No permission exists yet. Match the decision's native target and
+        # 32 px surroundings, then freeze the entire scene shown for review.
+        if decision.crop(dest.box) != fresh.crop(dest.box):
+            raise ValueError('The target changed before confirmation — ask again')
         token = secrets.token_hex(16)
-        self.pending = (token, monotonic() + 30, dest, frame)
+        self.pending = (token, monotonic() + 30, dest, fresh)
         return token
 
     def consume(self, token):

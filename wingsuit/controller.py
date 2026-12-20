@@ -29,7 +29,6 @@ import policy
 from turn import Destination, Turn, instruction, unobscured
 
 UNVERIFIED = 'I couldn’t verify the change'
-CHANGED = 'The screen changed — ask again'
 FAULT = GLib.IO_HUP | GLib.IO_ERR | GLib.IO_NVAL
 
 
@@ -48,7 +47,7 @@ def optional_window():
         return None
 
 
-def ask_guidance(frame, fresh, result):
+def guidance(frame, fresh, result):
     """A snapshot answer is not authority to point at a changed control."""
     if result['op'] == 'point':
         box, label = result['box'], result['label']
@@ -226,7 +225,7 @@ class Controller:
                 return
             if self.strip != strip and (self.turn.mode or self.view['box']):
                 self.previous = None
-                self.fail(CHANGED)
+                self.fail('The strip moved — ask again')
             self.strip, self.screens = strip, screens
         elif op == 'painted':
             if self.paint and obj['serial'] == self.serial:
@@ -410,19 +409,11 @@ class Controller:
             return
         if op != 'activate':
             def guide(fresh):
-                if self.turn.mode == 'ask' and op in ('point', 'answer', 'clarify'):
-                    text, marker = ask_guidance(frame, fresh, result)
-                    if marker and self.window:
-                        self.previous = (self.window, dict(label=label, question=self.transcript))
-                    self.finish(text, marker, speak=bool(marker))
-                elif not frame.same(fresh):
-                    self.fail(CHANGED)
-                elif op == 'point':
-                    self.finish(f'Look for {label}', box, speak=True)
-                else:
-                    # A free-form answer can repeat commands seen on the display.
-                    # Keep it on screen; only speak our own location/outcome phrases.
-                    self.finish(say)
+                # A reply without an action is read-only in either mode.
+                text, marker = guidance(frame, fresh, result)
+                if marker and self.window and self.turn.mode == 'ask':
+                    self.previous = (self.window, dict(label=label, question=self.transcript))
+                self.finish(text, marker, speak=bool(marker))
             self.capture(guide)
             return
         if self.turn.mode != 'act' or len(self.steps) >= 6 or policy.manual(label + ' ' + say):
@@ -446,13 +437,10 @@ class Controller:
             self.fail('Unclear effect — choose this control manually')
             return
         def propose(fresh):
-            if not frame.same(fresh):
-                self.fail(CHANGED)
-                return
             try:
-                token = self.turn.propose(self.turn.generation, dest, frame)
-            except ValueError:
-                self.fail('Choose this control manually')
+                token = self.turn.propose(self.turn.generation, dest, frame, fresh)
+            except ValueError as exc:
+                self.fail(str(exc))
                 return
             self.show(phase='proposal', proposal=token, box=box,
                       message=f'{self.window.app} — {effect}')
