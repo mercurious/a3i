@@ -67,11 +67,17 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - The icon's rounded border is a hairline like the panel's other icons: Breeze draws its own
   walls one pixel thick at 22 px, and the frame now matches — never more than two pixels at
   any size, where before it grew with the icon (`plasmoid/README.md` "The icon").
+- A first install puts the panel widget at the right end of the panel, in the lower right corner
+  after the clock and Peek at Desktop, instead of before the system tray. An installed widget
+  stays where it is.
 
 ### Fixed
 
 - Pi started once before installing a3i now gets the local router: the installer replaces the
   empty `~/.pi/agent/auth.json` Pi writes on first start instead of leaving it alone.
+- An update of the panel widget, by hand or by auto-update, now restarts Plasma Shell so the
+  panel runs the new widget at once; before, the old one stayed until the next login. The panel
+  blinks for a second. A widget an earlier update left waiting is picked up the same way.
 
 ### Updating from before this entry
 

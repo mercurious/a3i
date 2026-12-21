@@ -2,9 +2,9 @@
 
 A Plasma 6 panel widget for a3i: one square icon for the state, a popup with the models and the
 services, and a right-click menu of quick actions. The popup opens with the engine's work drawn
-as a map across its whole width. `install.sh` installs it and, the first time, puts it on the
-panel before the system tray (`--no-widget` skips both); an update leaves the panels as they
-are. `uninstall.sh` removes it. By hand:
+as a map across its whole width. `install.sh` installs it and, the first time, puts it at the
+right end of the panel, after Peek at Desktop (`--no-widget` skips both); an update leaves the
+panels as they are. `uninstall.sh` removes it. By hand:
 
 ```sh
 kpackagetool6 --type Plasma/Applet --install plasmoid/package   # --upgrade after a change
@@ -73,8 +73,7 @@ server; all actions still address the configured governor.
   slice length) and the share of time the GPU spent in paced submissions since the last poll.
 - **Open Wingsuit**: the microphone button below Activity appears only with Wingsuit installed.
   Load a vision model on the default governor and wait for it to be idle. The button opens
-  the consent strip; closing the popup does not end sharing. If Plasma still shows the
-  previous widget after an upgrade, reload Plasma Shell or log out and back in.
+  the consent strip; closing the popup does not end sharing.
 - Models: every model the router lists, with Load or Eject and its last benchmark. Loading one
   unloads the loaded one (`--models-max 1`). While a request runs, an action that would stop it
   needs a second click.

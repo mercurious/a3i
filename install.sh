@@ -944,7 +944,8 @@ if [ "$CHECK" = 1 ]; then
         say "services skipped: the units name %h/a3i, and --dir is $DIR"
     fi
     if [ "$DO_WIDGET" = 1 ]; then
-        say "install the panel widget $WIDGET_ID; the first time, put it on the panel before the system tray"
+        say "install the panel widget $WIDGET_ID; the first time, put it at the right end of the panel"
+        say "restart Plasma Shell if the running one predates the installed widget"
     else
         say "widget skipped (--no-widget)"
     fi
@@ -1306,34 +1307,49 @@ if [ "$DO_SERVICES" = 1 ]; then
 fi
 
 # ---- the panel widget -----------------------------------------------------
-# Puts one instance on the panel that holds the system tray, just before the tray (the panel
-# inserts an added widget before the one at the given point), or on the first panel. Through
-# Plasma's scripting interface, so the running shell shows it and saves it in its layout.
-# Prints tray, panel, present (an instance is on a panel or the desktop already), none (no
-# panel), or nothing without a Plasma session to reach.
+# Puts one instance at the end of the panel that holds the system tray, or of the first panel:
+# on the default bottom panel, the lower right corner, after the clock and Peek at Desktop (a
+# widget added without a point goes last). Through Plasma's scripting interface, so the running
+# shell shows it and saves it in its layout. Prints tray, panel, present (an instance is on a
+# panel or the desktop already), none (no panel), or nothing without a Plasma session to reach.
 place_widget() {
     have gdbus || return 0
     gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
         --method org.kde.PlasmaShell.evaluateScript "
-var id = '$WIDGET_ID', all = panels(), n = 0, p = null, tray = null;
+var id = '$WIDGET_ID', all = panels(), n = 0, p = null, where = 'panel';
 all.concat(desktops()).forEach(function (c) { n += c.widgets(id).length; });
 all.forEach(function (c) {
-    var t = c.widgets('org.kde.plasma.systemtray');
-    if (!p && t.length) { p = c; tray = t[0]; }
+    if (!p && c.widgets('org.kde.plasma.systemtray').length) { p = c; where = 'tray'; }
 });
 if (!p && all.length) { p = all[0]; }
 if (n > 0) {
     print('present');
 } else if (!p) {
     print('none');
-} else if (tray) {
-    var g = tray.geometry;
-    p.addWidget(id, g.x + 1, g.y + g.height / 2);
-    print('tray');
 } else {
     p.addWidget(id);
-    print('panel');
+    print(where);
 }" 2>/dev/null | grep -o 'tray\|panel\|present\|none' | head -n 1 || true
+}
+
+# A running Plasma keeps the widget it loaded, and an old widget beside a new governor and units
+# shows them wrong. So whenever the installed package is newer than the running shell (this run
+# or an earlier one put it there), the shell restarts, in --auto too: the panel blinks for a
+# second. The update service is its own unit, so the shell's restart does not stop the run.
+refresh_plasma() {
+    local pid age newest started
+    pid=$(pgrep -o -u "$USER" -x plasmashell) || return 0
+    age=$(ps -o etimes= -p "$pid") || return 0
+    newest=$(find "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids/$WIDGET_ID" \
+        -printf '%C@\n' 2>/dev/null | sort -n | tail -n 1)
+    newest=${newest%.*}
+    started=$(( $(date +%s) - age ))
+    [ -n "$newest" ] && [ "$newest" -ge "$started" ] || return 0
+    if systemctl --user restart plasma-plasmashell; then
+        say "restarted Plasma Shell: the panel shows the updated widget"
+    else
+        warn "could not restart Plasma Shell: the panel shows the updated widget after the next login"
+    fi
 }
 
 # It uses no paths, so it goes in whatever --dir is.
@@ -1348,14 +1364,14 @@ if [ "$DO_WIDGET" = 1 ]; then
         act=--install
         if kpackagetool6 --type Plasma/Applet --show "$WIDGET_ID" >/dev/null 2>&1; then
             act=--upgrade
+            # An unchanged package is left as it is, so its files' age still tells refresh_plasma
+            # whether the running shell has loaded it.
+            if diff -rq "$DIR/plasmoid/package" \
+                "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids/$WIDGET_ID" >/dev/null 2>&1; then
+                act=none
+            fi
         fi
-        # A running Plasma keeps the widget it loaded: a changed one shows after the shell restarts.
-        changed=0
-        if [ "$act" = --upgrade ] && ! diff -rq "$DIR/plasmoid/package" \
-            "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids/$WIDGET_ID" >/dev/null 2>&1; then
-            changed=1
-        fi
-        if kpackagetool6 --type Plasma/Applet "$act" "$DIR/plasmoid/package" >/dev/null; then
+        if [ "$act" = none ] || kpackagetool6 --type Plasma/Applet "$act" "$DIR/plasmoid/package" >/dev/null; then
             widget=installed
             # Only when the package is new: an update leaves the panels as the user keeps them,
             # a widget taken off included.
@@ -1364,15 +1380,12 @@ if [ "$DO_WIDGET" = 1 ]; then
                 placed=$(place_widget)
             fi
             case "$placed" in
-                tray)    say "widget installed and put on the panel, before the system tray" ;;
-                panel)   say "widget installed and put on the panel" ;;
+                tray)    say "widget installed and put at the right end of the panel, after the clock" ;;
+                panel)   say "widget installed and put at the end of the panel" ;;
                 present) say "widget installed; already on a panel" ;;
                 *)       say "widget installed: right-click the panel, Add Widgets…, search for a3i" ;;
             esac
-            if [ "$changed" = 1 ] && pgrep -u "$USER" -x plasmashell >/dev/null; then
-                say "the panel shows the updated widget after the next login, or now with:"
-                say "  systemctl --user restart plasma-plasmashell"
-            fi
+            refresh_plasma
         else
             warn "kpackagetool6 $act failed: widget not installed"
         fi
