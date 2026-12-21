@@ -977,6 +977,10 @@ elif git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
         warn "$DIR comes from $origin, not $REPO: building what is there"
     elif [ -n "$(git -C "$DIR" status --porcelain --untracked-files=no)" ]; then
         warn "$DIR has local changes: building what is there instead of $REF"
+    elif [ -z "$(git -C "$DIR" for-each-ref --count=1 --contains HEAD refs/heads refs/tags refs/remotes)" ]; then
+        # Commits made on a detached release are on no branch: moving away would orphan them.
+        warn "$DIR has commits on no branch: building what is there instead of $REF"
+        warn "  keep them with: git -C $DIR branch <name>"
     else
         say "updating to $REF"
         old_head=$(git -C "$DIR" rev-parse HEAD)

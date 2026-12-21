@@ -84,9 +84,17 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - Agents can identify tool-result turns, first tool output, matching tokens reread
   and disk restore outcomes in [the local request history](governor/README.md#why-was-my-last-tool-turn-slow),
   even with dashboard texts off.
+- The installer opens with an a3i logo when run from a terminal.
+- A first install puts the panel widget on the panel, before the system tray, instead of
+  leaving it to Add Widgets…. Updates leave the panels as they are.
 
 ### Fixed
 
+- Pi can turn Qwen3.8 thinking off or select low, medium or xhigh even on the
+  first request after a cold start. [Existing Pi configs and sandboxes](README.md#harness-configurations)
+  need the model override in their own `models.json`.
+- The installer no longer moves a checkout away from commits made on top of a release
+  checked out without a branch; it builds what is there and says how to keep them.
 - Clearing the slot directory no longer prevents a model loading. With persistence
   enabled, a3i recreates the private directory and leaves a cleanup warning. Deleted
   conversations are not recovered. Failed saves are reported, not counted as saved.
@@ -128,18 +136,12 @@ this option. The 128 setting has not passed full release qualification.
 - Faster short reads on ARM. Eligible dense Qwen 27B workers start GPU work
   earlier, and the measured Qwen3.8 file uses its built-in draft head on the
   64 GB M1 Max. Both can change even greedy answers. [Settings and opt-out](README.md#short-agent-turns).
-- The installer opens with an a3i logo when run from a terminal.
-- A first install puts the panel widget on the panel, before the system tray, instead of
-  leaving it to Add Widgets…. Updates leave the panels as they are.
 - **Known limitation:** desktop responsiveness missed the target. This release
   accepts that tradeoff for the shorter turns. Desktop responsiveness is the
   next sprint's priority.
 
 ### Fixed
 
-- Pi can turn Qwen3.8 thinking off or select low, medium or xhigh even on the
-  first request after a cold start. [Existing Pi configs and sandboxes](README.md#omp-and-pi)
-  need the model override in their own `models.json`.
 - Long prompts no longer stop the Qwen3.8 worker when a wide
   product would exceed the GPU's buffer limit. The same 5,991-token prompt
   that stopped the previous build completed (`DOSSIER.md` §4.99).
