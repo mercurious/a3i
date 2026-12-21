@@ -505,7 +505,10 @@ class _Bundle:
                 raise RuntimeError("worker not owned by private router group")
             port = _worker_args(state["args"], self.root, config, self.name, first, self.slots, private=True)
             _owner(port, pid)
-            _check_process(pid, state["args"], dict(cfg, LLAMA_SERVER_ROUTER_PORT=str(ROUTER)))
+            # The router hands on its environment, which ggml-cpu's init has
+            # given KMP_BLOCKTIME=200 when unset (OpenMP builds).
+            _check_process(pid, state["args"], dict(cfg, LLAMA_SERVER_ROUTER_PORT=str(ROUTER),
+                                                    KMP_BLOCKTIME=cfg.get("KMP_BLOCKTIME", "200")))
             worker = _libraries(pid, self.root, gate1.CTL, {stamp[1] for stamp in self.stamps.values()})
             if worker != libraries:
                 raise RuntimeError("worker and router libraries differ")
