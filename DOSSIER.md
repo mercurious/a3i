@@ -6685,6 +6685,49 @@ not voice-to-point latency. No new GPU halt, fault or OOM in the kernel
 log. No frame gate, speed comparison, live capture or input. Evidence:
 `lab/results/wingsuit/vision-20261220.log`.
 
+### 4.119 Desktop accessibility: a crashed bus, a stale socket and a property nothing sets
+
+12-20. Wingsuit's “Hold to act” reported desktop accessibility off.
+Two causes, both in the user session; no a3i code was at fault.
+
+1. `at-spi-bus-launcher` dumped core at 15:29:55 (pid 173895,
+   at-spi2-core-2.62.2-1.fc45.aarch64; drkonqi had no kcrash metadata
+   for it). The a11y bus socket `/run/user/1000/at-spi/bus_0` was left
+   stale: on-disk inode 14184 against the live listener's inode 32057
+   (dbus-broker). Every client since — Firefox from 19:10, probe
+   scripts — got ECONNREFUSED, and no app could register with AT-SPI.
+   `journalctl --user -b` shows the core dump and the refusals.
+2. The replacement stack brought up `org.a11y.Status.IsEnabled` as
+   `false`, and nothing on this machine sets it: the
+   `org.gnome.desktop.interface toolkit-accessibility` gsetting is not
+   read into the property in this build (verified — toggling the
+   gsetting changed nothing, and a unit restart with the gsetting true
+   still came up false), no writer exists under `/usr`, and orca is not
+   running. The earlier `true` was set by hand and died with the crash.
+   Wingsuit's gate reads exactly this property, so it would have
+   reported off again on every restart even with a healthy bus.
+
+The fix, all user-session, no repo change: killed the four stale
+processes, removed the orphaned socket, and let `org.a11y.Bus` D-Bus
+activation bring up a fresh launcher, broker and registry. Set
+`IsEnabled` true through `org.freedesktop.DBus.Properties.Set` (the
+property is readwrite) and made it persistent with
+`~/.config/systemd/user/at-spi-dbus-bus.service.d/10-a3i-isenabled.conf`,
+an `ExecStartPost` that re-enables the property on every bus start
+(`-` prefixed, so a failure cannot mark the unit failed). Verified:
+`IsEnabled` true after a full unit restart; the a11y bus connects;
+`Atspi.get_desktop(0)` enumerates registered apps. Apps started during
+the outage (15:30–19:59) do not appear until restarted. No live
+Wingsuit acceptance was run; that remains supervised per
+`wingsuit/README.md`.
+
+Recorded by **Qwen4-a3i**, a local model running on a3i itself: the
+diagnosis, the bus restart and the drop-in were done over D-Bus and
+shell on the machine whose desktop they repaired. A future agent
+meeting “Desktop accessibility is off” should check, in order: the
+socket inode against the live listener, then `IsEnabled`, then whether
+the drop-in survived.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
