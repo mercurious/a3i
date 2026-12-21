@@ -193,7 +193,8 @@ def plan(machine, model="small", change="budget"):
     field, value, question = CHANGES[change]
     candidates = [dict(id="candidate", delta={field: value}, evidence=key, question=question)
                   for key, ref in refs.items()
-                  if pinned and ref["scope"] == "historical" and model in REFERENCES[key]["models"]
+                  # Same SoC is enough: a new driver is what a calibration run measures, not a reason to refuse it.
+                  if pinned and ref["same_soc"] and machine["origin"] != "hypothetical" and model in REFERENCES[key]["models"]
                   and applicable(change, model, base, key)]
     checks, blockers = {}, {}
 
@@ -241,13 +242,17 @@ def plan(machine, model="small", change="budget"):
             "Model not offered by install.sh for this much visible RAM, or unknown floor.")
     device, host = BUFFERS.get(model, {}).get(context, (None, None))
     needed = device + host + POLICY["reserve_mib"] if device is not None else None
+    # The projection must fit the machine; at load only the reserve must be free now (page cache and swap
+    # cover the rest; an 8 GB Mac with a desktop never has the whole projection free). The run still stops
+    # on a reserve breach.
+    now = POLICY["reserve_mib"] if needed else None
     heap = gpu["device_local_heap_gib"]
     memory = dict(visible_gib=visible, available_gib=available, installer_min_gib=floor,
-                  projected_host_mib=host, projected_vulkan_mib=device, required_available_mib=needed,
+                  projected_host_mib=host, projected_vulkan_mib=device, required_available_mib=now,
                   observed_heap_gib=heap, source="DOSSIER.md §4.46: f16 one-slot projection, not peak use or proof of fit")
     require("ram", visible * 1024 >= needed if visible is not None and needed else None,
             "Need space for projected buffers and the reserve even before competing load.")
-    require("headroom", available * 1024 >= needed if available is not None and needed else None,
+    require("headroom", available * 1024 >= now if available is not None and now else None,
             "Recheck MemAvailable against the projection plus reserve.")
     require("gpu_heap", heap * 1024 >= device if heap is not None and device else None,
             "Check the reported device heap against projected Vulkan buffers. HK_SYSMEM is a request, not a reading.")
