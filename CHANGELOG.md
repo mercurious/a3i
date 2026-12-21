@@ -46,6 +46,8 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - The installer offers [Wingsuit](wingsuit/README.md) on 64 GB Macs. Opt in for local
   speech, a separate Qwen4 vision entry and experimental Plasma guidance and confirmed actions.
 - `install.sh --local` uses the current a3i checkout without switching releases.
+  Without `--ref`, a clean checkout newer than the newest release is installed as it is
+  instead of being moved back to that release, which dropped Wingsuit.
 - [Local calibration profiles](lab/README.md#local-calibration-profiles) can apply one
   qualifying model setting after review and undo it later. Updates recheck the profile.
   No new default or live qualification.

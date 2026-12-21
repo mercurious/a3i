@@ -10,7 +10,8 @@
 # panel widget and the router configuration for omp and Pi. uninstall.sh takes it out again.
 #
 # Run it again to update an installation: it moves the checkout to the newest release (the
-# newest tag vYYYY.MM.DD, or main while there is none) and hands over to that revision's
+# newest tag vYYYY.MM.DD, or main while there is none; a clean checkout newer than that release
+# is installed as it is) and hands over to that revision's
 # installer, which moves llama.cpp if the pin moved, applies patches that changed, builds
 # afresh if the build recipe changed, and restarts the services on the new binaries and units.
 #
@@ -66,7 +67,8 @@ usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
                   [--auto-update | --no-auto-update] [--check] [-y] [--auto]
 
   --ref REF        repository branch or tag to install (default the newest
-                   release, vYYYY.MM.DD; main while there is none)
+                   release, vYYYY.MM.DD; main while there is none; a clean
+                   checkout newer than that release stays as it is)
   --dir DIR        where the repository goes          (default ~/a3i)
   --token TOKEN    GitHub token, for a private repository, or $A3I_TOKEN
   --llama-ref TAG  llama.cpp to patch                    (default b13019)
@@ -342,6 +344,20 @@ elif [ -z "$REF" ]; then
     REF=$(release_tags 2>/dev/null | tail -n 1 || true)
     if [ -n "$REF" ]; then
         REF_IS_TAG=1
+        # As with --auto: a clean checkout of this repository newer than the newest release is
+        # someone's own (main, unreleased work), and is installed as it is, not moved back.
+        if git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1 \
+            && [ "$(git -C "$DIR" remote get-url origin 2>/dev/null | sed 's/\.git$//')" = "${REPO%.git}" ] \
+            && [ -z "$(git -C "$DIR" status --porcelain --untracked-files=no)" ] \
+            && [ "$(git -C "$DIR" rev-parse HEAD)" != "$(git -C "$DIR" rev-parse -q --verify "refs/tags/$REF^{commit}" || echo)" ]; then
+            fetch_a3i "+refs/tags/$REF:refs/tags/$REF"
+            if [ "$(git -C "$DIR" log -1 --format=%ct "refs/tags/$REF")" -lt "$(git -C "$DIR" log -1 --format=%ct HEAD)" ]; then
+                say "$DIR is newer than the newest release $REF: installing it as it is (--ref $REF goes back)"
+                LOCAL=1
+                REF=$(git -C "$DIR" rev-parse --short HEAD)
+                REF_IS_TAG=0
+            fi
+        fi
     else
         REF=main
     fi
