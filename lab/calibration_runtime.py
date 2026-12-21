@@ -33,7 +33,8 @@ OPT_INS = ("A3I_DENSE_SHORT", "A3I_MTP", "A3I_QWEN4_SHORT", "A3I_SLOT_BRANCH")
 
 
 def check_environment():
-    keys = sorted(k for k in os.environ if k.startswith(OVERRIDES))
+    # OMP_BASH_SESSION is the agent shell's marker, not an OpenMP knob; the skill is run from that shell.
+    keys = sorted(k for k in os.environ if k.startswith(OVERRIDES) and k != "OMP_BASH_SESSION")
     if keys:
         raise RuntimeError("unset inherited overrides: " + ", ".join(keys))
 

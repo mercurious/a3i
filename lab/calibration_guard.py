@@ -63,18 +63,25 @@ class Kernel:
         cmd = ["journalctl", "-k", "-b", "--no-pager", "-o", "json", "--output-fields=MESSAGE"]
         if self.cursor:
             cmd.extend(["--cursor", self.cursor])
-        output = subprocess.run(cmd, check=True, capture_output=True, timeout=2)
+        # A model loading into swap on an 8 GB Mac stalls journalctl past 2 s; the 6 s health gap still bounds it.
+        output = subprocess.run(cmd, check=True, capture_output=True, timeout=5)
         if output.stderr:
             raise Stop("lost_observation", "kernel journal warning")
         return self.consume([json.loads(line) for line in output.stdout.splitlines()])
 
 
 def available_mib():
+    """MemAvailable plus free swap: an 8 GB Mac loading a 5 GB model pages the desktop out, and the OOM
+    killer (watched on its own) waits for both. MemAvailable alone trips the reserve during every load."""
+    seen = {}
     with Path("/proc/meminfo").open() as mem:
         for line in mem:
-            if line.startswith("MemAvailable:"):
-                return int(line.split()[1]) // 1024
-    raise Stop("lost_observation", "MemAvailable")
+            key, _, rest = line.partition(":")
+            if key in ("MemAvailable", "SwapFree"):
+                seen[key] = int(rest.split()[0]) // 1024
+    if "MemAvailable" not in seen:
+        raise Stop("lost_observation", "MemAvailable")
+    return seen["MemAvailable"] + seen.get("SwapFree", 0)
 
 
 class Guard:
