@@ -8688,6 +8688,44 @@ All four missed 118 worst FPS. No baseline subtraction. Installed router
 empty at close, no additional GPU halt or timeout. No change to defaults
 or approval for further Asahi trials.
 
+### 4.165 MiLE-5: the first implementation passed, the revision did not
+
+12-21 14:24–14:33, `lab/results/work/mile5-live/`, closed. One frozen
+handoff (§16.8), three fresh contexts. Both recipients got the same
+first source by hash. Qwen4 B on the M1 Max 64 GB, AC, verified shards
+and marker, §4.164 setup. Tern dashboards, animated panel, scrolling
+Chrome and gears. Foreground alone 119.34 / 119.76 FPS, 0.2% late,
+1.28 other cores. Strata (RTX 5080) between Asahi workers, no desktop
+measurement. Counts from the respective services. Checked seconds after
+load include automatic checks, not subsequent review or integration.
+
+| Stage | Other cores | Calls | Output | Checked s | W | Worst FPS | Worst late read | Frozen verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| Qwen4 implementation | 1.27 | 6 | 1819 | 152.88 | 65.72 | 111.49 | 6.1% | Passed |
+| Strata review | — | 2 | 8475 | 76.38 | — | — | — | Skipped test |
+| Qwen4 revision | 1.26 | 5 | 1500 | 126.45 | 65.48 | 108.85 | 9.7% | Failed independent suite |
+
+- **Implementation:** both suites passed. The blind reviewer read the
+  contract and code, then finished without running the required public
+  test. Its proposed regression was correct: two calls, one request
+  and 60 FPS mean unknown output but a definite desktop miss. Replayed
+  independently; the first source already passed. Coverage, not a bug.
+- **Revision:** the author received that case and a separate request to
+  share token summation and check lateness without retaining a list.
+  It passed the expanded public suite but replaced “every read observed”
+  with “some read observed”. At 119 FPS, one missing read and one 0% late
+  incorrectly passed. Reject the revision. No retry.
+- **Integration:** `lab/mile_report.py` adapts the reviewed logic with
+  a single completeness flag: any missing read rules out pass; any
+  observed miss still wins. The two frozen suites and Strata regression
+  passed. Reconciled all 23 saved tool trials from MiLE-3 through MiLE-5,
+  including 13 failures. This is a separately checked integration, not
+  a successful autonomous revision.
+
+Both Asahi stages missed desktop. No additional GPU halt or timeout,
+installed router empty at close. No defaults changed or further runs
+authorized.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research

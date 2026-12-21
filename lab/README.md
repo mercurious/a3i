@@ -1204,6 +1204,16 @@ write access. Verify its proposed input and expected result separately
 before supplying `--regression '{"row":...,"expected":...}'` and
 `--feedback '...'` to `revise-b`. Never pass through unverified review
 text. Keep the source and transcripts private. See [decision rules](../DOSSIER.md#168-mile-5-a-production-handoff).
+[Closed handoff and integration](../DOSSIER.md#4165-mile-5-the-first-implementation-passed-the-revision-did-not).
+
+`python3 mile_report.py mile5-live` reads only public `result.json`
+files. Substitute any MiLE-3, MiLE-4 or MiLE-5 session. One JSON line per
+tool trial, including failures: `label`, `state`, `calls`, `invalid`,
+`incomplete`, `output` (delivered tokens, null if not fully observed) and
+`desktop` (pass, fail, unknown or null for Strata). A known desktop miss
+wins over missing evidence. State reports the frozen automated verdict,
+not later manual review. `python3 -B -m unittest test_mile_report` runs
+the regression and frozen suites offline.
 
 ### Private Pi work (§15)
 
@@ -1884,6 +1894,7 @@ says where.
 | `results/work/mile2-live/` | 12-21 12:29–12:47 | §4.162. Fresh session after `mile2-pair` stopped. AC, 1.27–1.65 other cores. Only B finished diagnosis. Both repairs passed both suites and EOF predictions. All four missed desktop. |
 | `results/work/mile3-live/` | 12-21 12:56–13:41 | §4.163. Strata then Qwen4, AC, 1.17–1.28 other cores on the nine Qwen4 tasks. Four identical meter fixes, one strict pass. No allocation passed both suites. All nine missed desktop. |
 | `results/work/mile4-live/` | 12-21 13:54–14:08 | §4.164. Strata then Qwen4, AC, 1.33–1.58 other cores on the four Asahi tasks. All eight passed automatic checks. Both peer fixes verified, one secondary claim wrong. All four missed desktop. |
+| `results/work/mile5-live/` | 12-21 14:24–14:33 | §4.165. Qwen4, Strata, Qwen4. AC, 1.26–1.27 other cores on Asahi. Initial implementation passed, review skipped the test, revision introduced a false desktop pass. Both Asahi stages missed desktop. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

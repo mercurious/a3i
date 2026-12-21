@@ -1,0 +1,138 @@
+{
+ "plan": "6dda204ef02cf86c07e4302abdd2afe1adf2a5ae3fcbbc3caba05fc5a5a5366b",
+ "session": "mile5-live",
+ "task": "review",
+ "input_sha256": "553ea7f1eaa4cee6970ccdb468a512f773052b3be8f838bedf9a444cc5858b87",
+ "settings": {
+  "model": "d12/d12-qwen-flash",
+  "thinking": "low",
+  "response_format": {
+   "type": "json_schema",
+   "json_schema": {
+    "name": "engineering_action",
+    "schema": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "action": {
+         "type": "string",
+         "enum": [
+          "read"
+         ]
+        }
+       },
+       "required": [
+        "action"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "action": {
+         "type": "string",
+         "enum": [
+          "test"
+         ]
+        }
+       },
+       "required": [
+        "action"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "action": {
+         "type": "string",
+         "enum": [
+          "write"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "action",
+        "source"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "action": {
+         "type": "string",
+         "enum": [
+          "finish"
+         ]
+        },
+        "report": {
+         "type": "object",
+         "additionalProperties": true
+        }
+       },
+       "required": [
+        "action",
+        "report"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    }
+   }
+  }
+ },
+ "calls": [
+  {
+   "turn": 1,
+   "usage": {
+    "input": 763,
+    "output": 37,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "totalTokens": 800,
+    "reasoningTokens": 30,
+    "stopReason": "stop"
+   },
+   "seconds": 1.766,
+   "action": "read"
+  },
+  {
+   "turn": 2,
+   "usage": {
+    "input": 2546,
+    "output": 8438,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "totalTokens": 10984,
+    "reasoningTokens": 8278,
+    "stopReason": "stop"
+   },
+   "seconds": 74.614,
+   "action": "finish"
+  }
+ ],
+ "prompt_sha256": "f771458e98fbafd9b83e85459752de1b2127b4aa8e666f7848e700aa7e061d4f",
+ "checks": {
+  "read": true,
+  "tested original": false,
+  "case supplied": true
+ },
+ "verdict": "failed",
+ "checked_s": 76.381,
+ "source_sha256": "553ea7f1eaa4cee6970ccdb468a512f773052b3be8f838bedf9a444cc5858b87",
+ "state": "failed",
+ "label": "review-d12",
+ "meta": {
+  "mode": "mile5",
+  "arm": "d12",
+  "model": "d12/d12-qwen-flash",
+  "key": "d12",
+  "thinking": "low",
+  "limit": 900
+ }
+}
