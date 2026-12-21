@@ -35,23 +35,26 @@ import sys
 import gate0
 import gate1
 import gate2
+import gate2_policy
+import lab_config
 import run
 
-run.HZ = 60
-run.QUANTUM_LOOPS = 994994  # `cpuprobe calib 2` on the Air
-run.LLAMA_DIR = run.LAB.parent / "build-src"
+inputs = lab_config.AIR_GATE
+run.HZ = inputs["hz"]
+run.QUANTUM_LOOPS = inputs["loops_2ms"]
+run.LLAMA_DIR = run.LAB.parent / inputs["corpus_dir"]
 run.RES = run.LAB / "results/air"
-run.MODELS["qwen"] = run.MODELS["small"].parent / "Qwen_Qwen3.5-4B-Q4_K_M.gguf"
-gate1.PROMPT_CHARS = {"small": gate1.PROMPT_CHARS["small"], "qwen": gate1.PROMPT_CHARS["mid"]}
-gate1.DECODE_TOKENS = {"small": gate1.DECODE_TOKENS["small"], "qwen": gate1.DECODE_TOKENS["mid"]}
+run.MODELS["qwen"] = run.MODELS["small"].parent / lab_config.AIR_QWEN
+gate1.PROMPT_CHARS = {m: gate1.PROMPT_CHARS[k] for m, k in inputs["request_lengths"].items()}
+gate1.DECODE_TOKENS = {m: gate1.DECODE_TOKENS[k] for m, k in inputs["request_lengths"].items()}
 gate2.SHORT_TOKENS["qwen"] = gate2.SHORT_TOKENS["mid"]
-gate2.BARS = {phase: (match, share, fps * run.HZ / 120) for phase, (match, share, fps) in gate2.BARS.items()}
-BUDGET_US = 8000  # bench.BUDGET_US, which mirrors systemd/; importing bench would swap in parity.py's prompt corpus
+gate2.BARS = gate2_policy.bars(run.HZ)
+BUDGET_US = lab_config.ACTIVE_BUDGET_US  # importing bench would swap in parity.py's prompt corpus
 gate2.PATTERN = (BUDGET_US, 0, 0)
 gate2.ROWS = [(name, gate2.PATTERN if name == "paced" else pattern, stream) for name, pattern, stream in gate2.ROWS]
 with open("/proc/meminfo") as f:
     MEM_KIB = int(next(line for line in f if line.startswith("MemTotal:")).split()[1])
-os.environ.setdefault("HK_SYSMEM", str(MEM_KIB * 1024 * 3 // 4))
+os.environ.setdefault("HK_SYSMEM", str(lab_config.heap_request(MEM_KIB * 1024)))
 
 TURNS_ROUNDS = 3
 TURNS_WAYS = [("off", (0, 0, 0)), ("governor", None)]

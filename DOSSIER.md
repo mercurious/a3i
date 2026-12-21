@@ -8258,12 +8258,14 @@ are authorized by these instructions.
 
 ## 14. Hardware calibration and the a3i agent skill
 
-**C1 only: [offline replay](lab/README.md#offline-gate-2-replay). C2–C5
-remain a plan.** This is a separate track from §13.4, not a change to its
-bars or permission to run experiments. A person with a different compatible
-Mac should be able to clone a3i and ask an agent to tune it. They should get a reason to keep
-the defaults, a reversible local improvement, or a precise account of
-what remains untested. The project should be able to learn from all three.
+**C1–C2: [offline replay](lab/README.md#offline-gate-2-replay) and
+[discovery and planning](lab/README.md#offline-discovery-and-planning).
+C3–C5 remain a plan.** This is a separate track from §13.4, not a change
+to its bars or permission to run experiments. A person with a different
+compatible Mac should be able to clone a3i and ask an agent to tune it.
+They should get a reason to keep the defaults, a reversible local
+improvement, or a precise account of what remains untested. The project
+should be able to learn from all three.
 
 ### 14.1 Division of work
 
@@ -8318,7 +8320,10 @@ budgets, thread counts or offload boundaries.
 
 ### 14.3 C2. Discover and plan offline
 
-Add `discover` and `plan`. Keep three versioned JSON records separate:
+`python3 lab/calibrate.py discover` reports capabilities without loading a
+model. `plan <machine.json>` reads the saved observations, not the host.
+The three JSON records are separate and versioned. C2 can record only a
+`not_run` result (`plan --not-run-result`), never a measured verdict.
 
 | Record | Minimum contents |
 |---|---|
@@ -8326,25 +8331,25 @@ Add `discover` and `plan`. Keep three versioned JSON records separate:
 | Plan | Machine and policy digests, workload/model identity and context, baseline, candidate deltas, evidence for each, prerequisites, run order, maximum requests and elapsed time, memory reserve, stop conditions and unresolved questions |
 | Result | Plan digest, actual loaded libraries and model hashes, conditions, raw observation references, per-constraint verdicts, selected delta or reason for none |
 
-Reuse `install.sh`, `systemd/a3i-presets`, `lab/run.py` and
-`lab/parity.py` for the facts they already collect. Separate stable
-compatibility keys from transient headroom, power and competing load.
-Record unknown fields explicitly. Do not infer kernel support from the
-chip name, pipeline residency from core count, or GPU allocation limits
-from installed RAM. Leave the backend's own learning in place (§4.30).
+The baseline follows `install.sh` and `systemd/a3i-presets`, not an
+assumption about local overrides. The request uses parity's file pins and
+frozen corpus. `lab/air.py` remains the historical adapter. Calibration
+of the CPU probe is a machine input. Only the 60 and 120 Hz Gate 2 bars
+are defined. Unknown readings are null. Missing required evidence blocks
+work, not discovery. No kernel support inferred from the chip name, no
+GPU allocation limit from RAM, no residency from core count (§4.30).
 
-Replace the manual choices in `lab/air.py` with explicit planning inputs
-before retiring any adapter. Resolve probe calibration, corpus, model fit,
-context and display bars without assuming the Max's paths or 120 Hz.
-Preserve the documented 60 Hz policy; an unqualified display mode needs
-a stated policy, not a silently relaxed bar. A missing required capability
-blocks execution but still permits a discovery report.
+[Archived descriptions](lab/calibration/) cite their sources. The Max
+record distinguishes the private ICD from the installed package (§4.49).
+The Air's heap and available RAM are unknown, even though the old gate
+loaded both models. The one contrast for review is the 3 and 8 ms active
+budgets (§4.18–4.19), not a new optimum or permission to retry the gates.
 
-**Exit:** archived Max and Air descriptions produce explainable plans.
-An explicitly hypothetical third machine exercises partial matches,
-missing preemption evidence, insufficient RAM and unknown refresh without
-claiming support or starting work. A changed driver invalidates dependent
-evidence. A related chip supplies hypotheses only.
+`python3 lab/test_calibration_plan.py` checks those plans and an explicitly
+hypothetical partial match without preemption evidence, enough RAM or a
+known refresh. A driver change invalidates dependent evidence; a related
+chip supplies hypotheses only. Power, load and headroom change the snapshot,
+not the hardware compatibility key.
 
 ### 14.4 C3. Run a bounded comparison
 

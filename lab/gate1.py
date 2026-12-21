@@ -33,6 +33,7 @@ import time
 import urllib.error
 
 import gate0
+import lab_config
 import progress
 import run
 
@@ -51,8 +52,9 @@ PATTERNS = [(2000, 300, 0), (2000, 500, 0), (2000, 1000, 0)]
 SWEEP = [(b, g, PACE_ALL) for b, g in ((1000, 150), (1000, 500), (1000, 1000), (2000, 150), (2000, 500),
                                          (2000, 1000), (2000, 2000), (3000, 1000), (4000, 1000))]
 GAP0 = [(2000, 0, 0), (3000, 0, 0), (4000, 0, 0)]
-PROMPT_CHARS = {"small": 24000, "mid": 12000}  # ~4 chars/token; long enough for several es2gears windows
-DECODE_TOKENS = {"small": 512, "mid": 192}
+# The parity and Air adapters extend these for their own models.
+PROMPT_CHARS = lab_config.PROMPT_CHARS.copy()
+DECODE_TOKENS = lab_config.DECODE_TOKENS.copy()
 SERVER_ARGS = {}  # model key -> extra llama-server arguments
 BARS = {"prefill": (0.60, 105.0), "decode": (0.85, 110.0)}  # share of stock tokens/s, FPS
 SPEED = {"prefill": "prompt_per_second", "decode": "predicted_per_second"}

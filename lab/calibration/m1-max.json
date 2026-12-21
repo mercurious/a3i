@@ -1,0 +1,39 @@
+{
+  "schema": "a3i.machine.v1",
+  "origin": "archive",
+  "sources": [
+    "M1 Max, 64 GB. Composite, not a new measurement. DOSSIER.md introduction, §4.9, §4.49 and §5; systemd/a3i-presets (SoC).",
+    "lab/results/bench/2026-12-17-mesa2628.json: private worker ICD, not the session RPM; machine revisions, first small clean row's available GiB and competing cores.",
+    "lab/results/mesa2628/test-FLASH_ATTN_EXT.log: GPU, shared memory and reported 32077 MiB device memory. §5 rounds the storage range to 2 GiB. The exact byte limit in §4.59 belongs to Mesa 26.3.2, not this ICD.",
+    "lab/results/kv/preconditions.txt: visible RAM on this machine. lab/results/bench/2026-12-19-range-small-router.log: CPU features reported by llama.cpp, not a full cpuinfo dump."
+  ],
+  "compatibility": {
+    "arch": "aarch64",
+    "soc": "apple,t6001",
+    "kernel": "7.3.4-dpalt6.asahi.fc45.aarch64+16k",
+    "preemption_arg_present": true,
+    "cpu": {"cores": 10, "performance_cores": 8, "capacities": null, "arm_features": ["NEON", "ARM_FMA", "FP16_VA", "DOTPROD"]},
+    "physical_gib": 64,
+    "visible_gib": 62.6510009765625,
+    "display": {"modes": [{"width": null, "height": null, "refresh_hz": 120}], "active_refresh_hz": 120},
+    "gpu": {
+      "name": "Apple M1 Max (G13C C0)", "api_version": "1.4", "device_local_heap_gib": 31.3251953125,
+      "limits": {"maxStorageBufferRange": null, "maxMemoryAllocationSize": null, "maxComputeSharedMemorySize": 32768, "maxComputeWorkGroupInvocations": null},
+      "features": {"shaderFloat16": true, "shaderInt8": true, "VK_KHR_global_priority": true, "VK_KHR_cooperative_matrix": false, "VK_EXT_memory_budget": false}
+    },
+    "driver": {
+      "name": "Honeykrisp", "mesa": "Mesa 26.2.8", "version": "26.2.8",
+      "icd_sha256": "f7211d9bf4f8129c6ea59d62d5fdbe60976ca8293d2afffc9433f3de588dfd64",
+      "mesa_rpm": "mesa-vulkan-drivers-26.3.2-2.fc45.aarch64"
+    },
+    "software": {
+      "a3i_revision": "80af732", "backend_revision": "7f6ead1",
+      "backend_sha256": "342d569400c560787ac53b02fc34f7c1ee420addc11229f40ff8e03dce08f22e"
+    }
+  },
+  "conditions": {"available_gib": 45.89, "power": null, "load_1m": null, "other_cpu_cores": 0.31},
+  "inputs": {
+    "browser": "google-chrome",
+    "cpu_probe": {"soc": "apple,t6001", "loops_2ms": 1010000, "source": "lab/run.py: cpuprobe calib 2"}
+  }
+}

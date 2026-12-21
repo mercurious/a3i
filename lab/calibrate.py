@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""python3 lab/calibrate.py replay <gate2.json>
+"""Offline hardware calibration (DOSSIER.md §14.2–14.3).
 
-Historical Gate 2 only: meet both recorded bars in every cell. Neither a
-safety assessment nor a recommendation for this machine (DOSSIER.md §14.2).
+    python3 lab/calibrate.py replay <gate2.json>
+    python3 lab/calibrate.py discover [--from machine.json | --quantum-loops N]
+    python3 lab/calibrate.py plan <machine.json> [--model small] [--not-run-result]
+
+Gate 2 requires both recorded bars in every cell. No command runs a
+comparison, approves a configuration or changes an installation.
 """
 import argparse
 from collections import Counter
@@ -10,6 +14,8 @@ import hashlib
 import json
 from pathlib import Path
 
+import calibration_plan as planning
+import calibration_records as records
 import gate2_policy
 
 POLICY_VERSION = "gate2-v1"
@@ -60,13 +66,40 @@ def replay(raw):
                 run_notes=notes, historical=historical, cells=cells, cross_check=cross_check(cells, decision, verdict))
 
 
+def snapshot(path):
+    return records.machine(json.loads(path.read_bytes()))
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["replay"])
-    parser.add_argument("archive", type=Path, metavar="gate2.json")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    history = commands.add_parser("replay", help="recompute a historical Gate 2 verdict")
+    history.add_argument("archive", type=Path, metavar="gate2.json")
+    discover = commands.add_parser("discover", help="report local capabilities or describe a saved machine")
+    source = discover.add_mutually_exclusive_group()
+    source.add_argument("--from", dest="source", type=Path, metavar="machine.json", help="no local queries")
+    source.add_argument("--quantum-loops", type=int, help="existing local cpuprobe calib 2 reading; never runs it")
+    plan = commands.add_parser("plan", help="draft one bounded comparison from a saved machine")
+    plan.add_argument("machine", type=Path, metavar="machine.json")
+    plan.add_argument("--model", choices=planning.FILES, default="small")
+    plan.add_argument("--not-run-result", action="store_true", help="emit the separate non-execution result instead")
     args = parser.parse_args()
     try:
-        report = replay(args.archive.read_bytes())
+        if args.command == "replay":
+            report = replay(args.archive.read_bytes())
+        elif args.command == "discover":
+            if args.source:
+                machine = snapshot(args.source)
+            else:
+                if args.quantum_loops is not None and args.quantum_loops <= 0:
+                    parser.error("--quantum-loops must be positive")
+                import calibration_discover
+                machine = calibration_discover.discover(args.quantum_loops)
+            report = planning.describe(machine)
+        else:
+            report = planning.plan(snapshot(args.machine), args.model)
+            if args.not_run_result:
+                report = records.not_run(report)
         print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
     except (OSError, ValueError) as error:
         parser.error(str(error))

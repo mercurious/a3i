@@ -6,6 +6,15 @@ FPS in its bar. Use the recorded phase speeds, not the rounded verdict.
 import math
 
 
+def bars(hz):
+    """Only the two Gate 2 display policies of DOSSIER.md §4.12 and §4.14."""
+    if hz == 120:
+        return {"prefill": ("paced", 0.90, 105.0), "decode": ("off", 0.90, 110.0)}
+    if hz == 60:
+        return {"prefill": ("paced", 0.90, 52.5), "decode": ("off", 0.90, 55.0)}
+    return None
+
+
 def reading(value):
     if type(value) in (int, float) and 0 <= value < math.inf:
         return value

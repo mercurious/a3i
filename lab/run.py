@@ -288,6 +288,11 @@ def driver(icd=None):
         text = subprocess.run(["vulkaninfo", "--summary"], capture_output=True, text=True, env=env, timeout=60).stdout
     except (OSError, subprocess.TimeoutExpired):
         return {}
+    return driver_fields(text)
+
+
+def driver_fields(text):
+    """First device, for both the summary and discovery's full Vulkan properties."""
     out = {}
     for line in text.splitlines():
         key, eq, value = line.partition("=")

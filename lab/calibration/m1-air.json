@@ -1,0 +1,31 @@
+{
+  "schema": "a3i.machine.v1",
+  "origin": "archive",
+  "sources": [
+    "M1 MacBook Air (2020), 8 GB. DOSSIER.md §4.14 and §4.19, 12-13 00:43. SoC identifier names the M1; the device tree was not archived.",
+    "Visible GiB and refresh as reported. Kernel release abbreviated. No measured heap size, CPU capacity values, ICD or backend hash in the run notes.",
+    "lab/air.py and lab/results/air/gate2.json: Chromium, b13019 source corpus, 8192-token gate, not the service context or the frozen parity corpus."
+  ],
+  "compatibility": {
+    "arch": "aarch64",
+    "soc": "apple,t8103",
+    "kernel": "7.1.13-dpalt6",
+    "preemption_arg_present": true,
+    "cpu": {"cores": 8, "performance_cores": 4, "capacities": null, "arm_features": null},
+    "physical_gib": 8,
+    "visible_gib": 7.3,
+    "display": {"modes": [{"width": null, "height": null, "refresh_hz": 60}], "active_refresh_hz": 60},
+    "gpu": {
+      "name": null, "api_version": null, "device_local_heap_gib": null,
+      "limits": {"maxStorageBufferRange": null, "maxMemoryAllocationSize": null, "maxComputeSharedMemorySize": null, "maxComputeWorkGroupInvocations": null},
+      "features": {"shaderFloat16": null, "shaderInt8": null, "VK_KHR_global_priority": null, "VK_KHR_cooperative_matrix": null, "VK_EXT_memory_budget": null}
+    },
+    "driver": {"name": "Honeykrisp", "mesa": "Mesa 26.2.8", "version": "26.2.8", "icd_sha256": null, "mesa_rpm": null},
+    "software": {"a3i_revision": null, "backend_revision": null, "backend_sha256": null}
+  },
+  "conditions": {"available_gib": null, "power": "AC", "load_1m": null, "other_cpu_cores": null},
+  "inputs": {
+    "browser": "chromium-browser",
+    "cpu_probe": {"soc": "apple,t8103", "loops_2ms": 994994, "source": "lab/air.py: cpuprobe calib 2"}
+  }
+}

@@ -34,6 +34,68 @@ Both Air runs passed 12/16. Generation speed missed beside Chromium on
 results, not settings to apply (../DOSSIER.md §14.2).
 `python3 lab/test_calibrate.py` checks the archives and changes evidence in memory only.
 
+## Offline discovery and planning
+
+From the repository root (../DOSSIER.md §14.3). Each command writes **one
+JSON record to stdout**. No model load, benchmark, installation, upload or
+application of settings. Planning never queries the machine running it.
+
+```sh
+python3 lab/calibrate.py discover > machine.json
+python3 lab/calibrate.py plan machine.json
+python3 lab/calibrate.py discover --from lab/calibration/m1-air.json
+python3 lab/calibrate.py plan lab/calibration/m1-max.json --model small
+python3 lab/calibrate.py plan lab/calibration/m1-air.json
+python3 lab/calibrate.py plan lab/calibration/hypothetical.json
+python3 lab/calibrate.py plan lab/calibration/hypothetical.json --not-run-result
+```
+
+- `a3i.machine.v1`. `discover` reads Linux device tree, sysfs and procfs,
+  the first `vulkaninfo` device, Mesa RPM, active KScreen mode, checkout
+  and on-disk Vulkan backend. The boot argument is evidence of the requested
+  setting, not a test of preemption. Missing readings are `null`. A previous
+  **local** `cpuprobe calib 2` count can be supplied with `--quantum-loops N`;
+  discovery never runs the probe. `--from` instead describes a saved machine
+  with no local queries. The assessment lists unknowns and historical matches.
+- `a3i.plan.v1`. `plan` recomputes the assessment. The machine digest covers
+  the normalized record without the assessment. The compatibility digest
+  excludes available RAM, power, competing load, provenance and workload
+  inputs. The policy digest covers the versioned rules and reference data.
+  A change in driver identity invalidates the corresponding comparison, even
+  at the same Mesa version. A related chip supplies hypotheses only.
+- `a3i.result.v1`. `--not-run-result` prints a separate `not_run` record
+  instead of the plan. Its digest binds the entire plan. No measured
+  verdicts, loaded libraries or actual model hashes can be supplied by
+  discovery. All digests use SHA-256 over sorted, compact JSON (Python's
+  ASCII escapes), except file hashes, which cover the original bytes.
+
+The default model is `small` (Gemma). `mid`, `qwen4` and `qwen38` use the
+same pins as parity. The Air's `qwen` (Qwen3.5-4B) is unpinned and blocked.
+The proposed cold request uses the frozen `macos/corpus.txt` on **both**
+machines, not the original Air source corpus. Context follows the installer's
+visible-RAM tiers. The download floor, projected one-slot f16 buffers
+(../DOSSIER.md §4.46), available RAM less a 1 GiB reserve and the reported
+Vulkan heap are separate checks. `HK_SYSMEM` is a requested setting, never a
+heap reading. The projection is not peak use or proof of fit.
+
+The one possible contrast is 3 ms against the shipped 8 ms active budget,
+not a recommendation. Both arms hold idle detection off for the screen.
+Two warm-ups, then two rounds in opposite orders on each desktop: a shared
+direct **unpaced** control, and for each budget a direct paced reference
+and a governor request. Limit: 22 requests and one hour. The direct control
+can cost frames and needs explicit approval along with the rest. Only the
+60 and 120 Hz Gate 2 policies are defined; a missing, ambiguous or different
+refresh blocks the comparison. A screen cannot qualify a release.
+
+The Max description combines cited readings, including a private 26.2.8
+ICD beside a 26.3.2 RPM. Its storage range is reported only to the GiB;
+the exact byte limit from a different driver cannot fill that gap. The Air
+retains the 52.5/55 FPS bars, but lacks heap, headroom and build evidence.
+Both orders are **conditional**, not runnable.
+The hypothetical third machine is deliberately incomplete. `blocked` and
+`review_only` are both non-executing; no plan grants permission.
+`python3 lab/test_calibration_plan.py` checks these cases in memory.
+
 ## Build
 
 ```sh

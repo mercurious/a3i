@@ -68,7 +68,7 @@ UNSTREAMED = [(name, pattern) for name, pattern, stream in SPLIT_ROWS if not str
 SHORT_TOKENS = {"small": 48, "mid": 32}
 SHORT_SECONDS = 20.0
 SPEED_ROUNDS = 5
-BARS = {"prefill": ("paced", 0.90, 105.0), "decode": ("off", 0.90, 110.0)}  # row to match, share of its speed, FPS
+BARS = gate2_policy.bars(120)  # row to match, share of its speed, FPS
 
 
 @contextlib.contextmanager
