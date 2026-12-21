@@ -6,9 +6,10 @@
 
 On the MacBook Air, with air.py's settings for it. One llama-server at a time on the lab's port, at the
 service's 16,384 tokens with the LOW queue, behind the lab governor at the shipped budget: Gemma as
-shipped, then with `--lazy-mode on`, each a one-token read of gate 2's prompt and then the same prompt
-with 64 greedy tokens; then Qwen3.5-4B for one token, for its loader's lines alone. Three loads, five
-completions. At each step: the loader's buffer lines, what the server holds (resident and swapped, by
+shipped to 12-21 (llama.cpp's `auto`), then with `--lazy-mode on`, each a one-token read of gate 2's
+prompt and then the same prompt with 64 greedy tokens; then Qwen3.5-4B for one token, for its loader's
+lines alone. Three loads, five completions. At each step: the loader's buffer lines, what the server
+holds (resident and swapped, by
 kind) and the system's available memory, shared memory and swap. On each loaded model harness.py counts
 the first requests it captured (no completion).
 
@@ -36,7 +37,7 @@ import run
 CTX = 16384
 GENERATE = 64
 SAVE = "lazy"
-ARMS = [("shipped", []), ("on", ["--lazy-mode", "on"])]
+ARMS = [("shipped", ["--lazy-mode", "auto"]), ("on", ["--lazy-mode", "on"])]  # air.py sets `on` since 12-21
 ENV = {"GGML_VK_QUEUE_PRIORITY_LOW": "1", "GGML_OP_OFFLOAD_MIN_BATCH": "512"}  # a3i-llama.service
 ARGS = ["-c", str(CTX), "-lv", "4"]  # the loader's lines are not in the log below 4
 BARS = {"returned_mib": 1536, "speed": 0.93}

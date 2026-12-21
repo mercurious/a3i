@@ -166,7 +166,8 @@ def _router_env(root, base, ctl, events):
     env = dict(bench.LOW, LD_LIBRARY_PATH=str(root / bundle.BIN), A3I_EVENTS=str(events),
                GGML_VK_PACE_CTL=str(ctl), GGML_VK_PACE_BUDGET_US=str(base["budget_us"]),
                GGML_VK_PACE_HEAVY_GRAPHS="1", GGML_OP_OFFLOAD_MIN_BATCH=str(base["offload_min_batch"]),
-               A3I_CTX=str(base["context"]), A3I_HYBRID_MIN_GB="12", A3I_DENSE_SHORT="1",
+               A3I_CTX=str(base["context"]), A3I_LAZY=str(int(bool(base.get("lazy")))),
+               A3I_HYBRID_MIN_GB="12", A3I_DENSE_SHORT="1",
                A3I_MTP="1", A3I_QWEN4_SHORT="0", A3I_SLOT_BRANCH="1")
     if base["requested_hk_sysmem_mib"] is not None:
         env["HK_SYSMEM"] = str(base["requested_hk_sysmem_mib"] * (1 << 20))
@@ -183,6 +184,8 @@ def _worker_args(args, root, config, name, model, slots, *, private=False):
     expected = {"--model": str(model), "--alias": name, "--slot-save-path": str(slots), "--host": HOST,
                 "--parallel": "1", "--fit": "off", "--flash-attn": "on", "--log-colors": "off",
                 "--ctx-size": str(config["context"]), **{PLACEMENT[k]: str(v) for k, v in config["placement"].items()}}
+    if config.get("lazy"):  # a plan from before 12-21 has no such key: the tables were loaded whole
+        expected["--lazy-mode"] = "on"
     if private:
         expected["--log-verbosity"] = "4"  # ggml's LOW queue marker is LOG_LEVEL_TRACE.
     if not port.isdecimal() or len(args) != 3 + 2 * len(expected) or flags != expected:

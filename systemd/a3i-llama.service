@@ -16,6 +16,11 @@ Environment=GGML_VK_PACE_HEAVY_GRAPHS=1
 # a3i-llama.service.d/a3i-context.conf, which there also raises the GPU heap from half of RAM to
 # 3/4 (HK_SYSMEM); with no such file this holds.
 Environment=A3I_CTX=65536
+# 1: a model's lookup tables that llama.cpp can read by the row stay in its file instead of being
+# loaded whole ([*] lazy-mode = on). Gemma-4-E4B's per-layer table is 2.2 of its 5.2 GB; loaded
+# whole on 8 GB it went to swap (DOSSIER.md 4.163). install.sh sets 1 in that same
+# a3i-context.conf on a Mac with less than 12 GB of RAM.
+Environment=A3I_LAZY=0
 # A model of this many GiB or more keeps its weights in RAM: the GPU reads its prompt, in
 # batches of 512 tokens or more by default, and the CPU writes the answer. 0: no model
 # does. a3i-presets sorts the models under ~/models by it into the router's preset file.

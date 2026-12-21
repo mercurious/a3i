@@ -61,6 +61,14 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Changed
 
+- On a Mac with less than 12 GB of RAM a model's lookup tables are read from its file a row at
+  a time instead of being loaded whole (`A3I_LAZY=1` in the drop-in `install.sh` writes;
+  llama.cpp's `--lazy-mode on`). For Gemma-4-E4B that is a 2.2 GB table of its 5.2 GB. On the
+  8 GB MacBook Air the table had been going to swap: a load now writes 8 MB there instead of
+  3.0 GB and the server commits 2.1 GB less, with the same answer at the same speed (121–123
+  t/s for the prompt, 12.2–12.4 for the answer, 59–60 FPS; `DOSSIER.md` §4.163). The memory left
+  to the desktop while a model is loaded does not change. A conversation the slot cache saved
+  before the update is read once more.
 - The icon's rounded border is a hairline like the panel's other icons: Breeze draws its own
   walls one pixel thick at 22 px, and the frame now matches — never more than two pixels at
   any size, where before it grew with the icon (`plasmoid/README.md` "The icon").

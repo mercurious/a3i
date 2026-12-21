@@ -13,6 +13,9 @@
 # and the CPU writes the answer, which on a 17.6 GB and a 36 GB model was the faster split
 # (DOSSIER.md 4.16). Every other model is all on the GPU. A model is a GGUF file, named
 # without .gguf, or a directory of them, named as the directory.
+#
+# A3I_LAZY=1 gives every model lazy-mode = on: lookup tables that llama.cpp can read by the row
+# stay in the file (DOSSIER.md 4.163). install.sh sets it on a Mac with less than 12 GB of RAM.
 set -euo pipefail
 
 if [ $# -ne 2 ]; then
@@ -27,6 +30,10 @@ case "$min_gib" in
 esac
 case "${A3I_CTX:-}" in
     *[!0-9]*) printf 'a3i-presets: A3I_CTX is not a whole number\n' >&2; exit 2 ;;
+esac
+case "${A3I_LAZY:-0}" in
+    0|1) ;;
+    *) printf 'a3i-presets: A3I_LAZY takes 0 or 1\n' >&2; exit 2 ;;
 esac
 
 # The cores of the highest capacity are the performance cores; without the file, every core.
@@ -93,6 +100,9 @@ trap 'rm -f -- "$tmp" "$tmp.profile"' EXIT
     printf 'version = 1\n\n[*]\nngl = -1\n'
     if [ -n "${A3I_CTX:-}" ]; then
         printf 'c = %s\n' "$A3I_CTX"
+    fi
+    if [ "${A3I_LAZY:-0}" = 1 ]; then
+        printf 'lazy-mode = on\n'
     fi
     if [ "$min_gib" -gt 0 ] && [ -d "$dir" ]; then
         for path in "$dir"/*; do
