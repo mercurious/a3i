@@ -74,7 +74,8 @@ def approve(server, sha, timeout):
     """One new, plan-specific challenge, never a reusable CLI switch or receipt."""
     if not sys.stdin.isatty() or not sys.stderr.isatty():
         raise Stop("approval_required", "run from the owner's interactive terminal")
-    print(f"Open in Tern and leave visible: {server.url}", file=sys.stderr, flush=True)
+    print(f"\nOpen in Tern and leave visible: {server.url}\n"
+          f"The approval prompt appears here once the page is open ({timeout:.0f} s).", file=sys.stderr, flush=True)
     start = time.monotonic()
     while server.seen is None:
         if time.monotonic() - start >= timeout:
