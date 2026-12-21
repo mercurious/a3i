@@ -11,11 +11,11 @@ import org.kde.kirigami as Kirigami
 // accent colour, tokens that must be read in the text colour. So at rest the
 // icon shows how much context the next request rides on and how much of it
 // is already cached. While the engine works the whole grid shimmers: reading
-// a prompt sends a band of light across it diagonally, writing twinkles every
-// cell at its own step — cached cells quietly, the region under work harder —
-// with the newest token blinking, three together when the slot decodes
-// speculatively. The shimmer does not depend on how full the map is: the
-// icon is busy whenever the engine is. Motion is stepped, ten frames a
+// a prompt sends a band of light across it diagonally, writing sets the
+// filled map shimmering as one moving field, newest tokens brightest, with
+// the newest breathing brighter and larger — three together when the slot
+// decodes speculatively. The shimmer does not depend on how full the map is:
+// the icon is busy whenever the engine is. Motion is stepped, ten frames a
 // second, with fades between frames, and only while a model loads, reads a
 // prompt or writes; with animations off each state is one still frame.
 // The grid is 6×6 when the icon is large enough and 4×4 when it is not.
@@ -59,8 +59,8 @@ Item {
     // 3 the token just written) and `shine` the opacity. The map is the
     // context; the shimmer is the engine: while reading, a band of light
     // crosses the whole grid one cell a frame along its diagonals; while
-    // writing, every cell twinkles at a step of its own, the accent cells
-    // within a small range and the rest over the whole one.
+    // writing, the filled cells shimmer as one moving field that peaks on the
+    // newest, and the newest breathes brighter and larger.
     readonly property var map: {
         var total = n * n;
         var state = new Array(total);
@@ -68,6 +68,7 @@ Item {
         state.fill(0);
         shine.fill(0.15);
         var f = shownFrame;
+        var pulse = 0;
         switch (phase) {
         case "loading": {
             var lit = f % (total + 1);
@@ -94,16 +95,6 @@ Item {
                 state[k2] = k2 < accent ? 2 : 1;
                 shine[k2] = 1;
             }
-            if (phase === "writing") {
-                var on = !motion || Math.floor(frame / 2) % 2 === 0;
-                var run = speculative ? 3 : 1;
-                for (var j = 0; j < run; j++) {
-                    var edge = filled - 1 - j;
-                    if (edge >= 0 && on) {
-                        state[edge] = 3;
-                    }
-                }
-            }
             if (animated && phase !== "ready") {
                 for (var m = 0; m < total; m++) {
                     var x = m % n;
@@ -112,18 +103,31 @@ Item {
                         var near = Math.abs(x + y - frame % (2 * n));
                         shine[m] = near < 2 ? (state[m] === 0 ? 0.45 : 1)
                             : state[m] === 0 ? 0.15 : state[m] === 2 ? 0.55 : 0.7;
-                    } else {
-                        // A different step per cell and frame; the low bits of a hash are enough.
-                        var h = (x * 73856093 ^ y * 19349663 ^ frame * 2654435761) & 0xff;
-                        shine[m] = state[m] === 0 ? (h % 4 === 0 ? 0.35 : 0.15)
-                            : state[m] === 2 ? 0.75 + 0.25 * (h % 12) / 11
-                            : 0.45 + 0.55 * (h % 16) / 15;
+                    } else if (state[m] !== 0) {
+                        // A wave over the filled map: the phase differs by cell, so the
+                        // lit cells shimmer as one moving field rather than at random,
+                        // which the fades between frames would wash out.
+                        var w = (frame + 2 * x + 3 * y) % 12;
+                        var v = 1 - Math.abs(w - 6) / 6;
+                        shine[m] = state[m] === 2 ? 0.7 + 0.3 * v : 0.4 + 0.6 * v;
                     }
                 }
             }
-            for (var b = 0; b < total; b++) {
-                if (state[b] === 3) {
-                    shine[b] = 1;
+            if (phase === "writing") {
+                // The newest token breathes over eight frames, brightest first: the one
+                // cell that says a token just landed. It also scales up with the pulse,
+                // by half the gap at most so it never touches its neighbours.
+                pulse = 1 - (shownFrame % 8) / 7;
+                state[filled - 1] = 3;
+                shine[filled - 1] = 0.35 + 0.65 * pulse;
+                if (speculative) {
+                    for (var j = 1; j < 3; j++) {
+                        var edge = filled - 1 - j;
+                        if (edge >= 0) {
+                            state[edge] = 3;
+                            shine[edge] = 0.5 + 0.5 * pulse;
+                        }
+                    }
                 }
             }
             break;
@@ -131,7 +135,7 @@ Item {
         default:
             break;
         }
-        return { state: state, shine: shine };
+        return { state: state, shine: shine, pulse: pulse };
     }
 
     onPhaseChanged: frame = 0
@@ -168,7 +172,11 @@ Item {
                 : glyph.map.state[k] === 2 ? Kirigami.Theme.highlightColor
                 : Kirigami.Theme.textColor
             opacity: glyph.map.shine[k]
+            scale: glyph.map.state[k] === 3 ? 1 + glyph.gap / glyph.cell * glyph.map.pulse : 1
             Behavior on opacity {
+                NumberAnimation { duration: glyph.motion ? 160 : 0 }
+            }
+            Behavior on scale {
                 NumberAnimation { duration: glyph.motion ? 160 : 0 }
             }
             Behavior on color {
