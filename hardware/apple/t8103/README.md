@@ -131,6 +131,13 @@ to 4,952 MiB after the load, 5,094 at most. Harbor's generation heated
 the die from 76 to 96 °C and took the GPU's mean clock from 1,276 to
 1,106 MHz on the ice pack.
 
+**Verified** (the same session, 18:00–18:38, §4.174): as installed,
+thinking on, Gemma also fixed §15's log reader, verified 986 s after the
+brief, with the die at 89–98 °C and the GPU near 1,140 MHz.
+**Rejected** on this Air, one run each: the assistant head with thinking
+off and a capped tool profile for tool work. Harbor looped on an invalid
+command to the request limit; Relay handed off a syntax error.
+
 Another file, quantization, loader revision or desktop invalidates these.
 
 A different driver, refresh, context, model or foreground breaks the comparison.
