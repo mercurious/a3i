@@ -2,9 +2,9 @@
 
 A Plasma 6 panel widget for a3i: one square icon for the state, a popup with the models and the
 services, and a right-click menu of quick actions. The popup opens with the engine's work drawn
-as a map across its whole width. `install.sh` installs it and, the first time, puts it on the
-panel before the system tray (`--no-widget` skips both); an update leaves the panels as they
-are. `uninstall.sh` removes it. By hand:
+as a map across its whole width. `install.sh` installs it and, the first time, puts it at the
+right end of the panel, after Peek at Desktop (`--no-widget` skips both); an update leaves the
+panels as they are. `uninstall.sh` removes it. By hand:
 
 ```sh
 kpackagetool6 --type Plasma/Applet --install plasmoid/package   # --upgrade after a change
