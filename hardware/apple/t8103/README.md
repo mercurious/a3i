@@ -98,6 +98,11 @@ Fifteen planted strings recalled exactly at every depth asked, 36 of
 tokens and under 52.5 from about 50,000. Back from an unloaded model in
 5.4 s at 32,574 and 4.8 s at 59,505, slots of 650 and 1,092 MiB.
 
+**Shipped 12-21** (§4.171): 32,768 tokens of context under 12 GB, in
+place of 16,384. Verified through this Air's installed units, one short
+request a model: `Unevictable` 4,538 MiB with Gemma loaded, 5,006 with
+Qwen3.5-4B, 441–447 with neither. Qwen3.5-4B was not read to depth.
+
 Another file, quantization, loader revision or desktop invalidates these.
 
 A different driver, refresh, context, model or foreground breaks the comparison.

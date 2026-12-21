@@ -98,7 +98,7 @@ def services(work, ctx=lazy.CTX, save=SAVE):
     slots.mkdir(mode=0o700)
     preset = work / "models.ini"
     models = run.MODELS["small"].parent
-    unit = {"A3I_CTX": str(ctx), "A3I_LAZY": "1", "A3I_HYBRID_MIN_GB": "12"}  # this machine's a3i-llama
+    unit = {"A3I_CTX": str(ctx), "A3I_LAZY": "1", "A3I_HYBRID_MIN_GB": "12"}  # this machine's a3i-llama, at `ctx`
     subprocess.run([PRESETS, models, preset], env={**os.environ, **unit}, check=True)
     gate1.CTL.unlink(missing_ok=True)
     env = {**os.environ, **lazy.ENV, "GGML_VK_PACE_CTL": str(gate1.CTL), "GGML_VK_PACE_BUDGET_US": str(air.BUDGET_US),
