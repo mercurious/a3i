@@ -71,9 +71,8 @@ the backend, instruments or a local CPU calibration. Say so.
    --model small --change budget`. Never pass an archive, invented machine,
    contributor export or profile off as fresh discovery.
 2. To keep private planning files, use a new directory outside the checkout.
-   Use `discover --quantum-loops N` **only** for an existing `cpuprobe calib 2`
-   reading on this machine; omit that option if unknown. Getting a new reading
-   or building missing tools is a separate proposal, not discovery.
+   Use `discover --quantum-loops N` for this machine's `cpuprobe calib 2`
+   reading (2 ms of CPU loop); `run` takes its own.
 
    ```sh
    umask 077
@@ -94,16 +93,13 @@ the backend, instruments or a local CPU calibration. Say so.
    (can stall the desktop), paced and governor routes, memory, load count,
    request/time caps and `stop_on`. Budget: 22 requests, one load; worker change:
    26 requests, two successive loads; one hour including teardown. Ask the
-   owner for this exact comparison and **stop before `run`**. A refusal,
-   another model in use or unavailable dashboard is not a reason to bypass it.
-4. Only with fresh approval: use the [supervised procedure](../../lab/README.md#supervised-calibration)
-   with a new label. The owner runs `python3 -B lab/calibrate.py run
-   "$work/machine.json" "$work/plan.json" LABEL`, opens its printed private
-   dashboard URL in Tern with Reduce Motion on and personally answers the
-   one-use terminal challenge. Never supply it. Keep the dashboard and frame
-   probes visible and serving. Never unload a user's model or reuse a conversation.
-   Stop the whole plan on first fault, halt, OOM, timeout, lost observation,
-   dashboard/identity change, busy installation, breached limit or cancellation.
+   owner for this comparison once, in plain words, and **stop before `run`**.
+4. On the owner's go: `python3 -B lab/calibrate.py run --model small --change budget`
+   ([procedure](../../lab/README.md#supervised-calibration)). One command:
+   it discovers, plans, refuses on a blocker, and starts. Its dashboard is at
+   http://127.0.0.1:18738/. Never unload a user's model or reuse a conversation.
+   The run stops the whole plan on first fault, halt, OOM, timeout, lost observation,
+   identity change, busy installation, breached limit or Ctrl-C.
    Preserve partial evidence; no automatic retry, resume or confound cleanup.
 5. Replay `python3 -B lab/calibrate.py replay lab/results/calibration/LABEL`.
    Report correctness, safety, memory, every failed desktop cell and unknown,

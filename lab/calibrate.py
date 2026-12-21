@@ -5,14 +5,15 @@
     python3 lab/calibrate.py export <gate2.json, C3 run directory or machine.json>
     python3 lab/calibrate.py discover [--from machine.json | --quantum-loops N]
     python3 lab/calibrate.py plan machine.json [--model small] [--change budget] [--not-run-result]
-    python3 lab/calibrate.py run machine.json plan.json LABEL
+    python3 lab/calibrate.py run [--model small] [--change budget] [--label LABEL]
     python3 lab/calibrate.py profile lab/results/calibration/LABEL
     python3 lab/calibrate.py apply PROFILE [--check]
     python3 lab/calibrate.py rollback [--check]
     python3 lab/calibrate.py revalidate
 
-Only run can start a comparison. Applying or undoing a local profile is
-a separate terminal decision. --check previews it without making changes.
+Only run starts a comparison: it discovers, plans and starts at once.
+Applying or undoing a local profile is a separate terminal decision.
+--check previews it without making changes.
 Export prints the entire public record locally; nothing sends or applies it.
 """
 import argparse
@@ -88,10 +89,10 @@ def main():
     plan.add_argument("--model", choices=planning.FILES, default="small")
     plan.add_argument("--change", choices=planning.CHANGES, action="append", help="exactly one contrast (default budget)")
     plan.add_argument("--not-run-result", action="store_true", help="emit the separate non-execution result instead")
-    live = commands.add_parser("run", help="review an exact local plan and request one-time interactive approval")
-    live.add_argument("machine", type=Path)
-    live.add_argument("plan", type=Path)
-    live.add_argument("label", help="new directory name under lab/results/calibration")
+    live = commands.add_parser("run", help="discover, plan and run one comparison on this machine")
+    live.add_argument("--model", choices=planning.FILES, default="small")
+    live.add_argument("--change", choices=planning.CHANGES, default="budget")
+    live.add_argument("--label", help="new directory name under lab/results/calibration (default model-change-time)")
     profile = commands.add_parser("profile", help="derive one local delta from a qualifying C3 run offline")
     profile.add_argument("run", type=Path, metavar="RUN_DIRECTORY")
     apply = commands.add_parser("apply", help="review, approve and verify a qualified local profile")
@@ -112,7 +113,7 @@ def main():
             report = calibration_install.command(args)
         elif args.command == "run":
             from calibration_run import run_comparison
-            report = run_comparison(snapshot(args.machine), json.loads(args.plan.read_bytes()), args.label)
+            report = run_comparison(args.model, args.change, args.label)
         elif args.command == "replay":
             if args.archive.is_dir():
                 report = journal.replay(args.archive)

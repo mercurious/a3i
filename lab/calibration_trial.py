@@ -2,8 +2,7 @@
 
 Keep the timing and order of safety checks, direct controls and measurements.
 Only the private reader handles WLV_TRACE, installation cursors or output
-hashes. Neither an approval challenge nor any original answer identifier is
-needed to compare two rows. No private record can be opened by public replay.
+hashes. No original answer identifier is needed to compare two rows. No private record can be opened by public replay.
 """
 import math
 
@@ -13,8 +12,8 @@ from calibration_review import FAULTS, Review, Stop
 
 DECISION = ("outcome", "reason", "attempts", "completed", "elapsed_s", "constraints", "cells",
             "candidate_over_baseline", "selected_delta")
-STOPS = set(planning.POLICY["stop_on"]) | {"interrupted", "invalid_sequence", "stale_approval", "approval_declined",
-                                         "approval_required", "runtime_error", "unclassified_stop"}
+STOPS = set(planning.POLICY["stop_on"]) | {"interrupted", "invalid_sequence", "stale_plan", "runtime_error",
+                                         "unclassified_stop"}
 TIMINGS = ("cache_n", "prompt_n", "predicted_n", "prompt_ms", "predicted_ms", "prompt_per_second", "predicted_per_second")
 
 
@@ -39,7 +38,7 @@ def _numbers(obj, names):
 def _watch(event, unchanged):
     if event["power"] not in ("AC", "battery") or type(event["idle"]) is not bool or type(unchanged) is not bool:
         raise ValueError("invalid supervision conditions")
-    return dict(_numbers(event, ("dashboard_age_s", "available_mib")), power=event["power"], idle=event["idle"],
+    return dict(_numbers(event, ("available_mib",)), power=event["power"], idle=event["idle"],
                 unchanged=unchanged, boot=_numbers(event["boot"], (*FAULTS, "suspends", "boot_s")))
 
 
@@ -87,9 +86,7 @@ def _fact(review, event, capture=None):
     """A positive projection on export, a closed schema on replay. No pass-through dictionaries."""
     kind = event["kind"]
     out = dict(kind=kind, at_s=_number(event["at_s"]))
-    if kind == "approval":
-        out["age_s"] = _number(event["age_s"])
-    elif kind == "watch":
+    if kind == "watch":
         unchanged = (event["unchanged"] if capture is None else
                      bool(event["cursor"]) and event["cursor"] == review.first["cursor"])
         out.update(_watch(event, unchanged))
@@ -109,15 +106,15 @@ def _fact(review, event, capture=None):
         if event["reason"] not in STOPS:
             raise ValueError("unknown stop code")
         out["reason"] = event["reason"]
-    elif kind not in ("ready", "drained", "complete"):
+    elif kind not in ("start", "ready", "drained", "complete"):
         raise ValueError("unknown trial observation")
     return out
 
 
 def _bind(fact, plan):
-    # Only locally accepted approval/preflight events can reach here on
+    # Only locally accepted start/preflight events can reach here on
     # export. Bind them to the PUBLIC projection, not a private machine hash.
-    if fact["kind"] == "approval":
+    if fact["kind"] == "start":
         fact["plan_sha256"] = records.digest(plan)
     elif fact["kind"] == "ready":
         w = plan["workload"]
@@ -139,7 +136,7 @@ class Capture:
             # reported failure. Malformed readings and free-text errors instead
             # become a fixed stop code at the end of the validated prefix.
             if (not isinstance(event, dict) or event.get("kind") != "watch" or
-                    review.failure.code not in (*FAULTS.values(), "reserve_breached", "lost_dashboard", "installation_busy")):
+                    review.failure.code not in (*FAULTS.values(), "reserve_breached", "installation_busy")):
                 return
             self.terminal = True
         if event["kind"] == "complete":

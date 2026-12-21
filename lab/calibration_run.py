@@ -1,10 +1,11 @@
-"""Live C3 entry, imported only by calibrate.py run MACHINE PLAN LABEL.
+"""Live C3 entry, imported only by calibrate.py run [--model M] [--change C] [--label L].
 
-A fresh output directory and terminal challenge for every invocation. Never
-restart a failed arm. The installed services are passive witnesses only.
+Discovers the machine, plans, and starts at once in a fresh output directory.
+Never restart a failed arm. The installed services are passive witnesses only.
 """
 import contextlib
 import fcntl
+import json
 import hashlib
 from itertools import groupby
 import os
@@ -51,14 +52,13 @@ def identity(machine, plan):
         raise Stop("reserve_breached", "insufficient MemAvailable before load")
 
 
-def observe(kernel, dashboard):
+def observe(kernel):
     import calibration_runtime as runtime
-    age = dashboard.age()
     try:
         cursor = runtime.idle()
     except (RuntimeError, OSError) as exc:
         raise Stop("installation_busy", str(exc)) from exc
-    return dict(boot=kernel.read(), dashboard_age_s=age, cursor=records.digest(cursor), idle=True,
+    return dict(boot=kernel.read(), cursor=records.digest(cursor), idle=True,
                 available_mib=available_mib(), power=discovery.power_source())
 
 
@@ -134,7 +134,7 @@ def execute(machine, plan, private, output, guard):
     guard.log.emit("drained")
 
 
-def supervise(machine, plan, output, dashboard, log):
+def supervise(machine, plan, output, log):
     import gate1
     kernel = Kernel(log.start)
     with tempfile.TemporaryDirectory(prefix="a3i-c3-", dir=os.environ["XDG_RUNTIME_DIR"]) as temp:
@@ -142,15 +142,27 @@ def supervise(machine, plan, output, dashboard, log):
         gate1.CTL = private / "pace"
         with gate1.CTL.open("x+b") as pace:
             pace.truncate(struct.calcsize(gate1.CTL_FORMAT))
-            guard = Guard(log, pace.fileno(), lambda: observe(kernel, dashboard))
+            guard = Guard(log, pace.fileno(), lambda: observe(kernel))
             with guard.supervise():
                 execute(machine, plan, private, output, guard)
 
 
-def run_comparison(machine, plan, label):
+def quantum_loops():
+    """This machine's `cpuprobe calib 2`, from a private build of the probe (a few ms)."""
+    lab = Path(__file__).resolve().parent
+    with tempfile.TemporaryDirectory(prefix="a3i-calib-") as temp:
+        probe = Path(temp) / "cpuprobe"
+        subprocess.run(["gcc", "-O2", "-o", probe, lab / "cpuprobe.c"], check=True)
+        return int(subprocess.run([probe, "calib", "2"], check=True, capture_output=True, text=True).stdout)
+
+
+def run_comparison(model, change, label=None):
+    machine = records.machine(json.loads(json.dumps(discovery.discover(quantum_loops()))))
+    plan = json.loads(json.dumps(planning.plan(machine, model, change)))  # as saved and replayed
+    if plan["blockers"]:
+        raise RuntimeError("plan blocked: " + "; ".join(f"{k}: {v}" for k, v in plan["blockers"].items()))
+    label = label or f"{model}-{change}-{time.strftime('%Y%m%d-%H%M%S')}"
     review = Review(machine, plan)
-    if not sys.stdin.isatty() or not sys.stderr.isatty():
-        raise Stop("approval_required", "owner terminal required; no file or redirected approval")
     if progress.watched() is not None:
         raise Stop("installation_busy", "lab work already in flight")
     os.umask(0o077)
@@ -165,22 +177,12 @@ def run_comparison(machine, plan, label):
               f"{limits['max_elapsed_s'] // 60} min\n"
               "Includes direct unpaced work which can stall the desktop. "
               "No automatic retries, application or installation changes.", file=sys.stderr, flush=True)
-        with calibration_console.dashboard(plan, output) as dashboard:
-            try:
-                approval = calibration_console.approve(dashboard, review.sha, plan["screen"]["approval_s"])
-            except (Stop, KeyboardInterrupt) as exc:
-                reason = exc.code if isinstance(exc, Stop) else "cancellation"
-                with (output / "observations.jsonl").open("x") as stream:
-                    with contextlib.suppress(Stop):
-                        journal.Journal(stream, review).emit("stop", reason=reason)
-                result = review.result()
-                journal.save(output, "result.json", result)
-                return result
+        with calibration_console.dashboard(plan, output):
             with (output / "observations.jsonl").open("x") as stream:
                 log = journal.Journal(stream, review)
-                log.emit("approval", **approval)
+                log.emit("start", plan_sha256=review.sha)
                 try:
-                    supervise(machine, plan, output, dashboard, log)
+                    supervise(machine, plan, output, log)
                     log.emit("complete", completed_at=int(time.time()))
                 except (Exception, KeyboardInterrupt, SystemExit) as exc:
                     # Terminal boundary: journal the first cause, never continue to another arm.

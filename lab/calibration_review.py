@@ -173,7 +173,7 @@ class Review:
         self.sha = verify_plan(machine, plan)
         self.machine, self.plan = machine, plan
         self.first = self.last = self.ready = self.pending = self.failure = self.drained = None
-        self.approved = self.complete = False
+        self.started = self.complete = False
         self.completed_at = None
         self.time = self.attempts = 0
         self.workers, self.rows, self.answers = [], [], {}
@@ -213,8 +213,6 @@ class Review:
             raise Stop("identity_changed", "boot or suspend changed")
         if not e["cursor"] or e["cursor"] != self.first["cursor"] or e["idle"] is not True:
             raise Stop("installation_busy")
-        if number(e["dashboard_age_s"], "dashboard") > self.plan["screen"]["heartbeat_s"]:
-            raise Stop("lost_dashboard")
         if e["power"] not in ("AC", "battery"):
             raise Stop("lost_observation", "power source")
         free = number(e["available_mib"], "available memory")
@@ -232,11 +230,10 @@ class Review:
         limits = self.plan["limits"]
         if kind == "stop":
             raise Stop(event["reason"], event.get("detail", ""))
-        if not self.approved:
-            if (kind != "approval" or event["plan_sha256"] != self.sha or
-                    number(event["age_s"], "approval age") > self.plan["screen"]["approval_s"]):
-                raise Stop("stale_approval")
-            self.approved = True
+        if not self.started:
+            if kind != "start" or event["plan_sha256"] != self.sha:
+                raise Stop("stale_plan", "journal does not start with this plan")
+            self.started = True
             return
         if at >= limits["max_elapsed_s"]:
             raise Stop("elapsed_limit")
@@ -333,7 +330,7 @@ class Review:
             if pairs:
                 gates["power"] = "fail" if any(r[p]["system_w"] > 1 + self.plan["screen"]["noise_fraction"]
                                                 for r in pairs.values() for p in ("prefill", "decode")) else "pass"
-        outcome = "not_run" if not self.approved else "stopped" if failure else "complete"
+        outcome = "not_run" if not self.started else "stopped" if failure else "complete"
         return dict(schema=records.RESULT, plan_sha256=self.sha, outcome=outcome,
                     attempts=self.attempts, completed=len(self.rows), elapsed_s=self.time,
                     loaded_libraries=self.workers or None, model_hashes=self.ready["model_hashes"] if self.ready else None,

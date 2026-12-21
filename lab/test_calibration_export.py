@@ -243,7 +243,7 @@ class SharedTrial(unittest.TestCase):
 
     def test_reject_unsupported_scope_and_executable_or_private_fields(self):
         package = sharing.export(self.run)
-        for field in ("driver", "power", "policy", "setting", "binding", "argument", "approval"):
+        for field in ("driver", "power", "policy", "setting", "binding", "argument", "start"):
             data = copy.deepcopy(package)
             evidence = data["evidence"]
             facts = evidence["observations"]

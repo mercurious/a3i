@@ -800,14 +800,8 @@ $("next").onclick = () => showPage(page + 1);
 
 /* lab/console.py: /state has the run, its rows and readings, and the texts by offset. */
 const lab = { request: "", said: 0, started: 0 };
-const watch = new URLSearchParams(location.search).get("watch");
 async function pollLab() {
-  const query = new URLSearchParams(lab);
-  if (watch) {
-    query.set("watch", watch);
-    query.set("visibility", document.visibilityState);
-  }
-  const s = await (await fetch("/state?" + query)).json();
+  const s = await (await fetch("/state?" + new URLSearchParams(lab))).json();
   if (s.status === "waiting") {
     $("status").textContent = "waiting";
     $("phase").textContent = "waiting for a lab run …";

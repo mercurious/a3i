@@ -161,18 +161,18 @@ shaders, patches, speculative decoding or arbitrary environment options.
 
 ### Owner at the terminal
 
-With separate permission to consider the exact plan, use a fresh label:
+One command, from the owner's terminal:
 
 ```sh
-python3 lab/calibrate.py run machine.json plan.json LABEL
+python3 lab/calibrate.py run [--model small] [--change budget] [--label LABEL]
 ```
 
-1. The controller reconstructs the plan, prints it and its SHA-256, and
-   serves a private `console.py` dashboard on loopback port 18738. Open
-   the printed URL **in Tern** with Reduce Motion on. Keep it visible.
-   Within five minutes the owner must type the exact one-use challenge
-   in the terminal. There is no `--yes`, file approval or resume. The
-   unpaced reference can stall the desktop. Decline to stop before load.
+1. It takes this machine's `cpuprobe calib 2` reading, discovers, plans,
+   refuses with the blockers if there are any, and starts. The label
+   defaults to `<model>-<change>-<time>`. A summary line names the plan
+   file, the delta and the limits; the run's `console.py` dashboard is
+   served at http://127.0.0.1:18738/ while it lasts. No resume. The
+   unpaced reference can stall the desktop. Ctrl-C stops the whole plan.
 2. Both installed units must remain up, idle and using the planned defaults.
    A loaded model or new request stops admission; calibration never
    ejects a user's model or proxies a measurement through the installation.
@@ -182,7 +182,7 @@ python3 lab/calibrate.py run machine.json plan.json LABEL
    slots are staged privately, with no disk cache. The fixed CPU, Vulkan,
    es2gears drain and Wayland probes need the build tools below.
 3. Keep es2gears and the small presentation surface visible. Losing
-   observations, a hidden or stale dashboard, a new GPU fault, halt,
+   observations, a new GPU fault, halt,
    timeout, OOM, exceeded limit or Ctrl-C ends the **whole plan**. The
    supervisor zeros only its private control before stopping its clients.
    It watches through teardown. Inspect the partial evidence; no retry.

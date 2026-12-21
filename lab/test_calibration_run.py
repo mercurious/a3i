@@ -34,7 +34,7 @@ def scenario(change="budget", model="small"):
 
 def health(at):
     boot = dict(boot_s=1000 + at, suspends=0, gpu_halts=4, halt_reports=4, gpu_faults=2, timeouts=2, oom_kills=0)
-    return dict(at_s=at, kind="watch", boot=boot, cursor="unchanged", idle=True, dashboard_age_s=.1,
+    return dict(at_s=at, kind="watch", boot=boot, cursor="unchanged", idle=True,
                 available_mib=40000, power="AC")
 
 
@@ -68,7 +68,7 @@ def reading(plan, step, start, ticks):
 
 def trace(m, p, candidate=2160):
     c, w = m["compatibility"], p["workload"]
-    yield dict(kind="approval", at_s=0, age_s=30, plan_sha256=records.digest(p))
+    yield dict(kind="start", at_s=0, plan_sha256=records.digest(p))
     yield health(0)
     yield dict(kind="ready", at_s=0, model_hashes={f["name"]: f["sha256"] for f in w["files"]},
                compatibility_sha256=records.digest(c), runtime_sha256=p["runtime_sha256"], corpus_sha256=w["corpus"]["sha256"])
@@ -122,7 +122,7 @@ class Comparison(unittest.TestCase):
         for change in ("threads", "batch"):
             self.assertFalse(scenario(change, "small")[1]["run_order"])
 
-    def test_plan_cannot_override_a_cost_or_import_an_approval(self):
+    def test_plan_cannot_override_a_cost_or_start_another_plan(self):
         bad = copy.deepcopy(self.p)
         bad["limits"]["max_elapsed_s"] += 1
         with self.assertRaisesRegex(Stop, "stale_plan"):
@@ -131,10 +131,9 @@ class Comparison(unittest.TestCase):
         bad["candidates"][0]["delta"] = {"shader": "new"}
         with self.assertRaisesRegex(Stop, "stale_plan"):
             verify_plan(self.m, bad)
-        for change in ({"age_s": 301}, {"plan_sha256": "0" * 64}):
-            result = self.result([dict(self.events[0], **change), *self.events[1:]])
-            self.assertEqual(result["reason"], "stale_approval")
-            self.assertEqual(result["attempts"], 0)
+        result = self.result([dict(self.events[0], plan_sha256="0" * 64), *self.events[1:]])
+        self.assertEqual(result["reason"], "stale_plan")
+        self.assertEqual(result["attempts"], 0)
 
     def test_interruption_and_terminal_failures_never_resume(self):
         # One attempted completion is still in flight. Later passing data cannot rescue it.
@@ -149,7 +148,6 @@ class Comparison(unittest.TestCase):
             self.assertEqual((r["attempts"], r["reason"], r["constraints"]["safety"]), (1, code, "fail"))
             self.assertIsNone(r["selected_delta"])
         for event, code in ((dict(kind="stop", at_s=1, reason="cancellation"), "cancellation"),
-                            (dict(health(1), dashboard_age_s=6), "lost_dashboard"),
                             (dict(health(1), idle=False), "installation_busy"),
                             (dict(health(1), cursor="another request"), "installation_busy"),
                             (dict(health(1), available_mib=1023), "reserve_breached"),
@@ -236,7 +234,7 @@ class Supervisor(unittest.TestCase):
             ctl.write(b"x" * 176)
             ctl.flush()
             writer = log.Journal(stream, Review(m, p))
-            writer.emit("approval", plan_sha256=records.digest(p), age_s=1)
+            writer.emit("start", plan_sha256=records.digest(p))
             samples = [health(0), health(0)]
             samples[1]["boot"]["gpu_faults"] += 1
             for sample in samples:

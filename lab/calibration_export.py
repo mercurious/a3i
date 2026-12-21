@@ -95,7 +95,7 @@ def _scope(public, model, change):
     workload.update(corpus=dict(w["corpus"]), desktops=list(w["desktops"]),
                     gate2_bars={k: list(v) for k, v in bars.items()} if bars else None)
     screen = _subset(s, ("primary", "noise_fraction", "presentation", "max_feedback_gap_s", "min_gears_fps_120",
-                         "max_late_prefill_pct_120", "approval_s", "heartbeat_s", "max_health_gap_s", "teardown_watch_s"))
+                         "max_late_prefill_pct_120", "max_health_gap_s", "teardown_watch_s"))
     screen["required_feedback"] = list(s["required_feedback"])
     scope = dict(machine=public, policy_version=plan["policy_version"], policy_sha256=plan["policy_sha256"],
                  public_plan_sha256=records.digest(plan), workload=workload, change=change,

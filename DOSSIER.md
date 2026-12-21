@@ -8517,9 +8517,10 @@ not the hardware compatibility key.
 ### 14.4 C3. Run a bounded comparison
 
 **Implemented for supervised use; no live comparison authorized or
-qualified.** `python3 lab/calibrate.py run machine.json plan.json LABEL`
-requires a new owner decision on the terminal and a visible private
-dashboard. The controller copies the pinned installation into private
+qualified.** `python3 lab/calibrate.py run [--model M] [--change C]`
+discovers, plans and starts in one command, serving its dashboard at
+loopback port 18738 (the typed challenge and the wait for a visible page
+went on 12-20: they kept the owner from starting a run). The controller copies the pinned installation into private
 paths. It never displaces a conversation. The step order, direct controls,
 limits, observation requirements and first-stop rule are part of the
 plan. `replay lab/results/calibration/LABEL` checks the journal and raw
@@ -8540,9 +8541,9 @@ Direct backend timing alone cannot qualify an installation. Reuse
 not by weakening that preview's guards.
 
 1. Show the exact plan, costs and stop rules. Require owner approval for
-   that plan. Recheck its identity, available memory, an idle installation,
-   private ports and the dashboard before load. Never unload a user's model
-   or borrow a conversation. Keep the dashboard open and serving throughout.
+   that plan. Recheck its identity, available memory, an idle installation
+   and private ports before load. Never unload a user's model
+   or borrow a conversation. Serve the dashboard throughout.
 2. Isolate binaries, router, governor, control file, slots and output.
    Use fixed public inputs. Compare equal work, including the relevant
    interactive path and foreground load. Record power, other CPU use,
@@ -8559,7 +8560,7 @@ not by weakening that preview's guards.
    qualifying candidate if even the baseline fails. Never average away
    a failed required cell.
 
-**Exit:** check interruption, stale approval, missing data and terminal
+**Exit:** check interruption, a journal of another plan, missing data and terminal
 faults by replay before asking for a live comparison. A live qualification
 needs fresh permission. Expand one variable at a time to context, CPU
 threads, batch sizes, GPU/hybrid placement and pacing. Exclude kernel

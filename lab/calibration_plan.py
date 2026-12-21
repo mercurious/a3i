@@ -53,7 +53,7 @@ CHANGES = {
     "batch": ("ub", 3072, "Can Inkling split its 3393-token read to relieve the 10 GiB compute reservation? §4.46, §4.51."),
     "placement": ("ngl", 0, "Do host weights protect Gemma's scrolling frames at 65536? §4.16, §4.51. Generation may slow."),
 }
-SCREEN = dict(approval_s=300, heartbeat_s=5, max_health_gap_s=6, teardown_watch_s=3,
+SCREEN = dict(max_health_gap_s=6, teardown_watch_s=3,
               primary="wall_ms", noise_fraction=0.07, presentation="wp_presentation",
               required_feedback=["HW_CLOCK", "HW_COMPLETION"], max_feedback_gap_s=1,
               private_ports=dict(router=18733, foreground=18734, governor=18735, dashboard=18738),
@@ -75,7 +75,7 @@ POLICY = dict(version="gate2-screen-v2", references=REFERENCES, preemption=lab_c
                             queue="LOW", heavy_graphs=True, offload_min_batch=512),
               changes=CHANGES, screen=SCREEN, rounds=2, desktops=["clean", "scroll"],
               stop_on=["new_gpu_fault", "new_gpu_halt", "timeout", "oom", "lost_observation",
-                       "lost_dashboard", "identity_changed", "installation_busy", "reserve_breached",
+                       "identity_changed", "installation_busy", "reserve_breached",
                        "request_limit", "elapsed_limit", "incorrect_work", "cancellation"])
 
 
@@ -268,8 +268,7 @@ def plan(machine, model="small", change="budget"):
                     "Do the effective installed settings, corpus, model hashes and loaded libraries match?",
                     "Does the measured working set leave the reserve, including peak allocations?",
                     "Which presentation deadlines did updates reach? Gate 2 windows alone cannot answer.",
-                ], before_run=["Resolve blockers. Open the private console in Tern and keep it visible.",
-                               "Obtain owner approval for this exact plan, including the direct off control.",
+                ], before_run=["Resolve blockers. The private console is served while the run lasts.",
                                "Recheck identity, preemption, memory, display, idle installation and isolated ports.",
                                "Verify weights, stage private binaries, build fixed frame and CPU/GPU probes.",
                                "Warm up each arm. Measure through the private governor and direct controls."])
