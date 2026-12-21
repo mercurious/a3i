@@ -68,7 +68,7 @@ POLICY = dict(version="gate2-screen-v2", references=REFERENCES, preemption=lab_c
               files=FILES, prompt_chars=lab_config.PROMPT_CHARS, decode_tokens=lab_config.DECODE_TOKENS,
               # results/parity/asahi.json and results/bench/tune-qwen38.json, not the Air source corpus.
               prompt_tokens=dict(small=6792, mid=3393, qwen4=3046, qwen38=3046),
-              min_gib=dict(small=7, mid=28, qwen4=56, qwen38=56), contexts=[(28, 65536), (12, 32768), (0, 16384)],
+              min_gib=dict(small=7, mid=28, qwen4=56, qwen38=56), contexts=[(28, 65536), (0, 32768)],
               hybrid_gib=12, buffers_mib=BUFFERS, reserve_mib=1024, max_elapsed_s=3600,
               late_ms={60: 25, 120: 12.5}, screen_idle_s=0,
               baseline=dict(budget_us=lab_config.ACTIVE_BUDGET_US, gap_us=0, idle_s=10, idle_budget_us=16000,
@@ -123,7 +123,9 @@ def baseline(c, size):
                          tb=max(1, p // 2) if p else None)
     elif hybrid is False:
         placement = dict(ngl=-1)
-    return dict(POLICY["baseline"], context=context, placement=placement, requested_hk_sysmem_mib=heap,
+    # install.sh's A3I_LAZY=1 under 12 GiB: [*] lazy-mode = on (DOSSIER.md 4.168).
+    lazy = visible is not None and visible < 12
+    return dict(POLICY["baseline"], context=context, placement=placement, requested_hk_sysmem_mib=heap, lazy=lazy,
                 source="install.sh, systemd/a3i-llama.service, systemd/a3i-presets, governor/README.md",
                 scope="shipped defaults; effective installation not verified")
 

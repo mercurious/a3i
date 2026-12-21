@@ -46,6 +46,13 @@ class Admission(unittest.TestCase):
         for changed in (dict(config, context=32768), dict(config, placement=dict(config["placement"], ub=3072))):
             with self.assertRaises(RuntimeError):
                 runtime._worker_args(args, root, changed, name, model, slots)
+        # Under 12 GiB the installed worker reads lookup tables lazily; neither side may differ alone.
+        lazy = dict(config, lazy=True)
+        self.assertEqual(runtime._worker_args(args + ["--lazy-mode", "on"], root, lazy, name, model, slots),
+                         int(args[args.index("--port") + 1]))
+        for one_sided in ((args, lazy), (args + ["--lazy-mode", "on"], config), (args + ["--lazy-mode", "off"], lazy)):
+            with self.assertRaises(RuntimeError):
+                runtime._worker_args(one_sided[0], root, one_sided[1], name, model, slots)
 
 
 if __name__ == "__main__":

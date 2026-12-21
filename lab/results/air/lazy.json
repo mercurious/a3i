@@ -1,0 +1,706 @@
+{
+ "taken": "2026-12-21 14:51",
+ "kernel": "7.3.8-dpalt8.asahi.fc45.aarch64+16k",
+ "driver": {
+  "driverVersion": "26.3.2",
+  "deviceName": "Apple M1 (G13G B1)",
+  "driverName": "Honeykrisp",
+  "driverInfo": "Mesa 26.3.2"
+ },
+ "boot": {
+  "boot_s": 2568,
+  "suspended_s": 0,
+  "suspends": 0,
+  "gpu_halts": 0,
+  "oom_kills": 0
+ },
+ "ac": true,
+ "ctx": 16384,
+ "budget_us": 8000,
+ "hk_sysmem": 5895413760,
+ "env": {
+  "GGML_VK_QUEUE_PRIORITY_LOW": "1",
+  "GGML_OP_OFFLOAD_MIN_BATCH": "512"
+ },
+ "args": [
+  "-c",
+  "16384",
+  "-lv",
+  "4"
+ ],
+ "prompt_chars": 24000,
+ "generate": 64,
+ "models": {
+  "small": {
+   "shipped": {
+    "before": {
+     "MemAvailable": 3551,
+     "MemFree": 446,
+     "Cached": 4612,
+     "Shmem": 572,
+     "AnonPages": 1803,
+     "SwapFree": 7307,
+     "pswpin": 17978,
+     "pswpout": 302909
+    },
+    "loader": {
+     "lines": [
+      "srv    load_model: loading model '/home/dave/models/gemma-4-E4B_q4_0-it.gguf'",
+      "srv    load_model: local path '/home/dave/models/gemma-4-E4B_q4_0-it.gguf'",
+      "load_tensors: loading model tensors, this can take a while... (load_mode = none)",
+      "load_tensors:          CPU model buffer size =  2205.00 MiB",
+      "load_tensors:      Vulkan0 model buffer size =  2696.04 MiB",
+      "load_tensors:  Vulkan_Host model buffer size =   525.00 MiB",
+      "llama_context: Vulkan_Host  output buffer size =     1.00 MiB",
+      "llama_kv_cache:    Vulkan0 KV buffer size =   256.00 MiB",
+      "llama_kv_cache: size =  256.00 MiB ( 16384 cells,   4 layers,  1/1 seqs), K (f16):  128.00 MiB, V (f16):  128.00 MiB",
+      "llama_kv_cache:    Vulkan0 KV buffer size =    40.00 MiB",
+      "llama_kv_cache: size =   40.00 MiB (  1024 cells,  20 layers,  1/1 seqs), K (f16):   20.00 MiB, V (f16):   20.00 MiB",
+      "sched_reserve:    Vulkan0 compute buffer size =   140.06 MiB",
+      "sched_reserve: Vulkan_Host compute buffer size =    58.23 MiB",
+      "srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'",
+      "slot   load_model: id  0 | task -1 | new slot, n_ctx = 16384",
+      "srv    load_model: prompt cache is enabled, size limit: 8192 MiB",
+      "srv    load_model: use `--cache-ram 0` to disable the prompt cache",
+      "srv    load_model: for more info see https://github.com/ggml-org/llama.cpp/pull/16391",
+      "srv    load_model: context checkpoints enabled, max = 32, min spacing = 8192"
+     ],
+     "reserved_mib": 5921.33
+    },
+    "libraries": {
+     "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "e793c6876146cc64625183d53b081610629734f6b41919fb1f0f66311e38cf86",
+     "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837"
+    },
+    "loaded": {
+     "system": {
+      "MemAvailable": 952,
+      "MemFree": 1152,
+      "Cached": 4928,
+      "Shmem": 4340,
+      "AnonPages": 760,
+      "SwapFree": 4268,
+      "pswpin": 25470,
+      "pswpout": 500960
+     },
+     "server": {
+      "VmRSS": 90,
+      "RssAnon": 39,
+      "RssFile": 51,
+      "RssShmem": 0,
+      "VmSwap": 2295,
+      "minflt": 206367,
+      "majflt": 3086
+     }
+    },
+    "read": {
+     "timings": {
+      "prompt_n": 6425,
+      "prompt_ms": 53129.616,
+      "prompt_per_second": 120.9306688759053,
+      "predicted_n": 1,
+      "predicted_ms": 0.001,
+      "predicted_per_second": 0.0
+     },
+     "token_count": 1,
+     "tokens_sha256": "add6b8afe847d6f4e3797572f7981f7a3c1e9dc52a00288074235425465a64f5",
+     "wall_s": 53.27,
+     "server_cpu_s": 19.94,
+     "other_cpu_cores": 0.58,
+     "minflt": 11481,
+     "majflt": 4510,
+     "fps": {
+      "reading": [
+       59.94,
+       59.988,
+       60.0,
+       59.988,
+       59.809,
+       59.2,
+       60.0,
+       59.797,
+       59.0,
+       59.211
+      ],
+      "generating": []
+     },
+     "power": {
+      "reading": {
+       "Total System Power": 23.51,
+       "AC Input Power": 22.77,
+       "Heatpipe Power": 14.97,
+       "NAND Flash Temperature C": 40.45,
+       "Battery Hotspot C": 30.01,
+       "Charge Regulator Temp C": 43.74,
+       "WiFi/BT Module Temp C": 41.41,
+       "Backlight apple-panel-bl %": 100.0,
+       "gpu": {
+        "off": 0.0172,
+        "mhz_share": {
+         "396": 0.0007,
+         "528": 0.0001,
+         "720": 0.0,
+         "924": 0.0003,
+         "1128": 0.0004,
+         "1278": 0.9813
+        },
+        "mean_mhz_on": 1277.2,
+        "gpu_w": 8.78,
+        "die_c": 69.976,
+        "seconds": 52.75
+       },
+       "samples": 209
+      },
+      "generating": {
+       "Total System Power": 23.63,
+       "AC Input Power": 21.14,
+       "Heatpipe Power": 15.75,
+       "NAND Flash Temperature C": 42.81,
+       "Battery Hotspot C": 30.5,
+       "Charge Regulator Temp C": 44.77,
+       "WiFi/BT Module Temp C": 42.73,
+       "Backlight apple-panel-bl %": 100.0,
+       "samples": 1
+      }
+     },
+     "system": {
+      "MemAvailable": 484,
+      "MemFree": 715,
+      "Cached": 5211,
+      "Shmem": 4684,
+      "AnonPages": 883,
+      "SwapFree": 4164,
+      "pswpin": 52176,
+      "pswpout": 505138
+     },
+     "server": {
+      "VmRSS": 115,
+      "RssAnon": 69,
+      "RssFile": 45,
+      "RssShmem": 0,
+      "VmSwap": 2320,
+      "minflt": 218123,
+      "majflt": 13088
+     }
+    },
+    "answer": {
+     "timings": {
+      "prompt_n": 6425,
+      "prompt_ms": 52637.196,
+      "prompt_per_second": 122.06197305798736,
+      "predicted_n": 64,
+      "predicted_ms": 5100.857,
+      "predicted_per_second": 12.35086574667747
+     },
+     "token_count": 64,
+     "tokens_sha256": "cd427870ba364660d6bddb2f35c928d47c0b958bc9a08a29ce7076c8d3bd59d1",
+     "wall_s": 58.21,
+     "server_cpu_s": 21.51,
+     "other_cpu_cores": 0.54,
+     "minflt": 6088,
+     "majflt": 7512,
+     "fps": {
+      "reading": [
+       58.824,
+       59.398,
+       60.0,
+       59.988,
+       59.422,
+       59.797,
+       60.0,
+       59.41,
+       59.797,
+       60.188
+      ],
+      "generating": []
+     },
+     "power": {
+      "reading": {
+       "Total System Power": 23.93,
+       "AC Input Power": 23.18,
+       "Heatpipe Power": 15.26,
+       "NAND Flash Temperature C": 45.0,
+       "Battery Hotspot C": 31.15,
+       "Charge Regulator Temp C": 46.12,
+       "WiFi/BT Module Temp C": 44.2,
+       "Backlight apple-panel-bl %": 100.0,
+       "gpu": {
+        "off": 0.0181,
+        "mhz_share": {
+         "396": 0.0022,
+         "528": 0.0,
+         "720": 0.0,
+         "924": 0.0001,
+         "1128": 0.0001,
+         "1278": 0.9795
+        },
+        "mean_mhz_on": 1276.0,
+        "gpu_w": 8.95,
+        "die_c": 78.716,
+        "seconds": 52.45
+       },
+       "samples": 208
+      },
+      "generating": {
+       "Total System Power": 22.88,
+       "AC Input Power": 23.43,
+       "Heatpipe Power": 14.73,
+       "NAND Flash Temperature C": 46.98,
+       "Battery Hotspot C": 31.94,
+       "Charge Regulator Temp C": 47.39,
+       "WiFi/BT Module Temp C": 45.45,
+       "Backlight apple-panel-bl %": 100.0,
+       "gpu": {
+        "off": 0.0207,
+        "mhz_share": {
+         "396": 0.001,
+         "528": 0.0,
+         "720": 0.0,
+         "924": 0.0,
+         "1128": 0.0,
+         "1278": 0.9784
+        },
+        "mean_mhz_on": 1277.1,
+        "gpu_w": 8.26,
+        "die_c": 76.722,
+        "seconds": 5.31
+       },
+       "samples": 22
+      }
+     },
+     "system": {
+      "MemAvailable": 387,
+      "MemFree": 560,
+      "Cached": 5198,
+      "Shmem": 4554,
+      "AnonPages": 1030,
+      "SwapFree": 4281,
+      "pswpin": 65296,
+      "pswpout": 507119
+     },
+     "server": {
+      "VmRSS": 217,
+      "RssAnon": 185,
+      "RssFile": 31,
+      "RssShmem": 0,
+      "VmSwap": 2205,
+      "minflt": 224214,
+      "majflt": 20600
+     }
+    },
+    "after": {
+     "MemAvailable": 4536,
+     "MemFree": 4597,
+     "Cached": 1442,
+     "Shmem": 574,
+     "AnonPages": 739,
+     "SwapFree": 6501,
+     "pswpin": 66529,
+     "pswpout": 507766
+    }
+   },
+   "on": {
+    "before": {
+     "MemAvailable": 4536,
+     "MemFree": 4597,
+     "Cached": 1442,
+     "Shmem": 574,
+     "AnonPages": 739,
+     "SwapFree": 6501,
+     "pswpin": 66532,
+     "pswpout": 507766
+    },
+    "loader": {
+     "lines": [
+      "srv    load_model: loading model '/home/dave/models/gemma-4-E4B_q4_0-it.gguf'",
+      "srv    load_model: local path '/home/dave/models/gemma-4-E4B_q4_0-it.gguf'",
+      "load_tensors: loading model tensors, this can take a while... (load_mode = none)",
+      "add: tensor per_layer_token_embd.weight (size = 2205 MiB) lazy read enabled",
+      "load_tensors: enabling prefetch for 'per_layer_token_embd.weight'",
+      "load_tensors:      Vulkan0 model buffer size =  2696.04 MiB",
+      "load_tensors:  Vulkan_Host model buffer size =   525.00 MiB",
+      "load_tensors:   CPU_Mapped model buffer size =  2205.00 MiB",
+      "llama_context: Vulkan_Host  output buffer size =     1.00 MiB",
+      "llama_kv_cache:    Vulkan0 KV buffer size =   256.00 MiB",
+      "llama_kv_cache: size =  256.00 MiB ( 16384 cells,   4 layers,  1/1 seqs), K (f16):  128.00 MiB, V (f16):  128.00 MiB",
+      "llama_kv_cache:    Vulkan0 KV buffer size =    40.00 MiB",
+      "llama_kv_cache: size =   40.00 MiB (  1024 cells,  20 layers,  1/1 seqs), K (f16):   20.00 MiB, V (f16):   20.00 MiB",
+      "sched_reserve:    Vulkan0 compute buffer size =   140.06 MiB",
+      "sched_reserve: Vulkan_Host compute buffer size =    58.23 MiB",
+      "srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'",
+      "slot   load_model: id  0 | task -1 | new slot, n_ctx = 16384",
+      "srv    load_model: prompt cache is enabled, size limit: 8192 MiB",
+      "srv    load_model: use `--cache-ram 0` to disable the prompt cache",
+      "srv    load_model: for more info see https://github.com/ggml-org/llama.cpp/pull/16391",
+      "srv    load_model: context checkpoints enabled, max = 32, min spacing = 8192"
+     ],
+     "reserved_mib": 5921.33
+    },
+    "libraries": {
+     "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "e793c6876146cc64625183d53b081610629734f6b41919fb1f0f66311e38cf86",
+     "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837"
+    },
+    "loaded": {
+     "system": {
+      "MemAvailable": 839,
+      "MemFree": 1102,
+      "Cached": 4845,
+      "Shmem": 4378,
+      "AnonPages": 859,
+      "SwapFree": 6493,
+      "pswpin": 67663,
+      "pswpout": 508309
+     },
+     "server": {
+      "VmRSS": 178,
+      "RssAnon": 117,
+      "RssFile": 60,
+      "RssShmem": 0,
+      "VmSwap": 11,
+      "minflt": 68878,
+      "majflt": 133
+     }
+    },
+    "read": {
+     "timings": {
+      "prompt_n": 6425,
+      "prompt_ms": 52525.569,
+      "prompt_per_second": 122.32137837478732,
+      "predicted_n": 1,
+      "predicted_ms": 0.001,
+      "predicted_per_second": 0.0
+     },
+     "token_count": 1,
+     "tokens_sha256": "add6b8afe847d6f4e3797572f7981f7a3c1e9dc52a00288074235425465a64f5",
+     "wall_s": 52.59,
+     "server_cpu_s": 19.65,
+     "other_cpu_cores": 0.62,
+     "minflt": 15676,
+     "majflt": 268,
+     "fps": {
+      "reading": [
+       59.809,
+       60.0,
+       59.809,
+       59.797,
+       60.188,
+       59.432,
+       60.0,
+       60.0,
+       60.0,
+       60.2
+      ],
+      "generating": []
+     },
+     "power": {
+      "reading": {
+       "Total System Power": 24.42,
+       "AC Input Power": 23.49,
+       "Heatpipe Power": 15.24,
+       "NAND Flash Temperature C": 48.52,
+       "Battery Hotspot C": 32.96,
+       "Charge Regulator Temp C": 48.44,
+       "WiFi/BT Module Temp C": 46.94,
+       "Backlight apple-panel-bl %": 100.0,
+       "gpu": {
+        "off": 0.0141,
+        "mhz_share": {
+         "396": 0.0005,
+         "528": 0.0,
+         "720": 0.0001,
+         "924": 0.0001,
+         "1128": 0.0004,
+         "1278": 0.9847
+        },
+        "mean_mhz_on": 1277.4,
+        "gpu_w": 9.07,
+        "die_c": 83.281,
+        "seconds": 52.46
+       },
+       "samples": 208
+      },
+      "generating": {}
+     },
+     "system": {
+      "MemAvailable": 429,
+      "MemFree": 625,
+      "Cached": 5120,
+      "Shmem": 4524,
+      "AnonPages": 909,
+      "SwapFree": 6459,
+      "pswpin": 68094,
+      "pswpout": 508309
+     },
+     "server": {
+      "VmRSS": 231,
+      "RssAnon": 162,
+      "RssFile": 69,
+      "RssShmem": 0,
+      "VmSwap": 19,
+      "minflt": 84554,
+      "majflt": 401
+     }
+    },
+    "answer": {
+     "timings": {
+      "prompt_n": 6425,
+      "prompt_ms": 52262.162,
+      "prompt_per_second": 122.93789147107998,
+      "predicted_n": 64,
+      "predicted_ms": 5166.305,
+      "predicted_per_second": 12.19440199523644
+     },
+     "token_count": 64,
+     "tokens_sha256": "cd427870ba364660d6bddb2f35c928d47c0b958bc9a08a29ce7076c8d3bd59d1",
+     "wall_s": 57.51,
+     "server_cpu_s": 21.78,
+     "other_cpu_cores": 0.55,
+     "minflt": 9533,
+     "majflt": 372,
+     "fps": {
+      "reading": [
+       60.016,
+       60.2,
+       60.0,
+       59.817,
+       60.0,
+       60.0,
+       60.2,
+       60.0,
+       59.817
+      ],
+      "generating": []
+     },
+     "power": {
+      "reading": {
+       "Total System Power": 24.24,
+       "AC Input Power": 23.64,
+       "Heatpipe Power": 15.7,
+       "NAND Flash Temperature C": 50.45,
+       "Battery Hotspot C": 34.33,
+       "Charge Regulator Temp C": 49.92,
+       "WiFi/BT Module Temp C": 48.46,
+       "Backlight apple-panel-bl %": 100.0,
+       "gpu": {
+        "off": 0.0114,
+        "mhz_share": {
+         "396": 0.0006,
+         "528": 0.0001,
+         "720": 0.0,
+         "924": 0.008,
+         "1128": 0.0083,
+         "1278": 0.9716
+        },
+        "mean_mhz_on": 1273.3,
+        "gpu_w": 9.16,
+        "die_c": 85.464,
+        "seconds": 52.18
+       },
+       "samples": 207
+      },
+      "generating": {
+       "Total System Power": 23.89,
+       "AC Input Power": 24.18,
+       "Heatpipe Power": 15.42,
+       "NAND Flash Temperature C": 51.39,
+       "Battery Hotspot C": 35.02,
+       "Charge Regulator Temp C": 50.66,
+       "WiFi/BT Module Temp C": 49.17,
+       "Backlight apple-panel-bl %": 100.0,
+       "gpu": {
+        "off": 0.0145,
+        "mhz_share": {
+         "396": 0.0009,
+         "528": 0.0,
+         "720": 0.0,
+         "924": 0.0,
+         "1128": 0.0,
+         "1278": 0.9846
+        },
+        "mean_mhz_on": 1277.2,
+        "gpu_w": 8.42,
+        "die_c": 83.119,
+        "seconds": 4.8
+       },
+       "samples": 20
+      }
+     },
+     "system": {
+      "MemAvailable": 616,
+      "MemFree": 623,
+      "Cached": 5431,
+      "Shmem": 4502,
+      "AnonPages": 802,
+      "SwapFree": 6380,
+      "pswpin": 68429,
+      "pswpout": 509163
+     },
+     "server": {
+      "VmRSS": 223,
+      "RssAnon": 164,
+      "RssFile": 59,
+      "RssShmem": 0,
+      "VmSwap": 17,
+      "minflt": 94087,
+      "majflt": 773
+     }
+    },
+    "after": {
+     "MemAvailable": 4648,
+     "MemFree": 4485,
+     "Cached": 1623,
+     "Shmem": 523,
+     "AnonPages": 606,
+     "SwapFree": 6380,
+     "pswpin": 68431,
+     "pswpout": 509163
+    }
+   }
+  },
+  "qwen": {
+   "ledger": {
+    "before": {
+     "MemAvailable": 4648,
+     "MemFree": 4485,
+     "Cached": 1623,
+     "Shmem": 523,
+     "AnonPages": 606,
+     "SwapFree": 6380,
+     "pswpin": 68431,
+     "pswpout": 509163
+    },
+    "loader": {
+     "lines": [
+      "srv    load_model: loading model '/home/dave/models/Qwen_Qwen3.5-4B-Q4_K_M.gguf'",
+      "srv    load_model: local path '/home/dave/models/Qwen_Qwen3.5-4B-Q4_K_M.gguf'",
+      "load_tensors: loading model tensors, this can take a while... (load_mode = none)",
+      "load_tensors:      Vulkan0 model buffer size =  2740.75 MiB",
+      "load_tensors:  Vulkan_Host model buffer size =   497.33 MiB",
+      "llama_context: Vulkan_Host  output buffer size =     0.95 MiB",
+      "llama_kv_cache:    Vulkan0 KV buffer size =   512.00 MiB",
+      "llama_kv_cache: size =  512.00 MiB ( 16384 cells,   8 layers,  1/1 seqs), K (f16):  256.00 MiB, V (f16):  256.00 MiB",
+      "llama_memory_recurrent:    Vulkan0 RS buffer size =    50.25 MiB",
+      "sched_reserve:    Vulkan0 compute buffer size =    90.02 MiB",
+      "sched_reserve: Vulkan_Host compute buffer size =    36.13 MiB",
+      "srv    load_model: speculative decoding will use checkpoints",
+      "srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'",
+      "slot   load_model: id  0 | task -1 | new slot, n_ctx = 16384",
+      "srv    load_model: prompt cache is enabled, size limit: 8192 MiB",
+      "srv    load_model: use `--cache-ram 0` to disable the prompt cache",
+      "srv    load_model: for more info see https://github.com/ggml-org/llama.cpp/pull/16391",
+      "srv    load_model: context checkpoints enabled, max = 32, min spacing = 8192"
+     ],
+     "reserved_mib": 3927.43
+    },
+    "libraries": {
+     "/usr/lib64/libvulkan_asahi.so": "9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+     "/home/dave/a3i/lab/llama-paced/bin/libggml-vulkan.so": "e793c6876146cc64625183d53b081610629734f6b41919fb1f0f66311e38cf86"
+    },
+    "loaded": {
+     "system": {
+      "MemAvailable": 825,
+      "MemFree": 1040,
+      "Cached": 5100,
+      "Shmem": 4535,
+      "AnonPages": 692,
+      "SwapFree": 6380,
+      "pswpin": 68439,
+      "pswpout": 510655
+     },
+     "server": {
+      "VmRSS": 167,
+      "RssAnon": 102,
+      "RssFile": 64,
+      "RssShmem": 0,
+      "VmSwap": 0,
+      "minflt": 80052,
+      "majflt": 101
+     }
+    },
+    "read": {
+     "timings": {
+      "prompt_n": 5,
+      "prompt_ms": 309.51,
+      "prompt_per_second": 16.154566896061517,
+      "predicted_n": 1,
+      "predicted_ms": 0.001,
+      "predicted_per_second": 0.0
+     },
+     "token_count": 1,
+     "tokens_sha256": "d16896e31f1232b5782cf76e89d9e0163511a573e484eb6d6d0f750d25723574",
+     "wall_s": 0.32,
+     "server_cpu_s": 0.13,
+     "other_cpu_cores": 0.82,
+     "minflt": 1553,
+     "majflt": 0,
+     "fps": {
+      "reading": [],
+      "generating": []
+     },
+     "power": {
+      "reading": {
+       "Total System Power": 14.09,
+       "AC Input Power": 17.4,
+       "Heatpipe Power": 6.64,
+       "NAND Flash Temperature C": 52.31,
+       "Battery Hotspot C": 35.3,
+       "Charge Regulator Temp C": 49.57,
+       "WiFi/BT Module Temp C": 49.57,
+       "Backlight apple-panel-bl %": 100.0,
+       "samples": 1
+      },
+      "generating": {}
+     },
+     "system": {
+      "MemAvailable": 643,
+      "MemFree": 812,
+      "Cached": 5193,
+      "Shmem": 4538,
+      "AnonPages": 762,
+      "SwapFree": 6381,
+      "pswpin": 68649,
+      "pswpout": 510655
+     },
+     "server": {
+      "VmRSS": 221,
+      "RssAnon": 161,
+      "RssFile": 60,
+      "RssShmem": 0,
+      "VmSwap": 0,
+      "minflt": 85201,
+      "majflt": 102
+     }
+    },
+    "after": {
+     "MemAvailable": 4690,
+     "MemFree": 4462,
+     "Cached": 1689,
+     "Shmem": 525,
+     "AnonPages": 556,
+     "SwapFree": 6342,
+     "pswpin": 68685,
+     "pswpout": 511459
+    }
+   }
+  }
+ },
+ "boot_after": {
+  "boot_s": 2830,
+  "suspended_s": 0,
+  "suspends": 0,
+  "gpu_halts": 0,
+  "oom_kills": 0
+ },
+ "verdict": {
+  "pass": true,
+  "bars": {
+   "returned_mib": 1536,
+   "speed": 0.93
+  },
+  "cases": {
+   "returned_mib": 2182,
+   "same_ids": true,
+   "prompt_speed": 1.007,
+   "generation_speed": 0.987
+  }
+ }
+}

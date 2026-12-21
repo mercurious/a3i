@@ -10,7 +10,7 @@ watch and judge. Its run approval is spent too; §15 is a record, not permission
 [MiLE: the next sprint](#16-model-in-the-loop-engineering) (§16). Start offline.
 
 2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536; §4.54–§4.57, agent sessions and Qwen3.8 on both boots; §13, B6–B9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
-Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
+Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14, §4.19, §4.160 and §4.167–§4.171 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
 
 ## 1. Verdict
 
@@ -3190,7 +3190,7 @@ Projected Vulkan + host buffers in GiB, f16 / `q8_0`, not peak system memory:
   that request. Qwen4 kept 98% of its 8,000-token generation speed at
   60,000; cutting off its long sessions to address Gemma would lose that use.
 - **Keep the 12 and 28 GiB visible-RAM boundaries, not a new fit claim.**
-  Below 12 the installer sets 16,384; at 12 to under 28 it sets 32,768.
+  Below 12 the installer sets 16,384 (to 12-21: §4.171); at 12 to under 28 it sets 32,768.
   The Air needed a larger heap even at 16,384 and the gates ran at 8,192
   (§4.14, §4.19). On Gemma, doubling 16,384 to 32,768 costs another 288 MiB
   of projected f16 buffers. No depth ladder on a smaller Mac supports

@@ -22,6 +22,8 @@ Set here, so that the gates stay as they ran on the M1 Max:
   the mid model's prompt and generation lengths; the mid model does not fit in 8 GB.
 - HK_SYSMEM is 3/4 of RAM, as install.sh sets it for the service: under Honeykrisp's half neither
   model loads.
+- `--lazy-mode on` for every server, as install.sh sets it for the service under 12 GB of RAM since
+  12-21 (A3I_LAZY, DOSSIER.md section 4.168). The gates of 12-10 and 12-13 ran without it.
 - The budget of the paced and governor rows is the shipped one, BUDGET_US (8 ms since 12-12), not
   gate2.py's 3 ms. The 12-10 run, at 3 ms and before the tile patch, is in results/air/2026-12-10/.
 
@@ -55,6 +57,7 @@ gate2.ROWS = [(name, gate2.PATTERN if name == "paced" else pattern, stream) for 
 with open("/proc/meminfo") as f:
     MEM_KIB = int(next(line for line in f if line.startswith("MemTotal:")).split()[1])
 os.environ.setdefault("HK_SYSMEM", str(lab_config.heap_request(MEM_KIB * 1024)))
+gate1.SERVER_ARGS = {key: ["--lazy-mode", "on"] for key in gate1.PROMPT_CHARS}
 
 TURNS_ROUNDS = 3
 TURNS_WAYS = [("off", (0, 0, 0)), ("governor", None)]

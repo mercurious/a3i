@@ -41,6 +41,70 @@ beside Chromium. A persistent ratio below 90% would contradict an order-only
 explanation; pairs were within 3%. No SoC temperature reading proves heat.
 This does not reverse either failure.
 
+## Where do the 8 GB go?
+
+12-21, `7.3.8-dpalt8`, Mesa 26.3.2 (ICD `9db58d81…`), b13019 `7f6ead1`.
+A [header reading](../../../lab/results/air/2026-12-21-layout.txt) and
+an archived load log; no model run ([DOSSIER.md](../../../DOSSIER.md) §4.167).
+
+**Verified.** Gemma E4B q4_0 (`676c3507…`) at 16,384 with `-ngl -1`
+reserves 5,921 MiB of 7,496 visible: 2,205 a per-layer lookup table
+held in RAM, the tied embedding twice (525 + 525), 2,171 products,
+296 KV, 199 compute. Device-local heap by `vulkaninfo`: 3.66 GiB;
+the service requests 5,622 MiB. Not a reading of resident memory.
+
+**Derived.** 256 MiB of f16 KV for 16,384 cells is 16 KiB a token:
+65,536 reserves 768 MiB more than 16,384.
+
+**Verified** ([12-21 14:51](../../../lab/results/air/lazy.json), backend
+`e793c687…`, AC, no browser, one run, the lazy arm second; §4.168).
+With `--lazy-mode on`, which a3i sets under 12 GB since 12-21 (`A3I_LAZY`), the
+server holds 2,182 MiB less (resident plus swapped), gives the same 64
+greedy ids and reads and generates at 100.7% and 98.7% of the shipped
+arm: 121–123 and 12.2–12.4 t/s at 16,384 through the governor at 8 ms,
+es2gears ≥58.8 FPS reading. As shipped the table was in swap, not RAM:
+the load wrote 3,095 MiB to the swap file, against 8. `MemAvailable`
+was 387–952 MiB in both arms. Qwen3.5-4B Q4_K_M at 16,384 reserves
+3,927 MiB, all through Vulkan, 32 KiB a token of window.
+
+**Verified** ([12-21 15:14](../../../lab/results/air/decode.json), §4.169,
+one run). What a server reserves through Vulkan is unevictable: the
+kernel killed a `-ngl 0 -b 4096 -ub 4096` load of Gemma at 5,779 MiB
+unevictable with 5,371 MiB of swap free. Gemma on the GPU reserves
+3,716 MiB of that kind. With its assistant head and three proposals
+Gemma gave the same 256 greedy ids in 73.6% of the time (18.3 against
+13.5 t/s) and an edit in 56%; `--spec-type ngram-mod` the edit in 58%
+and 37%; es2gears ≥59.2 FPS.
+
+**Rejected** ([12-21 15:39](../../../lab/results/air/decode-qwen.json),
+§4.170, two requests each way): that Qwen3.5-4B's own proposal head
+pays on this GPU. The same 256 ids in 101.6% of the time (11.7–11.8
+against 11.8–11.9 t/s), and 399 MiB more reserved.
+
+**Verified** ([12-21 15:41](../../../lab/results/air/comeback.json),
+§4.170, one conversation of 5,430 tokens). With the governor's slot
+cache Gemma answers a saved conversation 3.7 s after being asked with
+no model in memory and neither file in the page cache (0.13 s warm,
+48.5 s cold), the same reply. Unloading takes 0.5 s and returns 4.1 GiB:
+`Unevictable` 4,435 → 454 MiB.
+
+**Verified** ([12-21 15:58](../../../lab/results/air/deep.json), §4.171,
+one run of 25 minutes). At a capacity of 65,536 Gemma read one document
+to 59,505 tokens with no kill, halt or timeout: 4,581 MiB pinned at the
+load, `Unevictable` 5,452 MiB at most, `MemAvailable` 121 at the least.
+Fifteen planted strings recalled exactly at every depth asked, 36 of
+36. From cold 68 s to 7,609 tokens, 493 s to 32,574, 1,295 s to 59,505
+(derived as a sum); 11.5 to 6.7 t/s out. es2gears ≥55.4 FPS to 32,574
+tokens and under 52.5 from about 50,000. Back from an unloaded model in
+5.4 s at 32,574 and 4.8 s at 59,505, slots of 650 and 1,092 MiB.
+
+**Shipped 12-21** (§4.171): 32,768 tokens of context under 12 GB, in
+place of 16,384. Verified through this Air's installed units, one short
+request a model: `Unevictable` 4,538 MiB with Gemma loaded, 5,006 with
+Qwen3.5-4B, 441–447 with neither. Qwen3.5-4B was not read to depth.
+
+Another file, quantization, loader revision or desktop invalidates these.
+
 A different driver, refresh, context, model or foreground breaks the comparison.
 Check [saved plan gaps](../../../lab/README.md#offline-discovery-and-planning)
 first: missing heap, headroom and build evidence block reuse. Historical
