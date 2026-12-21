@@ -1084,6 +1084,7 @@ and write access to `/dev/uinput`.
 | `progress.py` | watching a run's log by hand | the run in flight from any terminal: requests done of those planned, the prompt being read (tokens, t/s, from the server's log), time left; `text` shows each request's prompt and answer; `note` adds a line to the console's notes. A `tune` notes the server, block and round as they start |
 | `console.py` | `progress.py` in a browser | http://127.0.0.1:18737/, the governor's dashboard page (`../governor/src/dashboard.html`) on the run's readings: the bar line; a chart of frame windows and the GPU's clock; a row a request (prompt and generation t/s, worst FPS, MHz and W in each phase); insights over those rows; notes; each prompt and its answer as it comes. Redrawn once a second without animation; a run watched in it is a run with a browser open beside it. On Asahi without `gpu_stats` it shows machine power, not a GPU clock |
 | `run.boot_state`, `run.mapped`, `run.driver` (via `parity.machine`, `bench.py`) | a `preconditions.txt` written by hand | the boot's age by the boot clock, its seconds suspended, its suspends and the GPU halts the driver has counted; the Vulkan backend and Honeykrisp library a server has loaded, by path and sha256; the driver's name and version through the loader or one ICD file. `uptime` and `who -b` count from the clock the machine booted with and were 42 days out on 12-16 (`../DOSSIER.md` §4.48) |
+| `layout.py` | loading a model to see what its buffers hold | a GGUF's bytes by tensor family and its largest tensors with type and shape, from the header alone: no weights read, nothing on the GPU (`../DOSSIER.md` §4.162) |
 
 `cpuprobe calib 2` prints `<loops>` for the machine; `run.py` has the M1 Max value hard-coded.
 
@@ -1423,6 +1424,7 @@ python3 idle.py yield           # an input after an idle spell, through the gove
 python3 air.py                  # MacBook Air (8 GB, 60 Hz): gate2.py with FPS bars scaled to 60 Hz, gemma and Qwen3.5-4B
 python3 air.py turns            # the same request beside Chromium scrolling, pacing off and the governor taking turns
 python3 air.py budgets qwen     # the same, pacing off and the governor at 3 ms and at 8 ms taking turns, with instruments
+python3 layout.py ~/models/gemma-4-E4B_q4_0-it.gguf  # where the file's bytes are, by tensor family; header only, no model loaded
 python3 parity.py [small|mid|qwen4]  # both boots of the M1 Max; table: python3 parity.py table
 python3 parity.py hybrid [small|mid|qwen4]  # Asahi: adds rows with the weights in RAM and batches of 512+ tokens on the GPU
 python3 parity.py hybrid-clang [small|mid|qwen4]  # the two paced hybrid rows on llama-paced-clang (below)
@@ -1634,6 +1636,7 @@ says where.
 
 | File | Taken | Notes |
 |---|---|---|
+| `results/air/2026-12-21-layout.txt` | 12-21 | MacBook Air. `layout.py` on its three GGUF files with their sizes and sha256, headers only: 2,205 of Gemma E4B's 4,901 MiB are `per_layer_token_embd`, a lookup table; Qwen3.5-4B has `nextn_predict_layers = 1`; the Gemma assistant head is 41.9 MiB (`../DOSSIER.md` §4.162) |
 | `results/fwstats/qwen4-prompt-12-20.log.gz`, `.request.json` | 12-20 22:00–22:02 | Battery, desktop in use, 102 s after boot with `asahi.debug_flags=281474976972800`. The firmware's statistics messages from the kernel log through one Qwen4 request of the owner's on the installed units (525 tokens read, 128 written): clock state, power, die temperatures, on time. `../DOSSIER.md` §4.120 |
 | `results/wingsuit/vision-20261220.log` | 12-20 | AC, desktop in use; Qwen4 pointed to Dashboard on the public fixture, ../DOSSIER.md §4.118 |
 | `results/run1/synthetic-compute-probe-only.json` | 17:21–17:25 | before es2gears was wired in |

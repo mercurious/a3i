@@ -41,6 +41,30 @@ beside Chromium. A persistent ratio below 90% would contradict an order-only
 explanation; pairs were within 3%. No SoC temperature reading proves heat.
 This does not reverse either failure.
 
+## Where do the 8 GB go?
+
+12-21, `7.3.8-dpalt8`, Mesa 26.3.2 (ICD `9db58d81…`), b13019 `7f6ead1`.
+A [header reading](../../../lab/results/air/2026-12-21-layout.txt) and
+an archived load log; no model run ([DOSSIER.md](../../../DOSSIER.md) §4.162).
+
+**Verified.** Gemma E4B q4_0 (`676c3507…`) at 16,384 with `-ngl -1`
+reserves 5,921 MiB of 7,496 visible: 2,205 a per-layer lookup table
+held in RAM, the tied embedding twice (525 + 525), 2,171 products,
+296 KV, 199 compute. Device-local heap by `vulkaninfo`: 3.66 GiB;
+the service requests 5,622 MiB. Not a reading of resident memory.
+
+**Derived.** 256 MiB of f16 KV for 16,384 cells is 16 KiB a token:
+65,536 reserves 768 MiB more than 16,384.
+
+**Hypothesis.** `--lazy-mode on`, which b13019 has and a3i does not
+set, returns the 2,205 MiB. Cheapest check: one load each way, the
+loader's `lazy read enabled` line, the worker's resident memory and
+one greedy answer. Disproof: under 1.5 GiB returned, a different
+answer, or a read or generation more than 7% slower. Not run; the
+plan is §17.
+
+Another file, quantization or loader revision invalidates all three.
+
 A different driver, refresh, context, model or foreground breaks the comparison.
 Check [saved plan gaps](../../../lab/README.md#offline-discovery-and-planning)
 first: missing heap, headroom and build evidence block reuse. Historical
