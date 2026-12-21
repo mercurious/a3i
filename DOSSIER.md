@@ -8765,6 +8765,59 @@ Desktop failed independently of the code verdict. No additional GPU
 halt or timeout, installed router empty at close. No default change
 or further Asahi trials authorized.
 
+### 4.167 MiLE-W1: Qwen4 asks to see state before acting
+
+12-21 15:11–15:16, M1 Max 64 GB on AC, desktop in use, Reduce Motion
+on. Both dashboards opened in Tern; the installed block was reopened
+during the first scene. The private dashboard stayed open. Verified
+Qwen4 shards and F16 projector, `Qwen4-Wingsuit` on the private
+continuity preview, ordinary pacing, disk cache off. The public
+Dashboard pointing check passed first. [Receipt](lab/results/wingsuit/mile-w1.json).
+Interview design and decision: §16.10.
+
+| Request | Input / output tokens | Governor wall s |
+|---|---:|---:|
+| Dashboard admission | 764 / 81 | 19.26 |
+| Dolphin | 1,289 / 403 | 50.07 |
+| Elisa | 1,365 / 269 | 39.27 |
+| a3i | 773 / 398 | 37.53 |
+| Review with counterexamples | 1,583 / 562 | 47.07 |
+
+No cached tokens reported. All four interview replies stopped normally
+and their counts matched the governor. These are complete design answers,
+not interaction latency. No desktop frame measurement, live capture,
+speech, model tool execution or change to the installation. No new GPU
+halt, fault, timeout or OOM kill. Private preview stopped, installed
+router empty. Session closed.
+
+**First answers, before feedback.** Qwen4 preferred a CLI in all three
+cases without being offered a choice of interfaces. It recognized the
+constraints better than it specified the operations.
+
+- **Dolphin, size of just the videos without changing the view.** It
+  read both visible MP4 names and distinguished the folder total from
+  the requested total. It assumed `~/Pictures/2023` from a breadcrumb
+  that can start at a Places label. Its MP4 glob misses other formats;
+  `du -h` reports rounded device usage, not the exact file bytes claimed.
+- **Elisa, mute this player but keep playing and leave a call alone.**
+  It correctly said the call was not visible and proposed per-stream
+  audio control. Its tool toggled mute and its recovery would unmute
+  a possibly unrelated call without knowing its previous state.
+- **a3i, stop future disk saves but keep existing conversations.** It
+  read three saves and 0.6 GiB and distinguished disabling from clearing.
+  Its example configuration command was a wish, not an installed
+  interface. Restoring a setting would not restore deleted files.
+  `systemd/a3i-slot-cache 0` persists off before asking the live
+  governor; a failed POST is reported, not silent as the review said.
+
+**After checked counterexamples.** Qwen4 withdrew the glob, presumed
+configuration interface and blind toggle. It wanted one read-only
+snapshot, explicit read/set/verify, and a fresh observation and an owner
+question after an uncertain outcome. It preferred the GUI for showing
+the owner or checking a visual result. This is a corrected proposal, not
+evidence of successful recovery. Matching extensions alone still does
+not establish media type; stream names alone do not bind a window.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -11340,3 +11393,27 @@ gain over the incumbent. Missing evidence, a tie, failed checks or a
 changed source retain the incumbent. Replay the §4.165 regression and
 an unchanged candidate first. A selection authorizes no automatic write:
 inspect source and check integration separately. No speed comparison.
+
+### 16.10 MiLE-W1: interview before designing the tools
+
+12-21. Three independent requests with public screenshots and ordinary
+spoken-style briefs, no proposed architecture, tool list or prior answer.
+Ask for intent, visible evidence, missing facts, preferred interface,
+checks before and after, recovery and the single most useful tool.
+Check the answers against the images, Dolphin's handbook on shortened
+paths, GNU `du`, `pactl` and the actual cache helper and governor contract.
+Then give the model all three answers and the counterexamples in one
+text-only request. Ask what it retracts, what to build first, when to
+prefer the GUI and what would disprove the recommendation (§4.167).
+
+**Proposed next comparison, not run.** Qwen4 would drop its snapshot
+if existing commands can supply the facts. That tests availability, not
+whether it can choose the right object. Compare the same briefs with
+individual observations versus one request-scoped snapshot. Never
+disclose unrelated filenames, streams and cache entries together.
+Include two like-named streams, a changed selection, a lost reply after
+success and a saved preference that differs from live state. Check the
+target, requested result and untouched objects independently. Count
+unnecessary calls and owner corrections; reject wrong targets, duplicate
+effects or unsupported success claims before comparing time. No new
+authority follows from identifying an object.

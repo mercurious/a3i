@@ -1091,6 +1091,18 @@ and write access to `/dev/uinput`.
 
 Wingsuit private image admission: [supervised procedure](../wingsuit/README.md#supervised-acceptance-only).
 Use the public screenshot, not a live desktop (../DOSSIER.md §4.118).
+
+#### MiLE-W1 Wingsuit interview (closed)
+
+After image admission, one independent question each on KDE's public
+[Dolphin](https://cdn.kde.org/screenshots/dolphin/dolphin.png) and
+[Elisa](https://cdn.kde.org/screenshots/elisa/elisa.png) screenshots and
+the [widget](../plasmoid/screenshots/popup-dark.png). One text-only
+review with checked counterexamples. No tools or live desktop input.
+[Decision](../DOSSIER.md#1610-mile-w1-interview-before-designing-the-tools).
+The receipt records image preparation, hashes and calls. Requests and
+answers stay private in `results/.progress-work/mile-w1/`.
+
 ### Review an omp export
 
 `python3 omp.py /path/to/export.html` from `lab/` reads the selected branch
@@ -1715,6 +1727,7 @@ says where.
 |---|---|---|
 | `results/fwstats/qwen4-prompt-12-20.log.gz`, `.request.json` | 12-20 22:00–22:02 | Battery, desktop in use, 102 s after boot with `asahi.debug_flags=281474976972800`. The firmware's statistics messages from the kernel log through one Qwen4 request of the owner's on the installed units (525 tokens read, 128 written): clock state, power, die temperatures, on time. `../DOSSIER.md` §4.120 |
 | `results/wingsuit/vision-20261220.log` | 12-20 | AC, desktop in use; Qwen4 pointed to Dashboard on the public fixture, ../DOSSIER.md §4.118 |
+| `results/wingsuit/mile-w1.json` | 12-21 | AC, desktop in use; public image admission, three scene interviews and Qwen4's revised proposal, ../DOSSIER.md §4.167 |
 | `results/run1/synthetic-compute-probe-only.json` | 17:21–17:25 | before es2gears was wired in |
 | `results/run1/infer-small.json` | 17:26–17:32 | es2gears restarted per phase, so FPS is biased low; CPU prompts 3000 chars |
 | `results/run1/synthetic-gears-started-under-load.json` | 17:35–17:39 | same bias |
