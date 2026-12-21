@@ -15,7 +15,8 @@ that have data. It is cards in a grid that folds to one column, a rail, at any w
   generation   the same for the last request's generation (warm-ups of one token are left out)
   frames       the last frame window, a bar on 120 Hz with the 105 bar marked, a curve of every window
   GPU          the last second's clock (a bar on 1,296 MHz) and power, a curve of the clock (macos/gpufreq);
-               under Asahi the machine's power (run.Power) in its place
+               under Asahi the same from the driver's gpu_stats file (run.GpuStats), and on a kernel
+               without it the machine's power (run.Power) in its place
   insights     rules over the rows and readings, each saying what it compares (the page's `insights`), then
                the notes written with `progress.py note`, by an agent or by hand
   requests     newest first: prompt and generation t/s as bars on the best at the same prompt size (its colour),

@@ -151,13 +151,59 @@ class Gears:
 GEARS = None
 
 
+class GpuStats:
+    """The asahi driver's gpu_stats file: what the GPU's firmware reports of its power controller, as
+    `key value` lines (a kernel with it: 7.3.4-dpalt7, ~/asahi-max-kbuild series 0009; DOSSIER.md
+    section 4.121). Running totals of the time powered off and in each performance state, so two
+    readings give the shares between them as macos/gpufreq gives them, and the firmware's filtered power.
+    The firmware says nothing while the GPU is off: its power then counts as 0."""
+
+    MHZ = None  # {state: MHz}, the devicetree's table
+
+    @classmethod
+    def open(cls):
+        """A reader, or None on a kernel without the file."""
+        path = next(iter(sorted(pathlib.Path("/sys/class/drm").glob("card*/device/gpu_stats"))), None)
+        if path is None:
+            return None
+        if cls.MHZ is None:
+            opps = sorted(pathlib.Path("/sys/firmware/devicetree/base/opp-table-gpu").glob("opp*/opp-hz"))
+            cls.MHZ = {state: int.from_bytes(p.read_bytes(), "big") / 1e6 for state, p in enumerate(opps) if state}
+        self = cls()
+        self.path = path
+        return self
+
+    def read(self):
+        return {key: int(value) for key, value in (line.split() for line in self.path.read_text().splitlines())}
+
+    @classmethod
+    def between(cls, readings):
+        """Over readings in order of time: the share of the time the GPU was off, the share at each clock,
+        the mean clock while it was on, its power and its hottest sensor, in metal.GpuFreq.within's shape."""
+        first, last = readings[0], readings[-1]
+        ns = {state: last.get(f"time_in_state_{state}_ns", 0) - first.get(f"time_in_state_{state}_ns", 0)
+              for state in (0, *cls.MHZ)}
+        total = sum(ns.values())
+        if total <= 0:  # no report between them: off throughout
+            return {"off": 1.0, "mhz_share": {f"{mhz:g}": 0.0 for mhz in cls.MHZ.values()}, "mean_mhz_on": None,
+                    "gpu_w": 0.0, "seconds": 0.0}
+        on = total - ns[0]
+        watts = [b["power_mw"] / 1e3 if b["messages"] != a["messages"] else 0.0 for a, b in zip(readings, readings[1:])]
+        return {"off": round(ns[0] / total, 4),
+                "mhz_share": {f"{mhz:g}": round(ns[state] / total, 4) for state, mhz in cls.MHZ.items()},
+                "mean_mhz_on": round(sum(mhz * ns[state] for state, mhz in cls.MHZ.items()) / on, 1) if on > 0 else None,
+                "gpu_w": round(sum(watts) / len(watts), 2),
+                "die_c": max(r["temp_mc"] for r in readings) / 1e3, "seconds": round(total / 1e9, 2)}
+
+
 class Power:
     """macsmc_hwmon's power readings for the whole run, sampled every 250 ms; the SMC renews them about
-    once a second. Under Asahi the GPU's clock cannot be read, and what the machine draws tells it:
-    under macOS the GPU alone takes 17-37 W at 1,296 MHz and 1-5 W at 388.8-650 MHz (DOSSIER.md
-    section 4.20). Beside them the fans (rpm), the SMC's temperatures (degrees C) and the panel's
+    once a second. What the machine draws tells the GPU's clock where it cannot be read: under macOS
+    the GPU alone takes 17-37 W at 1,296 MHz and 1-5 W at 388.8-650 MHz (DOSSIER.md section 4.20).
+    Beside them the fans (rpm), the SMC's temperatures (degrees C) and the panel's
     backlight (% of its maximum): the heat the machine is in and a draw that is not the SoC's, neither
-    of which the rows to 12-17 recorded (DOSSIER.md section 4.49)."""
+    of which the rows to 12-17 recorded (DOSSIER.md section 4.49). On a kernel with gpu_stats the GPU's
+    own clock and power go with them (GpuStats): "gpu" in what within() gives, and the console's GPU card."""
 
     def __init__(self, period=0.25):
         name = next((p for p in pathlib.Path("/sys/class/hwmon").glob("hwmon*/name")
@@ -171,17 +217,26 @@ class Power:
         for bl in sorted(pathlib.Path("/sys/class/backlight").glob("*/brightness")):
             self.inputs[f"Backlight {bl.parent.name} %"] = (bl, int((bl.parent / "max_brightness").read_text()) / 100)
         self.samples = []  # (time, {label: value})
+        self.gpu = GpuStats.open()
+        self.gpu_samples = []  # (time, a reading of gpu_stats)
         threading.Thread(target=self._read, args=(period,), daemon=True).start()
 
     def _read(self, period):
         shown = 0.0
+        told = 0  # the reading of gpu_stats the last "gpu" event ended on
         while True:
             try:
+                if self.gpu:
+                    self.gpu_samples.append((time.monotonic(), self.gpu.read()))
                 watts = {label: int(p.read_text()) / scale for label, (p, scale) in self.inputs.items()}
                 self.samples.append((time.monotonic(), watts))
                 if time.monotonic() - shown >= 1:  # the SMC renews them about once a second
                     shown = time.monotonic()
                     progress.event("power", **watts)
+                    if len(self.gpu_samples) - told > 1:
+                        g = GpuStats.between([g for _, g in self.gpu_samples[told:]])
+                        told = len(self.gpu_samples) - 1
+                        progress.event("gpu", seconds=g["seconds"], gpu_w=g["gpu_w"], off=g["off"], mhz=g["mean_mhz_on"])
             except (OSError, ValueError):  # a read the SMC did not answer
                 pass
             time.sleep(period)
@@ -191,8 +246,9 @@ class Power:
         inside = [watts for t, watts in list(self.samples) if t0 <= t <= t1]
         if not inside:
             return {}
+        gpu = [g for t, g in list(self.gpu_samples) if t0 <= t <= t1]
         return {**{label: round(sum(w[label] for w in inside) / len(inside), 2) for label in self.inputs},
-                "samples": len(inside)}
+                **({"gpu": GpuStats.between(gpu)} if len(gpu) > 1 else {}), "samples": len(inside)}
 
 
 POWER = None

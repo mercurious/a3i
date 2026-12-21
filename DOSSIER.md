@@ -6786,6 +6786,46 @@ governor's record of the request). The flag is set and cleared by
 `~/asahi-max-kbuild/gpu-telemetry/probe.sh stats-on|stats-off`, one
 boot entry, a reboot each.
 
+### 4.121 The statistics without the log: `gpu_stats`
+
+12-20 22:22, kernel 7.3.4-dpalt7 (`~/asahi-max-kbuild`, series 0009),
+booted with the plain `asahi.debug_flags=281474976710656`. The `asahi`
+driver keeps the last value of each statistics message and running
+totals, and publishes them as one world-readable file of `key value`
+lines, `/sys/class/drm/card*/device/gpu_stats`. No debug bit, nothing
+in the kernel log. On battery, a minute after boot, desktop as used;
+no model was loaded for this.
+
+| Check | Read |
+|---|---|
+| Two reads 5.000 s apart: powered on + powered off | 1.182 + 3.826 = 5.008 s |
+| The same: time in states 0–6, summed | 5.000 s (state 0: 3.802 s) |
+| Messages taken in | 991 a second |
+| Age of the last message at a read | 9 ms |
+| Die sensors (eight) against the SMC's `Tg*` (seven) | 52.3–57.0 °C against 52.3–62.9 °C; not the same sensors |
+
+- **Keys**: `powered`, `active`, `fw_busy`, `pstate`,
+  `pstate_target_centi`, `pstate_min`, `pstate_max`, `power_mw`,
+  `utilization_pct` (of the powered-on time, §4.120), `temp_mc`,
+  `temp_sensor_<id>_mc`; totals `power_ons`, `on_ns`, `off_ns`,
+  `time_in_state_<n>_ns`, `messages`; `updated_ns` (CLOCK_MONOTONIC).
+- **Totals are for differences.** The first `off_ns` holds the time
+  before the driver started (64 s off at 55 s of uptime). The firmware
+  says nothing while the GPU is off and reports the power-off when it
+  next wakes, so a last value can be stale by one off period;
+  `updated_ns` says by how much.
+- **In the lab**: `run.GpuStats`, read by `run.Power` beside the SMC
+  every 250 ms. A row's `power` gets `"gpu"` in `metal.py`'s shape
+  (`off`, `mhz_share`, `mean_mhz_on`, `gpu_w`, `die_c`), with the
+  devicetree's clocks (388.8–1,296 MHz), and the console's GPU card gets
+  its `gpu` event a second. 4 s of desktop read 84% off, 615 MHz mean
+  while on, 1.1 W. The filtered power counts as 0 for a 250 ms step
+  without a message.
+- **Not done**: no prompt has been read with it yet, so §4.120's
+  prompt figures are not reproduced from the file; the installed
+  dashboard (`/a3i/dashboard`) and the panel widget do not show it,
+  which needs the governor to read the file.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
