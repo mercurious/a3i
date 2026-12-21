@@ -55,6 +55,7 @@ def show_in_tern(url):
 @contextlib.contextmanager
 def dashboard(plan, directory, port=PORT):
     with http.server.ThreadingHTTPServer(("127.0.0.1", port), console.Handler) as server:
+        server.work = server.seen = None  # console.Handler's fields: no Pi session here
         progress.directory(directory)
         progress.plan(plan["limits"]["max_requests"])
         work = plan["workload"]
