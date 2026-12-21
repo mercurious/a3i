@@ -114,6 +114,7 @@ class Planning(unittest.TestCase):
         for visible, context in ((11.99, 16384), (12, 32768), (27.99, 32768), (28, 65536)):
             m["compatibility"]["visible_gib"] = visible
             self.assertEqual(planning.plan(m)["baseline"]["context"], context)
+            self.assertEqual(planning.plan(m)["baseline"]["lazy"], visible < 12)
         p = planning.plan(m, "mid")
         self.assertEqual(p["prerequisites"]["model_floor"], "met")
         self.assertIn("ram", p["blockers"])

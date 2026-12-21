@@ -1,0 +1,69 @@
+M1 Air (apple,t8103), 12-21. lab/layout.py on the three GGUF files in ~/models: headers only, no model loaded.
+Bytes and sha256 of the files read:
+5154941280 676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee gemma-4-E4B_q4_0-it.gguf
+3013027808 13c16f426047e2de38cd075bdade4a7bcbc8c774384876f677740cda65f8a983 Qwen_Qwen3.5-4B-Q4_K_M.gguf
+59678240 d19a11e4fd5019967d9296f77f4d3e139c8903909f70c3a9cf009c9af4b9b88d mtp-gemma-4-E4B-it-Q4_0.gguf
+
+gemma-4-E4B_q4_0-it.gguf: gemma4, 7.5B, 666 tensors, 4901.0 MiB
+  block_count 42, context_length 131072, embedding_length 2560, embedding_length_per_layer_input 256, attention.sliding_window 512, attention.shared_kv_layers 18
+     2205.0 MiB  per_layer_token_embd.weight
+      590.6 MiB  blk.*.ffn_down.weight
+      590.6 MiB  blk.*.ffn_gate.weight
+      590.6 MiB  blk.*.ffn_up.weight
+      525.0 MiB  token_embd.weight
+      137.8 MiB  blk.*.attn_output.weight
+      137.8 MiB  blk.*.attn_q.weight
+       52.5 MiB  per_layer_model_proj.weight
+       19.7 MiB  blk.*.attn_k.weight
+       19.7 MiB  blk.*.attn_v.weight
+       14.8 MiB  blk.*.inp_gate.weight
+       14.8 MiB  blk.*.proj.weight
+  largest:
+     2205.0 MiB  per_layer_token_embd.weight  Q6_K  10752 x 262144
+      525.0 MiB  token_embd.weight  Q6_K  2560 x 262144
+       52.5 MiB  per_layer_model_proj.weight  F16  2560 x 10752
+       14.1 MiB  blk.9.ffn_up.weight  Q4_0  2560 x 10240
+       14.1 MiB  blk.9.ffn_gate.weight  Q4_0  2560 x 10240
+       14.1 MiB  blk.9.ffn_down.weight  Q4_0  10240 x 2560
+Qwen_Qwen3.5-4B-Q4_K_M.gguf: qwen35, 4B, 441 tensors, 2863.0 MiB
+  block_count 33, context_length 262144, embedding_length 2560, full_attention_interval 4, nextn_predict_layers 1
+      521.7 MiB  blk.*.ffn_down.weight
+      497.3 MiB  token_embd.weight
+      428.9 MiB  blk.*.ffn_gate.weight
+      428.9 MiB  blk.*.ffn_up.weight
+      393.8 MiB  blk.*.attn_qkv.weight
+      195.0 MiB  blk.*.ssm_out.weight
+      135.0 MiB  blk.*.attn_gate.weight
+      131.9 MiB  blk.*.attn_q.weight
+       65.6 MiB  blk.*.attn_output.weight
+       16.5 MiB  blk.*.attn_v.weight
+       16.4 MiB  blk.*.attn_k.weight
+       13.3 MiB  blk.*.nextn.eh_proj.weight
+  largest:
+      497.3 MiB  token_embd.weight  Q6_K  2560 x 248320
+       23.9 MiB  blk.32.ffn_up.weight  Q8_0  2560 x 9216
+       23.9 MiB  blk.32.ffn_gate.weight  Q8_0  2560 x 9216
+       23.9 MiB  blk.32.ffn_down.weight  Q8_0  9216 x 2560
+       21.2 MiB  blk.32.attn_q.weight  Q8_0  2560 x 8192
+       18.5 MiB  blk.9.ffn_down.weight  Q6_K  9216 x 2560
+mtp-gemma-4-E4B-it-Q4_0.gguf: gemma4-assistant, 78M, 49 tensors, 41.9 MiB
+  block_count 4, context_length 131072, embedding_length 256, embedding_length_per_layer_input 0, attention.sliding_window 512, attention.shared_kv_layers 4, nextn_predict_layers 4
+       36.0 MiB  token_embd.weight
+        1.1 MiB  blk.*.ffn_down.weight
+        1.1 MiB  blk.*.ffn_gate.weight
+        1.1 MiB  blk.*.ffn_up.weight
+        0.7 MiB  nextn.pre_projection.weight
+        0.7 MiB  blk.*.attn_output.weight
+        0.7 MiB  blk.*.attn_q.weight
+        0.4 MiB  nextn.post_projection.weight
+        0.0 MiB  blk.*.attn_q_norm.weight
+        0.0 MiB  blk.*.attn_norm.weight
+        0.0 MiB  blk.*.ffn_norm.weight
+        0.0 MiB  blk.*.post_attention_norm.weight
+  largest:
+       36.0 MiB  token_embd.weight  Q4_0  256 x 262144
+        0.7 MiB  nextn.pre_projection.weight  Q4_0  5120 x 256
+        0.4 MiB  nextn.post_projection.weight  Q4_0  256 x 2560
+        0.3 MiB  blk.3.ffn_up.weight  Q4_0  256 x 2048
+        0.3 MiB  blk.3.ffn_gate.weight  Q4_0  256 x 2048
+        0.3 MiB  blk.3.ffn_down.weight  Q4_0  2048 x 256

@@ -7,6 +7,9 @@
     python3 progress.py text     no bar: each request's prompt and answer as text, a line of progress before each;
                                  the prompt cut to its first and last 300 characters; waits like the bar
     python3 progress.py text full   the same with the whole prompt
+    python3 progress.py dash     a panel for a terminal beside the run, where a browser costs too much memory
+                                 for console.py: the bar, each request's tokens and t/s, the frame rate, the
+                                 GPU's clock, power and die, memory and swap, the last notes; waits like the bar
     python3 progress.py note <text> a line for the console's notes (an agent's or yours), kept until the next run
     python3 console.py           all of it in a browser: see console.py
     python3 progress.py work SESSION status   retained §15 trials and CLI controls (see witness.py)
@@ -44,6 +47,7 @@ import threading
 import time
 
 WIDTH = 30
+ROWS = 8  # requests and notes `dash` keeps on the screen
 state = {}
 shown = False  # the bar is on the terminal's last line
 
@@ -317,6 +321,91 @@ def bar():
         time.sleep(1)
 
 
+class Panel:
+    """What `dash` shows under the bar, taken from the run's events as they are written."""
+
+    def __init__(self):
+        self.offset = 0
+        self.requests = []  # the `timed` event of each request that has ended
+        self.fps = []
+        self.gpu = None
+
+    def read(self):
+        try:
+            with open(EVENTS, "rb") as f:
+                f.seek(self.offset)
+                *whole, _ = f.read().split(b"\n")
+        except OSError:
+            return
+        self.offset += sum(len(line) + 1 for line in whole)
+        for line in whole:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("kind") == "timed":
+                self.requests.append(e)
+            elif e.get("kind") == "fps":
+                self.fps.append(e["fps"])
+            elif e.get("kind") == "gpu":
+                self.gpu = e
+
+    def lines(self, s):
+        self.read()
+        out = [s["script"], render(s), ""]
+        if self.requests:
+            out.append("request  tokens in     t/s     out     t/s")
+            for e in self.requests[-ROWS:]:
+                wrote = f"{e['predicted_per_second']:7.1f}" if (e["predicted_n"] or 0) > 1 else "      –"
+                out.append(f"{e['request'] or 0:7d} {e['prompt_n'] or 0:10,} {e['prompt_per_second'] or 0:7.1f} "
+                           f"{e['predicted_n'] or 0:7,} {wrote}")
+            out.append("")
+        if self.fps:
+            out.append(f"frames   {self.fps[-1]:.1f} FPS, worst {min(self.fps):.1f} of {len(self.fps)} windows")
+        if self.gpu:
+            clock = f"{self.gpu['mhz']:.0f} MHz, on {1 - self.gpu['off']:.0%}" if self.gpu.get("mhz") else "off"
+            die = die_c()
+            out.append(f"GPU      {clock}, {self.gpu['gpu_w']:.1f} W" + (f", die {die:.0f} °C" if die else ""))
+        out += memory()
+        try:
+            notes = NOTES.read_text().splitlines()[-ROWS:]
+        except OSError:
+            notes = []
+        return out + ["", *notes] if notes else out
+
+
+def die_c():
+    """The GPU's die from the asahi driver's gpu_stats, on a kernel that has the file (run.GpuStats)."""
+    try:
+        for path in pathlib.Path("/sys/class/drm").glob("card*/device/gpu_stats"):
+            for line in path.read_text().splitlines():
+                if line.startswith("temp_mc "):
+                    return int(line.split()[1]) / 1e3
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def memory():
+    """A line of /proc/meminfo, in MiB; none where there is no such file."""
+    try:
+        with open("/proc/meminfo") as f:
+            mib = {key: int(rest.split()[0]) // 1024 for key, _, rest in (line.partition(":") for line in f)}
+    except OSError:
+        return []
+    return [f"memory   {mib['MemAvailable']:,} MiB available of {mib['MemTotal']:,}, "
+            f"swap {mib['SwapTotal'] - mib['SwapFree']:,} of {mib['SwapTotal']:,} in use"]
+
+
+def dash():
+    panel = Panel()
+    while (s := watched()) is not None:
+        columns = shutil.get_terminal_size().columns - 1
+        sys.stdout.write("\033[H\033[J" + "\n".join(line[:columns] for line in panel.lines(s)) + "\n")
+        sys.stdout.flush()
+        time.sleep(1)
+
+
 def main():
     args = sys.argv[1:]
     if args[:1] == ["work"]:
@@ -331,7 +420,7 @@ def main():
     if args[:1] == ["note"] and len(args) > 1:
         note(" ".join(args[1:]))
         return
-    if args and args not in (["text"], ["text", "full"]):
+    if args and args not in (["text"], ["text", "full"], ["dash"]):
         sys.exit(__doc__)
     try:
         while True:
@@ -340,7 +429,9 @@ def main():
             while (s := watched()) is None or (args and "pid" not in s):
                 time.sleep(1)
             print(f"\r{s['script']}\033[K")
-            if args:
+            if args == ["dash"]:
+                dash()
+            elif args:
                 texts(args == ["text", "full"])
             else:
                 bar()
