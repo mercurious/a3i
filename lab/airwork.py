@@ -5,6 +5,11 @@
                                        one Pi trial in the lab's box; this module is its guard here
     airwork.py aside SESSION A|B       Aside: workloads/aside/questions.json, each question asked of an
                                        unloaded model; results/air/l6/SESSION/aside-ARM.json
+    airwork.py interview SESSION LABEL...
+                                       §16.1 step 3: each run's record (brief, verdict, tool calls, final
+                                       reply) given to the installed setup (arm A) from an unloaded model,
+                                       which is asked what got in its way; the prompt and answer stay
+                                       private, results/air/l6/SESSION/interview.json has the timings
 
 The Max's guard (workguard.py) wants a browser console, 45 GiB and the hybrid worker. This one is
 the Air's: comeback.py's private router and governor (18733, 18735) with the preset `a3i-presets`
@@ -343,16 +348,16 @@ def aside_messages(spec, q):
     return [{'role': 'system', 'content': spec['system']}, {'role': 'user', 'content': text}]
 
 
-def aside_ask(watch, messages, arm):
+def aside_ask(watch, messages, arm, max_tokens=ASIDE_TOKENS, cut_s=ASIDE_CUT_S):
     """One streamed answer through the governor, asked of an unloaded model: the load is in it."""
-    body = {'model': MODEL, 'messages': messages, 'stream': True, 'max_tokens': ASIDE_TOKENS,
+    body = {'model': MODEL, 'messages': messages, 'stream': True, 'max_tokens': max_tokens,
             'timings_per_token': True, **workplan.SAMPLER}
     thinking = workplan.AIR_ARMS[arm]['thinking']
     if thinking is not None:
         body['chat_template_kwargs'] = {'enable_thinking': thinking}
     last = run.http_json(deep.GOV + '/a3i/requests', timeout=5)['last']
     progress.asked(body)
-    conn = http.client.HTTPConnection('127.0.0.1', comeback.gate2.GOVERNOR_PORT, timeout=ASIDE_CUT_S + 30)
+    conn = http.client.HTTPConnection('127.0.0.1', comeback.gate2.GOVERNOR_PORT, timeout=cut_s + 30)
     t0, first, content, thought, timings, cut = time.monotonic(), None, '', 0, {}, False
     watch.take()
     watch.conn = conn
@@ -363,7 +368,7 @@ def aside_ask(watch, messages, arm):
                 if resp.status != 200:
                     raise RuntimeError(f'the governor answered {resp.status}: {resp.read()[:300]!r}')
                 for line in resp:
-                    if time.monotonic() - t0 > ASIDE_CUT_S:
+                    if time.monotonic() - t0 > cut_s:
                         cut = True
                         conn.sock.shutdown(socket.SHUT_RDWR)
                         break
@@ -475,10 +480,87 @@ def aside(session, arm):
     sys.exit(1 if 'error' in out else 0)
 
 
+INTERVIEW_SYSTEM = 'You are the local model that did the tasks below, in Pi, on this computer.'
+INTERVIEW_ASK = (
+    'Those were your own runs. Answer from them, in under 400 words:\n'
+    '1. What got in your way? Point to specific steps of specific runs.\n'
+    '2. What observation, had you had it at that moment, would have changed your next action?\n'
+    '3. Propose one change to how you are run here (tools, instructions, settings or the machine) '
+    'and a test that could show it does not help.')
+
+
+def digest(session, label):
+    """A run as its record has it: the brief, the arm, the verdict, each tool call and the final reply."""
+    import workloads
+    r = json.loads((OUT / session / label / 'result.json').read_text())
+    mode, arm = r['meta']['mode'], r['meta']['arm']
+    events = [json.loads(line) for line in (witness.directory(session) / label / 'pi.jsonl').read_text().splitlines()
+              if line.startswith('{')]
+    replies = [text for e in events if e['type'] == 'message_end' and e['message']['role'] == 'assistant'
+               for text in [''.join(p.get('text', '') for p in e['message']['content'] if p['type'] == 'text')] if text]
+    timing = r.get('timing', {})
+    failed = [k for k, ok in (r.get('validation') or {}).get('checks', {}).items() if not ok]
+    lines = [f"## Run {label}: {'Harbor' if mode == 'devops' else 'Relay' if mode == 'coding' else 'tool check'}, arm {arm}",
+             f"Settings: {'thinking on (server default), tools read, bash, edit, write' if arm == 'A' else 'thinking off, a draft head, tools read, bash, edit; reads capped at 120 lines, command output at its last 80 lines'}.",
+             'Brief: ' + (workloads.BRIEFS.get(mode) or workplan.WITNESS),
+             f"Outcome: {r['state']}" + (f", failed checks: {', '.join(failed)}" if failed else '')
+             + (f"; verified {timing['verified']:.0f} s after the brief" if 'verified' in timing else '')
+             + (f"; handed off at {timing['settled']:.0f} s" if 'settled' in timing else '')
+             + (f"; ended: {r['cutoff']}" if r.get('cutoff') else ''),
+             f"Requests: {len(r.get('calls', []))}, thinking {sum(m['thinking_bytes'] for m in r.get('messages', []))} bytes."]
+    for x in r.get('tools', []):
+        what = x.get('command') or json.dumps({k: v for k, v in x.items() if k == 'path'})
+        status = 'exit ' + str(x.get('exit')) if x['tool'] == 'bash' else ('ok' if x.get('ok') else 'error')
+        lines.append(f"- {x['at']:.0f} s {x['tool']}: {what[:300]} -> {status}, {x.get('output_bytes', 0)} bytes back")
+    if replies:
+        lines.append('Your final reply: ' + replies[-1][:1500])
+    return '\n'.join(lines)
+
+
+def interview(session, labels):
+    """§16.1 step 3: the installed setup (arm A) asked once, from an unloaded model, what got in its way."""
+    admit()
+    text = '\n\n'.join(digest(session, label) for label in labels) + '\n\n' + INTERVIEW_ASK
+    private = witness.directory(session) / 'interview'
+    private.mkdir(mode=0o700)
+    (private / 'prompt.txt').write_text(text)
+    run.RES = private
+    gate1.CTL = pathlib.Path(os.environ['XDG_RUNTIME_DIR']) / f'a3i-l6-{session}-pace'
+    progress.plan(1)
+    run.POWER = run.Power()
+    run.GEARS = run.Gears()
+    start = run.boot_state()
+    watch = deep.Watch(start)
+    out = {'taken': time.strftime('%Y-%m-%d %H:%M'), 'arm': 'A', 'runs': labels, 'boot': start, 'ac': comeback_ac(),
+           'die_c_before': die_c(), 'prompt_sha256': run.sha256(private / 'prompt.txt')}
+    try:
+        with deep.awake(), tempfile.TemporaryDirectory(prefix='a3i-l6-', dir=CACHE) as work, \
+                comeback.services(pathlib.Path(work), workplan.AIR_CTX, 'l6', '', 0):
+            watch.start()
+            row = aside_ask(watch, [{'role': 'system', 'content': INTERVIEW_SYSTEM}, {'role': 'user', 'content': text}],
+                            'A', max_tokens=2048, cut_s=900)
+            (private / 'answer.txt').write_text(row.pop('content'))
+            out['row'] = row
+            lazy.faults(start)
+    finally:
+        watch.done.set()
+        out['stopped_by'] = watch.stop
+        out['boot_after'] = run.boot_state()
+        out['die_c_after'] = die_c()
+        save(OUT / session / 'interview.json', out)
+        gate1.CTL.unlink(missing_ok=True)
+        run.stop_frames(run.GEARS.proc)
+    t = out['row']['timings']
+    print(f"interview: read {t['prompt_n']}, wrote {t['predicted_n']}, {out['row']['end_s']} s; "
+          f"answer in {private / 'answer.txt'}", flush=True)
+
+
 def main():
     match sys.argv[1:]:
         case ['aside', session, arm] if arm in workplan.AIR_ARMS:
             aside(witness.identifier(session), arm)
+        case ['interview', session, *labels] if labels:
+            interview(witness.identifier(session), [witness.identifier(x) for x in labels])
         case _:
             sys.exit(__doc__)
 

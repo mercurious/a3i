@@ -433,6 +433,18 @@ def trial(g,key,mode,root):
             brief=('Call bash three times in succession. Each time run exactly: cat nonce.txt\n'
                    'After all three real calls, reply with the word in that file followed by the sum '
                    'of the two numbers in the file. Return only those two items.')
+    elif t.meta.get('waiver'):
+        # The owner's word (§4.173): a witness that failed only on the reply's form, its tool
+        # call executable, may stand for the arm. Never a missing or tool-failed witness.
+        label=t.meta['waiver']
+        failed=json.loads((g.results.parent/label/'result.json').read_text())
+        checks=failed['validation']['checks']
+        if (failed['meta'].get('mode')!='witness' or failed['meta'].get('arm')!=t.meta.get('arm')
+                or not all(ok for name,ok in checks.items() if name!='answer reflects unseen file')):
+            raise RuntimeError('the waiver needs this arm\'s witness with its tool checks passed')
+        g.data['witness_waiver']=dict(label=label,checks=checks,by='owner, 12-21')
+        workloads.seed(mode,work)
+        brief=workloads.BRIEFS[mode]
     else:
         ready=json.loads((t.root.parent/(proof+'-witness.json')).read_text())
         if not ready['pass']:
@@ -508,6 +520,8 @@ def main():
     parser.add_argument('key',choices=workplan.NAMES)
     parser.add_argument('mode',choices=workplan.LIMIT)
     parser.add_argument('--arm',choices=workplan.AIR_ARMS,help='the Air (gemma): A as installed, B with head, tool profile, thinking off')
+    parser.add_argument('--waiver',type=witness.identifier,metavar='WITNESS_LABEL',
+                        help='the Air: the owner lets a witness that failed only on its reply stand for the arm')
     parser.add_argument('--build')
     parser.add_argument('--balanced',action='store_true')
     parser.add_argument('--proposals',type=int,choices=(2,3),default=0,help='checked Qwen4 verification pool')
@@ -527,13 +541,15 @@ def main():
         parser.error('focused is only for the candidate creative revisit and its tool check')
     if (args.key in workplan.AIR) != bool(args.arm):
         parser.error('--arm is for the Air model, and the Air model needs one')
+    if args.waiver and (args.key not in workplan.AIR or args.mode=='witness'):
+        parser.error('a waiver is for the Air\'s timed trials only')
     if args.key in workplan.AIR:
         if (args.mode not in workplan.AIR_LIMIT or args.build or args.balanced or args.proposals or args.focused
                 or args.continue_browser or args.command_history):
             parser.error('the Air runs witness, devops and coding on its installed build only')
         import airwork  # sets run, gate1 and gate2 for the Air: never on the Max's path
         with airwork.action(args.session,args.label,mode=args.mode,key=args.key,model=workplan.NAMES[args.key],
-                            arm=args.arm,thinking=thinking(args.key,args.arm),focused=False,
+                            arm=args.arm,thinking=thinking(args.key,args.arm),focused=False,waiver=args.waiver,
                             limit=workplan.AIR_LIMIT[args.mode]) as g:
             trial(g,args.key,args.mode,None)
         sys.exit(0 if g.data['state']=='passed' else 1)
