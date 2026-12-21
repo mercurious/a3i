@@ -18,13 +18,21 @@ import org.kde.kirigami as Kirigami
 // the icon is busy whenever the engine is. Motion is stepped, ten frames a
 // second, with fades between frames, and only while a model loads, reads a
 // prompt or writes; with animations off each state is one still frame.
-// The grid is 6×6 when the icon is large enough and 4×4 when it is not.
-// The frame turns red for an error and orange for an update under way or
-// waiting for a password, and carries two turn animations in the theme's
-// accent colour: while a model loads a comet of light circles the frame,
-// when a request arrives the whole frame pulses once (the reading that
-// follows may be mostly cache), and when a turn completes the frame redraws
-// itself around and fades (a sign-off).
+// The icon's grid is 6×6 when it is large enough and 4×4 when it is not.
+// With `field` set the item is instead a map: the same drawing over the whole
+// of a wide surface (the popup's map of the engine's work), with as many
+// columns and rows of cells about that many pixels across as its width and
+// height hold. Cells there are drawn without fades between frames, since
+// hundreds of them animated at ten frames a second is more than the shell
+// should carry for a texture.
+// The frame's wall follows the panel's other icons: Breeze draws its own at
+// one pixel thick at 22 px, so the wall is √(short side)/3.4, never more than
+// two pixels whatever the surface. The frame turns red for an error and
+// orange for an update under way or waiting for a password, and carries two
+// turn animations in the theme's accent colour: while a model loads a comet
+// of light circles the frame, when a request arrives the whole frame pulses
+// once (the reading that follows may be mostly cache), and when a turn
+// completes the frame redraws itself around and fades (a sign-off).
 Item {
     id: glyph
 
@@ -37,6 +45,13 @@ Item {
     }
     property int size: 22
     property int frame: 0
+    // A map rather than an icon: cells about this many pixels wide, the grid as
+    // large as the item. 0: the icon's own 6×6 or 4×4 grid.
+    property int field: 0
+    readonly property bool wide: field > 0
+    // The frame's metrics follow the shorter side, so a wide map gets the same
+    // wall as an icon of that height.
+    readonly property int side: wide ? Math.min(width, height) : size
     // The loaded slot's context: tokens it holds, of those the ones the
     // prompt cache keeps, and the slot's size. 0 without a loaded model.
     property int ctxUsed: 0
@@ -56,12 +71,27 @@ Item {
     readonly property int shownFrame: motion ? frame : (phase === "loading" ? Math.ceil(n * n / 2) : 0)
 
     readonly property int n: size >= 34 ? 6 : 4
-    readonly property int border: Math.max(1, Math.round(size / 12))
-    readonly property int padding: border + Math.max(1, Math.round(size / 12))
-    readonly property int area: size - 2 * padding
-    readonly property int gap: Math.max(1, Math.round(size / (n * 3.4)))
-    readonly property int cell: Math.max(1, Math.floor((area - (n - 1) * gap) / n))
-    readonly property int offset: padding + Math.floor((area - (n * cell + (n - 1) * gap)) / 2)
+    readonly property int gap: wide ? 1 : Math.max(1, Math.round(size / (n * 3.4)))
+    // One pixel at the panel's 22 px, like Breeze's own icons; two at most.
+    readonly property int border: Math.max(1, Math.min(2, Math.round(Math.sqrt(side) / 3.4)))
+    readonly property int radius: Math.min(12, Math.round(side * 0.18))
+    readonly property int padding: wide ? border + 5 : border + Math.max(1, Math.round(size / 12))
+    readonly property int areaW: width - 2 * padding
+    readonly property int areaH: (wide ? height : size) - 2 * padding
+    readonly property int cols: wide
+        ? Math.max(4, Math.floor((areaW + gap) / (field + gap))) : n
+    readonly property int rows: wide
+        ? Math.max(3, Math.floor((areaH + gap) / (field + gap))) : n
+    readonly property int cellW: wide
+        ? Math.max(1, Math.floor((areaW - (cols - 1) * gap) / cols))
+        : Math.max(1, Math.floor((areaH - (n - 1) * gap) / n))
+    readonly property int cellH: wide
+        ? Math.max(1, Math.floor((areaH - (rows - 1) * gap) / rows))
+        : cellW
+    readonly property int offsetX: padding + Math.floor(
+        (areaW - (cols * cellW + (cols - 1) * gap)) / 2)
+    readonly property int offsetY: padding + Math.floor(
+        (areaH - (rows * cellH + (rows - 1) * gap)) / 2)
 
     // Per cell from the bottom left, upward, for the frame shown: `state`
     // picks the colour (0 unlit, 1 resident, 2 held by the prompt cache,
@@ -71,7 +101,7 @@ Item {
     // writing, the filled cells shimmer as one moving field that peaks on the
     // newest, and the newest breathes brighter and larger.
     readonly property var map: {
-        var total = n * n;
+        var total = cols * rows;
         var state = new Array(total);
         var shine = new Array(total);
         state.fill(0);
@@ -95,8 +125,8 @@ Item {
             // The bottom row stays lit while the model is resident; the
             // context fills the rest of the map in proportion.
             var filled = ctxCap > 0
-                ? n + Math.round((total - n) * Math.min(1, ctxUsed / ctxCap))
-                : n;
+                ? cols + Math.round((total - cols) * Math.min(1, ctxUsed / ctxCap))
+                : cols;
             filled = Math.min(total, filled);
             var cachedShare = ctxUsed > 0 ? Math.min(1, ctxCached / ctxUsed) : 0;
             var accent = Math.min(filled, Math.round(filled * cachedShare));
@@ -106,10 +136,10 @@ Item {
             }
             if (animated && phase !== "ready") {
                 for (var m = 0; m < total; m++) {
-                    var x = m % n;
-                    var y = Math.floor(m / n);
+                    var x = m % cols;
+                    var y = Math.floor(m / cols);
                     if (phase === "reading") {
-                        var near = Math.abs(x + y - frame % (2 * n));
+                        var near = Math.abs(x + y - frame % (cols + rows));
                         shine[m] = near < 2 ? (state[m] === 0 ? 0.45 : 1)
                             : state[m] === 0 ? 0.15 : state[m] === 2 ? 0.55 : 0.7;
                     } else if (state[m] !== 0) {
@@ -209,7 +239,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: "transparent"
-        radius: Math.round(glyph.size * 0.18)
+        radius: glyph.radius
         border.width: glyph.border
         border.color: glyph.rim === "error" ? Kirigami.Theme.negativeTextColor
             : glyph.rim === "update" ? Kirigami.Theme.neutralTextColor
@@ -226,56 +256,60 @@ Item {
                 return;
             }
             var bw = glyph.border;
-            var side = glyph.size - bw;
-            var r = glyph.size * 0.18;
-            var per = 4 * (side - 2 * r) + 2 * Math.PI * r;
-            // Qt Quick's Canvas 2D context has no roundRect (the browser prototypes do):
-            // the same path through arcTo.
+            // The frame as a path and its perimeter on any rectangle: a straight
+            // run of side − 2r, then a quarter arc of r·π/2, around. Qt Quick's
+            // Canvas 2D context has no roundRect (the browser prototypes do): the
+            // same path through arcTo.
+            var fw = width - bw;
+            var fh = height - bw;
+            var r = Math.min(glyph.radius, fw / 2, fh / 2);
+            var runs = [fw - 2 * r, fh - 2 * r, fw - 2 * r, fh - 2 * r];
+            var arc = Math.PI * r / 2;
+            var per = runs[0] + runs[1] + runs[2] + runs[3] + 4 * arc;
             function framePath() {
-                var x = bw / 2, y = bw / 2, w = side, h = side;
+                var x = bw / 2, y = bw / 2;
                 ctx.beginPath();
                 ctx.moveTo(x + r, y);
-                ctx.lineTo(x + w - r, y);
-                ctx.arcTo(x + w, y, x + w, y + h, r);
-                ctx.lineTo(x + w, y + h - r);
-                ctx.arcTo(x + w, y + h, x, y + h, r);
-                ctx.lineTo(x + r, y + h);
-                ctx.arcTo(x, y + h, x, y, r);
+                ctx.lineTo(x + fw - r, y);
+                ctx.arcTo(x + fw, y, x + fw, y + fh, r);
+                ctx.lineTo(x + fw, y + fh - r);
+                ctx.arcTo(x + fw, y + fh, x, y + fh, r);
+                ctx.lineTo(x + r, y + fh);
+                ctx.arcTo(x, y + fh, x, y, r);
                 ctx.lineTo(x, y + r);
-                ctx.arcTo(x, y, x + w, y, r);
+                ctx.arcTo(x, y, x + fw, y, r);
                 ctx.closePath();
             }
-            // The frame as eight pieces: a straight run of side - 2r, then a quarter
-            // arc of r·π/2, around. pointAt walks them by distance, which is how the
-            // comet places its arc: this Canvas drops strokes that set lineDashOffset,
-            // so the position is computed rather than offset in the dash pattern.
-            var L = side - 2 * r;
-            var A = Math.PI * r / 2;
+            // pointAt walks the four pairs (run then quarter arc) by distance, which
+            // is how the comet places its arc: this Canvas drops strokes that set
+            // lineDashOffset, so the position is computed rather than offset in the
+            // dash pattern. Pair 0 is the top edge then the top-right corner, and so
+            // on clockwise; each corner turns about its own centre.
             function pointAt(s) {
                 var x = bw / 2, y = bw / 2;
                 while (s >= per) {
                     s -= per;
                 }
-                // Each pair is the straight run then the quarter arc: t < L is on the
-                // run, past it on the arc.
-                var pair = Math.floor(s / (L + A));
-                var t = s - pair * (L + A);
-                var straight = t < L;
-                var q = t - (straight ? 0 : L);
-                if (pair === 0) {
-                    return straight ? { x: x + r + t, y: y }
-                        : { x: x + side - r + r * Math.sin(q / r), y: y + r - r * Math.cos(q / r) };
+                for (var corner = 0; corner < 4; corner++) {
+                    if (s < runs[corner]) {
+                        var t = s;
+                        if (corner === 0) { return { x: x + r + t, y: y }; }
+                        if (corner === 1) { return { x: x + fw, y: y + r + t }; }
+                        if (corner === 2) { return { x: x + fw - r - t, y: y + fh }; }
+                        return { x: x, y: y + fh - r - t };
+                    }
+                    s -= runs[corner];
+                    if (s < arc) {
+                        var a = s / r;
+                        var ca = Math.cos(a), sa = Math.sin(a);
+                        if (corner === 0) { return { x: x + fw - r + r * sa, y: y + r - r * ca }; }
+                        if (corner === 1) { return { x: x + fw - r + r * ca, y: y + fh - r + r * sa }; }
+                        if (corner === 2) { return { x: x + r - r * sa, y: y + fh - r + r * ca }; }
+                        return { x: x + r - r * ca, y: y + r - r * sa };
+                    }
+                    s -= arc;
                 }
-                if (pair === 1) {
-                    return straight ? { x: x + side, y: y + r + t }
-                        : { x: x + side - r + r * Math.cos(q / r), y: y + side - r + r * Math.sin(q / r) };
-                }
-                if (pair === 2) {
-                    return straight ? { x: x + side - r - t, y: y + side }
-                        : { x: x + r + r * Math.sin(q / r), y: y + side - r + r * Math.cos(q / r) };
-                }
-                return straight ? { x: x, y: y + side - r - t }
-                    : { x: x + r - r * Math.cos(q / r), y: y + r - r * Math.sin(q / r) };
+                return { x: x + r, y: y };
             }
             ctx.lineWidth = bw;
             ctx.lineCap = "round";
@@ -314,28 +348,35 @@ Item {
     }
 
     Repeater {
-        model: glyph.n * glyph.n
+        model: glyph.cols * glyph.rows
         delegate: Rectangle {
             required property int index
-            readonly property int column: index % glyph.n
+            readonly property int column: index % glyph.cols
+            readonly property int row: Math.floor(index / glyph.cols)
             // map counts from the bottom; index counts from the top row.
-            readonly property int k: (glyph.n - 1 - Math.floor(index / glyph.n)) * glyph.n + column
-            x: glyph.offset + column * (glyph.cell + glyph.gap)
-            y: Math.floor(index / glyph.n) * (glyph.cell + glyph.gap) + glyph.offset
-            width: glyph.cell
-            height: glyph.cell
+            readonly property int k: (glyph.rows - 1 - row) * glyph.cols + column
+            x: glyph.offsetX + column * (glyph.cellW + glyph.gap)
+            y: glyph.offsetY + row * (glyph.cellH + glyph.gap)
+            width: glyph.cellW
+            height: glyph.cellH
             color: glyph.map.state[k] === 3 ? Kirigami.Theme.positiveTextColor
                 : glyph.map.state[k] === 2 ? Kirigami.Theme.highlightColor
                 : Kirigami.Theme.textColor
             opacity: glyph.map.shine[k]
-            scale: glyph.map.state[k] === 3 ? 1 + glyph.gap / glyph.cell * glyph.map.pulse : 1
+            scale: glyph.map.state[k] === 3
+                ? 1 + glyph.gap / glyph.cellW * glyph.map.pulse : 1
+            // The icon fades between its ten-frames-a-second steps; a map of a
+            // couple of hundred cells steps without them.
             Behavior on opacity {
+                enabled: !glyph.wide
                 NumberAnimation { duration: glyph.motion ? 160 : 0 }
             }
             Behavior on scale {
+                enabled: !glyph.wide
                 NumberAnimation { duration: glyph.motion ? 160 : 0 }
             }
             Behavior on color {
+                enabled: !glyph.wide
                 ColorAnimation { duration: glyph.motion ? 160 : 0 }
             }
         }

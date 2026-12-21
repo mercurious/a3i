@@ -55,6 +55,15 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   redraws itself around and fades when the answer completes. The grid is 6×6 on a tall panel
   and 4×4 on a small one, and the icon now moves at ten frames a second with short fades
   (`plasmoid/README.md` "The icon").
+- The popup now shows the same map across its whole width, under the header: the context as a
+  field of cells about 15 px wide, so a wide answer or a restored conversation reads as a
+  shape rather than a six-by-six summary.
+
+### Changed
+
+- The icon's rounded border is a hairline like the panel's other icons: Breeze draws its own
+  walls one pixel thick at 22 px, and the frame now matches — never more than two pixels at
+  any size, where before it grew with the icon (`plasmoid/README.md` "The icon").
 
 ### Fixed
 

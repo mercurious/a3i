@@ -51,4 +51,6 @@ own panel icons at 22 px draw a *filled* wall one pixel thick: `knotes` (the Pos
 `M 3,3 … M 4,4 …`, the difference of two rectangles one unit in. The lab compares the shipped
 rule with a cap at 2 px, a `√size / 3.4` rule capped at 2, and a hairline (1 px, 1.5 px at a
 popup's width), the a3i icon beside knotes and a window at 22 and 28 px, and the map's corner at
-its own size. None of it is in `Glyph.qml` yet.
+its own size. **Shipped on 12-21:** the `√size / 3.4` rule capped at 2 px (`Glyph.qml`'s
+`border`), and M1's context field as the popup's map — `Glyph.qml` in `field` mode, as wide as
+the popup (`main.qml`, cells about 15 px). M2–M5 stayed concepts.

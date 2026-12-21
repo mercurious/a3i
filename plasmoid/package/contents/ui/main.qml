@@ -1042,6 +1042,23 @@ PlasmoidItem {
                 }
             }
 
+            // The engine's work as a map as wide as the popup: the icon's drawing
+            // (Glyph) over the whole width — the resident row, the context upward,
+            // the cached stretch in accent, the same reading sweep and writing
+            // field — with as many cells of about 15 px as the width holds.
+            Glyph {
+                visible: root.phase !== "empty"
+                Layout.fillWidth: true
+                Layout.preferredHeight: 128
+                field: 15
+                phase: root.phase
+                rim: root.rim
+                ctxUsed: root.ctxUsed
+                ctxCached: root.ctxCached
+                ctxCap: root.ctxCap
+                speculative: root.slotSpeculative
+            }
+
             ColumnLayout {
                 id: activity
                 readonly property string activityText: root.activityLine()
