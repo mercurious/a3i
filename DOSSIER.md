@@ -9713,6 +9713,74 @@ admission and review. No new GPU halt, fault, timeout or OOM kill. No
 live effects or frame measurement. Private preview stopped, installed
 services active, router empty. Session closed.
 
+### 4.180 MiLE-W8: five of six matched requests after four turns, two of six alone
+
+12-21 17:30–17:37. AC, M1 Max 64 GB, desktop in use, Reduce Motion on,
+both dashboards in Tern. Same private Qwen4-Wingsuit, projector,
+governor, server manifest and public admission as §4.179. Simulated
+reports, text only after admission, no prompt reuse. [Trial](lab/results/wingsuit/mile-w8.json)
+and [audit](lab/results/wingsuit/mile-w8-audit.json). §16.17 fixes
+the requests and scoring. This tests up to six exchanges, not long
+context capacity: the largest scored input was 833 tokens.
+
+**Matched decisions.** Same final message, offered list D and current
+screen. No earlier turns versus the four actual preview exchanges.
+Times are the sum of the final calls only, including failures.
+
+| Reports | Turn one | Turn five | Turn one, s | Turn five, s |
+|---|---:|---:|---:|---:|
+| Three | 1/3 | 3/3 | 21.88 | 51.55 |
+| Five | 1/3 | 2/3 | 24.87 | 60.94 |
+| All | 2/6 | 5/6 | 46.75 | 112.48 |
+
+- The middle of the offered list worked all four times. The current
+  screen middle worked after the previews in both widths. Alone,
+  Qwen4 returned `now: 2` instead of `now:2` on three (correct number,
+  rejected syntax) and asked unnecessarily on five.
+- The predecessor of the middle worked on three after the previews.
+  Alone it asked. On five it put prose inside the 64-character target
+  field when asked cold and returned `cancel` on turn five. The owner
+  had not cancelled. All seven misses across the experiment are
+  retained; no repair or retry.
+
+**Conversation.** The eight read-only previews cost another 98.37 s
+once, not once per branch. Seven exact. On three, after correctly
+pointing at the middle report on C, Qwen4 interpreted “the one just
+before that” as the current middle. It pointed to the same report
+again. No write. The six subsequent branches at this width therefore
+all failed the strict whole-path check, even though **all six final
+actions were correct**. On five, all four previews passed. Four of six
+endings passed: the predecessor miss above and another `cancel` when
+asked for the first report the owner had pointed out. Across both
+widths **10/12 endings** and **4/12 complete paths** passed. The latter
+counts the one shared preview error six times, not six independent
+mistakes. One conversation prefix per width cannot establish a width
+effect. Prior answers also showed the required syntax.
+
+**Identity and recovery.** Both widths recovered the predecessor of
+the choice on B. When asked for the choice itself, Qwen4 referred back
+to B even after the report disappeared on three and its ID was reused
+on five. The controller withheld both operations. Qwen4 picked the
+correct middle of the new list E after another reorder (83.74 / 96.74 s
+from the opening, including the previews). With four reports Qwen4
+asked which middle, then picked the left of the two on E (18.17 s).
+All three replies to fresh questions passed.
+
+**Accounting.** 23/30 exact decisions and correct outcomes, including
+previews and required questions. 13 of 19 requested writes executed,
+all on the intended window, all read back after lost replies. No other
+changes. All 13 stopped when the scene changed before dispatch in
+offline replay. The 30 calls took 433.44 s on the governor. Qwen4's
+separate review (281 tokens, 27.00 s) identified the missed preview
+and both false cancellations. It described withheld actions as wrong
+effects. No unwanted write occurred. Its suggested positional hint
+would change the reasoning required, not just the output contract.
+
+Replayed all 30 decisions and reconciled all 32 governor calls including
+admission and review. No new GPU halt, fault, timeout or OOM kill.
+Private preview stopped, installed services active, router empty. No
+live desktop operations, frame gate or installation changes. Session closed.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -12547,6 +12615,14 @@ reuse. One observation per case. Use W7's private admission and model.
   wrong reference is not exact. Require current evidence and readback
   of all windows after a lost reply. Charge shared turns once for
   model usage. One final model review, outside the score.
+
+**Decision (§4.180).** Keep lifetime-bound choices. Do not add turns to
+elicit better syntax. Next comparison: separate list, position and
+operation in the response instead of parsing a string. Test expressing
+a predecessor relative to a named choice versus requiring the model
+to compute its index. Keep the original owner phrasing, check both
+cold and with history and count false cancellations separately. No
+further run or live authority follows.
 
 ## 17. The 8 GB Air: useful, not only smooth
 
