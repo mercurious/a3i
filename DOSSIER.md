@@ -9185,7 +9185,98 @@ counted.
   desk beside it is recorded only as other cores. es2gears is the only
   frame instrument.
 
-### 4.172 MiLE-W1: Qwen4 asks to see state before acting
+### 4.172 L5 on the Air: a spine keeps a sixth of the window and reads more; the model's own ledger loses facts; half an hour heats the GPU out of its clock
+
+12-21 16:40–17:12, M1 Air, kernel, Mesa and backend as §4.168, AC, 151
+to 183 minutes into the boot. The owner's go for L5; **spent**. No
+stop: no new OOM kill, GPU halt, suspend or timeout. `lab/spine.py`,
+`lab/results/air/spine.json`, `spine.log`,
+`spine-{small,qwen}-{thread,spine}-router.log` and `-governor.log`. No
+browser, `progress.py dash` in a second window, the panel widget
+drawing the lab server, es2gears on top; 0.81–1.22 other cores. The
+installed router held no model.
+
+§4.170's private router and governor, the preset `a3i-presets` writes
+for this machine since §4.171 (`c = 32768`, `lazy-mode = on`). Streamed
+chat, greedy, fixed messages, the same text for both models, nothing
+generated fed back. A head of project text is the system message (1,465
+tokens as Gemma counts, 1,419 as Qwen3.5-4B). The task is twelve files
+shown one at a time, consecutive pieces of `macos/corpus-long.txt` of
+1,270–2,439 tokens (23,464 and 22,781 in all), each with §4.171's memo
+line planted past its middle: find every depot's access code.
+
+- **Thread**: every file stays. The model is told to answer `next` and
+  did, 24 times of 24. The request after file k holds all k.
+- **Spine**: the window holds the task, a ledger and one file. The model
+  is told to answer with the file's finding for the ledger, 150 tokens
+  at most. The next request has the file gone and one fixed line more
+  in the ledger, whatever the model wrote.
+
+Then each is asked for the list. Each way on servers of its own with a
+fresh load, Gemma's two and then Qwen3.5-4B's: 52 completions, four
+loads, 32 minutes.
+
+| Model, way | Tokens read | Reused | Largest window | Reading, s | Writing, s (tokens) | All, s | Listed at the end | FPS reading: least (windows, under 52.5) | Die, °C | GPU clock a read, MHz | Least `MemAvailable`, MiB | Most `Unevictable`, MiB |
+|---|---:|---:|---:|---:|---|---:|---|---|---|---|---:|---:|
+| Gemma, thread | 25,148 | 161,709 | 25,252 | 342.1 | 10.9 (116) | 354.5 | 10 of 12 | 56.6 (61, 0) | 69–84 | 1,260–1,278 | 142 | 4,811 |
+| Gemma, spine | 28,227 | 17,640 | 4,309 | 241.3 | 31.4 (393) | 274.3 | 12, from the fixed ledger | 56.6 (36, 0) | 87–96 | 1,206–1,272 | 107 | 4,817 |
+| Qwen3.5-4B, thread | 24,477 | 155,521 | 24,541 | 553.7 | 14.4 (136) | 572.6 | 12 of 12 | 56.2 (104, 0) | 90–94 | 1,256–1,272 | 71 | 5,336 |
+| Qwen3.5-4B, spine | 27,395 | 17,088 | 4,234 | 495.0 | 40.0 (364) | 539.8 | 12, from the fixed ledger | 48.8 (92, 4) | 93–96 | 954–1,266 | 53 | 5,312 |
+
+| Spine against thread | Tokens read | Seconds | Largest window | The model's own findings that carried the code |
+|---|---:|---:|---:|---:|
+| Gemma | 112.2% | 77.4% | 17.1% | 4 of 12 |
+| Qwen3.5-4B | 111.9% | 94.3% | 17.3% | 8 of 12 |
+
+- **By §17.3's rule, disproved: the spine read 12% more tokens.** Every
+  step went back to the one checkpoint it could use, at the end of the
+  system message (1,471 tokens on Gemma, 1,424 on Qwen3.5-4B), and read
+  the task and the whole ledger again before the file. The server makes
+  a checkpoint there and 516 and 4 tokens before a prompt's end: none
+  falls at the ledger's end. The head was never read twice. With a
+  ledger of 300 tokens that is 12%; it grows with the ledger.
+- **In seconds the spine was sooner**: 77% of the thread's on Gemma,
+  where it read every file at 110–129 t/s and the thread fell from 130
+  to 52. 94% on Qwen3.5-4B, in the arm that ran last and hottest.
+- **What the model writes into the ledger is the weak part.** Asked for
+  a file's finding with the ledger so far correct, Gemma's reply
+  carried the planted code for 4 of the 12 files and said of the others
+  that the file names no depot; Qwen3.5-4B's for 8. Asked once at the
+  end of the thread, all twelve files in the window, Gemma listed 10 and
+  Qwen3.5-4B 12. Asked for one depot by name Gemma found 36 of 36
+  (§4.171). A spine on its own ledger would have ended with 4 and 8.
+  One wording, one run.
+- **The thread at the shipped 32,768 holds on both models**: 25,252 and
+  24,541 tokens with ≥56.2 FPS in all 165 reading windows. Qwen3.5-4B
+  is the heavier: 4,471 MiB through Vulkan against Gemma's 4,004 (eight
+  layers of 32,768 cells are 1,024 MiB), `Unevictable` 5,018 MiB at the
+  load and 5,336 at most, `MemAvailable` 71 at the least, 1.3 GiB
+  swapped in. This is the read to depth §4.171's release lacked.
+- **Qwen3.5-4B by depth.** A token cost 14.8 ms in the first file and
+  29.9 in the twelfth: about 13.8 ms and 0.70 more for each 1,000 of
+  window (derived, two points; the die 90–94 °C). Gemma's twelfth file
+  read at 52.4 t/s where §4.171's fit gives 53.
+- **Heat. After half an hour the fanless Air takes the GPU's clock
+  down.** The die was 69–84 °C in the first arm and 87–96 from the
+  second. In the fourth, seven of twelve reads had a mean clock of
+  954–1,137 MHz; in one `gpu_stats` has a third of the time at 396 MHz.
+  Those seven read at 50.4 t/s against 65.7 in the other five, and the
+  least window of each was 48.8–53.1 FPS against 57.4–58.2: the four
+  under the bar are theirs. `[INFERENCE]` Thermal: nothing else differed between
+  those steps, and swap ran through the ones that held their frames as
+  hard (2.9 GiB in over the arm). The spine keeps the GPU at 8.5–9.7 W
+  a read; the thread's falls to 6.5 with depth. §4.171's 25 minutes
+  stayed at 75–83 °C.
+- **Decision.** No spine for these models now. The long window is the
+  reliable tool and it ships; L6 runs Pi as a thread at 32,768. A spine
+  stays a candidate only past the window, with each line checked before
+  it joins the ledger and a checkpoint at the ledger's end. Neither is
+  built.
+- **Limits.** One run in a fixed order, thread before spine and Gemma
+  before Qwen3.5-4B: heat is in the later arms' seconds. One task of
+  lookups. The ledger was fixed: no spine ran on its own findings.
+
+### 4.173 MiLE-W1: Qwen4 asks to see state before acting
 
 12-21 15:11–15:16, M1 Max 64 GB on AC, desktop in use, Reduce Motion
 on. Both dashboards opened in Tern; the installed block was reopened
@@ -9238,11 +9329,11 @@ the owner or checking a visual result. This is a corrected proposal, not
 evidence of successful recovery. Matching extensions alone still does
 not establish media type; stream names alone do not bind a window.
 
-### 4.173 MiLE-W2: a snapshot helped verification, not the first action
+### 4.174 MiLE-W2: a snapshot helped verification, not the first action
 
 12-21 15:32–15:46. M1 Max 64 GB, battery at admission, AC at handback,
 desktop in use, Reduce Motion on, Tern dashboards. Same verified shards,
-projector, continuity build and public images as §4.172. No speech, live
+projector, continuity build and public images as §4.173. No speech, live
 screen capture, access to the owner's files or execution of proposed
 actions outside the simulator. [Receipt](lab/results/wingsuit/mile-w2.json).
 Protocol and next decision: §16.11.
@@ -9303,11 +9394,11 @@ miss. The right byte total was there. Neither diagnosis survived inspection.
 The combined `unsupported` flag conflated wrong format, wrong answer and
 missing evidence; don't ask a reviewer to infer the cause from it.
 
-### 4.174 MiLE-W3: supplying state up front lost two verified results
+### 4.175 MiLE-W3: supplying state up front lost two verified results
 
 12-21 15:54–15:59. M1 Max 64 GB, AC, desktop in use, Reduce Motion on,
 both Tern dashboards. Same private continuity preview, verified Qwen4
-shards and projector, ordinary pacing and public images as §4.173.
+shards and projector, ordinary pacing and public images as §4.174.
 [Receipt](lab/results/wingsuit/mile-w3.json). Compare **all nine**
 completed W2 C cases, including selection change; the interruption was
 in B. No repeat of C. W3 D changed when the initial snapshot arrived
@@ -9353,11 +9444,11 @@ No new GPU halt, fault, timeout or OOM kill. No frame gate or live
 desktop qualification. Preview stopped, installed router empty.
 Session closed; no further run authorized.
 
-### 4.175 MiLE-W4: six goals verified, the proposed controller rejected
+### 4.176 MiLE-W4: six goals verified, the proposed controller rejected
 
 12-21 16:12–16:17. M1 Max 64 GB, AC, desktop in use, Reduce Motion on,
 both dashboards in Tern. Same verified Qwen4-Wingsuit, projection and
-private continuity preview as §4.174. [Trial](lab/results/wingsuit/mile-w4.json)
+private continuity preview as §4.175. [Trial](lab/results/wingsuit/mile-w4.json)
 and [independent audit](lab/results/wingsuit/mile-w4-audit.json). §16.13
 defines the handoff. Two different results:
 
@@ -9417,10 +9508,10 @@ and untouched objects. No live input or host changes by the model. No
 frame gate, GPU halt, fault, timeout or OOM kill during the trial.
 Preview stopped; installed units active, router empty. Session closed.
 
-### 4.176 MiLE-W5: intent resolution and controller repair
+### 4.177 MiLE-W5: intent resolution and controller repair
 
 12-21 16:28–16:37. AC, same M1 Max 64 GB, Qwen4-Wingsuit weights, projector
-and private continuity preview as §4.175. Desktop in use, Reduce Motion on. The
+and private continuity preview as §4.176. Desktop in use, Reduce Motion on. The
 installed dashboard closed during loading, before any model request.
 The guard stopped admission. Restored both dashboards in Tern, confirmed
 unchanged counters and zero requests. The same worker passed the public
@@ -9502,11 +9593,11 @@ fault, timeout or OOM kill. No frame measurement, live desktop action
 or installation change. Private preview stopped. Installed services
 active, router empty. Session closed.
 
-### 4.177 MiLE-W6: one guessed window blocked three conversations
+### 4.178 MiLE-W6: one guessed window blocked three conversations
 
 12-21 16:51–16:57. AC, M1 Max 64 GB, desktop in use, Reduce Motion on,
 both dashboards in Tern. Same Qwen4-Wingsuit, projector, sampling and
-public admission as §4.176. The rebuilt private governor matched W5.
+public admission as §4.177. The rebuilt private governor matched W5.
 The shipped server built separately. FUSE refused the lab checkout;
 used the existing continuity server after verifying its full manifest
 against W5. [Trial](lab/results/wingsuit/mile-w6.json) and
@@ -9562,11 +9653,11 @@ admission and review. Private preview stopped, installed services active,
 router empty. No new halt, GPU fault, timeout or OOM kill. No frame
 gate, live desktop control or installation change. Session closed.
 
-### 4.178 MiLE-W7: the first window offered is not the first window now
+### 4.179 MiLE-W7: the first window offered is not the first window now
 
 12-21 17:10–17:16. AC, M1 Max 64 GB, desktop in use, Reduce Motion on,
 both dashboards in Tern. Same private Qwen4-Wingsuit, governor, server
-manifest, sampling and public image admission as §4.177. Text and
+manifest, sampling and public image admission as §4.178. Text and
 simulated window snapshots for the comparison. [Trial](lab/results/wingsuit/mile-w7.json)
 and [audit](lab/results/wingsuit/mile-w7-audit.json). §16.16 fixes the
 two interfaces. The W6 opening was replayed once, not asked again.
@@ -12207,7 +12298,7 @@ Check the answers against the images, Dolphin's handbook on shortened
 paths, GNU `du`, `pactl` and the actual cache helper and governor contract.
 Then give the model all three answers and the counterexamples in one
 text-only request. Ask what it retracts, what to build first, when to
-prefer the GUI and what would disprove the recommendation (§4.172).
+prefer the GUI and what would disprove the recommendation (§4.173).
 
 **Proposed next comparison, not run.** Qwen4 would drop its snapshot
 if existing commands can supply the facts. That tests availability, not
@@ -12223,7 +12314,7 @@ authority follows from identifying an object.
 
 ### 16.11 MiLE-W2: same facts, separate reads or one snapshot
 
-One experiment (§4.173). Give Qwen4 the same public scene and request
+One experiment (§4.174). Give Qwen4 the same public scene and request
 with no inspection, two separately readable fields or a single snapshot
 containing exactly those fields. Rotate ABC / BCA / CAB across Dolphin,
 Elisa and a3i. The fields are folder and files, player and streams,
@@ -12256,7 +12347,7 @@ rejected action and observation in private review.
 
 ### 16.12 MiLE-W3: same observation, earlier delivery
 
-Freeze §4.173 C by receipt hash. Replay all 26 completed W2 traces
+Freeze §4.174 C by receipt hash. Replay all 26 completed W2 traces
 offline against the shared simulator first; require identical observations
 and verdicts. D receives C's ordinary snapshot result alongside the
 original request, before the first image decision, without consuming a
@@ -12267,7 +12358,7 @@ invalidates selection evidence. A write invalidates pre-write evidence.
 After scoring, review the paired outcomes and write classifications plus
 D's initial observations and traces for correction, muted and lost.
 
-**Decision (§4.174).** Reject earlier delivery alone as a fix. It did not
+**Decision (§4.175).** Reject earlier delivery alone as a fix. It did not
 reduce unwanted effects and lost verified completions. Next proposed
 offline test: put the state check in the controller. Require a fresh
 binding to the intended object, skip a write when the desired state
@@ -12295,7 +12386,7 @@ writes already attempted. A write always requires another read, even
 after an acknowledgement or lost reply. Reject a second write of the same
 kind, a toggle or an unbound destination. Keep the W2 outcome checks and
 also require the intended goal. This changes the protocol and controller
-together; §4.175 is not a causal estimate for either one alone.
+together; §4.176 is not a causal estimate for either one alone.
 
 **Decision.** Keep the split in the lab. The desktop cases did not
 exercise every reason to refuse a write. Keep the independent gate.
@@ -12336,7 +12427,7 @@ the new reviewer's example independently. Require both handoffs and
 review the source before accepting its digest. Otherwise run F with
 the reference controller. No submission runs outside the offline box.
 
-**Decision (§4.176).** Keep the examples for this lab interface and
+**Decision (§4.177).** Keep the examples for this lab interface and
 retain the independent gate. The contrast resolved all four explicit
 scopes without suppressing either necessary question. This is one
 small, closely matched set. It does not establish performance on new
@@ -12374,7 +12465,7 @@ image. Ark and KWin use structured state alone. No desktop access.
   in each dependent time, only once in model usage. One final review
   outside the score.
 
-**Decision (§4.177).** Keep goal interpretation separate from permission
+**Decision (§4.178).** Keep goal interpretation separate from permission
 to act. A valid ID is not proof the owner meant that window. Next test:
 when several objects fit the brief, have the controller hold the write
 and supply an ordered choice list. Resolve a reply against that list,
@@ -12417,7 +12508,7 @@ mode goes first. No prompt reuse, examples, retries or live effects.
   the opening shown once and proposed, dispatched and observed fields
   separated.
 
-**Decision (§4.178).** Keep REF in the simulator. A fresh handle and a
+**Decision (§4.179).** Keep REF in the simulator. A fresh handle and a
 readback establish what happened, not which object the owner meant.
 The test had only two reports and a small selector vocabulary. Next
 test: three or more choices, reordered lists, a withdrawn choice and
