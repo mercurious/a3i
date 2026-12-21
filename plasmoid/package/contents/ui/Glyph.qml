@@ -33,6 +33,7 @@ Item {
     // An error or update frame is the whole message: a turn animation does not overlay it.
     onRimChanged: if (rim !== "") {
         rimAnim = "";
+        rimCanvas.requestPaint();
     }
     property int size: 22
     property int frame: 0
@@ -175,6 +176,10 @@ Item {
         }
         if (phase !== "loading" && glyph.rimAnim === "comet") {
             glyph.rimAnim = "";
+            // Paint without a rim animation clears the canvas: otherwise the last
+            // comet frame stays drawn over the border until the timer next runs,
+            // and it stops running with the animation.
+            rimCanvas.requestPaint();
         }
         glyph.lastPhase = phase;
     }
