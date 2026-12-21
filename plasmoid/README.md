@@ -18,19 +18,34 @@ Then right-click the panel, Add Widgets…, and search for a3i.
 
 ## The icon
 
-A 4×4 grid in a frame, drawn in the theme's text colour. It moves in steps, four frames a
-second, and only while something happens; with animations off each state is one still frame.
+A grid in a frame — 6×6 when the icon is 34 px or more, 4×4 below that — drawn in the theme's
+text colour. With a model loaded the grid is the model's context: the bottom row is lit while
+the model is resident, and the tokens it holds fill the map upward, the ones the prompt cache
+already keeps in the theme's accent colour and the rest in the text colour. So at rest the icon
+shows how much context the model is holding and how much of the last request was taken from the
+cache rather than read; across turns the accent stretch grows as the conversation settles into
+the cache, and the map grows with the conversation. While the engine works the grid shimmers:
+reading a prompt sends a band of light across it diagonally, writing sets the filled cells
+shimmering as one moving field that peaks on the newest token, which breathes brighter and
+larger — three together under `A3I_MTP`. Motion is stepped, ten frames a second, with short
+fades between frames, and only while something happens; with animations off each state is one
+still frame.
+The prototypes behind this design and the concepts they compare are in `concepts/`
+(`index.html` loops a scripted turn through all of them).
 
 | State | Grid |
 |---|---|
 | No model loaded | empty |
-| Loading a model | filling column by column |
-| Ready | the bottom row lit: the model is resident |
-| Reading the prompt | one full column sweeping across: a time slice |
-| Writing | a stepped equaliser |
+| Loading a model | filling from the lower left, a band of accent light circling the frame |
+| Ready | the model's context: bottom row resident, the rest the map — accent for tokens the last request took from the cache, text colour for the ones read or written |
+| Reading the prompt | the map under a band of light crossing the grid one diagonal a frame; the frame pulses once as the request arrives |
+| Writing | the filled cells shimmer as one moving field, brightest toward the newest token, which pulses in the theme's positive colour — brighter and a size larger, three together when the slot decodes speculatively (`A3I_MTP`); when the turn completes the frame redraws itself around in the accent colour and fades (see `concepts/` F1–F5) |
 | Stopped, or not reachable | empty, dimmed |
 | Error (a unit failed, the kernel argument is missing, a load failed, an update failed) | empty, red frame |
 | Updating, or an update waits for your password | as the state underneath, orange frame, not dimmed |
+
+The map reads `/slots` (`n_ctx`, `n_prompt_tokens`, `n_prompt_tokens_cache`, `speculative`),
+which the widget already polls; nothing new is asked of the governor.
 
 ## The popup and the menu
 

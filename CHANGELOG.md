@@ -45,6 +45,16 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 - `GET /a3i/requests` distinguishes active from final records and reports the worker's
   offload threshold, GPU layers, generation threads and speculative decoding mode when known.
+- The panel widget's icon is now the loaded model's context: the grid fills from its resident
+  row upward as tokens come and go, the tokens the prompt cache already holds in the theme's
+  accent colour. At rest it shows how much of the next request is already cached; while the
+  engine works the grid shimmers — a band of light crosses it while a prompt is read, and the
+  filled cells shimmer as one moving field while an answer is written, the newest token
+  pulsing brighter and larger, three together under `A3I_MTP`. The frame joins in for the
+  turn: it circles an accent light while a model loads, pulses once as a request arrives, and
+  redraws itself around and fades when the answer completes. The grid is 6×6 on a tall panel
+  and 4×4 on a small one, and the icon now moves at ten frames a second with short fades
+  (`plasmoid/README.md` "The icon").
 
 ### Fixed
 

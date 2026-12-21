@@ -149,7 +149,7 @@ See [DOSSIER.md §4.110](DOSSIER.md#4110-qwen4-time-through-the-cleanup-proposal
 | `plasmoid/` | A Plasma 6 panel widget: a3i's state, the models, load and eject, the services | `plasmoid/README.md` |
 | `harnesses/` | Router discovery through the governor | [omp models.yml](harnesses/omp/models.yml) · [Pi auth.json](harnesses/pi/auth.json) · [Pi models.json](harnesses/pi/models.json) |
 | `lab/` | The instruments and raw results | `lab/README.md` |
-| `DOSSIER.md` | Why it is built this way, and every measurement | |
+ | `DOSSIER.md` | Why it is built this way, and every measurement | [Model-in-the-Loop Engineering (MiLE)](DOSSIER.md#16-model-in-the-loop-engineering) |
 | `CHANGELOG.md` | What changed for an installation, and what each change measured | |
 
 Macs running Fedora Asahi Remix 45 and KDE Plasma on Wayland. The paths below assume the
