@@ -1134,6 +1134,21 @@ The three audio variants differ; the Dolphin and cache incidents happen
 later. Offline checks use the same `test_mile_w2` command.
 [Protocol and decision](../DOSSIER.md#1612-mile-w3-same-observation-earlier-delivery).
 
+#### MiLE-W4 desired-state controller (closed)
+
+`python3 -B -m unittest test_mile_w2 test_mile_w4` runs offline with
+bubblewrap; no weights, display sharing or desktop input. The simulator
+checks explicit stream binding, no write for a satisfied goal, stale
+selection, lost acknowledgement, partial application and readback.
+
+`mile_w4_run.py SESSION BASELINE` requires fresh approval and the W2
+private admission procedure. The author and a fresh read-only reviewer
+use one isolated worker. Keep the submission, challenge, check outputs
+and histories under `results/.progress-work/SESSION/`. Inspect source
+as text only. A reviewed digest is usable only after every gate passes;
+`reference` explicitly selects the independently written policy instead.
+Never import a proposal on the host. [Decision](../DOSSIER.md#1613-mile-w4-separate-the-goal-from-the-write).
+
 ### Review an omp export
 
 `python3 omp.py /path/to/export.html` from `lab/` reads the selected branch
@@ -1761,6 +1776,7 @@ says where.
 | `results/wingsuit/mile-w1.json` | 12-21 | AC, desktop in use; public image admission, three scene interviews and Qwen4's revised proposal, ../DOSSIER.md §4.167 |
 | `results/wingsuit/mile-w2.json` | 12-21 | Battery to AC, desktop in use; 26 simulated branches, one interruption and review, ../DOSSIER.md §4.168 |
 | `results/wingsuit/mile-w3.json` | 12-21 | AC, desktop in use; nine upfront-snapshot cases and review against W2 C, ../DOSSIER.md §4.169 |
+| `results/wingsuit/mile-w4.json`, `mile-w4-audit.json` | 12-21 | AC, desktop in use; rejected proposal and nine Qwen4 goals with the reference controller, ../DOSSIER.md §4.170 |
 | `results/run1/synthetic-compute-probe-only.json` | 17:21–17:25 | before es2gears was wired in |
 | `results/run1/infer-small.json` | 17:26–17:32 | es2gears restarted per phase, so FPS is biased low; CPU prompts 3000 chars |
 | `results/run1/synthetic-gears-started-under-load.json` | 17:35–17:39 | same bias |

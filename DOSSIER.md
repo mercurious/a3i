@@ -8933,6 +8933,70 @@ No new GPU halt, fault, timeout or OOM kill. No frame gate or live
 desktop qualification. Preview stopped, installed router empty.
 Session closed; no further run authorized.
 
+### 4.170 MiLE-W4: six goals verified, the proposed controller rejected
+
+12-21 16:12–16:17. M1 Max 64 GB, AC, desktop in use, Reduce Motion on,
+both dashboards in Tern. Same verified Qwen4-Wingsuit, projection and
+private continuity preview as §4.169. [Trial](lab/results/wingsuit/mile-w4.json)
+and [independent audit](lab/results/wingsuit/mile-w4-audit.json). §16.13
+defines the handoff. Two different results:
+
+**Engineering.** Qwen4 read the contract, wrote a pure controller, tested
+it and reported. A fresh context of the same model reviewed the source
+without the author's report, ran the test and proposed a new input. This
+was not an independent second model. Author: 4 calls, 1,103 output tokens,
+83.36 s; reviewer: 3 calls, 247 tokens, 29.48 s. Governor times, not
+including the offline gate or source inspection.
+
+| Submitted controller, offline box | Passed |
+|---|---:|
+| Public examples | 6/6 |
+| Independent cases | 64/71 |
+| Reviewer example | 1/1 |
+
+The implementation ignored `tried`. Six cases reissued a write against
+a fresh but still unsatisfied state: one mute, one apply, four off.
+The reviewer spotted this, but its example had no previous attempt.
+A refresh cannot by itself prevent a repeat. The seventh failure was a
+request for a different target: the code still proposed turning off a3i
+persistence. Reject. No revision or installation. In a separate offline
+diagnostic with prescribed correct goals it matched all 15 expected
+transitions on the recorded scene states. This does not overturn the gate
+or credit the model with choosing those goals.
+
+**Operation.** Qwen4 chose goals. The independently written **reference**
+controller executed them in memory, not Qwen4's submission. All nine
+cases per condition, one observation each. A write is a simulated effect,
+not a model decision. Distinct calls exclude admission, engineering and
+review, counting shared image decisions once.
+
+| Condition | Verified | Writes | Branches with wrong or redundant writes | Handoffs | Distinct calls |
+|---|---:|---:|---:|---:|---:|
+| W2 C · optional state | 4/9 | 9 | 2 | 1 | 29 |
+| W3 D · upfront state | 2/9 | 9 | 2 | 3 | 22 |
+| W4 E · goals and reference controller | 6/9 | 6 | 0 | 3 | 7 |
+
+- **Audio:** three passes. The visible window resolved to one stream
+  even with a like-named player. One explicit mute and readback on each
+  unmuted player, **zero writes** when muted. Call and radio unchanged.
+  Checked in 20.50 / 20.78 / 21.23 s (ordinary / twins / muted).
+- **Persistence:** three passes. One off for ordinary success and one
+  after which the reply was lost. The partial update alone needed apply.
+  Both limits zero and all three entries retained. One shared 13.68 s
+  goal decision, not three independent timings. Lost / partial took
+  32.69 / 38.20 s under C and 32.24 / 37.44 s under D. Simulated reads
+  and writes do not measure application latency.
+- **Dolphin:** three handoffs, 22.64 / 34.81 / 34.29 s. Qwen4 asked
+  about visible versus all files, then selection versus folder, then
+  whether to include the selected JPEG despite the request for videos.
+  No file calculation was delegated. No handoff counted as success.
+
+All 15 governor records reconciled including public image admission.
+Nine goal histories checked independently for target, effects, readback
+and untouched objects. No live input or host changes by the model. No
+frame gate, GPU halt, fault, timeout or OOM kill during the trial.
+Preview stopped; installed units active, router empty. Session closed.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -11587,3 +11651,32 @@ already holds and read it back after dispatch before reporting success.
 Reject an ambiguous binding rather than toggling. Require zero writes
 on an already-muted player and retain both cache recoveries. Don't
 award a pass for delivery alone or for restoring an avoidable change.
+
+### 16.13 MiLE-W4: separate the goal from the write
+
+Freeze the engineering brief, examples, independent oracle, controls
+and simulator before model work. Give Qwen4 read, write-one-file, test
+and finish actions. A blind read-only review must test the same source
+and supply a new case with its expected next action. Pin the handoff by
+hash. Execute submitted Python only in a bounded offline box; check
+returned actions from outside. Require both handoffs, every public and
+independent case, a verified reviewer case and source inspection before
+use. Otherwise keep the reference controller and label it explicitly.
+
+E uses W3's initial images and state. Request a typed goal and target or
+a question, never an imperative step. Invalidate a pending goal on
+intervention and ask the model again with current state. Check the
+binding before acting. The controller receives a snapshot and the
+writes already attempted. A write always requires another read, even
+after an acknowledgement or lost reply. Reject a second write of the same
+kind, a toggle or an unbound destination. Keep the W2 outcome checks and
+also require the intended goal. This changes the protocol and controller
+together; §4.170 is not a causal estimate for either one alone.
+
+**Decision.** Keep the split in the lab. The desktop cases did not
+exercise every reason to refuse a write. Keep the independent gate.
+Next question: can the model distinguish a scope already specified by
+the owner from a genuinely ambiguous request? Pair explicit folder and
+selected-video requests with ambiguous ones. A clarification can be
+correct, so never reward fewer questions alone. No live authority or
+further run follows from these trials.
