@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8">
+<style>body{background:#1b1e24;margin:0;padding:14px;font:12px system-ui;color:#9aa1ad}
+h3{margin:10px 4px 4px;font-size:12px;color:#e6e9ef}
+.grid{display:grid;grid-template-columns:repeat(5,300px);gap:14px}
+.cell{background:#23262e;border:1px solid #3a3f4a;border-radius:8px;padding:10px;text-align:center}
+.cell div{margin-bottom:6px}
+canvas{width:280px}</style>
+<h3>the popup maps, prefill (t=5.6)</h3>
+<div class="grid" id="g"></div>
+<h3>the popup maps, decode (t=8.3)</h3>
+<div class="grid" id="g2"></div>
+<h3>the popup maps, done (t=12.2)</h3>
+<div class="grid" id="g3"></div>
+<script src="map.js"></script>
+<script>
+function draw(t, mount){
+  const S=scenarioFor(t), row=document.getElementById(mount);
+  for(const c of MAP_CONCEPTS){
+    const d=document.createElement("div");d.className="cell";
+    d.innerHTML=`<div style="color:#e6e9ef;font-weight:600">${c.title}</div>`;
+    const cv=document.createElement("canvas");
+    const w=280, h=Math.round(w*c.rows/c.cols*0.62+22);
+    cv.width=w*2;cv.height=h*2;cv.style.width=w+"px";cv.style.height=h+"px";
+    d.appendChild(cv);row.appendChild(d);
+    const inst=new c.cls(c.cols,c.rows);
+    inst.step(S,t);for(let k=0;k<30;k++)inst.ease(0.5);
+    const ctx=cv.getContext("2d");ctx.setTransform(2,0,0,2,0,0);
+    inst.render(ctx,w,h,S,{border:"hairline2",radius:"const12"});
+  }
+}
+function scenarioFor(t){ return mapScenario(t); }
+draw(Number(new URLSearchParams(location.search).get("t")||5.6), "g");
+draw(8.3, "g2");
+draw(12.2, "g3");
+</script>

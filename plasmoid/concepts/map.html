@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>a3i widget — the popup map, and the frame's wall</title>
+<style>
+  :root {
+    --bg: #1b1e24; --surface: #23262e; --border: #3a3f4a;
+    --fg: #e6e9ef; --muted: #9aa1ad; --disabled: #5c626d;
+    --accent: #3daee9; --positive: #2ecc71; --neutral: #f0a941; --negative: #e05c5c;
+  }
+  html { color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 14px/1.5 system-ui, sans-serif; }
+  header { padding: 22px 28px 6px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  header p { color: var(--muted); max-width: 74ch; margin: 4px 0; }
+  h2 { margin: 26px 28px 0; font-size: 16px; }
+  .lead { margin: 4px 28px; color: var(--muted); max-width: 74ch; }
+  #scenario { position: sticky; top: 0; z-index: 3; background: var(--bg);
+              padding: 10px 28px 12px; border-bottom: 1px solid var(--border); }
+  #phase { font-weight: 600; }
+  #phase .what { color: var(--muted); font-weight: 400; margin-left: 8px; }
+  #tl { position: relative; height: 10px; margin-top: 8px; border-radius: 5px;
+        background: var(--surface); overflow: hidden; }
+  #tl i { position: absolute; top: 0; bottom: 0; background: var(--border); }
+  #tl u { position: absolute; top: 0; bottom: 0; background: var(--accent);
+          opacity: .55; width: 2px; }
+  #ctl { margin-top: 8px; display: flex; gap: 14px; align-items: center; }
+  #ctl button, #ctl select { background: var(--surface); color: var(--fg);
+        border: 1px solid var(--border); border-radius: 6px; padding: 3px 12px; cursor: pointer; }
+  #ctl label { color: var(--muted); }
+  #readout { color: var(--muted); font-variant-numeric: tabular-nums; }
+  main { display: grid; grid-template-columns: 1fr; gap: 18px; padding: 20px 28px; }
+  .card { background: var(--surface); border: 1px solid var(--border);
+          border-radius: 10px; padding: 16px 18px 14px; }
+  .card h3 { margin: 0 0 2px; font-size: 15px; }
+  .card .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; max-width: 80ch; }
+  .card canvas { display: block; }
+  .notes { margin-top: 12px; }
+  .notes h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+              color: var(--muted); margin: 0 0 4px; }
+  .notes ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; }
+  .notes li { margin: 2px 0; }
+  .notes b { color: var(--fg); font-weight: 600; }
+  /* The mock popup: the shipped width, header, map, model rows, footer. */
+  .popup { width: 460px; background: #262a33; border: 1px solid var(--border);
+           border-radius: 10px; padding: 16px; }
+  .popup .head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .popup .head .t { font-weight: 600; font-size: 15px; }
+  .popup .head .s { color: var(--muted); font-size: 11px; }
+  .popup .head .btns { margin-left: auto; display: flex; gap: 6px; }
+  .popup .head .btns i { width: 22px; height: 22px; border-radius: 5px;
+           background: var(--border); display: inline-block; }
+  .popup .rows { margin-top: 12px; display: grid; gap: 6px; }
+  .popup .row { display: flex; align-items: center; gap: 10px; padding: 7px 9px;
+           background: #2d323c; border-radius: 7px; font-size: 12.5px; }
+  .popup .row b { font-weight: 600; }
+  .popup .row span { color: var(--muted); }
+  .popup .row em { margin-left: auto; color: var(--accent); font-style: normal; font-size: 12px; }
+  /* The border lab. */
+  .lab { display: flex; flex-wrap: wrap; gap: 26px; padding: 20px 28px; }
+  .lab figure { margin: 0; text-align: center; }
+  .lab figcaption { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .lab canvas { background: var(--surface); border: 1px solid var(--border);
+           border-radius: 8px; }
+  table { border-collapse: collapse; margin: 8px 28px 40px; font-size: 13px; }
+  th, td { border: 1px solid var(--border); padding: 5px 12px; text-align: center; }
+  th:first-child, td:first-child { text-align: left; }
+  caption { caption-side: top; text-align: left; color: var(--muted); padding-bottom: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>a3i widget — the popup map, and the frame's wall</h1>
+  <p>Two questions from the last round. <b>One:</b> the icon's rounded border is heavier than the
+     neighbours on the panel — Breeze's own icons draw their wall at one pixel at 22 px
+     (knotes, the Post-it, is the difference of two rectangles one unit in); the shipped frame
+     strokes at <code>size/12</code>, which is 2 px at 22 px and has no upper bound, so at popup
+     sizes it becomes a band. The border lab below compares the rules beside Breeze's icons.</p>
+  <p><b>Two:</b> the menu's grid taken to the full width of the popup (460 px) as a detailed map of
+     the engine's work. Five concepts, one scripted turn, the same telemetry the widget already
+     reads (<code>/slots</code>, <code>/a3i/status</code>), with M5 asking for what
+     <code>/a3i/requests</code> already gives. The mock at the bottom draws the leading concept in
+     the popup it would live in.</p>
+</header>
+
+<div id="scenario">
+  <div id="phase">…</div>
+  <div id="tl"></div>
+  <div id="ctl">
+    <button id="play">pause</button>
+    <label><input type="checkbox" id="slow"> half speed</label>
+    <label>grid <select id="scale">
+      <option value="1">as listed</option>
+      <option value="0.6">fewer cells</option>
+      <option value="1.6">more cells</option>
+    </select></label>
+    <label>frame <select id="border">
+      <option value="hairline2" selected>hairline, 1.5 px at popup size</option>
+      <option value="hairline">hairline, 1 px</option>
+      <option value="sqrt">sqrt rule, ≤2 px</option>
+      <option value="shipped">shipped size/12</option>
+    </select></label>
+    <span id="readout"></span>
+  </div>
+</div>
+
+<main id="cards"></main>
+
+<h2>The mock: the popup as it would look</h2>
+<p class="lead">460 px, the shipped popup width; header, the map at full width, and the model rows
+   underneath as they are now. The map here is M1 at 24 × 12 (cells about 17 px).</p>
+<div class="lab"><div class="popup">
+  <div class="head">
+    <canvas id="mockGlyph" width="56" height="56" style="width:28px;height:28px"></canvas>
+    <div>
+      <div class="t">a3i</div>
+      <div class="s" id="mockHead">Ready — qwen3-32b</div>
+    </div>
+    <div class="btns"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <canvas id="mockMap" width="856" height="272" style="width:428px;height:136px"></canvas>
+  <div class="rows">
+    <div class="row"><b>qwen3-32b-q5</b><span>loaded · 6,528 / 8,192 tokens</span><em>18.4 / 26.9 t/s</em></div>
+    <div class="row"><b>gemma3-27b-q6</b><span>on disk</span><em>12.1 / 21.4 t/s</em></div>
+    <div class="row"><b>qwen4-30b-fp8</b><span>on disk</span><em>27.6 / 31.2 t/s</em></div>
+  </div>
+</div></div>
+
+<h2>The border lab — the frame against Breeze's own walls</h2>
+<p class="lead">The a3i icon at the panel's 22 px and the popup header's 28 px, beside Breeze's
+   knotes (the Post-it) and a window, both of which draw a filled wall one pixel thick at 22 px.
+   Then the border rules; the numbers are the stroke in device pixels.</p>
+<div class="lab" id="borderLab"></div>
+<table>
+  <caption>Frame stroke, device pixels (1× — scale for HiDPI).</caption>
+  <tr><th>rule</th><th>22 px (panel)</th><th>28 px (header)</th><th>34 px (large panel)</th><th>428 px (popup map)</th></tr>
+  <tr><td>shipped <code>size/12</code></td><td>2</td><td>2</td><td>3</td><td>35</td></tr>
+  <tr><td>capped at 2</td><td>2</td><td>2</td><td>2</td><td>2</td></tr>
+  <tr><td><code>√size / 3.4</code>, ≤2</td><td>1</td><td>2</td><td>2</td><td>2</td></tr>
+  <tr><td>hairline</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+  <tr><td>hairline, 1.5 px at ≥120 px</td><td>1</td><td>1</td><td>1</td><td>1.5</td></tr>
+  <tr><td>Breeze knotes / window</td><td>1 (filled)</td><td>1 (filled)</td><td>—</td><td>—</td></tr>
+</table>
+
+<h2>What each map encodes (all from telemetry the stack already has)</h2>
+<table>
+  <tr><th>signal</th><th>M1 Context field</th><th>M2 Cross-section</th><th>M3 Slice weave</th><th>M4 Coastline</th><th>M5 Console mosaic</th></tr>
+  <tr><td>context window fullness</td><td class="y">the field</td><td class="y">height, to scale</td><td class="y">the field</td><td class="y">the area</td><td class="y">column height</td></tr>
+  <tr><td>prompt-cache reuse</td><td class="y">accent cells</td><td class="y">the disk band</td><td class="y">accent cells</td><td class="y">accent band</td><td class="y">accent cells</td></tr>
+  <tr><td>tokens read this turn</td><td class="y">dim cells</td><td class="y">flicker band</td><td class="y">under the weave</td><td class="y">mid band</td><td class="y">column cells</td></tr>
+  <tr><td>tokens written, newest</td><td class="y">edge pulse</td><td class="y">top band, fades with age</td><td class="y">edge pulse</td><td class="y">marker wake</td><td class="y">mark per column</td></tr>
+  <tr><td>slot restore from disk</td><td class="y">accent fill</td><td class="y">band grows first</td><td class="y">accent fill</td><td class="y">accent band</td><td class="y">restore column</td></tr>
+  <tr><td>the pacer: slices, gaps, busy share</td><td></td><td></td><td class="y">the weave itself</td><td></td><td></td></tr>
+  <tr><td>work over the last minute</td><td></td><td></td><td></td><td></td><td class="y">the scrollback</td></tr>
+  <tr><td>room left in the window</td><td class="y">unlit cells</td><td class="y">blank at the top</td><td class="y">unlit cells</td><td class="y">the sky</td><td class="y">column tops</td></tr>
+</table>
+
+<script src="map.js"></script>
+<script>
+"use strict";
+const q = new URLSearchParams(location.search);
+const scaleSel = document.getElementById("scale");
+if (q.has("scale")) scaleSel.value = q.get("scale");
+const borderSel = document.getElementById("border");
+if (q.has("border")) borderSel.value = q.get("border");
+
+const dpr = devicePixelRatio || 1;
+const instances = [];
+function makeCard(c) {
+  const el = document.createElement("section");
+  el.className = "card";
+  el.innerHTML = `<h3>${c.title}</h3><p class="sub">${c.sub}</p><canvas></canvas>
+    <div class="notes"><h4>Reading it</h4><ul>${c.notes.map(n => `<li>${n}</li>`).join("")}</ul></div>`;
+  const cv = el.querySelector("canvas");
+  const w = 428;                                   // the popup width inside its margins
+  const h = Math.round(w * c.rows / c.cols * 0.62 + 34);
+  cv.width = w * dpr; cv.height = h * dpr;
+  cv.style.width = w + "px"; cv.style.height = h + "px";
+  document.getElementById("cards").appendChild(el);
+  const inst = new c.cls(c.cols, c.rows);
+  instances.push({ c, inst, cv, w, h });
+}
+for (const c of MAP_CONCEPTS) makeCard(c);
+
+// The mock: the 28 px header glyph and the map at 428 × 136.
+const mockGlyph = document.getElementById("mockGlyph");
+const mockMap = document.getElementById("mockMap");
+for (const cv of [mockGlyph, mockMap]) {
+  const w = parseFloat(cv.style.width), h = parseFloat(cv.style.height);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+}
+const mockInst = new ContextField(24, 12);
+
+// The border lab: Breeze's icons and the a3i frame, at the panel size and the header size.
+function labCell(canvas, draw, cap) {
+  const fig = document.createElement("figure");
+  fig.appendChild(canvas);
+  const cc = document.createElement("figcaption");
+  cc.innerHTML = cap;
+  fig.appendChild(cc);
+  document.getElementById("borderLab").appendChild(fig);
+  const w = parseFloat(canvas.style.width), h = parseFloat(canvas.style.height);
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  draw(canvas.getContext("2d"), w, h);
+}
+// The shipped icon's own metrics (Glyph.qml) at this size, so the border is
+// compared against the icon it would go on, and against Breeze's icons.
+function a3iIcon(ctx, size, rule) {
+  ctx.clearRect(0, 0, size, size);
+  const bw = borderPx(size, rule);
+  ctx.lineWidth = bw;
+  ctx.strokeStyle = css("fg", 0.9);
+  const r = size * 0.18;
+  ctx.beginPath();
+  ctx.roundRect(bw / 2, bw / 2, size - bw, size - bw, r);
+  ctx.stroke();
+  const n = size >= 34 ? 6 : 4;
+  const pad = bw + Math.max(1, Math.round(size / 12));
+  const area = size - 2 * pad;
+  const gap = Math.max(1, Math.round(size / (n * 3.4)));
+  const cell = Math.max(1, Math.floor((area - (n - 1) * gap) / n));
+  const filled = Math.round(n * n * 0.55);          // a loaded model, half a context
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const k = y * n + x;                          // from the bottom left, upward
+      if (k >= filled) continue;
+      ctx.fillStyle = k < filled * 0.7 ? css("accent", 0.95) : css("fg", 0.85);
+      ctx.beginPath();
+      ctx.roundRect(pad + x * (cell + gap), size - pad - (y + 1) * cell - y * gap,
+        cell, cell, Math.max(1, cell * 0.18));
+      ctx.fill();
+    }
+  }
+}
+const labSizes = [[22, "22 px — the panel icon"], [28, "28 px — the popup header"]];
+const labRules = [["shipped", "shipped size/12"], ["cap2", "capped at 2 px"],
+                  ["sqrt", "√size/3.4, ≤2"], ["hairline", "hairline"]];
+  for (const [size, cap] of labSizes) {
+    for (const [rule, rcap] of labRules) {
+      const cv = document.createElement("canvas");
+      cv.style.width = (size + 14) + "px"; cv.style.height = (size + 14) + "px";
+      labCell(cv, (ctx, w, h) => {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.translate((w - size) / 2, (h - size) / 2);
+        a3iIcon(ctx, size, rule);
+      }, `<b>a3i</b> · ${rcap}<br>${cap}`);
+    }
+    for (const [name, draw] of [["knotes (Post-it)", drawKnotes], ["a window", drawWindow]]) {
+      const cv = document.createElement("canvas");
+      cv.style.width = (size + 14) + "px"; cv.style.height = (size + 14) + "px";
+      labCell(cv, (ctx, w, h) => {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.translate((w - size) / 2, (h - size) / 2);
+        draw(ctx, size);
+      }, `<b>${name}</b> · 1 px wall<br>${cap}`);
+    }
+  }
+// The same at the map's width: a 64 px square of a 428 px frame.
+for (const [rule, rcap] of [["shipped", "shipped size/12"], ["hairline2", "hairline 1.5 px"]]) {
+  const cv = document.createElement("canvas");
+  cv.style.width = "78px"; cv.style.height = "48px";
+  labCell(cv, (ctx, w, h) => {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.save(); ctx.translate(-2, -2);
+    drawBorder(ctx, 428, 240, 428, "", rule, "const12");
+    ctx.restore();
+  }, `<b>the map's corner</b><br>${rcap}`);
+}
+
+// Timeline.
+const tl = document.getElementById("tl");
+for (const s of MAP_SEGS) {
+  const i = document.createElement("i");
+  i.style.left = (s.a / MAP_T * 100) + "%";
+  i.style.width = ((s.b - s.a) / MAP_T * 100) + "%";
+  i.style.opacity = s.name === "idle" ? 0.35 : 1;
+  tl.appendChild(i);
+}
+const marker = document.createElement("u");
+tl.appendChild(marker);
+
+const phaseEl = document.getElementById("phase");
+const readout = document.getElementById("readout");
+let playing = true, slow = false, t = 0, last = performance.now();
+if (q.has("t")) { t = Number(q.get("t")); playing = false; }
+document.getElementById("play").addEventListener("click", e => {
+  playing = !playing; e.target.textContent = playing ? "pause" : "play";
+});
+document.getElementById("slow").addEventListener("change", e => { slow = e.target.checked; });
+scaleSel.addEventListener("change", () => location.reload());
+borderSel.addEventListener("change", () => { /* live */ });
+
+function rebuild() {
+  const k = Number(scaleSel.value);
+  for (const ins of instances) {
+    ins.inst = new ins.c.cls(Math.max(6, Math.round(ins.c.cols * k)),
+                             Math.max(4, Math.round(ins.c.rows * k)));
+  }
+}
+scaleSel.addEventListener("change", rebuild);
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (playing) t = (t + dt * (slow ? 0.5 : 1)) % MAP_T;
+  const S = mapScenario(t);
+  phaseEl.innerHTML = `${S.name}${S.note ? `<span class="what">${S.note}</span>` : ""}`;
+  marker.style.left = (t / MAP_T * 100) + "%";
+  readout.textContent = `budget ${(S.budgetUs / 1000) | 0} ms · ${Math.round(S.mhz)} MHz · `
+    + `${S.ctx.toLocaleString()} / ${S.capTok.toLocaleString()} tokens · `
+    + (S.tokRate > 0 ? `${S.tokRate} tok/s` : "no output yet")
+    + (S.mtp ? " · MTP" : "") + (S.pacedPct ? ` · GPU ${S.pacedPct}%` : "");
+
+  const opts = { border: borderSel.value, radius: "const12" };
+  for (const ins of instances) {
+    ins.inst.step(S, t);
+    ins.inst.ease(dt);
+    const ctx = ins.cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ins.inst.render(ctx, ins.w, ins.h, S, opts);
+  }
+  // The mock.
+  mockInst.step(S, t); mockInst.ease(dt);
+  const gctx = mockGlyph.getContext("2d");
+  gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  gctx.clearRect(0, 0, 28, 28);
+  a3iIcon(gctx, 28, borderSel.value === "shipped" ? "shipped" : "hairline");
+  const mctx = mockMap.getContext("2d");
+  mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  mockInst.render(mctx, 428, 136, S, opts);
+  document.getElementById("mockHead").textContent =
+    (S.phase === "decode" || S.phase === "done" ? "Writing" : S.phase === "prefill" || S.phase === "restore" ? "Reading" : "Ready")
+    + " — qwen3-32b · " + S.ctx.toLocaleString() + " tokens";
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

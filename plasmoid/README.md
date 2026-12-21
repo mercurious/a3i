@@ -1,9 +1,10 @@
 # a3i panel widget
 
 A Plasma 6 panel widget for a3i: one square icon for the state, a popup with the models and the
-services, and a right-click menu of quick actions. `install.sh` installs it and, the first time,
-puts it on the panel before the system tray (`--no-widget` skips both); an update leaves the
-panels as they are. `uninstall.sh` removes it. By hand:
+services, and a right-click menu of quick actions. The popup opens with the engine's work drawn
+as a map across its whole width. `install.sh` installs it and, the first time, puts it on the
+panel before the system tray (`--no-widget` skips both); an update leaves the panels as they
+are. `uninstall.sh` removes it. By hand:
 
 ```sh
 kpackagetool6 --type Plasma/Applet --install plasmoid/package   # --upgrade after a change
@@ -19,7 +20,11 @@ Then right-click the panel, Add Widgets…, and search for a3i.
 ## The icon
 
 A grid in a frame — 6×6 when the icon is 34 px or more, 4×4 below that — drawn in the theme's
-text colour. With a model loaded the grid is the model's context: the bottom row is lit while
+text colour. The frame's wall is a hairline like the panel's other icons: Breeze draws its own
+one pixel thick at 22 px, so the wall is √(side)/3.4 and never more than two pixels at any size.
+The same drawing fills the whole width of the popup as a map under the header (cells about
+15 px wide), so the shape of a long conversation reads there in a way six cells cannot show.
+With a model loaded the grid is the model's context: the bottom row is lit while
 the model is resident, and the tokens it holds fill the map upward, the ones the prompt cache
 already keeps in the theme's accent colour and the rest in the text colour. So at rest the icon
 shows how much context the model is holding and how much of the last request was taken from the
@@ -55,6 +60,9 @@ which the widget already polls; nothing new is asked of the governor.
   governor, so a load can be watched. Benchmark measures the loaded model (below). Then Copy API
   URL (`<governor>/v1`), Show log (both units, in Konsole), and About (the repository). Chat and
   Benchmark need a loaded model; Benchmark also waits for a running request to end.
+- The map: under the header, the icon's context map at ~15 px cells across the popup's whole
+  width — resident row, context upward, cached tokens in accent, the reading sweep and the
+  writing field while the engine works. Hidden with no model loaded.
 - Activity: tokens read or written and their rate; the desktop's pace (`in use` or `idle`, the
   slice length) and the share of time the GPU spent in paced submissions since the last poll.
 - **Open Wingsuit**: the microphone button below Activity appears only with Wingsuit installed.
