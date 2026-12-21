@@ -618,7 +618,7 @@ PlasmoidItem {
         root.runAction("systemctl --user start a3i-llama.service a3i-governor.service");
     }
 
-    // In Konsole, where sudo can ask for the password: the newest release, as from the
+    // In Konsole, where sudo can ask for the password: the newest main, as from the
     // README's install line.
     function applyUpdate() {
         root.runAction("setsid -f konsole -e bash -c '\"$HOME/a3i/install.sh\"; echo; read -rp \"a3i: Enter closes this window \"'");
@@ -631,7 +631,7 @@ PlasmoidItem {
 
     function checkForUpdates() {
         root.runAction("systemctl --user start --no-block a3i-update.service");
-        root.showMessage(i18n("Looking for a new release…"), false);
+        root.showMessage(i18n("Looking for an update…"), false);
     }
 
     function openLogs() {
@@ -1213,7 +1213,7 @@ PlasmoidItem {
                     Layout.fillWidth: true
                     text: i18n("Update a3i automatically")
                     checked: root.autoUpdate
-                    QQC2.ToolTip.text: i18n("After login and once a day, moves to a new release and restarts once no model is loaded or nobody is at the desktop")
+                    QQC2.ToolTip.text: i18n("After login and once a day, moves to the newest a3i and restarts once no model is loaded or nobody is at the desktop")
                     QQC2.ToolTip.visible: hovered
                     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                     onToggled: {

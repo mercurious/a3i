@@ -192,16 +192,15 @@ Use `--wingsuit` or `--no-wingsuit` (`A3I_WINGSUIT=1` or `0`) to skip the questi
 The a3i Widget turns orange indicating an update is ready. Turn it off auto-updating in the widget's settings, or with `install.sh --no-auto-update`.
 
 - Two minutes after login and once a day, `a3i-update.timer` looks
-for a newer release (a tag `vYYYY.MM.DD`, one per `CHANGELOG.md` entry) and, if there is one,
-moves `~/a3i` to it applies that release's installer
+whether `main` has moved (every merge into it is a release) and, if it has,
+moves `~/a3i` forward to it and runs that revision's installer
 - llama.cpp moves if the pinned tag did, changed patches are applied again
 - the build starts afresh if the way it is built changed
 - The build runs at the lowest priority while the old services keep serving
 - the restart, which unloads the model, waits until no model is loaded or nobody has been at the desktop for ten
 minutes.
-- It moves only a checkout the installer put there: clean and detached at a release tag. A checkout
-  on a branch (a clone you work in), with commits past a release or with local changes is never
-  moved; `install.sh` builds it as it is.
+- It only moves `~/a3i` forward. A checkout on another branch, with local changes or with commits
+  that `main` on GitHub does not have is never moved; `install.sh` builds it as it is.
 
 ### Harness Configurations
 If `omp` or `pi` is on `PATH` or its agent directory exists, the installer copies the matching

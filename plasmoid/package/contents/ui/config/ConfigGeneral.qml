@@ -68,7 +68,7 @@ KCM.SimpleKCM {
             font: Kirigami.Theme.smallFont
             color: Kirigami.Theme.disabledTextColor
             text: page.timerState === "enabled" || page.timerState === "disabled"
-                ? i18n("After login and once a day, a3i moves to a new release when there is one and restarts once no model is loaded or nobody is at the desktop. A release that needs your password waits for Apply update. Takes effect at once.")
+                ? i18n("After login and once a day, a3i moves to the newest version when there is one and restarts once no model is loaded or nobody is at the desktop. An update that needs your password waits for Apply update. Takes effect at once.")
                 : i18n("This installation has no update timer: run ~/a3i/install.sh once.")
         }
     }

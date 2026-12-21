@@ -9,17 +9,17 @@
 # less context on a Mac with less than 28 GB of RAM, and restart them; install the Plasma
 # panel widget and the router configuration for omp and Pi. uninstall.sh takes it out again.
 #
-# Run it again to update an installation: it moves the checkout to the newest release (the
-# newest tag vYYYY.MM.DD, or main while there is none) and hands over to that revision's
-# installer, which moves llama.cpp if the pin moved, applies patches that changed, builds
-# afresh if the build recipe changed, and restarts the services on the new binaries and units.
-# It moves only a checkout it put there: clean and detached at a release tag. A branch, commits
-# past a release or local changes are someone's own work, which is built as it is, never moved.
+# main is the release: every merge into it is the new one. Run it again to update: it moves
+# the checkout forward to origin's main and hands over to that revision's installer, which
+# moves llama.cpp if the pin moved, applies patches that changed, builds afresh if the build
+# recipe changed, and restarts the services on the new binaries and units. It only ever moves
+# forward: a checkout on another branch, with local changes or with commits origin's main does
+# not have is built as it is.
 #
 # a3i-update.timer runs it as `install.sh --auto` after login and daily: the same update,
-# only when a newer release is out, without a question or a password, and with the restart
-# held back until it interrupts nobody. A release that needs root (new packages, the kernel
-# argument) is left for a run from a terminal. --no-auto-update turns the timer off.
+# only when main has moved, without a question or a password, and with the restart held back
+# until it interrupts nobody. An update that needs root (new packages, the kernel argument)
+# is left for a run from a terminal. --no-auto-update turns the timer off.
 set -euo pipefail
 
 ARGS=("$@")
@@ -27,7 +27,7 @@ ARGS=("$@")
 PREEMPT_BIT=$((1 << 48))             # compute preemption, of asahi.debug_flags
 KERNEL_ARG="asahi.debug_flags=$PREEMPT_BIT"
 REPO=${A3I_REPO:-https://github.com/mercurious/a3i}
-REF=${A3I_REF:-}                     # empty: the newest release
+REF=${A3I_REF:-main}                 # the branch an installation follows
 DIR=${A3I_DIR:-$HOME/a3i}
 LLAMA_REPO=${A3I_LLAMA_REPO:-https://github.com/ggml-org/llama.cpp}
 LLAMA_REF=${A3I_LLAMA_REF:-b13019}   # the tag patch/ applies to
@@ -41,10 +41,10 @@ RAW_URL=${A3I_RAW_URL:-https://raw.githubusercontent.com/${REPO#*://}/main/insta
 AUTO_UPDATE=${A3I_AUTO_UPDATE:-}     # empty: leave the timer as it is (on for a new install)
 QUIET_S=${A3I_QUIET_S:-600}          # --auto: seconds nobody is at the desktop before a restart
 UPDATE_STATE=${XDG_STATE_HOME:-$HOME/.local/state}/a3i/update
-UPDATE_FROM=${A3I_UPDATE_FROM:-}     # the release, or commit, this update started from
+UPDATE_FROM=${A3I_UPDATE_FROM:-}     # the commit this update started from
+RELEASE=''                           # the commit being installed, once known
 
 DO_DEPS=1 DO_KERNEL=1 DO_BUILD=1 DO_SERVICES=1 DO_WIDGET=1 CHECK=0 YES=0 AUTO=0
-REF_IS_TAG=0
 DIED=''
 DO_HARNESSES=${A3I_HARNESSES:-1}
 declare -A harness_sha=([omp]='' [pi]='' [pi_models]='')
@@ -77,16 +77,14 @@ EOF
 
 usage() {
     cat <<'EOF'
-usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
+usage: install.sh [--ref BRANCH] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
                   [--llama-src DIR] [--models LIST | --no-models]
                   [--local] [--wingsuit | --no-wingsuit]
                   [--no-deps] [--no-kernel] [--no-build]
                   [--slot-cache GB] [--no-services] [--no-widget] [--no-harnesses]
                   [--auto-update | --no-auto-update] [--check] [-y] [--auto]
 
-  --ref REF        repository branch or tag to install (default the newest
-                   release, vYYYY.MM.DD; main while there is none). A checkout
-                   on a branch, past a release or with changes is never moved.
+  --ref BRANCH     repository branch to follow (default main, the release)
   --dir DIR        where the repository goes          (default ~/a3i)
   --token TOKEN    GitHub token, for a private repository, or $A3I_TOKEN
   --llama-ref TAG  llama.cpp to patch                    (default b13019)
@@ -108,12 +106,12 @@ usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
   --no-services    do not enable or start the systemd user services
   --no-widget      do not install the Plasma panel widget
   --no-harnesses   skip omp and Pi configuration (also A3I_HARNESSES=0)
-  --no-auto-update do not update to new releases by itself (a3i-update.timer;
+  --no-auto-update do not update to a newer main by itself (a3i-update.timer;
                    also A3I_AUTO_UPDATE=0). On unless given; an update keeps
                    the setting. --auto-update turns it on again.
   --check          say what is missing and what would be done, change nothing
   -y, --yes        do not ask; no model download unless explicitly selected
-  --auto           what a3i-update.timer runs: update only to a newer release,
+  --auto           what a3i-update.timer runs: update only when main moved,
                    never ask or use sudo, restart once nobody is at the desktop
 EOF
 }
@@ -217,7 +215,7 @@ done
 
 case "$LOCAL" in
     0) ;;
-    1) [ -z "$REF" ] && [ "$AUTO" = 0 ] || die "--local cannot update a ref or run with --auto" ;;
+    1) [ "$AUTO" = 0 ] || die "--local cannot run with --auto" ;;
     *) die "A3I_LOCAL takes 0 or 1" ;;
 esac
 case "$WINGSUIT" in
@@ -248,40 +246,21 @@ find_cargo
 if [ -n "$TOKEN" ]; then
     git_auth=(-c "http.extraHeader=authorization: bearer $TOKEN")
 fi
+# An installer from when releases were tags hands over with one: they all live on main.
+case "$REF" in v[0-9]*) REF=main ;; esac
 
-# ---- the release ----------------------------------------------------------
+# ---- the update -----------------------------------------------------------
 
 # What the panel widget shows (its frame turns orange while state is applying or waiting with
 # the run alive, or needs-permission): state current, applying, waiting, needs-permission,
-# failed or skipped; the release being installed; the one installed before; why, if it did
+# failed or skipped; the commit being installed; the one installed before; why, if it did
 # not go through; and the pid of the run, which says whether it is still going.
 update_state() {   # update_state <state> [reason]
-    local release=$REF
-    if [ "$1" = current ]; then
-        release=$(git -C "$DIR" describe --tags --exact-match HEAD 2>/dev/null \
-            || git -C "$DIR" rev-parse --short HEAD 2>/dev/null || echo)
-    fi
+    local release=${RELEASE:-$(git -C "$DIR" rev-parse --short HEAD 2>/dev/null || echo)}
     mkdir -p "${UPDATE_STATE%/*}"
     printf 'state=%s\nrelease=%s\nfrom=%s\nreason=%s\npid=%s\nat=%s\n' "$1" "$release" \
         "$UPDATE_FROM" "${2:-}" "$$" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$UPDATE_STATE.tmp"
     mv -f "$UPDATE_STATE.tmp" "$UPDATE_STATE"
-}
-
-# A release is a tag vYYYY.MM.DD (.N for a second one that day) on the commit whose
-# CHANGELOG.md has that day's entry. One ls-remote lists them, oldest first.
-release_tags() {
-    git ${git_auth[@]+"${git_auth[@]}"} ls-remote --tags --refs "$REPO" 'refs/tags/v*' \
-        | sed 's#.*refs/tags/##' | { grep -E '^v[0-9]+(\.[0-9]+)*$' || true; } | sort -V
-}
-
-# The installer's clone is shallow and stays so; a full clone, someone's own, keeps its history
-# (--depth on it would cut that history off at the fetched commit).
-fetch_a3i() {
-    local depth=()
-    if [ "$(git -C "$DIR" rev-parse --is-shallow-repository)" = true ]; then
-        depth=(--depth 1)
-    fi
-    git ${git_auth[@]+"${git_auth[@]}"} -C "$DIR" fetch -q ${depth[@]+"${depth[@]}"} origin "$@"
 }
 
 # Once the machine starts to change, a run that fails says so, and the widget shows it red.
@@ -296,92 +275,81 @@ on_exit() {
 # services keep running what they were built from, and leave it to a run from a terminal.
 needs_permission() {
     if [ -n "${A3I_OLD_HEAD:-}" ]; then
-        git -C "$DIR" checkout -q --detach "$A3I_OLD_HEAD"
+        git -C "$DIR" checkout -q -B "$REF" "$A3I_OLD_HEAD"
         say "$DIR back at $UPDATE_FROM"
     fi
     update_state needs-permission "$1"
-    say "$REF needs $1, which takes sudo: run $DIR/install.sh from a terminal"
+    say "$RELEASE needs $1, which takes sudo: run $DIR/install.sh from a terminal"
     exit 0
 }
 
-# The installer moves only what it put there: a clean clone of $REPO detached at a release tag.
-# Anything else is someone's own work and stays where it is. Prints why, or nothing.
-own_checkout() {
-    local origin branch
-    git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1 || { echo "is not a git checkout"; return; }
+# Why the checkout stays where it is, or nothing. It only moves forward along origin's $REF,
+# so it never leaves a commit behind or takes over someone's branch or edits. Fetches $REF
+# into FETCH_HEAD; the installer's shallow clone fetches just enough history to tell.
+stays() {
+    local origin branch since=()
     origin=$(git -C "$DIR" remote get-url origin 2>/dev/null || echo)
     if [ "${origin%.git}" != "${REPO%.git}" ]; then
         echo "comes from $origin, not $REPO"
     elif [ -n "$(git -C "$DIR" status --porcelain --untracked-files=no)" ]; then
         echo "has local changes"
-    elif branch=$(git -C "$DIR" symbolic-ref -q --short HEAD); then
+    elif branch=$(git -C "$DIR" symbolic-ref -q --short HEAD) && [ "$branch" != "$REF" ]; then
         echo "is on branch $branch"
-    elif ! git -C "$DIR" describe --tags --exact-match HEAD >/dev/null 2>&1; then
-        echo "has commits past a release"
+    else
+        if [ "$(git -C "$DIR" rev-parse --is-shallow-repository)" = true ]; then
+            since=(--shallow-since="$(git -C "$DIR" log -1 --format=%cI HEAD)")
+        fi
+        if ! git ${git_auth[@]+"${git_auth[@]}"} -C "$DIR" fetch -q ${since[@]+"${since[@]}"} origin "$REF"; then
+            echo "could not fetch $REF from $REPO"
+        elif ! git -C "$DIR" merge-base --is-ancestor HEAD FETCH_HEAD; then
+            echo "has commits $REF at $REPO does not"
+        fi
     fi
 }
 
-# --auto, before anything else: is there a newer release, and is this a checkout it may move?
-# No answer from GitHub is no news: the next run asks again.
+# Decided before anything changes: move the checkout forward (MOVE=1, to RELEASE), or install
+# it as it is (LOCAL=1). Under --auto, a checkout that stays is no update at all.
+MOVE=0
+if [ "$LOCAL" = 0 ] && git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
+    why=$(stays)
+    if [ -n "$why" ]; then
+        if [ "$AUTO" = 1 ]; then
+            say "no update: $DIR $why"
+            update_state skipped "$DIR $why"
+            exit 0
+        fi
+        say "$DIR $why: installing it as it is"
+        LOCAL=1
+    else
+        MOVE=1
+        RELEASE=$(git -C "$DIR" rev-parse --short FETCH_HEAD)
+        TARGET=$(git -C "$DIR" rev-parse FETCH_HEAD)
+        UPDATE_FROM=${UPDATE_FROM:-$(git -C "$DIR" rev-parse --short HEAD)}
+    fi
+elif [ "$AUTO" = 1 ]; then
+    say "no update: $DIR is not a git checkout"
+    update_state skipped "$DIR is not a git checkout"
+    exit 0
+fi
 if [ "$LOCAL" = 1 ]; then
     [ -f "$DIR/install.sh" ] || die "--local needs an a3i checkout in $DIR"
-    REF=$(git -C "$DIR" rev-parse --short HEAD) || die "not a git checkout: $DIR"
-elif [ "$AUTO" = 1 ] && [ -z "${A3I_REEXEC:-}" ]; then
-    auto_skip() {
-        say "no update: $1"
-        update_state skipped "$1"
-        exit 0
-    }
-    own=$(own_checkout)
-    if [ -n "$own" ]; then
-        auto_skip "$DIR $own"
-    fi
-    UPDATE_FROM=$(git -C "$DIR" describe --tags --exact-match HEAD)
-    if ! tags=$(release_tags); then
-        say "no answer from $REPO: asking again at the next run"
-        exit 0
-    fi
-    REF=$(printf '%s\n' "$tags" | tail -n 1)
-    if [ -z "$REF" ]; then
-        auto_skip "$REPO has no release yet"
-    fi
-    # A checkout moved to the release by hand (a pull, or the commit tagged here) has its
-    # source but not its build: the binaries are those of the release last installed.
+    RELEASE=$(git -C "$DIR" rev-parse --short HEAD 2>/dev/null || echo local)
+fi
+if [ "$AUTO" = 1 ] && [ -z "${A3I_REEXEC:-}" ]; then
+    # A checkout moved forward by hand (a pull) has its source but not its build.
     installed=$(sed -n 's/^ref=//p' "$STATE" 2>/dev/null || true)
-    if [ "$REF" = "$UPDATE_FROM" ]; then
-        if [ -z "$installed" ] || [ "$installed" = "$REF" ]; then
-            say "$REF is the newest release"
+    if [ "$TARGET" = "$(git -C "$DIR" rev-parse HEAD)" ]; then
+        if [ -z "$installed" ] \
+            || [ "$(git -C "$DIR" rev-parse -q --verify "$installed^{commit}" || echo)" = "$TARGET" ]; then
+            say "$RELEASE is the newest"
             update_state current
             exit 0
         fi
         UPDATE_FROM=$installed
-        say "$REF is checked out but $installed is installed: installing $REF"
-    else
-        say "updating from $UPDATE_FROM to $REF"
     fi
-    REF_IS_TAG=1
+    say "updating from $UPDATE_FROM to $RELEASE"
     update_state applying
     trap on_exit EXIT
-elif [ -z "$REF" ]; then
-    REF=$(release_tags 2>/dev/null | tail -n 1 || true)
-    if [ -n "$REF" ]; then
-        REF_IS_TAG=1
-    else
-        REF=main
-    fi
-elif [[ "$REF" =~ ^v[0-9]+(\.[0-9]+)*$ ]] \
-    || [ -n "$(git ${git_auth[@]+"${git_auth[@]}"} ls-remote --tags --refs "$REPO" "refs/tags/$REF" 2>/dev/null)" ]; then
-    REF_IS_TAG=1
-fi
-# Someone's own checkout is installed as it is, whatever --ref says (--auto skipped it above).
-if [ "$LOCAL" = 0 ] && git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
-    own=$(own_checkout)
-    if [ -n "$own" ]; then
-        say "$DIR $own: installing it as it is, not moving it to $REF"
-        LOCAL=1
-        REF=$(git -C "$DIR" rev-parse --short HEAD)
-        REF_IS_TAG=0
-    fi
 fi
 
 # ---- the machine ----------------------------------------------------------
@@ -902,9 +870,11 @@ if [ "$CHECK" = 1 ]; then
         fi
     fi
     if [ "$LOCAL" = 1 ]; then
-        say "use $DIR at $REF without updating the checkout"
+        say "use $DIR at $RELEASE as it is"
+    elif [ "$MOVE" = 1 ]; then
+        say "move $DIR forward to $REF at $RELEASE; if it changed, go on with its own install.sh"
     else
-        say "clone or update $REPO at $REF in $DIR; if it changed, go on with its own install.sh"
+        say "clone $REPO ($REF) into $DIR"
     fi
     if [ "$WINGSUIT" = 1 ]; then
         say "verify the Qwen4 shards, projector and four speech assets; build $DIR/deps/wingsuit"
@@ -971,26 +941,13 @@ fi
 
 step "Repository at $DIR"
 if [ "$LOCAL" = 1 ]; then
-    say "using local revision $REF"
-elif git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
-    say "updating to $REF"
+    say "using $DIR at $RELEASE as it is"
+elif [ "$MOVE" = 1 ]; then
+    say "moving forward to $REF at $RELEASE"
     old_head=$(git -C "$DIR" rev-parse HEAD)
-    if [ -z "$UPDATE_FROM" ]; then
-        UPDATE_FROM=$(git -C "$DIR" describe --tags --exact-match HEAD 2>/dev/null \
-            || git -C "$DIR" rev-parse --short HEAD)
-    fi
-    if [ "$REF_IS_TAG" = 1 ]; then
-        # A release is checked out detached at its tag, which the next --auto reads back.
-        fetch_a3i "+refs/tags/$REF:refs/tags/$REF"
-        git -C "$DIR" checkout -q --detach "refs/tags/$REF"
-    else
-        fetch_a3i "$REF"
-        git -C "$DIR" checkout -q -B "$REF" FETCH_HEAD
-    fi
+    git -C "$DIR" checkout -q -B "$REF" "$TARGET"
     # Nothing but the package step has changed the machine so far. The rest belongs to the
     # revision now checked out: its installer knows what its units and its build need.
-    # A3I_REEXEC names the revision handed over to, so an installer from before releases,
-    # which moved to main, hands over once more when this one moves to the release.
     new_head=$(git -C "$DIR" rev-parse HEAD)
     if [ "$new_head" != "$old_head" ] && [ "${A3I_REEXEC:-}" != "$new_head" ]; then
         say "a3i changed: going on with the installer of $(git -C "$DIR" rev-parse --short HEAD)"
@@ -1008,7 +965,7 @@ fi
 
 for d in patch governor systemd; do
     if [ ! -d "$DIR/$d" ]; then
-        die "$DIR has no $d/: is $REF an a3i ref?"
+        die "$DIR has no $d/: is $REF an a3i branch?"
     fi
 done
 
@@ -1411,7 +1368,7 @@ umask 077
     printf 'a3i_state_version=1\n'
     printf 'installed_at=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     printf 'dir=%s\n'          "$DIR"
-    printf 'ref=%s\n'          "$REF"
+    printf 'ref=%s\n'          "$(git -C "$DIR" rev-parse --short HEAD 2>/dev/null || echo "$REF")"
     printf 'llama_src=%s\n'    "$SRC"
     printf 'built=%s\n'        "$BUILT"
     printf 'kernel_arg=%s\n'   "$kernel_state"

@@ -45,10 +45,10 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 - The installer offers [Wingsuit](wingsuit/README.md) on 64 GB Macs. Opt in for local
   speech, a separate Qwen4 vision entry and experimental Plasma guidance and confirmed actions.
-- `install.sh --local` uses the current a3i checkout without switching releases.
-- The installer and the daily update move only a checkout they put there: clean and detached
-  at a release tag. A checkout on a branch, with commits past a release or with local changes is
-  installed as it is and never moved, so work in it can no longer be left on no branch.
+- `install.sh --local` uses the current a3i checkout without updating it.
+- `main` is the release: installations follow it, and the daily update moves them forward when
+  it moves. A checkout on another branch, with local changes or with commits `main` does not
+  have is installed as it is and never moved.
 - [Local calibration profiles](lab/README.md#local-calibration-profiles) can apply one
   qualifying model setting after review and undo it later. Updates recheck the profile.
   No new default or live qualification.
