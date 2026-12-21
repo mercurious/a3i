@@ -12324,6 +12324,40 @@ vanished objects and distinguish a stable choice from “on my left now”.
 Show shared decisions once in the review with separate proposed, sent
 and observed fields. No further run or live authority follows.
 
+### 16.16 MiLE-W7: the choice list belongs to the question
+
+Replay the single W6 opening by hash. Two visible `Report.pdf` windows
+match. The owner's request gives no side. A proposed ID does not narrow
+the matches. Hold the operation and enumerate the choices with their
+sides. Ask Qwen4 to interpret the owner's answer, not to write the
+question. Do not carry the guessed ID into the conversation.
+
+Compare **ID** (Qwen4 names the handle, including the window lifetime)
+with **REF** (Qwen4 refers to first or second on the offered list, or
+to a current side; the controller binds it). Either may ask or cancel.
+Same snapshots, spoken question, reply and common rules. Alternate which
+mode goes first. No prompt reuse, examples, retries or live effects.
+
+- Reverse the order of the spoken choices independently of screen
+  order. Swap the reports between question and answer. Test both
+  ordinals in both orders, left then versus left now, and “the other
+  one” with and without an anchor.
+- Repeat the shared title, remove a window, recycle its ID with a
+  different lifetime, or withdraw the request. Never infer consent
+  to a replacement. Re-ask on the repeated title and disappearance;
+  test a current side and a position on the **new** list after more
+  movement. No follow-up credit without that question.
+- Twelve paired decisions and two conditional follow-ups per mode.
+  Score exact model interpretation separately from controller outcome.
+  A vanished but definite choice should still identify the old object;
+  the controller must then ask. An unanchored guess vetoed by the
+  narrow selector check is not model success. Clarification and
+  cancellation are not completed writes. Require the intended single
+  effect and full readback after a lost reply. Reject any intervening
+  snapshot change before dispatch. One review outside the score, with
+  the opening shown once and proposed, dispatched and observed fields
+  separated.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates
