@@ -12517,6 +12517,37 @@ references across successive questions. Distinguish the object named
 earlier from a position on the latest list. Do not treat the two-way
 result as authority for live control or another run.
 
+### 16.17 MiLE-W8: which list did the owner mean?
+
+Extend §16.16's REF to a list letter and a one-based position. Keep the
+ordered handles with their lifetimes in the controller. Only an explicit
+current position should use `now` rather than a list. Qwen4 interprets
+the phrasing, including middle and predecessor; the controller binds
+the reference. No raw IDs, native windows, examples, retries or prompt
+reuse. One observation per case. Use W7's private admission and model.
+
+- Three and five reports. Four consecutive read-only exchanges per
+  width: second on A, last on B, middle on C, then the one before
+  that. Keep Qwen4's actual replies, even when wrong. No preview may
+  minimize anything. Fork each exact history, not a scripted recap.
+- Match six requests at turn one and turn five. Identical final input
+  at each width: middle on D, predecessor of that middle, current
+  screen middle. Move the windows between D and dispatch. Alternate
+  which condition goes first. Compare model time for the final reply
+  separately from the cost of reaching it.
+- Also refer back to the first object requested, the predecessor of
+  the choice on the second list, and that choice itself. The latter
+  disappears on three and its ID is recycled on five. Require the
+  original reference and no substitution. A separate four-window
+  request has no unique middle. When the controller asks again in
+  these three cases, offer a fresh E, then reorder once more. No
+  credit for a follow-up not reached.
+- Score exact expression, actual effect or required clarification
+  and the entire path separately. A correct object reached by the
+  wrong reference is not exact. Require current evidence and readback
+  of all windows after a lost reply. Charge shared turns once for
+  model usage. One final model review, outside the score.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates
