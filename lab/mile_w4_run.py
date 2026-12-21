@@ -24,6 +24,10 @@ def plan():
 
 
 class Trial(live.Session):
+    arm = 'E'
+    instructions = w4.GOALS
+    extra_checks = {}
+
     def __init__(self, label, baseline):
         super().__init__(label, baseline, upfront=True)
         w3 = live.PUBLIC / 'mile-w3.json'
@@ -33,17 +37,20 @@ class Trial(live.Session):
         self.source = self.root / 'controller.py'
         self.data['plan'].update(plan())
         self.data['plan'][w3.name] = w4.W3
-        self.data['order'] = [(s, 'E') for s in sim.TRIALS]
+        self.data['order'] = [(s, self.arm) for s in sim.TRIALS]
 
-    def engineer(self):
+    def assess(self):
+        return w4.assess(self.source, self.data['author'], self.data['review'], **self.extra_checks)
+
+    def engineer(self, *, repair=None):
         with self.monitored():
-            author = self.data['author'] = w4.engineering(self, self.source)
+            self.data['author'] = w4.engineering(self, self.source, repair=repair)
             if not self.source.is_file():
                 self.data['gate'] = dict(eligible=False, reason='no source')
                 return
-            review = self.data['review'] = w4.engineering(self, self.source, reviewer=True)
-            self.data['gate'] = w4.assess(self.source, author, review)
-            print('Candidate', author['source_sha256'], self.data['gate'], flush=True)
+            self.data['review'] = w4.engineering(self, self.source, reviewer=True)
+            self.data['gate'] = self.assess()
+            print('Candidate', self.data['author']['source_sha256'], self.data['gate'], flush=True)
 
     def candidate(self, goal, state, tried):
         if run.sha256(self.source) != self.data['selected_sha256']:
@@ -55,7 +62,7 @@ class Trial(live.Session):
 
     def interpret(self, text, image=None):
         content = [dict(type='text', text=text), image] if image else text
-        reply = self.ask([dict(role='system', content=w4.GOALS), dict(role='user', content=content)], schema=w4.FORMAT)
+        reply = self.ask([dict(role='system', content=self.instructions), dict(role='user', content=content)], schema=w4.FORMAT)
         return w4.goal_pair(reply)
 
     def scene(self, scene, image, decide):
@@ -82,8 +89,8 @@ class Trial(live.Session):
             dispatch = time.monotonic()
             log, verdict = w4.drive(desk, goal, state, decide)
             end = time.monotonic()
-            workguard.save(self.root / (case + '-E.json'), dict(goal=goal, event=event, state=state, trace=log))
-            self.rows.append(dict(scene=scene, case=case, arm='E', calls=ids, interrupted=bool(event),
+            workguard.save(self.root / f'{case}-{self.arm}.json', dict(goal=goal, event=event, state=state, trace=log))
+            self.rows.append(dict(scene=scene, case=case, arm=self.arm, calls=ids, interrupted=bool(event),
                                   checked_s=round(first_s + end - begin, 3), dispatch_ms=round((end-dispatch)*1000, 2),
                                   **verdict))
             workguard.save(self.path, self.data)
@@ -98,7 +105,7 @@ class Trial(live.Session):
         else:
             if not self.data['gate']['eligible'] or approved != self.data['author']['source_sha256']:
                 raise ValueError('proposal not accepted')
-            if w4.assess(self.source, self.data['author'], self.data['review']) != self.data['gate']:
+            if self.assess() != self.data['gate']:
                 raise ValueError('gate no longer matches reviewed artifact')
             self.data.update(selected='proposal', selected_sha256=approved)
             decide = self.candidate
@@ -107,7 +114,7 @@ class Trial(live.Session):
             for scene in sim.TRIALS:
                 self.scene(scene, shots[scene], decide)
             self.data['verified'] = {name: sum(r['verified'] for r in rows) for name, rows in (
-                ('C', self.control.values()), ('D', self.previous.values()), ('E', self.rows))}
+                ('C', self.control.values()), ('D', self.previous.values()), (self.arm, self.rows))}
             self.data['finished'] = time.strftime('%FT%T%z')
             print(self.data['selected'], self.data['verified'], flush=True)
 

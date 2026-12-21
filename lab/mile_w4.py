@@ -71,9 +71,13 @@ def suite(source, pairs):
     return dict(passed=True, cases=len(rows))
 
 
-def engineering(session, source, reviewer=False):
-    messages = [dict(role='system', content=REVIEW if reviewer else AUTHOR),
-                dict(role='user', content='Begin the independent review.' if reviewer else 'Begin implementation.')]
+def engineering(session, source, reviewer=False, *, repair=None):
+    brief = 'Begin the independent review.' if reviewer else 'Begin implementation.'
+    if repair is not None:
+        brief = ('Repair your previous controller. The read includes its source and independently checked '
+                 'failures. Fix the general causes without regressing working behavior. Submit a complete '
+                 'replacement. Test runs the six public examples only. Explain the fixes and actual test result.')
+    messages = [dict(role='system', content=REVIEW if reviewer else AUTHOR), dict(role='user', content=brief)]
     calls, report = [], {}
     read = tested = wrote = False
     for turn in range(4 if reviewer else 6):
@@ -86,6 +90,8 @@ def engineering(session, source, reviewer=False):
             response = dict(contract=policy.CONTRACT, examples=policy.PUBLIC)
             if reviewer:
                 response['controller.py'] = source.read_text()
+            elif repair is not None:
+                response.update(repair)
             else:
                 response['prior_failure'] = 'In W3 the player was already muted; toggle unmuted it. Delivery alone did not verify state.'
         elif (not reviewer and read and act == 'write' and set(obj) == {'action', 'source'}
@@ -122,7 +128,7 @@ def engineering(session, source, reviewer=False):
                 source_sha256=run.sha256(source) if source.is_file() else None)
 
 
-def assess(source, author, review):
+def assess(source, author, review, **additional):
     """Keep a failed handoff distinct from the independent reference run."""
     digest = run.sha256(source)
     report = source.parent / 'review.json'
@@ -138,7 +144,7 @@ def assess(source, author, review):
     except (TypeError, KeyError, ValueError, IndexError, AttributeError):
         checks['challenge'] = False
     hidden = [(row, policy.reference(*row)) for row in policy.holdout() if all(row != r for r, _ in policy.PUBLIC)]
-    suites = dict(public=policy.PUBLIC, independent=hidden)
+    suites = dict(public=policy.PUBLIC, independent=hidden, **additional)
     if checks['challenge']:
         suites['challenge'] = [(challenge, expected)]
     for label, pairs in suites.items():
