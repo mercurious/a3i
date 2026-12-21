@@ -111,6 +111,13 @@ PlasmoidItem {
     readonly property var currentSlot: root.loadedModel && root.slotModelId === root.loadedModel.id ? root.slot : null
     readonly property int nDecoded: root.decodedOf(root.currentSlot)
     readonly property bool processing: !!(root.currentSlot && root.currentSlot.is_processing)
+    // The loaded slot's context as the icon draws it: what it holds and what the prompt cache
+    // already keeps of that, set from /slots (see acceptSlots). 0 until a slot has been read.
+    property int ctxUsed: 0
+    property int ctxCached: 0
+    property int ctxCap: 0
+    // The slot decodes with draft proposals (`A3I_MTP`, `../DOSSIER.md` §4.31), so a verified group is three tokens.
+    readonly property bool slotSpeculative: !!(root.currentSlot && root.currentSlot.speculative)
 
     readonly property var llamaUnit: root.units["a3i-llama.service"] || null
     readonly property var governorUnit: root.units["a3i-governor.service"] || null
@@ -490,6 +497,21 @@ PlasmoidItem {
         }
         var slot = parsed[0];
         var decoded = root.decodedOf(slot);
+        // n_prompt_tokens is the whole context: cached, read and written tokens
+        // (cache + processed + n_decoded equals it). It can be reported negative while
+        // predicting, so an implausible answer keeps the last one the icon drew.
+        if (id !== root.slotModelId) {
+            root.ctxUsed = 0;
+            root.ctxCached = 0;
+            root.ctxCap = 0;
+        }
+        var used = Math.max(0, slot.n_prompt_tokens || 0);
+        var cap = Math.max(0, slot.n_ctx || 0);
+        if (used > 0 && cap > 0) {
+            root.ctxUsed = used;
+            root.ctxCached = Math.min(used, Math.max(0, slot.n_prompt_tokens_cache || 0));
+            root.ctxCap = cap;
+        }
         var kind = decoded > 0 ? "decoded" : "prompt";
         var count = decoded > 0 ? decoded : (slot.n_prompt_tokens_processed || 0);
         var now = Date.now();
@@ -914,6 +936,10 @@ PlasmoidItem {
             anchors.centerIn: parent
             phase: root.phase
             rim: root.rim
+            ctxUsed: root.ctxUsed
+            ctxCached: root.ctxCached
+            ctxCap: root.ctxCap
+            speculative: root.slotSpeculative
             size: Math.max(8, 2 * Math.floor((Math.min(compact.width, compact.height) - 2 * Kirigami.Units.smallSpacing) / 2))
         }
 
@@ -952,6 +978,10 @@ PlasmoidItem {
                     size: 28
                     phase: root.phase
                     rim: root.rim
+                    ctxUsed: root.ctxUsed
+                    ctxCached: root.ctxCached
+                    ctxCap: root.ctxCap
+                    speculative: root.slotSpeculative
                 }
 
                 ColumnLayout {

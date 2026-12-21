@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>a3i widget — icon animation concepts</title>
+<style>
+  :root {
+    --bg: #1b1e24; --surface: #23262e; --border: #3a3f4a;
+    --fg: #e6e9ef; --muted: #9aa1ad; --disabled: #5c626d;
+    --accent: #3daee9; --positive: #2ecc71; --neutral: #f0a941; --negative: #e05c5c;
+    --dim: 0.15;
+  }
+  html { color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 14px/1.5 system-ui, sans-serif; }
+  header { padding: 22px 28px 6px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  header p { color: var(--muted); max-width: 72ch; margin: 4px 0; }
+  #scenario { position: sticky; top: 0; z-index: 3; background: var(--bg);
+              padding: 10px 28px 12px; border-bottom: 1px solid var(--border); }
+  #phase { font-weight: 600; }
+  #phase .what { color: var(--muted); font-weight: 400; margin-left: 8px; }
+  #tl { position: relative; height: 10px; margin-top: 8px; border-radius: 5px;
+        background: var(--surface); overflow: hidden; }
+  #tl i { position: absolute; top: 0; bottom: 0; background: var(--border); }
+  #tl u { position: absolute; top: 0; bottom: 0; background: var(--accent);
+          opacity: .55; width: 2px; }
+  #ctl { margin-top: 8px; display: flex; gap: 14px; align-items: center; }
+  #ctl button { background: var(--surface); color: var(--fg); border: 1px solid var(--border);
+                border-radius: 6px; padding: 3px 12px; cursor: pointer; }
+  #ctl label { color: var(--muted); }
+  #readout { color: var(--muted); font-variant-numeric: tabular-nums; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr));
+         gap: 18px; padding: 20px 28px; }
+  .card { background: var(--surface); border: 1px solid var(--border);
+          border-radius: 10px; padding: 16px 18px 14px; }
+  .card h2 { margin: 0 0 2px; font-size: 16px; }
+  .card .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; }
+  .row { display: flex; gap: 20px; align-items: end; }
+  .cellfig { text-align: center; }
+  .cellfig span { display: block; color: var(--muted); font-size: 11px; margin-top: 6px; }
+  .notes { margin-top: 12px; }
+  .notes h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+              color: var(--muted); margin: 0 0 4px; }
+  .notes ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; }
+  .notes li { margin: 2px 0; }
+  .notes b { color: var(--fg); font-weight: 600; }
+  table { border-collapse: collapse; margin: 8px 28px 40px; font-size: 13px; }
+  th, td { border: 1px solid var(--border); padding: 5px 12px; text-align: center; }
+  th:first-child, td:first-child { text-align: left; }
+  td.y { color: var(--accent); }
+  td.p { color: var(--positive); }
+  caption { caption-side: top; text-align: left; color: var(--muted); padding-bottom: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>a3i widget — icon animation concepts</h1>
+  <p>Five concepts for the panel glyph, all driven by <b>one scripted telemetry scenario</b>
+     (below) so states can be compared side by side. Grid up to 6&times;6, stepped at 10 fps with
+     fades, Breeze-like accent colours. Each card shows the icon at 132 px, at a 48 px panel
+     height, and at 28 px (the popup header) to check it still reads.</p>
+</header>
+
+<div id="scenario">
+  <div id="phase">…</div>
+  <div id="tl"></div>
+  <div id="ctl">
+    <button id="play">pause</button>
+    <label><input type="checkbox" id="slow"> half speed</label>
+    <span id="readout"></span>
+  </div>
+</div>
+
+<main id="cards"></main>
+
+<table>
+  <caption>What each concept encodes (all from telemetry the stack already has).</caption>
+  <tr><th>signal</th><th>A Slice sweep</th><th>B Pulse engine</th><th>C Context map</th><th>D Token current</th><th>E Instrument</th></tr>
+  <tr><td>reading a prompt (prefill)</td><td class="y">sweep</td><td class="y">pulse train</td><td class="y">fill</td><td class="y">rising wave</td><td class="y">bar 1</td></tr>
+  <tr><td>writing (decode)</td><td class="y">equaliser</td><td class="y">token dot</td><td class="y">cell per token</td><td class="y">flow</td><td class="y">bar 2</td></tr>
+  <tr><td>prompt-cache reuse</td><td class="y">accent head of sweep</td><td></td><td class="y">accent region</td><td class="y">accent lane</td><td class="y">bar 1 accent</td></tr>
+  <tr><td>slot restore from disk</td><td class="y">accent rise before sweep</td><td class="y">upward wave</td><td class="y">fast accent fill</td><td class="y">accent wave</td><td class="y">bar 1 accent flash</td></tr>
+  <tr><td>pacing: slice budget &amp; busy share</td><td></td><td class="y">pulse width &amp; base glow</td><td></td><td class="y">wave amplitude</td><td class="y">row pip (8/16 ms)</td></tr>
+  <tr><td>token speed</td><td class="y">equaliser height</td><td class="y">dot rate</td><td class="y">cell rate</td><td class="y">flow speed</td><td class="y">bar 2 height</td></tr>
+  <tr><td>GPU clock / power</td><td></td><td class="y">pulse height</td><td></td><td class="y">lane thickness</td><td class="y">bar 3</td></tr>
+  <tr><td>time to first token / queued</td><td class="y">pulse at left edge</td><td class="y">priming pulse</td><td class="y">edge pip</td><td></td><td class="y">phase pip</td></tr>
+  <tr><td>MTP speculative decoding</td><td class="y">double bump</td><td class="y">dot triples</td><td class="y">triplet blink</td><td class="y">triplet dots</td><td class="y">bar 2 hatched</td></tr>
+  <tr><td>context fullness when idle</td><td class="p">—</td><td class="p">—</td><td class="y">the map stays lit</td><td class="p">—</td><td class="p">—</td></tr>
+</table>
+
+<script src="concepts.js"></script>
+<script>
+"use strict";
+const cards = document.getElementById("cards");
+const instances = [];
+for (const c of CONCEPTS) {
+  const el = document.createElement("section");
+  el.className = "card";
+  el.innerHTML = `<h2>${c.title}</h2><p class="sub">${c.sub}</p><div class="row"></div>
+    <div class="notes"><h3>Reading it</h3><ul>${c.notes.map(n => `<li>${n}</li>`).join("")}</ul></div>`;
+  const row = el.querySelector(".row");
+  const inst = new c.cls(6);
+  const figs = [];
+  for (const size of [132, 48, 28]) {
+    const fig = document.createElement("div");
+    fig.className = "cellfig";
+    const cv = document.createElement("canvas");
+    cv.width = size * devicePixelRatio; cv.height = size * devicePixelRatio;
+    cv.style.width = size + "px"; cv.style.height = size + "px";
+    fig.appendChild(cv);
+    const lab = document.createElement("span");
+    lab.textContent = size + " px";
+    fig.appendChild(lab);
+    row.appendChild(fig);
+    figs.push({ cv, size });
+  }
+  instances.push({ inst, figs });
+  cards.appendChild(el);
+}
+
+const tl = document.getElementById("tl");
+for (const s of SEGS) {
+  const i = document.createElement("i");
+  i.style.left = (s.a / T * 100) + "%";
+  i.style.width = ((s.b - s.a) / T * 100) + "%";
+  i.style.opacity = s.name === "idle" ? 0.35 : 1;
+  tl.appendChild(i);
+}
+const marker = document.createElement("u");
+tl.appendChild(marker);
+
+const phaseEl = document.getElementById("phase");
+const readout = document.getElementById("readout");
+let playing = true, slow = false, t = 0, last = performance.now();
+const q = new URLSearchParams(location.search);
+if (q.has("t")) { t = Number(q.get("t")); playing = false; }
+document.getElementById("play").addEventListener("click", e => {
+  playing = !playing; e.target.textContent = playing ? "pause" : "play";
+});
+document.getElementById("slow").addEventListener("change", e => { slow = e.target.checked; });
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (playing) t = (t + dt * (slow ? 0.5 : 1)) % T;
+  const S = scenario(t);
+  phaseEl.innerHTML = `${S.name}${S.note ? `<span class="what">${S.note}</span>` : ""}`;
+  marker.style.left = (t / T * 100) + "%";
+  readout.textContent = `budget ${(S.budgetUs / 1000) | 0} ms · ${Math.round(S.mhz)} MHz · `
+    + (S.tokRate > 0 ? `${S.tokRate} tok/s` : "no output yet") + (S.mtp ? " · MTP" : "");
+  for (const { inst, figs } of instances) {
+    inst.step(S, t);
+    if (playing) inst.ease(dt);
+    else for (let k = 0; k < 14; k++) inst.ease(0.5);
+    for (const { cv, size } of figs) {
+      const ctx = cv.getContext("2d");
+      ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      inst.render(ctx, size, S, "");
+    }
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
