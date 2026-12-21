@@ -411,6 +411,12 @@ governor's options are in `governor/README.md`, the backend's variables in `patc
 To take the kernel argument out again:
 `sudo grubby --update-kernel=ALL --remove-args='asahi.debug_flags=281474976710656'`.
 
+a3i needs only bit 48 of `asahi.debug_flags`, and reads the bit, not the argument's text
+(`systemd/a3i-preempt`). Other driver debug bits can be set beside it: with
+`asahi.debug_flags=281474976972800` (bit 18 added) the driver also logs the GPU firmware's
+statistics, and `a3i-llama` starts as before. `install.sh` leaves such a value alone, and where
+bit 48 is missing offers the value that is there with the bit added.
+
 ## Build
 
 `install.sh` does all of this; `install.sh --no-kernel --no-services` leaves the kernel argument
@@ -455,8 +461,8 @@ built as `lab/README.md` says; the services do not need them.
 
 ## Limits
 
-- The kernel argument is a debug flag on a path the driver marks as not fixed yet. Without it
-  `a3i-llama` does not start.
+- The kernel argument is a debug flag on a path the driver marks as not fixed yet. Without its
+  bit `a3i-llama` does not start.
 - The governor needs a Wayland compositor with `ext-idle-notify-v1` to tell an idle desktop;
   without one it stays at the budget for a desktop in use.
 - No Ollama endpoints, no TLS and no authentication: it listens on localhost.

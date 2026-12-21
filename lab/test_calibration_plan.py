@@ -140,6 +140,8 @@ class Discovery(unittest.TestCase):
     def test_boot_evidence_requires_an_exact_unambiguous_flag(self):
         self.assertTrue(discovery.preemption("quiet asahi.debug_flags=281474976710656 ro"))
         self.assertFalse(discovery.preemption("asahi.debug_flags=2814749767106560"))
+        self.assertTrue(discovery.preemption("asahi.debug_flags=281474976972800"))
+        self.assertFalse(discovery.preemption("asahi.debug_flags=262144"))
         self.assertIsNone(discovery.preemption("asahi.debug_flags=281474976710656 asahi.debug_flags=0"))
         self.assertIsNone(discovery.preemption(None))
 

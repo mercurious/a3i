@@ -26,7 +26,7 @@ Wayland ext-idle-notify-v1 ──▶ governor (idle / in use)
 - **Pace patch** (`patch/ggml-vulkan-pace.patch`, adds `ggml/src/ggml-vulkan/ggml-vulkan-pace.cpp`): a node is heavy if `1e-6 * flops > budget_us`; heavy dispatches are cut along the workgroup grid with `vkCmdDispatchBase`, each part submitted, waited, then followed by the gap. Dispatch cost is learned by EMA. Small ("FINE") nodes go two per submission, unwaited. `HEAVY_GRAPHS` paces only graphs containing a heavy node, so prefill is paced and decode is not. Attention (`ggml_vk_pace_dispatch_rounds`) is cut in whole rounds, the workgroups of its pipeline the GPU runs at a time (64 on the M1 Max), with nothing learned by shape; `ggml_vk_pace_probe_round` measures the round once for a pipeline, on the same workgroups run again (DOSSIER §4.29, §4.30).
 - **Low-priority patch**: `GGML_VK_QUEUE_PRIORITY_LOW=1` requests `VK_KHR_global_priority` LOW. Only matters with kernel compute preemption enabled.
 - **Tiles patch** (`patch/ggml-vulkan-honeykrisp-tiles.patch`): on the Honeykrisp driver the medium matmul warptile is 8 warps of 16×32 instead of 4 of 32×32 (DOSSIER §4.18). No switch. Other shapes are tried with `lab/tiles.py` on `build-stock` (`lab/perop/tiles-env.patch`), not in the shipped patch. An untried shape goes through `tiles.py test` before it is timed, one variable at a time: one that the shader does not support held the GPU for 13 minutes on the desktop in use, and killing it cost 1,147 GPU halts (DOSSIER §4.25).
-- **Kernel requirement**: compute preemption needs boot arg `asahi.debug_flags=281474976710656` (bit 48, DOSSIER §4.9). `a3i-llama.service` has `ConditionKernelCommandLine` on it.
+- **Kernel requirement**: compute preemption needs boot arg `asahi.debug_flags=281474976710656` (bit 48, DOSSIER §4.9). The number is shared with other driver debug bits (bit 18, `…972800`, logs the GPU firmware's statistics; `~/asahi-max-kbuild/gpu-telemetry`), so everything tests the bit and nothing the text: `a3i-llama.service` has `ExecCondition=systemd/a3i-preempt`, `install.sh` has the same reading in `debug_flags()` and writes the flags found with the bit added, the lab has `lab_config.preempts()`. Change them together; never write the argument over another value.
 
 ## Key Directories
 
@@ -69,7 +69,7 @@ gcc -O2 -Iproto -o vkprobe vkprobe.c wlvsync.c proto/xdg-shell-protocol.c proto/
     -lvulkan -lwayland-client -lpthread -lm
 
 # Static checks (no project-defined lint; use these)
-bash -n install.sh uninstall.sh systemd/a3i-presets systemd/a3i-slot-cache; shellcheck install.sh uninstall.sh systemd/a3i-presets systemd/a3i-slot-cache
+bash -n install.sh uninstall.sh systemd/a3i-presets systemd/a3i-slot-cache systemd/a3i-preempt; shellcheck install.sh uninstall.sh systemd/a3i-presets systemd/a3i-slot-cache systemd/a3i-preempt
 cd governor && cargo check && cargo clippy
 systemd-analyze --user verify systemd/*.service
 ```

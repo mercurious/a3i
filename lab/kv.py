@@ -149,7 +149,7 @@ if __name__ == '__main__':
     args = sys.argv[1:]
     if not args or args[0] not in modes or not set(args[1:]) <= GENERATE.keys():
         sys.exit(__doc__)
-    if parity.PREEMPTION not in pathlib.Path('/proc/cmdline').read_text():
+    if not parity.preempts(pathlib.Path('/proc/cmdline').read_text()):
         sys.exit('kv.py: needs compute preemption')
     run.RES = RES
     RES.mkdir(exist_ok=True)

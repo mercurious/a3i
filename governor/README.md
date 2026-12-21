@@ -82,8 +82,9 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   the next forwarded request or idle transition, and for calibration also on a change of
   active completions or after slot preparation. It does not poll for resets.
 - It counts as started when the router answers, and `a3i-governor` starts after that.
-- It does not start on a kernel without `asahi.debug_flags=281474976710656` on its command line
-  (`ConditionKernelCommandLine`). Since 12-08 every boot entry and `/etc/kernel/cmdline` have
+- It does not start on a kernel without bit 48 of `asahi.debug_flags` on its command line
+  (`ExecCondition`, `../systemd/a3i-preempt`): `asahi.debug_flags=281474976710656`, or a value
+  with other debug bits beside it. Since 12-08 every boot entry and `/etc/kernel/cmdline` have
   the argument (`grubby --update-kernel=ALL --args=…`; `--remove-args=…` takes it out again).
 - [omp and Pi](../README.md#omp-and-pi) reach them as `llama.cpp/<name>` through port 8088.
   The kit has omp's discovery and thinking settings in `../harnesses/omp/models.yml` and

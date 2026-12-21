@@ -138,7 +138,7 @@ def server(row, name, v, expected):
 
 
 def main(label, with_server):
-    if parity.PREEMPTION not in pathlib.Path("/proc/cmdline").read_text():
+    if not parity.preempts(pathlib.Path("/proc/cmdline").read_text()):
         sys.exit("b7.py: needs compute preemption")
     for key in ("VK_DRIVER_FILES", "VK_ICD_FILENAMES", "VK_ADD_DRIVER_FILES", "BENCH_ICD",
                 "GGML_VK_DISABLE_COOPMAT", "GGML_VK_PACE_CTL", "A3I_EVENTS"):

@@ -71,7 +71,7 @@ def overlay(data, expected, root, patch, *files):
 
 
 def conditions(requests):
-    if parity.PREEMPTION not in pathlib.Path("/proc/cmdline").read_text():
+    if not parity.preempts(pathlib.Path("/proc/cmdline").read_text()):
         sys.exit("B7: needs compute preemption")
     if bench.ICD or any(k in os.environ for k in ("VK_DRIVER_FILES", "VK_ADD_DRIVER_FILES", "VK_ICD_FILENAMES",
                                                  "GGML_VK_PACE_CTL", "GGML_VK_B7_TRACE", "A3I_EVENTS",

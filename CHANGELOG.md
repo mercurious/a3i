@@ -69,6 +69,12 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   M1 Max. `A3I_QWEN4_SHORT=1` lets the verified hybrid worker offload from 128
   positions. The default stays 512: the faster setting missed both desktop targets.
 
+- Other `asahi.debug_flags` bits can be set beside a3i's. `a3i-llama` starts whenever bit 48
+  is on, for instance with `asahi.debug_flags=281474976972800`, which also logs the GPU
+  firmware's statistics. `install.sh` no longer writes its own value over such an argument:
+  where bit 48 is missing it offers the value that is there with the bit added, and
+  `uninstall.sh` leaves a value with other bits alone.
+
 - Agents can identify tool-result turns, first tool output, matching tokens reread
   and disk restore outcomes in [the local request history](governor/README.md#why-was-my-last-tool-turn-slow),
   even with dashboard texts off.

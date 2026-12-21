@@ -54,7 +54,7 @@ import gate0
 import gate1
 import gate2
 import lab_config
-from lab_config import EXTRA, PREEMPTION
+from lab_config import EXTRA, preempts
 import progress
 import run
 
@@ -172,7 +172,7 @@ def machine():
         # when vulkaninfo does not (it gave nothing in results/spec/session-qwen4-*.json). The paced
         # server's version line is the same across changes of patch/, so its backend is named by hash.
         out.update(kernel=output(["uname", "-r"]),
-                   preemption=PREEMPTION in open("/proc/cmdline").read(),
+                   preemption=preempts(open("/proc/cmdline").read()),
                    mesa=run.driver().get("driverInfo"),
                    mesa_rpm=output(["rpm", "-q", "mesa-vulkan-drivers"]),
                    boot=run.boot_state(),

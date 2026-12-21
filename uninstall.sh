@@ -17,7 +17,8 @@
 # record this works from what is on disk, and asks before anything outside the checkout.
 set -euo pipefail
 
-KERNEL_ARG='asahi.debug_flags=281474976710656'
+PREEMPT_BIT=$((1 << 48))             # compute preemption, of asahi.debug_flags
+KERNEL_ARG="asahi.debug_flags=$PREEMPT_BIT"
 UNITS=(a3i-llama.service a3i-governor.service a3i-update.timer a3i-update.service)
 WIDGET_ID=io.github.mercurious.a3i
 BUILT_PATHS=(build-src build-src.part build-a3i build-a3i-clang deps lab/llama-paced lab/llama-paced-clang
@@ -135,9 +136,17 @@ if [ ! -d "$DIR/systemd" ] || [ ! -d "$DIR/governor" ]; then
     die "$DIR has no systemd/ and governor/: not an a3i checkout (use --dir)"
 fi
 
+# The bit, not the argument's text: other debug bits may share the number (systemd/a3i-preempt).
 on_cmdline=0
-if grep -q "$KERNEL_ARG" /proc/cmdline; then
+running_flags=''
+if [ -x "$DIR/systemd/a3i-preempt" ]; then
+    running_flags=$("$DIR/systemd/a3i-preempt" --flags)
+    if "$DIR/systemd/a3i-preempt"; then
+        on_cmdline=1
+    fi
+elif grep -q "$KERNEL_ARG" /proc/cmdline; then
     on_cmdline=1
+    running_flags=$PREEMPT_BIT
 fi
 
 # ---- services -------------------------------------------------------------
@@ -304,7 +313,13 @@ remove_harness pi auth.json
 
 # ---- the kernel argument --------------------------------------------------
 
-if [ "$kernel_state" = added ] && [ "$on_cmdline" = 1 ]; then
+if [ "$kernel_state" = added ] && [ "$on_cmdline" = 1 ] && [ "$running_flags" != "$PREEMPT_BIT" ]; then
+    # Something else has set bits beside a3i's since: the argument is no longer a3i's to remove.
+    step "Kernel command line"
+    say "asahi.debug_flags=$running_flags has other bits beside compute preemption: left alone"
+    say "to take only a3i's bit out: sudo grubby --update-kernel=ALL --args='$(printf 'asahi.debug_flags=%u' "$((running_flags & ~PREEMPT_BIT))")'"
+    left=1
+elif [ "$kernel_state" = added ] && [ "$on_cmdline" = 1 ]; then
     step "Kernel command line"
     if ask "take $KERNEL_ARG out of every boot entry?"; then
         if have grubby; then

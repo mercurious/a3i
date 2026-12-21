@@ -104,7 +104,7 @@ def main(label, names):
         names = names[1:]
     if not names or any(name not in arms for name in names) or len(set(names)) != len(names):
         sys.exit(__doc__)
-    if perop.SIDE != "asahi" or parity.PREEMPTION not in pathlib.Path("/proc/cmdline").read_text():
+    if perop.SIDE != "asahi" or not parity.preempts(pathlib.Path("/proc/cmdline").read_text()):
         sys.exit("mesa.py: needs Asahi with compute preemption")
     models = token_ops() if token else tiles.ops()
     if not all(models.values()):

@@ -40,11 +40,11 @@ def output(*argv):
 
 
 def preemption(cmdline):
-    """Report the unit's exact boot argument. Conflicting settings aren't proof."""
+    """Report the unit's condition, bit 48 of asahi.debug_flags. Conflicting settings aren't proof."""
     if not cmdline:
         return None
     flags = {arg for arg in cmdline.split() if arg.startswith("asahi.debug_flags=")}
-    return lab_config.PREEMPTION in flags if len(flags) <= 1 else None
+    return lab_config.preempts(cmdline) if len(flags) <= 1 else None
 
 
 def physical_gib():

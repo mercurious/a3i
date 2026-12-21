@@ -4,6 +4,19 @@ The parity files are the installer pins, not evidence that a file is installed.
 The original Air's second model was not pinned. Its identity stays incomplete.
 """
 PREEMPTION = "asahi.debug_flags=281474976710656"
+PREEMPT_BIT = 1 << 48
+
+
+def preempts(cmdline):
+    """Whether a kernel command line turns compute preemption on: bit 48 of its last
+    asahi.debug_flags, whatever other bits share the number (systemd/a3i-preempt)."""
+    flags = [arg.partition("=")[2] for arg in cmdline.split() if arg.startswith("asahi.debug_flags=")]
+    try:
+        return bool(flags) and bool(int(flags[-1], 0) & PREEMPT_BIT)
+    except ValueError:
+        return False
+
+
 CORPUS = "macos/corpus.txt"
 PARITY_FILES = {
     "small": [("gemma-4-E4B_q4_0-it.gguf", 5154941280,

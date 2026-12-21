@@ -173,7 +173,7 @@ def machine(binary):
     if SIDE == "asahi":
         summary = parity.output(["vulkaninfo", "--summary"])
         out.update(kernel=parity.output(["uname", "-r"]),
-                   preemption=parity.PREEMPTION in open("/proc/cmdline").read(),
+                   preemption=parity.preempts(open("/proc/cmdline").read()),
                    mesa=next((line.split("=", 1)[1].strip() for line in summary.splitlines()
                               if "driverInfo" in line), None))
     else:

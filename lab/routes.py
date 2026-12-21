@@ -166,7 +166,7 @@ def exported(model, op, generation=False, depth=False):
 
 
 def compare(label, cases, variants, repeats, selected=None, directory=None, shaderdb=False):
-    if parity.PREEMPTION not in pathlib.Path('/proc/cmdline').read_text():
+    if not parity.preempts(pathlib.Path('/proc/cmdline').read_text()):
         sys.exit('routes.py: needs compute preemption')
     if not all(cases.values()):
         sys.exit('routes.py: empty op list')

@@ -23,7 +23,8 @@ set -euo pipefail
 
 ARGS=("$@")
 
-KERNEL_ARG='asahi.debug_flags=281474976710656'
+PREEMPT_BIT=$((1 << 48))             # compute preemption, of asahi.debug_flags
+KERNEL_ARG="asahi.debug_flags=$PREEMPT_BIT"
 REPO=${A3I_REPO:-https://github.com/mercurious/a3i}
 REF=${A3I_REF:-}                     # empty: the newest release
 DIR=${A3I_DIR:-$HOME/a3i}
@@ -413,27 +414,58 @@ if [ "$os_id" != fedora ] && [ "$DO_DEPS" = 1 ]; then
     warn "not Fedora: the package step assumes dnf (--no-deps to skip it)"
 fi
 
-# a3i-llama has a ConditionKernelCommandLine for the argument, so without it the service
-# stays stopped rather than stuttering the desktop (DOSSIER.md 4.9). The running kernel says
-# whether it can start now; /etc/kernel/cmdline whether it still can after a reboot. The boot
-# entries are root's to read, and grubby --args writes them and that file together.
+# debug_flags FILE: the last asahi.debug_flags on the kernel command line in FILE, in decimal;
+# nothing if there is none. systemd/a3i-preempt reads it the same way: change both together.
+debug_flags() {
+    local words=() arg value=''
+    read -ra words 2>/dev/null < "$1" || true
+    for arg in ${words[@]+"${words[@]}"}; do
+        case $arg in
+            asahi.debug_flags=*) value=${arg#*=} ;;
+        esac
+    done
+    if [[ $value =~ ^(0[xX][0-9a-fA-F]{1,16}|0|[1-9][0-9]{0,19})$ ]]; then
+        printf '%u\n' "$((value))"
+    fi
+}
+preempt_on() {
+    local flags
+    flags=$(debug_flags "$1")
+    [ -n "$flags" ] && (( flags & PREEMPT_BIT ))
+}
+
+# a3i-llama runs systemd/a3i-preempt as its ExecCondition, so without bit 48 of
+# asahi.debug_flags the service stays stopped rather than stuttering the desktop (DOSSIER.md
+# 4.9). The number is shared: other bits may be set beside it (bit 18 logs the GPU firmware's
+# statistics), so the bit is tested and, where it is missing, added to the bits that are
+# there. The running kernel says whether the service can start now; /etc/kernel/cmdline
+# whether it still can after a reboot. The boot entries are root's to read, and grubby --args
+# writes them and that file together.
 on_cmdline=0
-if grep -q "$KERNEL_ARG" /proc/cmdline; then
+if preempt_on /proc/cmdline; then
     on_cmdline=1
 fi
 on_boot=$on_cmdline
 if [ -r /etc/kernel/cmdline ]; then
     on_boot=0
-    if grep -q "$KERNEL_ARG" /etc/kernel/cmdline; then
+    if preempt_on /etc/kernel/cmdline; then
         on_boot=1
     fi
 fi
-if [ "$on_cmdline" = 0 ] && [ "$AUTO" = 1 ]; then
-    say "kernel: $KERNEL_ARG is not on the command line; an update does not add it"
-elif [ "$on_cmdline" = 0 ]; then
-    warn "kernel: $KERNEL_ARG is not on the command line"
+# What to write: the flags of the command line that lacks the bit, with the bit.
+lacking=''
+if [ "$on_cmdline" = 0 ]; then
+    lacking=$(debug_flags /proc/cmdline)
 elif [ "$on_boot" = 0 ]; then
-    warn "kernel: $KERNEL_ARG is on the running kernel but not in /etc/kernel/cmdline: gone after a reboot"
+    lacking=$(debug_flags /etc/kernel/cmdline)
+fi
+want_arg=$(printf 'asahi.debug_flags=%u' "$(( ${lacking:-0} | PREEMPT_BIT ))")
+if [ "$on_cmdline" = 0 ] && [ "$AUTO" = 1 ]; then
+    say "kernel: $want_arg is not on the command line; an update does not add it"
+elif [ "$on_cmdline" = 0 ]; then
+    warn "kernel: $want_arg is not on the command line"
+elif [ "$on_boot" = 0 ]; then
+    warn "kernel: compute preemption is on in the running kernel but not in /etc/kernel/cmdline: gone after a reboot"
 else
     say "kernel: compute preemption on"
 fi
@@ -465,7 +497,7 @@ fi
 # entries: a release that asks for another one, or it was taken out. Either way it takes root.
 if [ "$AUTO" = 1 ] && [ "$on_boot" = 0 ] \
     && { [ "$prev_kernel_state" = present ] || [ "$prev_kernel_state" = added ]; }; then
-    needs_permission "the kernel argument $KERNEL_ARG"
+    needs_permission "the kernel argument $want_arg"
 fi
 
 # The unit's 65,536 tokens of context assume RAM to spare. The GPU's heap is half of RAM: 3.7
@@ -845,9 +877,9 @@ if [ "$CHECK" = 1 ]; then
         if [ "$DO_KERNEL" = 0 ]; then
             say "kernel argument left alone (--no-kernel); a3i-llama stays stopped without it"
         elif ! have grubby; then
-            say "no grubby: put $KERNEL_ARG on the boot entries yourself"
+            say "no grubby: put $want_arg on the boot entries yourself"
         else
-            say "ask, then: sudo grubby --update-kernel=ALL --args='$KERNEL_ARG'"
+            say "ask, then: sudo grubby --update-kernel=ALL --args='$want_arg'"
         fi
     fi
     if [ "$LOCAL" = 1 ]; then
@@ -997,6 +1029,10 @@ reboot_needed=0
 if [ "$on_cmdline" != 1 ] || [ "$on_boot" != 1 ]; then
     step "Kernel command line"
     without="a3i-llama stays stopped without it"
+    question="add $want_arg to every boot entry?"
+    if [ "$want_arg" != "$KERNEL_ARG" ]; then
+        question="asahi.debug_flags=$lacking is set already; set $want_arg on every boot entry (those bits, and compute preemption)?"
+    fi
     if [ "$on_cmdline" != 1 ]; then
         kernel_state=absent
     else
@@ -1005,9 +1041,9 @@ if [ "$on_cmdline" != 1 ] || [ "$on_boot" != 1 ]; then
     if [ "$DO_KERNEL" = 0 ]; then
         say "left alone (--no-kernel); $without"
     elif ! have grubby; then
-        warn "no grubby: put $KERNEL_ARG on the boot entries yourself"
-    elif ask "add $KERNEL_ARG to every boot entry?"; then
-        sudo_run grubby --update-kernel=ALL --args="$KERNEL_ARG"
+        warn "no grubby: put $want_arg on the boot entries yourself"
+    elif ask "$question"; then
+        sudo_run grubby --update-kernel=ALL --args="$want_arg"
         kernel_state=added
         if [ "$on_cmdline" != 1 ]; then
             reboot_needed=1

@@ -1,8 +1,6 @@
 [Unit]
 Description=a3i: paced llama-server on the GPU, router over ~/models
 Documentation=file://%h/a3i/governor/README.md
-# Without compute preemption the desktop stutters while tokens are generated (DOSSIER.md 4.9).
-ConditionKernelCommandLine=asahi.debug_flags=281474976710656
 PartOf=graphical-session.target
 After=graphical-session.target
 
@@ -34,6 +32,10 @@ Environment=A3I_QWEN4_SHORT=0
 # The governor still has to opt in to disk storage.
 Environment=A3I_SLOT_BRANCH=1
 UMask=0077
+# Without compute preemption the desktop stutters while tokens are generated (DOSSIER.md 4.9):
+# the service is skipped unless bit 48 of asahi.debug_flags is on the kernel command line. Other
+# bits may be set beside it (asahi.debug_flags=281474976972800 adds firmware statistics logging).
+ExecCondition=%h/a3i/systemd/a3i-preempt
 ExecStartPre=%h/a3i/systemd/a3i-presets %h/models %t/a3i-models.ini
 # Where the governor's slot cache keeps a model's saved slot (--slot-save-path). The server writes
 # there only when the governor asks it to, which it does only with A3I_SLOT_CACHE_GB above 0.

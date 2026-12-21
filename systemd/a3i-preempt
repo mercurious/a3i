@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# a3i-preempt [--flags] [FILE]
+#
+# Succeeds if the kernel command line in FILE (default /proc/cmdline) turns compute preemption
+# on: bit 48 of asahi.debug_flags (DOSSIER.md 4.9). a3i-llama.service runs it as ExecCondition,
+# so without the bit the service is skipped rather than stuttering the desktop.
+#
+# It reads the bit, not the argument's text: asahi.debug_flags is one number shared with
+# whatever else sets driver debug bits, such as bit 18, which logs the GPU firmware's
+# statistics (asahi.debug_flags=281474976972800 is both). The last asahi.debug_flags on the
+# line is the one the driver gets. Decimal and 0x values are read; any other spelling counts
+# as off.
+#
+# --flags prints that value in decimal, or nothing if there is none, and succeeds.
+set -euo pipefail
+
+PREEMPT_BIT=$((1 << 48))
+
+flags_only=0
+if [ "${1:-}" = --flags ]; then
+    flags_only=1
+    shift
+fi
+file=${1:-/proc/cmdline}
+
+words=()
+read -ra words < "$file" || true
+value=''
+for arg in ${words[@]+"${words[@]}"}; do
+    case $arg in
+        asahi.debug_flags=*) value=${arg#*=} ;;
+    esac
+done
+if ! [[ $value =~ ^(0[xX][0-9a-fA-F]{1,16}|0|[1-9][0-9]{0,19})$ ]]; then
+    [ "$flags_only" = 1 ]
+    exit
+fi
+if [ "$flags_only" = 1 ]; then
+    printf '%u\n' "$((value))"
+    exit 0
+fi
+(( value & PREEMPT_BIT ))
