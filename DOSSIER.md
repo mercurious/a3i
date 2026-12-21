@@ -10642,3 +10642,52 @@ no 60K result. Don't fill a window just to report a number.
    proposal set. Measure Flint's reasoning and actual handoffs, not
    just the speed of a stream with no answer. Require the cold
    regression and full desktop gates before considering a release.
+
+### 15.6 Desktop investigation handback, 2026-12-21
+
+**Keep the Qwen4 speed candidate private.** The new request observations
+are useful independently: a client can now check what the worker actually
+used and distinguish live from closed records. The installed defaults
+do not change. The private candidate passed the program checks but missed
+the desktop bars (§4.156). No inference, driver or compositor workaround
+is recommended from these results.
+
+Two different observations need different explanations:
+
+- **KWin CPU bursts.** When comparing equal refresh windows, KWin main
+  CPU time rose sharply around late presentations on the private
+  candidate (§4.157). Its runnable wait did not. Neither main-thread
+  profile reproduced those bursts (§4.158). The loaded profile used
+  shipped Qwen4, not the private candidate. Blur and texture uploads
+  occur on ordinary frames too. No evidence to disable desktop effects
+  or change thread priorities.
+- **20.8 ms presentation gaps without inference.** The DCP callback
+  and Wayland report agree (§4.159). At 120 Hz the eDP-1 commit thread
+  woke at the usual time. In all 301 long intervals its first poll
+  returned zero; in all 2,846 shorter intervals it returned positive.
+  The long intervals included a further 8.33 ms wait before commit
+  and about 4.16 ms extra from submission to completion. The atomic
+  ioctl entry to DCP submission took about 0.17 ms in either group.
+  This locates the split, not the responsible buffer, fence or physical
+  scanout. It does not establish that the custom kernel caused it.
+
+**Qualification.** Report the foreground-only baseline beside loaded
+measurements. Do not subtract misses from the desktop gates or treat
+a gap seen without inference as evidence that inference has no cost.
+Retain the ≥118 FPS and ≤1.1% late-reading requirements. No new tuning
+until the first failed readiness check can be tied to its commit target,
+the buffer's actual signal time and the subsequent display completion.
+A smaller safety margin may leave too little time for submission.
+
+**One outstanding check, not a result.** Boot stock Fedora Asahi
+`7.3.4-401.asahi.fc45.aarch64+16k` once, matching the base of
+`7.3.4-dpalt8`. Verify `uname -r`, eDP-1 at 120 Hz and no loaded model.
+Repeat only the 30 s `commit` capture of §4.159: Tern dashboard, scrolling
+Chrome, gears and the same Wayland probe. Record power, actual kernel
+flags and desktop conditions; no need for custom `gpu_stats`. Join DCP
+swap IDs and completion times to feedback, first poll and atomic ioctl
+entry on the **current** panel TID. Report all intervals, the 20.8 ms
+cluster and the poll split. Recurrence shows the custom build is not
+necessary for the symptom. Absence in one capture means not reproduced,
+not a proven fix. Missing tracepoints are missing evidence, not zero
+misses. No further runs or persistent boot changes.
