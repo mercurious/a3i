@@ -12732,6 +12732,25 @@ requests with the controller supplying the list when unambiguous.
 Measure wrong writes before counting recoveries. No live authority
 or further run follows.
 
+### 16.19 MiLE-W10: choose the list before the item
+
+Freeze W8's 30 owner packets, observations, forks and verifier as in
+§16.18. Compare the recorded W8 control with two scoped arms. One uses
+a limited English rule for ordinal lists, conversation start, current
+screen or default latest. The other asks Qwen4 for the source given
+the owner timeline and the newest list at each turn, without any
+positions supplied by the controller. No oracle in either selection.
+
+Then ask Qwen4 for digits, clarification or cancellation given just
+that source, the owner's words and the actual previews resolved on
+that list in this branch. No hints about correct positions. Share
+identical inference inputs once by content. Count those calls once
+in each arm needing them, once overall. Charge each decision for its
+own queries including shared ones, not prior turns. No retries. One
+review outside the score. Compare wrong writes first, then correct
+outcomes including required holds. Unreached replies fail. Separate
+scope, position and whole-path success. No live authority.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates
