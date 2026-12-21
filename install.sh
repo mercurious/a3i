@@ -817,6 +817,12 @@ fi
 # Never link a file that may later contain credentials back into the checkout.
 # Install only a missing config: an existing file belongs to the user, even if
 # it contains no llama.cpp entry. omp also reads models.yaml and legacy JSON.
+# Pi's first start writes an auth.json of just `{}`: it holds nothing, so it is
+# replaced as if missing.
+empty_json() {
+    [ -f "$1" ] && [ ! -L "$1" ] && [ "$(tr -d ' \t\r\n' <"$1")" = '{}' ]
+}
+
 install_harness() {
     local agent=$1 name=$2 key=${3:-$1} dir=$HOME/.$1/agent src=$DIR/harnesses/$1/$2 file
     if [ ! -d "$dir" ] && ! have "$agent"; then
@@ -827,8 +833,11 @@ install_harness() {
     if [ "$agent" = omp ]; then
         files+=("$dir/models.yaml" "$dir/models.json")
     fi
+    local replace=0
     for file in "${files[@]}"; do
-        if [ -e "$file" ] || [ -L "$file" ]; then
+        if [ "$file" = "$dir/$name" ] && empty_json "$file"; then
+            replace=1
+        elif [ -e "$file" ] || [ -L "$file" ]; then
             say "$file left alone; see $src for the llama.cpp entry"
             return
         fi
@@ -848,10 +857,20 @@ install_harness() {
         tmp=$(mktemp "$dir/.a3i.XXXXXXXX")
         trap 'rm -f "$tmp"' EXIT
         cat "$src" >"$tmp"
-        ln -T "$tmp" "$dir/$name"
-    )
+        if [ "$replace" = 1 ]; then
+            # Recheck: a login since the first look must survive.
+            empty_json "$dir/$name" || exit 1
+            mv -T "$tmp" "$dir/$name"
+        else
+            ln -T "$tmp" "$dir/$name"
+        fi
+    ) || { say "$dir/$name changed meanwhile; left alone"; return; }
     harness_sha[$key]=$(sha256sum <"$src" | cut -d' ' -f1)
-    say "installed $dir/$name"
+    if [ "$replace" = 1 ]; then
+        say "installed $dir/$name in place of Pi's empty one"
+    else
+        say "installed $dir/$name"
+    fi
 }
 
 install_harnesses() {

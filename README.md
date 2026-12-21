@@ -204,7 +204,8 @@ minutes.
 
 ### Harness Configurations
 If `omp` or `pi` is on `PATH` or its agent directory exists, the installer copies the matching
-[router config](#harness-configurations) only if the file is missing. 
+[router config](#harness-configurations) only if the file is missing (or, for Pi's auth.json,
+holds only the `{}` Pi writes on first start).
 - For Pi it also copies [models.json](harnesses/pi/models.json) if missing: Qwen3.8's thinking
   levels before the router first loads it. For an existing file, merge just
   `providers["llama.cpp"].modelOverrides["Qwen3.8-27B-GGUF"]`; a sandbox with its own

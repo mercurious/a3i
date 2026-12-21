@@ -46,6 +46,16 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - `GET /a3i/requests` distinguishes active from final records and reports the worker's
   offload threshold, GPU layers, generation threads and speculative decoding mode when known.
 
+### Fixed
+
+- Pi started once before installing a3i now gets the local router: the installer replaces the
+  empty `~/.pi/agent/auth.json` Pi writes on first start instead of leaving it alone.
+
+### Updating from before this entry
+
+- If `pi --list-models` shows no `llama.cpp` models and `~/.pi/agent/auth.json` holds only `{}`,
+  run `./install.sh` again, then start `pi` once so it loads the router's model list.
+
 ## 2026-12-20
 
 ### Added
