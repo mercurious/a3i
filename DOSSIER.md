@@ -6830,8 +6830,20 @@ no model was loaded for this.
   in flight. Checked against a stand-in server answering after 3.5 s
   with `prompt_ms` 1,500 and `predicted_ms` 2,000: spans of 1.50 s and
   2.00 s by the firmware's clock.
-- **Not done**: no prompt has been read with it yet, so §4.120's
-  prompt figures are not reproduced from the file.
+- **A prompt read with it** (22:34, the owner's, on battery, through
+  the installed units; one request, no frame count beside it):
+  Qwen4-35B-A3B, 525 tokens read in 3.59 s (146.3 t/s), 128 written in
+  7.41 s (17.1 t/s), as its record in `/a3i/requests` has it.
+
+  | Span | Powered on | At 1,296 MHz | Mean clock while on | Filtered power | Hottest die sensor at its end |
+  |---|---|---|---|---|---|
+  | Prompt, 3.52 s | 98.1% | 96.8% | 1,289.8 MHz | 20.2 W | 60.3 °C |
+  | Answer, 7.31 s | 6.8% | 0.03% | 475.5 MHz | 3.2 W | 61.7 °C |
+
+  §4.120's log gave 96% on and 19.3 W for a prompt of the same 525
+  tokens, and 5% on for its answer. Its 75% at the top clock was a share of
+  the messages; by time it is 97%. The answer's 3.2 W is mostly the
+  filter falling from the prompt (§4.120).
 
 ## 5. Prior art
 
