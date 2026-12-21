@@ -1,4 +1,4 @@
-"""python3 mile_report.py SESSION — one JSON line per public MiLE tool trial.
+"""python3 mile_report.py SESSION [--evidence] — one JSON line per public MiLE tool trial.
 
 Desktop pass requires ≥118 worst FPS and ≤1.1% late for every read.
 An observed miss wins over missing data. Strata has no desktop verdict.
@@ -59,20 +59,47 @@ def summarize(row):
     return dict(calls=len(calls), invalid=invalid, incomplete=incomplete, output=output, desktop=desktop)
 
 
+def desktop_evidence(row):
+    """Per-position desktop evidence for one non-d12 trial row."""
+    if _get(row, 'meta', 'key') == 'd12':
+        return None
+    calls = row.get('calls') or ()
+    requests = row.get('requests') or ()
+    fps = _get(row, 'aggregate', 'worst')
+    late = []
+    missing = []
+    extra = []
+    for position in range(1, max(len(calls), len(requests)) + 1):
+        if position > len(calls):
+            extra.append(position)
+        request = requests[position - 1] if position <= len(requests) else None
+        pct = _get(request, 'read', 'chrome', 'late_pct')
+        if pct is None:
+            missing.append(position)
+        elif pct > 1.1:
+            late.append(position)
+    return dict(fps=fps, late=late, missing=missing, extra=extra)
+
+
 def main():
     import argparse
     import witness
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('session', type=witness.identifier)
-    root = Path(__file__).resolve().parent / 'results/work' / parser.parse_args().session
+    parser.add_argument('--evidence', action='store_true', help='include worst FPS and 1-based late, missing and extra read positions')
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parent / 'results/work' / args.session
     found = False
     for path in sorted(root.glob('*/result.json')):
         row = json.loads(path.read_text())
-        if row['meta']['mode'] not in ('mile3', 'mile4', 'mile5'):
+        if row['meta']['mode'] not in ('mile3', 'mile4', 'mile5', 'mile6'):
             continue
         found = True
-        print(json.dumps(dict(label=row['label'], state=row['state'], **summarize(row))))
+        result = dict(label=row['label'], state=row['state'], **summarize(row))
+        if args.evidence:
+            result['evidence'] = desktop_evidence(row)
+        print(json.dumps(result))
     if not found:
         parser.error('no MiLE tool trials in ' + root.name)
 

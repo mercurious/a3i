@@ -8726,6 +8726,45 @@ Both Asahi stages missed desktop. No additional GPU halt or timeout,
 installed router empty at close. No defaults changed or further runs
 authorized.
 
+### 4.166 MiLE-6: an improvement survived the gate
+
+12-21 14:47–14:51, `lab/results/work/mile6-live/`, closed. §16.9.
+The unchanged submission tied and the §4.165 revision broke parity.
+Both retained the incumbent. The same gate retained it for a crash,
+missing trial evidence and an absent or incorrect reviewer result.
+A positive control passed before the live proposal.
+
+**Selected Qwen4's addition.** The candidate preserved all five existing
+summary fields and produced the expected desktop evidence on 71/71 rows:
+23 public trials, 47 boundary cases, one reviewer case. The incumbent
+had no such function. In the 15 historical Asahi trials there were 31
+late reads and seven missing readings. Extra requests can also be late
+or missing. The blind reviewer, Strata on the RTX 5080, read, ran
+the public test and finished. Its proposed zero-lateness case was right:
+zero is neither late nor missing. It said it tested that input, but the
+public test did not exercise it for the new function. The gate did.
+No credit for the unsupported execution claim.
+
+Manual review found only the new function in the proposal. Integrated it
+with an opt-in `--evidence` switch in `lab/mile_report.py`. The selection
+hash in `decision.json` is the model artifact, not the CLI integration.
+The integration independently passed the same 71 cases. Both CLI modes
+agreed on the existing fields for all 25 tool trials through MiLE-6.
+
+M1 Max 64 GB on AC, verified shards and marker, Qwen4 B, Tern dashboards,
+animated panel, Chrome scroll and gears. Foreground alone 116.19 / 117.01
+FPS, 2.3% late, 1.11 other cores. Checked seconds exclude load, subsequent
+gate and manual review. Counts from each service, not a speed comparison.
+
+| Trial | Calls | Output | Checked s | Other cores | W | Worst FPS | Late reads |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Qwen4 proposal | 5 | 1289 | 120.83 | 1.35 | 68.14 | 108.92 | 2.7 / 11.0 / 2.0 / 7.9% / missing |
+| Strata review | 3 | 3658 | 36.48 | — | — | — | — |
+
+Desktop failed independently of the code verdict. No additional GPU
+halt or timeout, installed router empty at close. No default change
+or further Asahi trials authorized.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
