@@ -1,6 +1,6 @@
 """python3 mile.py SESSION baseline|probe|diagnosis-a|diagnosis-b|repair-b|repair-a
 
-MiLE-1: one guarded invocation per cell, in that order, never an automatic
+MiLE-2: one guarded invocation per cell, in that order, never an automatic
 retry. No tools or drafts. Same prompt within each numerical pair. Require
 complete independently checked answers, ≥118 worst eligible FPS and ≤1.1%
 late during reading. Missing desktop observations cannot qualify a change.
@@ -52,9 +52,34 @@ def repair():
     contract = (folder / 'CONTRACT').read_text().split('Run the original suite')[0]
     return (f'Repair this Python 3 standard library module. No tools. An independent runner will test it.\n'
             f'{contract}\nCurrent reader.py:\n{(folder / "reader.py").read_text()}\n'
-            'Return only the complete replacement Python source, no Markdown. Begin with a module docstring '
-            'explaining why the old code fails when a UTF-8 character spans chunks and how your fix handles '
-            'LF boundaries and the last record at EOF. Do not claim you ran tests.')
+            'Return only the complete replacement Python source, no Markdown. Begin with a module docstring. '
+            'On its first nonblank line put only a JSON object with exactly two keys, whole and split. '
+            'Predict the integer number of records yielded by the OLD reader for each input, without a '
+            'trailing LF: whole is [b\'{"id":1}\']; split is [b\'{"id":\', b\'1}\']. '
+            'On subsequent lines explain the difference, why a UTF-8 character spanning chunks fails, '
+            'and how your fix handles LF boundaries and the last record at EOF. Do not claim you ran tests.')
+
+
+def _unique_object(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError('duplicate field')
+    return fields
+
+
+def _explanation(doc, observed):
+    line, _, prose = (doc or '').strip().partition('\n')
+    try:
+        claims = json.loads(line, object_pairs_hook=_unique_object)
+    except (ValueError, RecursionError):
+        claims = None
+    if not isinstance(claims, dict) or claims.keys() != observed.keys():
+        claims = {}
+    checks = {f'old EOF {key}': type(claims.get(key)) is int and claims[key] == count
+              for key, count in observed.items()}
+    checks['explanation topics'] = all(re.search(pattern, prose, re.I) for pattern in
+                                        ('utf.?8|multibyte', 'chunk', 'lf|newline|line feed', 'eof|final|last|exhaust'))
+    return checks
 
 
 def check_repair(g, answer):
@@ -62,14 +87,12 @@ def check_repair(g, answer):
     folder.mkdir()
     workloads.seed('coding', folder)
     (folder / 'reader.py').write_text(answer)
+    observed, doc = workloads.reader_evidence(folder)
     result = workloads.verify('coding', folder)
-    workguard.save(g.t.root / 'verification.json', result)
-    checks = result['checks']
-    # Parse only a leading docstring, never import the submission on the host.
-    match = re.match(r"\s*(\"\"\"|''')(.*?)\1", answer, re.DOTALL)
-    explanation = match[2].lower() if match else ''
-    checks['explanation topics'] = all(re.search(pattern, explanation) for pattern in
-                                        ('utf.?8|multibyte', 'chunk', 'lf|newline|line feed', 'eof|final|last|exhaust'))
+    facts = _explanation(doc, observed)
+    checks = result['checks'] | facts
+    workguard.save(g.t.root / 'verification.json', {'pass': all(checks.values()), 'checks': checks,
+                                                   'old_eof': observed, 'code': result})
     return checks
 
 
@@ -175,7 +198,9 @@ def main():
     if not os.environ.get('BENCH_GOVERNOR') or gate2.GOVERNOR == run.LAB.parent / 'governor/target/release/a3i-governor':
         p.error('set BENCH_GOVERNOR to an isolated build')
     task, _, arm = args.label.partition('-')
-    plan = run.sha256(Path(__file__))
+    inputs = (Path(__file__), Path(workloads.__file__), workloads.ROOT / 'checks/coding.py',
+              *(workloads.ROOT / 'coding' / name for name in workloads.PUBLIC['coding']))
+    plan = workbench.sha(''.join(run.sha256(path) for path in inputs))
     prior = workguard.OUT / witness.identifier(args.session)
     for label in ORDER[:ORDER.index(args.label)]:
         result = json.loads((prior / label / 'result.json').read_text())

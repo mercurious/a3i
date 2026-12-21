@@ -58,6 +58,23 @@ for limit, value in ((resource.RLIMIT_AS, 256 << 20), (resource.RLIMIT_CPU, 4),
 
 os.chdir('/work')
 sys.path.insert(0, '/work')
+if sys.argv[1] == 'old-eof':
+    from reader import read_records
+    pieces = [b'{"id":', b'1}']
+    cases = dict(whole=[b''.join(pieces)], split=pieces)
+    print(json.dumps({key: len(list(read_records(iter(chunks)))) for key, chunks in cases.items()}))
+    sys.exit()
+
+if sys.argv[1] == 'explanation':
+    import ast
+    with open('reader.py', 'rb') as source:
+        try:
+            doc = ast.get_docstring(ast.parse(source.read()), clean=False)
+        except (SyntaxError, ValueError, RecursionError):
+            doc = None
+    print(json.dumps({'doc': doc}))
+    sys.exit()
+
 if sys.argv[1] == 'original':
     suite = unittest.defaultTestLoader.loadTestsFromName('test_reader')
 else:

@@ -151,6 +151,17 @@ def _review(mode, bundle, *args):
             'text': (errors + output[:4096]).decode(errors='replace')}
 
 
+def reader_evidence(bundle):
+    """Observe the frozen reader separately from parsing the candidate, before its suites."""
+    observed = _review('coding', ROOT / 'coding', 'old-eof')
+    if observed.keys() != {'whole', 'split'}:
+        raise RuntimeError(f'original reader probe failed: {observed}')
+    explanation = _review('coding', bundle.resolve(), 'explanation')
+    if 'doc' not in explanation:
+        raise RuntimeError('reader docstring review failed')
+    return observed, explanation['doc']
+
+
 def verify(mode, bundle):
     """Grade only this immutable snapshot. Do not import or execute its code here."""
     bundle = bundle.resolve()

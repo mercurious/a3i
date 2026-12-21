@@ -10982,3 +10982,22 @@ explanation, with no repeated side effects. A reviewer who did not author
 the reply records the first time all requirements hold. The receipt alone
 cannot pass either task. The separately approved two-task comparison
 is complete (§4.161). The approval is spent; §15.6 stays separate.
+
+### 16.5 MiLE-2: checking the explanation
+
+12-21. **Offline only.** Both MiLE-1 repairs passed the code tests but
+misstated the old reader's behaviour (§4.161). Ask for predictions before
+the prose. Compare `whole` and `split` with a fresh observation of the
+unchanged reader on `{"id":1}` without LF, first intact, then split after
+the colon. The old reader parses each chunk independently: one record
+versus none. The replacement must handle both. Reject a missing, ambiguous
+or wrong prediction even when both code suites pass. Topic coverage still
+does not prove the explanation: independently check the cause, the fix
+and any contradictions before counting verified work.
+
+The new brief changes the task. Do not rescore MiLE-1 or compare times
+across briefs. For a separately approved pair, require matching prompts
+for a numerical comparison only. A failed marker probe changes B's prompt
+instead; report that separately. Keep the desktop bars (§15.6) independent
+of answer quality. The four misses in §4.161 do not rank pacing policies.
+No new model calls or default changes authorized.

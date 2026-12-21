@@ -1150,6 +1150,19 @@ the exact docstrings separately. The model saw only the brief and public
 inputs. The original and held-out suites ran outside the model's control.
 Private answers and test logs stay under `results/.progress-work/`.
 
+#### MiLE-2 offline checker
+
+From `lab/`, `python3 -B -m unittest test_mile` uses disposable offline
+boxes (`bwrap`), not a model or the installed services. The repair
+docstring starts with one JSON line predicting how many records the
+**original** reader yields for each unterminated input. The checker
+observes both counts in a separate box, parses the submission without
+executing it, then runs the two repair suites as before. The private
+`verification.json` records the suite verdict, observations and explanation
+checks separately. Review the prose for correctness even if all checks
+pass. [Decision rules](../DOSSIER.md#165-mile-2-checking-the-explanation).
+No new live comparison approved.
+
 ### Private Pi work (§15)
 
 12-20 handback: [results and decision](../DOSSIER.md#155-handback-2026-12-20).
