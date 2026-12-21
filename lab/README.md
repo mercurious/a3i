@@ -1100,6 +1100,37 @@ private. A repeated URL need not be the same investigation, and a tool result
 does not establish useful work or verification. Thinking visibility controls
 do not hide ordinary assistant text in a tool-calling reply.
 
+#### MiLE-1 execution receipt
+
+From `lab/`, `python3 omp.py --receipt --task 2 /path/to/export.html`
+prints one compact JSON object. Omit `--task` for one line per user
+brief, numbered from 1. Use the latest export once, not the union of
+successive snapshots. No server, model or browser required. Run
+`python3 test_omp.py` for offline checks on synthetic exports.
+
+- `stop` is the last assistant stop, `stops` counts all assistant replies.
+  `wall_ms` spans the user and last assistant **entry** timestamps, not
+  independent verification or later background activity. A task without
+  a reply is pending. `calls` counts individual tools, `batches` counts
+  replies requesting tools. A missing result does not rule out execution.
+- `prompt_tokens` is the first reply's context snapshot, falling back to
+  input + cache read + cache write only when all three are known.
+  `output` sums assistant usage. It **includes** `displaced_output`:
+  an off-branch `length` reply immediately before a selected compaction
+  handoff with the same parent. This is a structural inference about work
+  spent, not retained context. The normal timeline follows only the leaf.
+- `handoff_output` and `auxiliary_output` are separate from `output` and
+  each other. Count `model_usage` events in export order between briefs,
+  including side events whose `activeLeafId` is on the selected branch.
+  These may be other providers. Aborted calls can report zero without
+  proving zero work. Missing usage makes the corresponding sum `null`.
+  Compactions count actual entries, not attempts or context estimates.
+- `unclassified_output` is the assistant total without an exact token
+  split, not an extra cost. The export does not establish the effective
+  output cap, a governor request join, verification or pending checks.
+  Those fields stay `null` even on a normal stop. No free text or request
+  IDs in the receipt. See [the reconciliation](../DOSSIER.md#164-mile-1-offline-findings).
+
 ### Private Pi work (§15)
 
 12-20 handback: [results and decision](../DOSSIER.md#155-handback-2026-12-20).

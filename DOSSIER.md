@@ -10810,3 +10810,81 @@ results side by side, **≥118 FPS and ≤1.1% late reading** (§15.6).
 No subtracting baseline misses. A skipped check, wrong answer, repeated
 side effect or desktop miss bars adoption. A small or mixed difference
 is inconclusive. Even two clean wins justify a wider test, not a release.
+
+### 16.4 MiLE-1 offline findings
+
+12-21. **Offline only.** [Read one receipt](lab/README.md#mile-1-execution-receipt)
+before asking the model to reconstruct its own work. The five briefs in
+§16.2 are the reference cases. In the first evaluation the selected
+branch alone accounts for 18,138 assistant tokens. The immediately
+preceding `length` reply and the compaction handoff are siblings in the
+export. Including that reply adds 8,192 to reach 26,330; the separate
+handoff brings the reported total for those calls to 32,955. Don't add
+the handoff's elapsed time to wall time. In the second conversation five
+tools arrived in two batches, then a single reply hit `length` with no
+tools or compaction. A new user brief, not an automatic retry, followed.
+
+**Control trace.** The local b13019 source describes possible behaviour.
+Neither the historical request body nor the worker's effective reasoning
+configuration is in these exports. The governor forwards completion bodies
+unchanged; the Pi override in `harnesses/pi/models.json` is for Qwen3.8,
+not evidence about Qwen4 in omp.
+
+| Control | Requested or configured | Where it takes effect |
+|---|---|---|
+| Thinking effort | `low` in the exports. `harnesses/omp/models.yml` offers low, high and xhigh for Qwen4. | `tools/server/server-common.cpp` passes supported `reasoning_effort` to the template. Not a number of tokens. No evidence of the exact rendered prompt. |
+| Whole reply | Both the repository and installed omp Qwen4 override say `maxTokens: 8192`. Both cutoffs reported 8,192. | `tools/server/server-schema.cpp` accepts `max_tokens` and `max_completion_tokens` as `n_predict`. A request value other than −1 takes precedence over the server default. The match does not prove what the provider sent. |
+| Context | `A3I_CTX=65536` in the unit; `systemd/a3i-presets` writes `c` for the router. | Capacity for prompt and generation together. Installation overrides can lower it. A `length` stop alone does not identify the limiting setting. |
+| Reasoning tokens | Chat `reasoning_budget_tokens`, alias `thinking_budget_tokens`; −1 inherits `--reasoning-budget` (unrestricted by default). No numeric budget observed for these calls. | `server-common.cpp` needs template end tags. `common/sampling.cpp` needs tokenized start and end markers. `common/reasoning-budget.cpp` counts after activation, then forces the end sequence; zero requests an immediate end on activation. |
+
+**Prevention decision.** Investigate the existing sampler before adding
+a controller. The template must expose the markers and the sampler must
+see the start. UTF-8 completion, a forced message and end tokens can
+consume additional space. Subtracting a reasoning ceiling from the output
+cap is not a guaranteed answer reserve. The Qwen4 compatibility template
+in `models/templates/` is not proof of the loaded GGUF's behaviour.
+Neither a reasoning token count nor the share spent on a tool call can
+be reconstructed exactly from character lengths. Before a comparison,
+require evidence of the sent cap, effective template markers and active
+budget; otherwise use the prompt-only arm in §16.3.
+
+**Admission decision.** Leave the 10.2 s unattributed. `cache_wait_ms`
+covers entry to serialized governor cache work; `router_queue_ms` covers
+router capacity. Worker `queue_ms` runs from posting to admission, not
+just time deferred. `process_single_task` can defer for no slot, a busy
+requested slot or insufficient child slots. A worker busy processing the
+previous task might not yet have examined the new one. The patch's
+`queued` observation comes **after** the deferral checks. `Observation`
+in `governor/src/main.rs` removes the active row even when no timings
+arrived; no retained completion is then available. Neither gaps in request
+numbers nor an aborted title job identify a blocker.
+
+For attribution, require a client receipt of the governor `instance` and
+`request`, an allowlisted job class and worker-local post, first examination,
+deferral reason, admission and slot occupancy intervals on the same clock.
+Link blocking work only to the interval it explains. Preserve cancellation
+and release separately. A missing event, restart, late datagram, ambiguous
+occupant or unmatched request leaves the cause unknown. No scheduling
+change. Do not forward client text or treat admission as GPU execution.
+
+#### Recovery contract for the harness
+
+The governor streams deltas. A tool fragment is not a validated call and
+a lost response is not proof that a side effect did not run. Decide in
+the harness **before dispatch**, not in the proxy. This is a specification,
+not enabled behaviour.
+
+| Independent case | Required result |
+|---|---|
+| Explicit opt-in, `length`, incomplete prose only, no pending tool, known space for the rendered continuation and its output | Append to the preserved prefix once, without tools. Account for both calls, stops, output and elapsed time. |
+| Second `length`, partial or mixed tool stream, uncertain dispatch or pending action | No retry or tool execution. Show the partial answer and unresolved work. Never replay an earlier action. |
+| Unknown or insufficient headroom, unknown stop, cancellation, transport failure or no opt-in | No continuation. Preserve the observed reason, including unknown. |
+| Normal stop or completed tool call | No recovery. Use the ordinary verifier or tool path exactly once. |
+
+**Pilot handoff.** No verified speed result. The diagnosis checker must
+reject a claim that a title job caused the wait or `low` proves a ceiling.
+For the repair, require the independent regression cases and the requested
+explanation, with no repeated side effects. A reviewer who did not author
+the reply records the first time all requirements hold. The receipt alone
+cannot pass either task. The two-task comparison and desktop work still
+require separate approval.
