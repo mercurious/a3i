@@ -101,7 +101,24 @@ tokens and under 52.5 from about 50,000. Back from an unloaded model in
 **Shipped 12-21** (§4.171): 32,768 tokens of context under 12 GB, in
 place of 16,384. Verified through this Air's installed units, one short
 request a model: `Unevictable` 4,538 MiB with Gemma loaded, 5,006 with
-Qwen3.5-4B, 441–447 with neither. Qwen3.5-4B was not read to depth.
+Qwen3.5-4B, 441–447 with neither.
+
+**Verified** ([12-21 16:40](../../../lab/results/air/spine.json), §4.172,
+one run of 32 minutes in a fixed order). At 32,768 a conversation of
+twelve files grew to 25,252 tokens on Gemma and 24,541 on Qwen3.5-4B
+with es2gears ≥56.2 FPS in all 165 reading windows; `Unevictable`
+4,811 and 5,336 MiB at most, `MemAvailable` 142 and 71 at the least.
+Gemma listed 10 of 12 planted strings at the end, Qwen3.5-4B 12.
+
+**Rejected** (the same run): that dropping each file from the window
+for a line in a ledger reads no more. It read 12% more tokens in 77%
+(Gemma) and 94% (Qwen3.5-4B) of the seconds, and the models' own lines
+carried 4 and 8 of the 12 strings.
+
+**Verified, a condition** (the same run): the die reached 93–96 °C
+after half an hour of work. In seven of the last arm's twelve reads the
+GPU's mean clock was 954–1,137 MHz of 1,278; they read at 77% of the
+others' rate and es2gears fell to 48.8–53.1 FPS.
 
 Another file, quantization, loader revision or desktop invalidates these.
 
