@@ -8463,6 +8463,57 @@ is deterministic (`lab/results/calibration/small-budget-20261221-000034`,
   its own answer throughout. 3 ms was 9–10% slower than 8 ms in the first
   clean pairs and at most 5% faster in any pair: no budget change selected.
 
+### 4.161 MiLE-1: a numerical reasoning limit on Qwen4
+
+12-21 04:26–04:44, `lab/results/work/mile-pilot/`. **One pilot, closed.**
+The 64 GB M1 Max on AC, normal desktop use, Tern dashboards open with
+Reduce Motion, scrolling Chrome and gears. Foreground alone, 12 s:
+119.84 / 119.88 FPS, Chrome 0.2% late, 1.23 other cores. The earlier
+`mile-1221` and `mile-live` guards yielded to installed widget tests
+before admission and during baseline respectively. No private model
+calls in either. Both stops retained. The owner authorized the restart.
+
+`lab/mile.py`, private governor, verified Qwen4 shards, shipped hybrid
+worker, 65,536 capacity, 512 floor, LOW, fixed active pacing. The marker
+probe supplied `reasoning_budget_tokens=8` and a distinct end message
+absent from the prompt. The message appeared in streamed reasoning; the
+visible answer was `703` for 37 × 19, normal stop. **The sampler can
+end reasoning on this path.** Not a tokenizer-exact boundary measurement
+or evidence of the settings sent by omp.
+
+Fresh worker per cell, no cache hits or draft, `low`, greedy, seed 42,
+8,192 total output allowance, one streamed chat request, no tools or
+continuation. Same prompt hash within each pair. A: omit the numeric
+budget. B: add only `reasoning_budget_tokens=256`, no marker. Seconds
+from brief after load to first visible content and to completion of the
+automatic checks, **not** including subsequent manual review. Output
+includes reasoning. Count bytes in each stream, not tokens by channel.
+
+| In order | Other cores | Output tokens | Reasoning / visible bytes | First visible s | Checked s | Worst FPS | Chrome late read / generate |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Diagnosis A | 1.12 | 8,192 | 35,134 / 0 | — | 558.11 failed | 88.73 | 0.8 / 2.3% |
+| Diagnosis B | 1.02 | 322 | 1,081 / 237 | 24.03 | 27.89 | 107.16 | 0.2 / 3.6% |
+| Repair B | 0.88 | 981 | 1,158 / 3,000 | 26.37 | 70.08 | 90.55 | 12.7 / 2.4% |
+| Repair A | 0.89 | 3,164 | 9,789 / 3,290 | 158.76 | 210.06 | 96.98 | 9.4 / 1.9% |
+
+- **Diagnosis.** A exhausted output without a visible byte. Not a slow
+  success. B returned the exact schema and eight correct fields, including
+  both unknown causes. No speed ratio between failure and completion.
+- **Repair.** Both replacements passed four original and five independent
+  tests in fresh offline boxes. B reached those checks 139.98 s sooner.
+  Both correctly explained the split UTF-8 failure and the fix. Both also
+  incorrectly claimed the old reader always drops an unterminated final
+  record. In a separate box the old reader yielded `{"id":1}` from one
+  unterminated chunk and nothing from the same bytes split after the
+  colon. The automatic topic check didn't catch this. Neither explanation
+  was fully correct. No claim of equivalent quality from passing tests.
+- **Desktop failed in all four cells.** Need ≥118 FPS and ≤1.1% late
+  reading. No baseline subtraction. One pair per task, short prompts
+  (324 / 399 tokens), no evidence for long sessions or an optimal limit.
+  Do not install a ceiling. The installed router ended empty, same
+  governor instance and request counter throughout the completed pilot.
+  No new GPU halt or timeout. No further run authorized.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -10924,10 +10975,10 @@ not enabled behaviour.
 | Unknown or insufficient headroom, unknown stop, cancellation, transport failure or no opt-in | No continuation. Preserve the observed reason, including unknown. |
 | Normal stop or completed tool call | No recovery. Use the ordinary verifier or tool path exactly once. |
 
-**Pilot handoff.** No verified speed result. The diagnosis checker must
+**Pilot handoff (pre-run).** The diagnosis checker must
 reject a claim that a title job caused the wait or `low` proves a ceiling.
 For the repair, require the independent regression cases and the requested
 explanation, with no repeated side effects. A reviewer who did not author
 the reply records the first time all requirements hold. The receipt alone
-cannot pass either task. The two-task comparison and desktop work still
-require separate approval.
+cannot pass either task. The separately approved two-task comparison
+is complete (§4.161). The approval is spent; §15.6 stays separate.

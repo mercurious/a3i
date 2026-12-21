@@ -1131,6 +1131,25 @@ successive snapshots. No server, model or browser required. Run
   Those fields stay `null` even on a normal stop. No free text or request
   IDs in the receipt. See [the reconciliation](../DOSSIER.md#164-mile-1-offline-findings).
 
+#### MiLE-1 live pilot (§4.161, closed)
+
+The [pilot results](../DOSSIER.md#4161-mile-1-a-numerical-reasoning-limit-on-qwen4)
+are a record, not authority to repeat it. The private `mile-pilot`
+console can be reopened for review like the §15 sessions below. Never
+execute the submissions on the host.
+
+With the §15 guarded session, dashboards and isolated `BENCH_GOVERNOR`,
+`python3 mile.py SESSION LABEL` used one process per label: `baseline`,
+`probe`, `diagnosis-a`, `diagnosis-b`, `repair-b`, `repair-a`. The first
+checks model hashes and takes the foreground baseline. The probe requires
+the forced marker in reasoning and the correct visible answer. A pass
+selects the numerical comparison; otherwise B is a prompt-only comparison.
+The controller checks the plan hash and earlier states, not the correctness
+of an explanation. `checked_s` ends at the frozen automatic checks. Inspect
+the exact docstrings separately. The model saw only the brief and public
+inputs. The original and held-out suites ran outside the model's control.
+Private answers and test logs stay under `results/.progress-work/`.
+
 ### Private Pi work (§15)
 
 12-20 handback: [results and decision](../DOSSIER.md#155-handback-2026-12-20).
@@ -1796,6 +1815,7 @@ says where.
 | `results/work/asahi-1221-gpu/before-refresh.json` | 12-21 offline | §4.157. `workframes.py --replay` on six captures. KWin main CPU deltas above half a refresh in 104/125 late vs 55/2,063 on-time generation windows on `desktop`. |
 | `results/work/kwin-1221-load/` | 12-21 01:17–01:22 | §4.158. Battery, KWin main thread only. Foreground alone and shipped Qwen4 generation (0.94 other cores); 20.8 ms gaps in both without the earlier CPU spike. `kwin.json` contains aggregate stack counts, not raw profiles. |
 | `results/work/dcp-1221/` | 12-21 01:29–01:32 | §4.159. Battery, no inference, Chrome 0.08 cores. `swap.csv.gz` then `commit.csv.gz`: one row per consecutive DCP completion pair, monotonic ns; semicolons preserve multiple wakes and polls. First panel poll returned zero before every 20.8 ms gap. Raw perf traces stay private. |
+| `results/work/mile-1221/`, `results/work/mile-live/`, `results/work/mile-pilot/` | 12-21 04:09–04:44 | §4.161. Two stops for installed activity; fresh approved baseline, marker and four Qwen4 cells on AC, 0.77–1.23 other cores. Budgeted diagnosis completed; both repairs passed nine checks but overstated the original EOF bug. All four missed desktop. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 
