@@ -77,3 +77,21 @@ Pi's JSON events, the wire requests, the work and the server logs stay private u
 `lab/results/.progress-work/SESSION/` (gitignored). Committed: `lab/results/air/l6/SESSION/`
 (each trial's `result.json`: counts, timings, tool names and commands on the lab's fixtures,
 verdicts; `aside-A.json`, `aside-B.json` without the answers' text).
+
+## Addendum before the second sitting (12-21 18:00, before its first request)
+
+- **Harbor B runs on the owner's word** (12-21): witness B's tool checks all passed and only its
+  reply's form failed. `atwork.py … --waiver B-witness` admits a timed trial only on such a
+  witness of the same arm and records it in the trial's `result.json` (`witness_waiver`).
+  Harbor B's verdict is read by the same rules; the waiver is said beside it.
+- **Order**: Harbor B, Relay B, Relay A, the interview. Relay B also runs on the waiver: arm B
+  has no witness pass of its own.
+- **Interview** (§16.1 step 3): `airwork.py interview air-l6` over the sitting's runs. Each run's
+  record as the lab has it (brief, arm and settings, verdict and failed checks, every tool call
+  with its command or path, status and bytes returned, the final reply, at most 1,500
+  characters) and the three questions of `airwork.INTERVIEW_ASK`: what got in the way, what
+  observation would have changed the next action, one change and a test that could show it
+  does not help. Asked once of the installed setup (arm A) from an unloaded model, greedy, 2,048
+  tokens at most. Its claims are then checked against Pi's events and the results, by hand, and
+  the disagreements kept (§16.1 step 4). The prompt and answer stay private; the findings and
+  quotes go into DOSSIER §4.173.
