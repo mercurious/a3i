@@ -90,13 +90,16 @@ def evidence(machine):
             scope = "hypothesis_only"
         elif changed:
             scope = "driver_invalidated"
-        elif (c["kernel"] != ref["kernel"] or c["preemption_arg_present"] is not True or
+        # The kernel release changes with every rebuild; what it decides here
+        # (the preemption argument, the driver) is checked on its own. Report it.
+        elif (c["preemption_arg_present"] is not True or
               c["display"]["active_refresh_hz"] != ref["hz"] or c["arch"] != "aarch64"):
             scope = "partial"
         else:
             scope = "historical"  # never a claim of build or workload equivalence
         out[name] = dict(scope=scope, same_soc=same, matching_driver_fields=matches,
-                         different_driver_fields=changed, sources=ref["sources"], finding=ref["finding"])
+                         different_driver_fields=changed, same_kernel=c["kernel"] == ref["kernel"],
+                         sources=ref["sources"], finding=ref["finding"])
     return out
 
 
