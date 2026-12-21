@@ -132,7 +132,8 @@ def main():
             report = planning.plan(snapshot(args.machine), args.model, (args.change or ["budget"])[0])
             if args.not_run_result:
                 report = records.not_run(report)
-        print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
+        if args.command != "run":  # run reports in a line; result.json has the rest
+            print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
         if (args.command == "run" and report["outcome"] != "complete") or report.get("matches") is False:
             raise SystemExit(1)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:

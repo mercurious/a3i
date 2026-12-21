@@ -197,4 +197,7 @@ def run_comparison(model, change, label=None):
             result = journal.replay(output)
             journal.save(output, "result.json", result)
             progress.note(f"{result['outcome']} · {result['reason'] or 'local candidate only'}")
+            print(f"\n{result['outcome']}: {result['reason'] or 'local candidate only'}"
+                  f"{' (' + result['detail'] + ')' if result.get('detail') else ''}\n"
+                  f"Replay: python3 -B lab/calibrate.py replay {output}", file=sys.stderr, flush=True)
             return result

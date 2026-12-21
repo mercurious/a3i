@@ -29,6 +29,7 @@ OVERRIDES = ("BENCH_", "GGML_", "LLAMA_", "HK_", "VK_", "LD_", "A3I_", "MESA_", 
 PLACEMENT = {"ngl": "--n-gpu-layers", "b": "--batch-size", "ub": "--ubatch-size",
              "t": "--threads", "tb": "--threads-batch"}
 ZERO = (0, 0, 0)
+OPT_INS = ("A3I_DENSE_SHORT", "A3I_MTP", "A3I_QWEN4_SHORT", "A3I_SLOT_BRANCH")
 
 
 def check_environment():
@@ -203,18 +204,21 @@ def _check_process(pid, args, env):
 
 
 def _libraries(pid, root, ctl, weights=()):
-    """Require the actual mapped inodes, not fresh files at the old paths."""
+    """Require the actual mapped inodes, not fresh files at the old paths.
+
+    By inode alone: on btrfs, maps carries the filesystem's device and stat
+    the subvolume's, so the two never agree. A replaced file has a new inode.
+    """
     result = {}
     control = False
     for line in _proc(pid, "maps").read_text().splitlines():
         fields = line.split(maxsplit=5)
         if len(fields) != 6:
             continue
-        _, mode, _, device, inode, path = fields
+        _, mode, _, _, inode, path = fields
         name = os.path.basename(path)
         if name.endswith(".gguf"):
-            identity = os.makedev(*(int(x, 16) for x in device.split(":"))), int(inode)
-            if identity not in weights:
+            if int(inode) not in weights:
                 raise RuntimeError("unverified model mapping")
             continue
         if path == str(ctl):
@@ -225,7 +229,7 @@ def _libraries(pid, root, ctl, weights=()):
         elif not name.startswith(("libvulkan_asahi", "libomp", "libgomp")) and Path(path).parent != root / bundle.BIN:
             raise RuntimeError(f"server library outside the expected runtime: {name}")
         info = os.stat(path)
-        if info.st_ino != int(inode) or info.st_dev != os.makedev(*(int(x, 16) for x in device.split(":"))):
+        if info.st_ino != int(inode):
             raise RuntimeError(f"stale server mapping: {name}")
         if path != str(ctl):
             if name in result:
@@ -270,6 +274,12 @@ def installed(plan, *, calibration=None):
     router, governor = _main_pid("a3i-llama"), _main_pid("a3i-governor")
     args = _router_args(root, base, parity.MODELS_DIR, runtime / "a3i-models.ini", slots, 8080)
     env = _router_env(root, base, ctl, events)
+    # Per-model opt-ins (README "Configure") are the owner's: take the installed 0 or 1.
+    installed_env = dict(e.split("=", 1) for e in
+                         os.fsdecode(_proc(router, "environ").read_bytes()).split("\0") if "=" in e)
+    for key in OPT_INS:
+        if installed_env.get(key) in ("0", "1"):
+            env[key] = installed_env[key]
     if calibration:
         env["A3I_CALIBRATION"] = calibration
     _check_process(router, args, env)
@@ -496,7 +506,7 @@ class _Bundle:
             port = _worker_args(state["args"], self.root, config, self.name, first, self.slots, private=True)
             _owner(port, pid)
             _check_process(pid, state["args"], dict(cfg, LLAMA_SERVER_ROUTER_PORT=str(ROUTER)))
-            worker = _libraries(pid, self.root, gate1.CTL, {stamp[:2] for stamp in self.stamps.values()})
+            worker = _libraries(pid, self.root, gate1.CTL, {stamp[1] for stamp in self.stamps.values()})
             if worker != libraries:
                 raise RuntimeError("worker and router libraries differ")
             with log.open(errors="replace") as f:
