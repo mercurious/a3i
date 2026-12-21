@@ -7,6 +7,11 @@ See [`../DOSSIER.md` §13.5](../DOSSIER.md#135-qwen4-sysop-handoff)
 for the Qwen4 handoff and remaining desktop work. The commands below
 record the method, not permission to start another run.
 
+[MiLE: Model-in-the-Loop Engineering](../DOSSIER.md#16-model-in-the-loop-engineering)
+records how to check a model's feedback against its own execution.
+[MiLE-1](../DOSSIER.md#163-mile-1-reasoning-economy-and-execution-accounting)
+starts with offline accounting. The session exports stay private.
+
 ## Offline Gate 2 replay
 
 From the repository root, Python 3 standard library only. No build, services,

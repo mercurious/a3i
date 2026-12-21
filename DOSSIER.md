@@ -6,6 +6,8 @@ approvals are spent. The record below is evidence, not permission.
 [Qwen4 at work on Asahi](#15-qwen4-at-work-on-asahi) (§15, §4.122–4.155):
 Qwen4 led and Flint 1.1 challenged it on three live tasks the owner could
 watch and judge. Its run approval is spent too; §15 is a record, not permission to run.
+[Desktop handback](#156-desktop-investigation-handback-2026-12-21) (§15.6) and
+[MiLE: the next sprint](#16-model-in-the-loop-engineering) (§16). Start offline.
 
 2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536; §4.54–§4.57, agent sessions and Qwen3.8 on both boots; §13, B6–B9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
@@ -10691,3 +10693,120 @@ cluster and the poll split. Recurrence shows the custom build is not
 necessary for the symptom. Absence in one capture means not reproduced,
 not a proven fix. Missing tracepoints are missing evidence, not zero
 misses. No further runs or persistent boot changes.
+
+## 16. Model-in-the-Loop Engineering
+
+**MiLE** gives the model doing the work a voice in the design of its
+execution environment. It does not make the model the judge of its own
+performance. The model's review is itself work: measure what it costs,
+what it gets right and what an independent check changes.
+
+### 16.1 One cycle
+
+1. **Set the task.** The owner defines useful work and the evidence that
+   would count as done. Keep that test independent of the model's report.
+2. **Observe ordinary use.** The harness records calls, tools, interruptions
+   and handoff. The governor and worker report execution (§13.5). Keep
+   unknowns distinct from zero. Don't infer a cause from elapsed time.
+3. **Ask the resident model.** What got in the way? What observation would
+   change its next action? Ask for a proposed change and a way to disprove
+   its benefit, not just a list of settings.
+4. **Check independently.** Compare claims to events, implementation and
+   outcomes. Include auxiliary work and the review itself. Return a compact
+   correction to the model. Keep disagreements and revised predictions.
+5. **Decide.** The owner chooses what to try. Change one thing, compare
+   against the original task and verifier, and keep the failures. A revised
+   opinion is a design lead, not a performance result.
+
+The primary measure is **time to verified useful work**: from submission
+of the brief to the first complete result that passes the independent
+check, including waits, tools, retries, recovery and verification. Record
+first useful action and final handoff separately. A green repair missing
+a requested explanation is incomplete (§15.5). Report failures and their
+elapsed time alongside successes; never rank only the survivors. For
+subjective work keep the owner's judgement separate from technical checks.
+
+### 16.2 Qwen4 reviewing a3i, 2026-12-21
+
+Two private omp conversations, Qwen4-35B-A3B, `low` selected. The first
+reviewed the running stack, then its own costs. The second received the
+findings, designed an execution receipt, resumed a cut-off answer and
+reconsidered its recommendation. Successive exports of the same session
+share a prefix; count each entry once. These are **different briefs and
+starting states**, not a controlled speed comparison.
+
+| Brief | User message to last assistant message | Assistant output tokens | Tool calls | Outcome |
+|---|---:|---:|---:|---|
+| Evaluate the session | 45m24s | 26,330 | 7 | Hit 8,192, compacted, resumed |
+| Review that evaluation | 12m19s | 8,858 | 5 | Stopped normally |
+| Design the receipt | 11m16s | 8,192 | 0 | Cut off mid-recommendation |
+| Resume on the owner's prompt | 2m56s | 2,233 | 0 | Stopped normally |
+| Reconsider reasoning allocation | 2m21s | 1,729 | 0 | Stopped normally |
+
+Wall times are not independently verified completion times. Sum assistant
+`usage.output` for the whole brief, including the first 1,454 tokens of
+the first evaluation. Its often quoted 24,876 counts only the calls after
+that first one. A separate `compaction:handoff` reported **6,625** more
+output tokens; its time is already inside the 45m24s. Both investigations
+preceded compaction. It cannot explain why the second began.
+
+The receipt design started with **19,212 cached + 4,916 new = 24,128**
+tokens (36.8% of 65,536). It stopped at `length` after 8,192 output
+tokens. The owner saw a compaction error; the export shows no compaction
+for this turn. An aborted recap does not explain the error. The manual
+continuation read 296 new tokens with 32,322 cached. This demonstrates
+reuse, not automatic recovery. A warning delivered between calls cannot
+reach a model during that one uninterrupted generation.
+
+The model first preferred automatic continuation, then a reasoning
+ceiling with room for the answer. The interrupted response contained
+27,997 reasoning and 8,203 visible **characters**. They are not token
+counts, a measure of wasted work or evidence that `low` imposes a cap.
+Likewise, an auxiliary request near a 10.2 s admission wait does not prove
+it held the worker. A repeated check can prevent a mistake without
+changing the action. Test the outcome, not the model's story about it.
+
+### 16.3 MiLE-1: reasoning economy and execution accounting
+
+**Plan, not run approval.** Can Qwen4 finish verified work sooner without
+losing required checks, answer quality or desktop responsiveness? Start
+with the existing exports and source. No new model calls, service changes,
+reboots or publication implied. Keep the speed candidate private and the
+desktop investigation separate (§15.6).
+
+| Step | Work and responsible layer | Evidence required to close |
+|---|---|---|
+| 1. Trace the limits | Follow `low` and output settings from omp/Pi through the provider request, governor, llama.cpp and model template. Distinguish context capacity, request output limit, reasoning control and compaction trigger. | A table of requested, forwarded and enforced values with source locations. Identify who sets 8,192 or mark it unresolved. Do not infer enforcement from a label. |
+| 2. Account for a turn | Harness: brief, calls, batches, tools, stop reasons, compaction and auxiliary jobs. Governor: join `instance` + `request` to the client call, not just a session or completion order. Worker: effective settings, admission and token counts. | Reconcile §16.2 offline, including five greps in two batches, both length stops and the separate handoff. Flag missing joins. Check whether reasoning, text and tool tokens can be counted exactly; report any unclassified remainder. |
+| 3. Explain waits | Distinguish title, prediction, recap and handoff from foreground work. Separate governor cache entry, router wait and worker admission. | Attribute a blocker only with a matching worker occupancy interval and evidence of deferral. Otherwise leave the 10.2 s unexplained. No scheduling change from request-number gaps. |
+| 4. Evaluate prevention | Check whether the backend can end reasoning cleanly and reserve output for text or tools. Compare with a verdict-first instruction. | Identify the supported mechanism, units and behaviour at the limit for each path. A reserve leaves space; it cannot guarantee a complete answer. No arbitrary truncation of a tool call. |
+| 5. Specify recovery | Harness: distinguish `length` from normal stop, cancellation, transport failure and exhausted context. | Allow at most one opt-in continuation of incomplete prose with sufficient headroom. Preserve the prefix, count both calls and stop on a second limit. Never replay side effects or execute partial tool arguments. Report unresolved work to the user. |
+| 6. Decide on a pilot | Owner and independent verifier: use the smallest paired comparison below. | Record pass, reject or inconclusive per task. No change to defaults from this pilot. |
+
+**First deliverable: an offline execution receipt.** One query, at most
+500 context tokens. Show outcome and pending checks first, then wall time,
+call and tool counts, stop reasons, context at entry, output allowance and
+use, auxiliary cost and unresolved observations. Keep timings with their
+boundaries; don't add overlapping waits. Use existing `timings.draft_n`
+and `draft_n_accepted` where present. Never substitute characters for
+tokens. Keep prompt, reasoning, tool arguments, answers and raw exports
+private. No new text retention. Only propose a live signal if it would
+change a decision at the next call boundary.
+
+**Pilot, only with separate approval.** Choose two real tasks before
+seeing results: a telemetry diagnosis with a plausible wrong explanation
+and a bounded repair with independent checks and a required explanation.
+Freeze the factual checklist and repair checks first. Use the current
+policy as A. For B change only one supported reasoning limit, or, if none
+exists, only the verdict-first instruction and label it a prompt comparison.
+Do not combine it with automatic continuation or speculative decoding.
+
+Use fresh matched starting histories and isolated workspaces, A then B
+on one task, B then A on the other. Hold model, sampler, output allowance,
+tools and verification fixed. Use the private setup and dashboard (§15.5).
+Record power, other work, cache state, time to verified work, delivered
+tokens, interruptions and recovery. Keep desktop baseline and loaded
+results side by side, **≥118 FPS and ≤1.1% late reading** (§15.6).
+No subtracting baseline misses. A skipped check, wrong answer, repeated
+side effect or desktop miss bars adoption. A small or mixed difference
+is inconclusive. Even two clean wins justify a wider test, not a release.
