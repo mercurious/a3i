@@ -501,7 +501,10 @@ def digest(session, label):
     timing = r.get('timing', {})
     failed = [k for k, ok in (r.get('validation') or {}).get('checks', {}).items() if not ok]
     lines = [f"## Run {label}: {'Harbor' if mode == 'devops' else 'Relay' if mode == 'coding' else 'tool check'}, arm {arm}",
-             f"Settings: {'thinking on (server default), tools read, bash, edit, write' if arm == 'A' else 'thinking off, a draft head, tools read, bash, edit; reads capped at 120 lines, command output at its last 80 lines'}.",
+             'Settings: ' + {'A': 'thinking on (server default), tools read, bash, edit, write',
+                             'B': 'thinking off, a draft head, tools read, bash, edit; reads capped at 120 lines, '
+                                  'command output at its last 80 lines',
+                             'C': 'thinking on (server default), a draft head, tools read, bash, edit, write'}[arm] + '.',
              'Brief: ' + (workloads.BRIEFS.get(mode) or workplan.WITNESS),
              f"Outcome: {r['state']}" + (f", failed checks: {', '.join(failed)}" if failed else '')
              + (f"; verified {timing['verified']:.0f} s after the brief" if 'verified' in timing else '')

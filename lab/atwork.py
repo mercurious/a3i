@@ -35,7 +35,8 @@ import workspace
 LAB = workbox.LAB
 PI = Path.home() / '.pi/agent'
 THINKING = {'qwen4':'Thinking off', 'flint':'Template controlled · no off switch'}
-AIR_THINKING = {'A':'Server default · template thinking on', 'B':'Thinking off'}
+AIR_THINKING = {'A':'Server default · template thinking on', 'B':'Thinking off',
+                'C':'Server default · template thinking on'}
 
 
 def thinking(key, arm=None):

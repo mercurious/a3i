@@ -36,6 +36,8 @@ ASSISTANT_SHA256 = 'd19a11e4fd5019967d9296f77f4d3e139c8903909f70c3a9cf009c9af4b9
 AIR_ARMS = {
     'A': dict(tools=TOOLS, thinking=None, head=False, profile=None),
     'B': dict(tools='read,bash,edit', thinking=False, head=True, profile='air-tools.ts'),
+    # L7's first change (§4.174, the owner's word 12-21): A with the assistant head, nothing else.
+    'C': dict(tools=TOOLS, thinking=None, head=True, profile=None),
 }
 HEAD = 'spec-type = draft-mtp\nspec-draft-n-max = 3\nspec-draft-model = {}\n'
 
