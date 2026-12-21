@@ -12806,6 +12806,23 @@ can the controller preserve that specific object rather than asking
 the model to reconstruct its index? Test disappearance, replacement
 and an explicit change of mind. No further run or live authority.
 
+### 16.20 MiLE-W11: remember the object actually previewed
+
+Recover the eight W10 controller-arm previews by request and answer
+hash. Store the resolved lifetime and its original ordered neighbors
+per event. Qwen4 sees the preview keys, list letters and owner wording,
+not positions, handles or the answer key. Ask it for an event and
+same, before or after, a current or latest-list position, ask or cancel.
+Keep W8's dispatch and readback checks. Compare the same six historical
+requests separately. Reject wrong writes before comparing success.
+
+At each width also test a single versus ambiguous earlier preview,
+the first discussed report, a predecessor, and a correction or withdrawal
+forked before dispatch of the initial proposal. If retirement triggers
+clarification, offer E and move the windows again. Count unreached
+replies as failures. Separate exact event and relation from resolved
+reference and actual result. One review outside the score.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates
