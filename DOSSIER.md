@@ -8201,6 +8201,52 @@ archives match the corresponding frozen bytes; two creative cases
 delivered no file. No owner verdicts recorded. Text and assessment
 storage remain private to this machine.
 
+### 4.156 Qwen4 desktop with firmware coverage and worker settings
+
+12-21 00:55–01:06 local. `lab/results/work/asahi-1221-gpu/`. M1 Max
+64 GB, 120 Hz, 7.3.4-dpalt8, both Tern dashboards, Reduce Motion on.
+Battery through `boundary`, AC input appeared during `widths`. The
+candidate and desktop diagnostic had 64.79 / 64.80 W AC input, gears
+and scrolling Chrome, 1.18 / 0.75 other cores. No paired speed claim.
+Private 65,536 hybrid, 512 floor, LOW, new governor, §4.147 shortlist
+with three proposals. **Keep private.** Passing the workload checks
+does not mean the desktop passed.
+
+- `ordered` stopped before inference: the saved build's common library
+  differed from the installed one. `gpu21-cpu` and `gpu21-head` rebuilt
+  from §4.139 and §4.146 recipes against current libraries. 1,089,229
+  CPU outputs and 496,640 proposal scores checked, 65/65 greedy on each
+  arm against control, boundary and three-proposal rollback passed.
+  Six-thread width four 100.06 ms/pass, not a complete proposal cycle.
+- `candidate`: widget 128 tokens, then original code 3,324 in 140.581 s,
+  **23.64 delivered tok/s**, 23 own and 137 independent checks passed.
+  Worst eligible window 87.0 FPS during code generation. Chrome late
+  reading widget / code 4.1 / 2.1%, generating code 4.8%, longest gap
+  102.6 ms. Need ≥118 FPS and ≤1.1% late reading. After Chrome parked,
+  the auxiliary `gate0` CPU sampler lost its profile directory during
+  teardown. Do not use its tail; the frame windows and Chrome reports
+  are separate observations.
+- `desktop`: same first 512 tokens, separate instrumented request.
+  Worst 81.4 FPS, Chrome late 1.3 / 6.6% reading / generating.
+  Firmware reported both intervals, 30 / 80 samples, maximum age
+  5.332 / 7.884 ms, no stale steps. Mean clock while on 451.3 / 447.8
+  MHz, 3.31 / 3.19 W, off 15.35 / 13.60%. Whole GPU, not application
+  attribution. Of 2,194 generation intervals in the presentation join,
+  129 late. Runnable waits in late brackets peaked at 24.39 ms on
+  client dispatch, 0.0232 / 0.0057 ms on KWin main / panel. No matched
+  KWin render log. Neither the cause nor a compositor deadline follows.
+- `runtime`: separate `b7-server --continuity` build of the new event
+  path, private Qwen4 without speculation, texts off. First streamed
+  content and completion shared request 1, `final` false then true,
+  0 GPU layers, threshold 512, six threads and `none` on both. This
+  checks worker reporting, not use of the GPU or an opt-in threshold.
+
+Session finished, approval spent. All 15 records retained, including
+the blocked load. Three pre-existing GPU halts and seven timeout lines
+unchanged; no new OOM or suspend. Installed governor instance and
+completion counter unchanged, all models unloaded, private ports free
+and pace file gone. No installation change.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
