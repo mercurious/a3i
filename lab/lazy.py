@@ -50,7 +50,7 @@ def system():
     mem = dict(line.split(":") for line in pathlib.Path("/proc/meminfo").read_text().splitlines())
     vm = dict(line.split() for line in pathlib.Path("/proc/vmstat").read_text().splitlines())
     out = {key: int(mem[key].split()[0]) // 1024
-           for key in ("MemAvailable", "MemFree", "Cached", "Shmem", "AnonPages", "SwapFree")}
+           for key in ("MemAvailable", "MemFree", "Cached", "Shmem", "Unevictable", "AnonPages", "SwapFree")}
     return {**out, "pswpin": int(vm["pswpin"]), "pswpout": int(vm["pswpout"])}
 
 
