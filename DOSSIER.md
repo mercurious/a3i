@@ -8514,6 +8514,48 @@ includes reasoning. Count bytes in each stream, not tokens by channel.
   governor instance and request counter throughout the completed pilot.
   No new GPU halt or timeout. No further run authorized.
 
+### 4.162 MiLE-2: predictions before explanation
+
+12-21 12:29–12:47, `lab/results/work/mile2-live/`, closed. The earlier
+`mile2-pair` stopped during diagnosis A; no rows carried forward.
+M1 Max 64 GB on AC, Tern dashboards with Reduce Motion, scrolling Chrome,
+gears and the animated Plasma widget. Foreground alone over 12 s:
+116.53 / 118.91 FPS, 0.8% late, 1.65 other cores. Already below 118 FPS.
+
+**Owner observation during repair A:** the new widget animations were
+“working great” and “much improved”. The owner delegated that animation
+work to Qwen 3.8 Flash Next running locally on Strata on an RTX 5080.
+A contribution to a3i alongside work by frontier models, not the Qwen4
+worker measured here. The panel verdict is separate from frame timing.
+
+Both shards verified. The marker and arithmetic passed. Same private
+setup and timing boundaries as §4.161, new repair brief (§16.5). A omitted
+the numerical limit; B set 256 reasoning tokens. Matching prompt hashes
+within each pair (324 diagnosis, 468 repair tokens), no reuse. Checked
+seconds exclude load and manual review. Output tokens include reasoning.
+
+| In order | Other cores | Output tokens | Reasoning / visible bytes | First visible s | Checked s | Worst FPS | Chrome late read / generate |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Diagnosis A | 1.55 | 8,192 | 35,134 / 0 | — | 569.90 failed | 114.04 | 1.7 / 3.5% |
+| Diagnosis B | 1.34 | 322 | 1,081 / 237 | 25.37 | 29.45 | 117.74 | 1.5 / 2.9% |
+| Repair B | 1.38 | 718 | 1,051 / 1,787 | 29.36 | 59.56 | 116.70 | 1.3 / 2.8% |
+| Repair A | 1.50 | 2,648 | 7,661 / 3,101 | 138.21 | 192.73 | 114.40 | 1.5 / 2.9% |
+
+- **Diagnosis:** A exhausted output without an answer. B returned the
+  exact schema and eight correct fields. No speed ratio for a failure.
+- **Repair:** both passed the original and held-out suites and predicted
+  the observed counts: one whole, zero split. Both explained independent
+  parsing, broken UTF-8 sequences, buffering to LF and flushing at EOF.
+  B's account matches the code. A correctly listed the split input but
+  dropped the colon when describing the first fragment a second time.
+  Both fragments still fail to parse; the cause and counts stand, but
+  A's account is not exact. B reached automatic checks 133.17 s earlier.
+  No comparison across repair briefs.
+- **Desktop:** all four missed both ≥118 FPS and ≤1.1% late reading.
+  No baseline subtraction, pacing ranking or default change. Installed
+  governor instance and request counter unchanged, router empty at close.
+  No additional GPU halt or timeout. No further trials authorized.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -11000,4 +11042,5 @@ across briefs. For a separately approved pair, require matching prompts
 for a numerical comparison only. A failed marker probe changes B's prompt
 instead; report that separately. Keep the desktop bars (§15.6) independent
 of answer quality. The four misses in §4.161 do not rank pacing policies.
-No new model calls or default changes authorized.
+The separately approved comparison is closed (§4.162). No further model
+calls or default changes authorized.
