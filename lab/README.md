@@ -201,6 +201,68 @@ qualifies. Only a wall-time reduction **over 7% in every matched pair**
 with no phase speed loss or system-power increase over 7% can select a
 local delta. Otherwise keep the defaults. This screen cannot ship a change.
 
+## Local calibration profiles
+
+**No live qualification yet.** A comparison never changes the installation.
+With a dated, winning C3 recording and separate permission to consider its
+delta, from `~/a3i`:
+
+```sh
+umask 077
+python3 lab/calibrate.py profile lab/results/calibration/LABEL > "$HOME/a3i-profile.json"
+python3 lab/calibrate.py apply "$HOME/a3i-profile.json" --check
+python3 lab/calibrate.py apply "$HOME/a3i-profile.json"
+python3 lab/calibrate.py revalidate
+python3 lab/calibrate.py rollback --check
+python3 lab/calibrate.py rollback
+```
+
+- `profile` is offline. Keep the original run under its label. The
+  `a3i.profile.v1` JSON shows the old and new value, model and shards,
+  public workload, software, driver, policy and result. The controller
+  regenerates the plan and replays the journal and raw presentations,
+  then requires `result.json` to agree. Editing a pass flag, a setting
+  or a digest cannot select a different delta. Undated recordings still
+  replay but cannot qualify. The result must be at most 30 days old by
+  the final journal event, not the files' modification times.
+- `apply` needs both installed units running with the planned defaults,
+  **no model loaded and no active request**. It checks the actual machine,
+  display, binaries, mapped libraries, corpus and full GGUF hashes. The
+  profile must exactly match the replay. `--check` only previews; without
+  it the owner sees the same diff and restarts before a fresh five-minute
+  terminal challenge. No `--yes` and no inherited run approval. A request
+  or a changed file during approval can invalidate the review.
+- One profile at a time. The only choices are the exact five contrasts
+  above, one at a time, on eligible models. Worker settings apply to **all
+  requests to that model**, not just the public prompt. The smaller context
+  loses long context. The shorter budget applies only to explicitly named
+  completions on the matching model, not a different or ambiguous mix of
+  requests. Idle pacing is unchanged. The measurements do not establish a
+  gain outside the recorded workload.
+- Only the profile digest goes into `a3i-calibration.conf` under the
+  router's systemd user drop-ins, and for a budget change the governor's
+  too. Those units restart. `a3i-presets` generates the model's settings
+  at startup; never edit the runtime INI. The controller verifies the
+  router's merged worker arguments while unloaded, the governor's rule
+  and both endpoints. No prompt is sent. A failed activation restores
+  the prior files and service state.
+- `revalidate` checks the saved profile, recording and current machine
+  without a restart. The installer checks on update and the router checks
+  at startup. Missing evidence, a changed build or a different model leaves
+  the normal settings in effect at startup. Roll back before another C3 run.
+- `rollback` also recovers an interrupted change. It needs neither the old
+  recording nor the profile file you exported. Keep
+  `${XDG_STATE_HOME:-~/.local/state}/a3i/calibration/activation.json`
+  private and in place until recovery succeeds. It records prior contents
+  or absence, the profile and service state. Rollback removes only the
+  managed assignments, preserves later unrelated edits and refuses a
+  conflicting edit. Stopped units stay stopped on normal undo. Repeating
+  a successful apply or rollback does not restart services again.
+
+The offline checks under [Replay first](#replay-first) use disposable
+state and recorded service observations, not the installed units. See
+../DOSSIER.md §14.5.
+
 ## Build
 
 ```sh

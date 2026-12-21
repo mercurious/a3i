@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
-"""Hardware calibration (DOSSIER.md §14.2–14.4).
+"""Hardware calibration (DOSSIER.md §14.2–14.5).
 
     python3 lab/calibrate.py replay <gate2.json or C3 run directory>
     python3 lab/calibrate.py discover [--from machine.json | --quantum-loops N]
     python3 lab/calibrate.py plan machine.json [--model small] [--change budget] [--not-run-result]
     python3 lab/calibrate.py run machine.json plan.json LABEL
+    python3 lab/calibrate.py profile lab/results/calibration/LABEL
+    python3 lab/calibrate.py apply PROFILE [--check]
+    python3 lab/calibrate.py rollback [--check]
+    python3 lab/calibrate.py revalidate
 
-Only run can start work. It needs a fresh owner decision on the terminal,
-a visible private dashboard and an idle installation. Nothing applies settings.
+Only run can start a comparison. Applying or undoing a local profile is
+a separate terminal decision. --check previews it without making changes.
 """
 import argparse
 from collections import Counter
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 
 import calibration_plan as planning
 import calibration_records as records
-from calibration_review import Stop
 import gate2_policy
 
 POLICY_VERSION = "gate2-v1"
@@ -90,9 +94,20 @@ def main():
     live.add_argument("machine", type=Path)
     live.add_argument("plan", type=Path)
     live.add_argument("label", help="new directory name under lab/results/calibration")
+    profile = commands.add_parser("profile", help="derive one local delta from a qualifying C3 run offline")
+    profile.add_argument("run", type=Path, metavar="RUN_DIRECTORY")
+    apply = commands.add_parser("apply", help="review, approve and verify a qualified local profile")
+    apply.add_argument("profile", type=Path, metavar="PROFILE")
+    rollback = commands.add_parser("rollback", help="remove the managed settings, including after interruption")
+    for action in (apply, rollback):
+        action.add_argument("--check", action="store_true", help="preview the exact change; no writes or restarts")
+    commands.add_parser("revalidate", help="check activated evidence and current compatibility without a restart")
     args = parser.parse_args()
     try:
-        if args.command == "run":
+        if args.command in ("profile", "apply", "rollback", "revalidate"):
+            import calibration_install
+            report = calibration_install.command(args)
+        elif args.command == "run":
             from calibration_run import run_comparison
             report = run_comparison(snapshot(args.machine), json.loads(args.plan.read_bytes()), args.label)
         elif args.command == "replay":
@@ -119,7 +134,7 @@ def main():
         print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
         if args.command == "run" and report["outcome"] != "complete":
             raise SystemExit(1)
-    except (OSError, ValueError, Stop) as error:
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         parser.error(str(error))
 
 

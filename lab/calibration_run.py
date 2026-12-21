@@ -10,11 +10,11 @@ from itertools import groupby
 import json
 import os
 from pathlib import Path
-import re
 import struct
 import subprocess
 import sys
 import tempfile
+import time
 
 import calibration_console
 import calibration_discover as discovery
@@ -28,7 +28,7 @@ import progress
 
 @contextlib.contextmanager
 def destination(label):
-    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}", label):
+    if not journal.LABEL.fullmatch(label):
         raise ValueError("need a fresh calibration label (letters, digits, - or _)")
     root = Path(__file__).resolve().parent / "results/calibration"
     root.mkdir(mode=0o700, exist_ok=True)
@@ -178,7 +178,7 @@ def run_comparison(machine, plan, label):
                 log.emit("approval", **approval)
                 try:
                     supervise(machine, plan, output, dashboard, log)
-                    log.emit("complete")
+                    log.emit("complete", completed_at=int(time.time()))
                 except (Exception, KeyboardInterrupt, SystemExit) as exc:
                     # Terminal boundary: journal the first cause, never continue to another arm.
                     error = review.failure or exc

@@ -25,6 +25,9 @@ min_gib=${A3I_HYBRID_MIN_GB:-12}
 case "$min_gib" in
     ''|*[!0-9]*) printf 'a3i-presets: A3I_HYBRID_MIN_GB=%s is not a whole number\n' "$min_gib" >&2; exit 2 ;;
 esac
+case "${A3I_CTX:-}" in
+    *[!0-9]*) printf 'a3i-presets: A3I_CTX is not a whole number\n' >&2; exit 2 ;;
+esac
 
 # The cores of the highest capacity are the performance cores; without the file, every core.
 cores=$({ cat /sys/devices/system/cpu/cpu*/cpu_capacity 2>/dev/null || true; } \
@@ -83,10 +86,14 @@ qwen4_short() (
     printf 'a3i-qwen4-short = %s\n' "$first"
 )
 
-tmp=$out.$$
+tmp=$(mktemp -- "$out.XXXXXXXX")
+trap 'rm -f -- "$tmp" "$tmp.profile"' EXIT
 {
     printf '; Written by a3i-presets at every start of a3i-llama: edits here are lost.\n'
     printf 'version = 1\n\n[*]\nngl = -1\n'
+    if [ -n "${A3I_CTX:-}" ]; then
+        printf 'c = %s\n' "$A3I_CTX"
+    fi
     if [ "$min_gib" -gt 0 ] && [ -d "$dir" ]; then
         for path in "$dir"/*; do
             if [ -d "$path" ]; then
@@ -108,4 +115,13 @@ tmp=$out.$$
         done
     fi
 } >"$tmp"
-mv "$tmp" "$out"
+# Only a reviewed local drop-in enables this step. Leave the normal preset
+# intact on a missing or stale qualification; never reuse yesterday's INI.
+if [ -n "${A3I_CALIBRATION:-}" ]; then
+    if python3 -B "$(dirname -- "$0")/../lab/calibration_install.py" preset "$dir" <"$tmp" >"$tmp.profile"; then
+        mv -- "$tmp.profile" "$tmp"
+    else
+        printf 'a3i-presets: local calibration not selected; keeping normal settings\n' >&2
+    fi
+fi
+mv -- "$tmp" "$out"

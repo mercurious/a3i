@@ -67,18 +67,20 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   Hugging Face cache. A request names one (`"model"`), and the router loads it for that request;
   `--models-max 1` keeps one loaded, so asking for another unloads the first. `GET /v1/models`
   says which. A file added under `~/models` takes `systemctl --user restart a3i-llama` to show.
-- Every model gets the arguments of `ExecStart`: one slot, `A3I_CTX` tokens of context (65,536;
-  less on a Mac with less than 28 GB of RAM, from the drop-in `install.sh` writes: root README
-  "Configure"). Models under 12 GiB use the GPU; larger models under `~/models` use
+- Every model gets one slot. The default context is `A3I_CTX` tokens (65,536; less on a Mac
+  with less than 28 GB of RAM, from the drop-in `install.sh` writes: root README "Configure").
+  The generated `[*]` preset supplies that default instead of `-c` on the router, so a local
+  profile can override it for just one model. Models under 12 GiB use the GPU; larger models under `~/models` use
   hybrid presets by default. See [Short agent turns](../README.md#short-agent-turns)
   for Qwen3.8 drafting and offload, and [Qwen4 short offload](../README.md#qwen4-short-offload)
   for the separate experimental opt-in. The small-memory drop-in raises the GPU heap from half of RAM to
   ¾ (`HK_SYSMEM`), without which no 4B model loads on 8 GB. After a change there,
   `systemctl --user daemon-reload` and `restart a3i-llama`.
 - It carries the 8 ms budget and `GGML_VK_PACE_HEAVY_GRAPHS` in its environment, so the prompt
-  is paced with the governor stopped too. Only the looser idle budget needs the governor. A
-  model that has just been loaded starts at 8 ms; the governor's setting is back with the next
-  request.
+  is paced with the governor stopped too. The idle and calibrated budgets need the governor.
+  A newly loaded worker can reset the block to 8 ms; the governor reapplies its setting at
+  the next forwarded request or idle transition, and for calibration also on a change of
+  active completions or after slot preparation. It does not poll for resets.
 - It counts as started when the router answers, and `a3i-governor` starts after that.
 - It does not start on a kernel without `asahi.debug_flags=281474976710656` on its command line
   (`ConditionKernelCommandLine`). Since 12-08 every boot entry and `/etc/kernel/cmdline` have
@@ -93,8 +95,8 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   forwards each request: a server started in between has a new block, or has put its
   environment's values into this one.
 - After `--idle-s` seconds without input it writes the idle setting: the budget of
-  `--idle-budget-us`, or pacing off if that is 0. With the first input it writes `--budget-us`
-  again. A client that inhibits idle, as a video player does, keeps the desktop in use. Each
+  `--idle-budget-us`, or pacing off if that is 0. With the first input it writes the in-use
+  budget again. A client that inhibits idle, as a video player does, keeps the desktop in use. Each
   change is a line in its log (stderr).
 - On SIGINT or SIGTERM the control block is put back as it was found.
 - `GET /a3i/status` is answered by the governor itself, for the panel widget (`../plasmoid`):
@@ -147,6 +149,35 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   model, talk to it, stop an answer. It uses `/models` and `/v1/chat/completions` on the same
   origin, so it works in any browser pointed at the governor. Sending to a model that is not
   loaded loads it.
+
+## Local budget calibration
+
+For a budget profile the service drop-ins supply `A3I_CALIBRATION=<sha>` to both the router
+and the governor. This is the canonical profile's SHA-256 (64 lowercase hex digits), not a
+budget or a path. The router checks the profile, evidence, machine and weights on startup.
+The governor requires this exact first line, terminated by a newline, in the generated
+`a3i-models.ini` beside `--ctl`:
+
+```text
+; a3i-calibration <sha> budget_us=3000 <router_id>
+```
+
+Only `gemma-4-E4B_q4_0-it`, `Inkling-2-Mini-GGUF` and `Qwen4-35B-A3B-GGUF` are accepted.
+The governor rechecks the receipt when choosing the calibrated budget and reporting the
+rule, so a router-only restart can invalidate it. An absent, malformed or mismatched
+receipt leaves the ordinary settings in force; it does not prevent startup.
+
+- `GET /a3i/status` includes `calibration` with `model`, `budget_us` (3000) and
+  `profile_sha256` only for a verified rule. This indicates eligibility, not use. Top-level
+  `budget_us` stays at `--budget-us`; `pace.budget_us` is what the block holds now.
+- While the desktop is not idle, the governor writes 3000 µs only when **all** watched
+  completions in flight explicitly name that exact `model` in JSON. Another model, an
+  alias, a missing name or no active completion means `--budget-us`. The idle setting
+  always wins. A queued request counts through the end of its response or cancellation.
+  Dashboard and model-list reads do not count as completions.
+- This is one shared block. Requests bypassing the governor and routes it does not watch
+  cannot participate in the choice but can still see its effect. The rule covers the
+  pinned model; the measured benefit is evidence only for the qualified workload.
 
 ## Server observations
 

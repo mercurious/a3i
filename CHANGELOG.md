@@ -46,6 +46,9 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - The installer offers [Wingsuit](wingsuit/README.md) on 64 GB Macs. Opt in for local
   speech, a separate Qwen4 vision entry and experimental Plasma guidance and confirmed actions.
 - `install.sh --local` uses the current a3i checkout without switching releases.
+- [Local calibration profiles](lab/README.md#local-calibration-profiles) can apply one
+  qualifying model setting after review and undo it later. Updates recheck the profile.
+  No new default or live qualification.
 - **Open Wingsuit** below Activity in the panel widget launches the installed companion.
 - Plasma can identify Wingsuit for the global Stop shortcut. **Share and control** keeps the consent panel visible and explains a refused request.
 - Wingsuit recognizes the default MacBook microphone on PipeWire while rejecting speaker monitors.

@@ -4,14 +4,53 @@ The JSONL is append-only. A missing tail, a lost observation or a missing
 presentation trace cannot yield a recommendation. No live imports here.
 """
 import json
+import math
 import os
 import re
+import stat
 import threading
 import time
 
 from calibration_feedback import Feedback
 import calibration_records as records
 from calibration_review import Review, Stop
+
+LABEL = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}")
+
+
+def _object(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("duplicate JSON key")
+    return obj
+
+
+def _number(text):
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError("non-finite JSON number")
+    return value
+
+
+def _decode(data):
+    try:
+        return json.loads(data, object_pairs_hook=_object, parse_float=_number, parse_constant=_number)
+    except RecursionError as error:
+        raise ValueError("excessive JSON nesting") from error
+
+
+def _regular(name, flags):
+    # Neither follow a redirected evidence file nor block on a FIFO.
+    fd = os.open(name, flags | os.O_NOFOLLOW | os.O_NONBLOCK)
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        os.close(fd)
+        raise ValueError("expected a regular file")
+    return fd
+
+
+def read_json(path):
+    with open(path, "rb", opener=_regular) as stream:
+        return _decode(stream.read())
 
 
 class Journal:
@@ -53,9 +92,9 @@ def verify_feedback(directory, review):
             p = row[phase]["presentation"]
             name = p["raw"]
             if name != previous:
-                if not re.fullmatch(r"frames-\d+\.txt", name) or (directory / name).is_symlink():
+                if not re.fullmatch(r"frames-[0-9]+\.txt", name):
                     raise Stop("lost_observation", "invalid presentation reference")
-                with (directory / name).open("rb") as raw:
+                with open(directory / name, "rb", opener=_regular) as raw:
                     frames = Feedback(raw, hz)
                     frames.collect()
                 previous = name
@@ -63,20 +102,31 @@ def verify_feedback(directory, review):
                 raise Stop("lost_observation", "presentation summary disagrees with feedback")
 
 
-def replay(directory):
-    machine = records.machine(json.loads((directory / "machine.json").read_bytes()))
-    plan = json.loads((directory / "plan.json").read_bytes())
+def replay_evidence(directory):
+    """Return the very inputs checked by Review, not a second read of the files."""
+    saved = read_json(directory / "machine.json")
+    machine = records.machine(saved)
+    plan = read_json(directory / "plan.json")
     review = Review(machine, plan)
+    if records.digest(saved) != plan["machine_sha256"]:
+        raise ValueError("expected the exact C3 machine snapshot")
     try:
-        with (directory / "observations.jsonl").open("rb") as stream:
+        with open(directory / "observations.jsonl", "rb", opener=_regular) as stream:
             for line in stream:
                 if not line.endswith(b"\n"):
                     raise Stop("interrupted", "partial journal entry")
-                review.feed(json.loads(line))
+                review.feed(_decode(line))
         if review.complete:
             verify_feedback(directory, review)
     except Stop as error:
         review.failure = error
     except (ValueError, OSError, RuntimeError, TypeError) as error:
         review.failure = Stop("lost_observation", str(error))
-    return review.result()
+    try:
+        return machine, plan, review.result()
+    except OverflowError as error:
+        raise ValueError("C3 observations exceed numeric range") from error
+
+
+def replay(directory):
+    return replay_evidence(directory)[2]

@@ -373,10 +373,16 @@ After loading Qwen4, look for `Qwen4 hybrid offload from 128 positions` in
 
 ## Configure
 
+[Local calibration profiles](lab/README.md#local-calibration-profiles)
+are experimental. A qualifying comparison can propose one setting for one
+verified model. Preview the change and restarts with `calibrate.py apply
+PROFILE --check`. Applying it needs separate approval; `calibrate.py rollback`
+undoes it. Updates recheck the evidence. No profile is installed by default.
+
 | To change | Where |
 |---|---|
 | The models on offer | Files under `~/models`, then `systemctl --user restart a3i-llama` |
-| Context size per model (65,536; on a Mac with less than 28 GB of RAM, 32,768, and under 12 GB 16,384) | `A3I_CTX` in `systemd/a3i-llama.service`; `install.sh` writes the smaller sizes to `~/.config/systemd/user/a3i-llama.service.d/a3i-context.conf`, which overrides it |
+| Context size per model (65,536; on a Mac with less than 28 GB of RAM, 32,768, and under 12 GB 16,384) | `A3I_CTX` in `systemd/a3i-llama.service` sets the `[*]` preset; `install.sh` writes the smaller sizes to `~/.config/systemd/user/a3i-llama.service.d/a3i-context.conf`, which overrides it |
 | GPU memory one model may use (Honeykrisp's default, half of RAM; on a Mac with less than 28 GB of RAM, ¾) | `HK_SYSMEM` (bytes) in that same `a3i-context.conf` |
 | Which models keep their weights in RAM (12 GiB and more; 0 for none, 1 for all) | `A3I_HYBRID_MIN_GB` in `systemd/a3i-llama.service`; `systemd/a3i-presets` writes the router's preset file from it at every start |
 | Earlier dense offload and embedded drafting | `A3I_DENSE_SHORT` and `A3I_MTP` in `a3i-llama.service` (1; set either to 0 to disable it). See [Short agent turns](#short-agent-turns) |

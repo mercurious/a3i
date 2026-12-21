@@ -468,6 +468,7 @@ fi
 HEAP=$(( mem_kib * 1024 * 3 / 4 / 1048576 * 1048576 ))
 CONTEXT_CONF=$UNIT_DIR/a3i-llama.service.d/a3i-context.conf
 SLOT_CONF=$UNIT_DIR/a3i-governor.service.d/a3i-slot-cache.conf
+CALIBRATION=${UPDATE_STATE%/*}/calibration/activation.json
 if [ -n "$CTX" ]; then
     say "memory: $(( (mem_kib + 524288) / 1048576 )) GiB, so $CTX tokens of context per model and a $(( HEAP / 1048576 )) MiB GPU heap"
 else
@@ -864,6 +865,9 @@ if [ "$CHECK" = 1 ]; then
         say "services skipped (--no-services)"
     elif [ "$DIR" = "$HOME/a3i" ]; then
         say "link, enable and restart ${UNITS[*]} in $UNIT_DIR"
+        if [ -f "$CALIBRATION" ]; then
+            say "revalidate the local calibration; use normal settings if it no longer matches"
+        fi
         if [ -n "$CTX" ]; then
             say "write $CONTEXT_CONF: A3I_CTX=$CTX, HK_SYSMEM=$HEAP"
         fi
@@ -1199,6 +1203,12 @@ if [ "$DO_SERVICES" = 1 ]; then
         say "slot cache: up to $SLOT_CACHE GiB in ~/.cache/a3i/slots ($SLOT_CONF)"
     elif [ -f "$SLOT_CONF" ]; then
         say "slot cache: as set before ($SLOT_CONF)"
+    fi
+    if [ -f "$CALIBRATION" ]; then
+        say "revalidating the local calibration against this build"
+        if ! python3 -B "$DIR/lab/calibrate.py" revalidate; then
+            warn "calibration did not validate; the router checks again at startup and skips mismatches. Use calibrate.py rollback to remove it"
+        fi
     fi
     if ! systemctl --user daemon-reload 2>/dev/null; then
         warn "no systemd user session to reach: run this inside the desktop session"

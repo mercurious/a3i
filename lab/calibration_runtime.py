@@ -1,4 +1,4 @@
-"""C3 admission and private Gate 2 routes, used only by the approved run.
+"""C3 admission and private Gate 2 routes; C4 also checks the installed configuration.
 
 The installation is evidence, never a target for a load, unload or completion.
 Require its effective policy and the private worker to agree with the plan.
@@ -152,8 +152,10 @@ def _model(plan):
 
 
 def _router_args(root, base, models, preset, slots, port):
+    # The installed preset sets context per worker. C3's single-model private router uses -c.
+    context = ["-c", str(base["context"])] if port == ROUTER else []
     return [str(root / bundle.SERVER), "--models-dir", str(models), "--models-preset", str(preset),
-            "--models-max", "1", "-c", str(base["context"]), "--parallel", "1", "--flash-attn", "on",
+            "--models-max", "1", *context, "--parallel", "1", "--flash-attn", "on",
             "--fit", "off", "--slot-save-path", str(slots), "--host", HOST, "--port", str(port)]
 
 
@@ -254,10 +256,12 @@ def _children(pid):
     return out
 
 
-def installed(plan):
-    """Inspect only running services and the selected unloaded model; never start or stop either."""
+def installed(plan, *, calibration=None):
+    """Require the shipped policy, or C4's exact candidate on the selected unloaded worker."""
+    import calibration_plan
     import parity
     base = plan["baseline"]
+    worker = calibration_plan.configurations(plan)["candidate"] if calibration else base
     name, pins = _model(plan)
     root = bundle.ROOT
     runtime = Path(os.environ["XDG_RUNTIME_DIR"])
@@ -265,7 +269,10 @@ def installed(plan):
     ctl, events = runtime / "a3i-pace", runtime / "a3i-events"
     router, governor = _main_pid("a3i-llama"), _main_pid("a3i-governor")
     args = _router_args(root, base, parity.MODELS_DIR, runtime / "a3i-models.ini", slots, 8080)
-    _check_process(router, args, _router_env(root, base, ctl, events))
+    env = _router_env(root, base, ctl, events)
+    if calibration:
+        env["A3I_CALIBRATION"] = calibration
+    _check_process(router, args, env)
     # The unit relies on the governor's built-in active/idle defaults. No
     # extra flags, including idle or upstream overrides, are admissible.
     if (base["budget_us"], base["gap_us"], base["idle_s"], base["idle_budget_us"], base["queue"],
@@ -274,14 +281,17 @@ def installed(plan):
     gb = os.fsdecode(_proc(governor, "cmdline").read_bytes()).rstrip("\0").split("\0")[-1]
     if not gb.isdecimal():
         raise RuntimeError("unexpected installed slot policy")
+    governor_env = dict(A3I_EVENTS=str(events), A3I_SLOT_CACHE_GB=gb)
+    if worker["budget_us"] != base["budget_us"]:
+        governor_env["A3I_CALIBRATION"] = calibration
     _check_process(governor, [str(root / bundle.GOVERNOR), "--ctl", str(ctl), "--slot-dir", str(slots),
-                              "--slot-cache-gb", gb], dict(A3I_EVENTS=str(events), A3I_SLOT_CACHE_GB=gb))
+                              "--slot-cache-gb", gb], governor_env)
     rows = _http(8080, MODELS, pid=router)
     _idle(_http(8088, REQUESTS, pid=governor), rows)
     matches = [m["status"]["args"] for m in rows["data"] if m["id"] == name]
     if len(matches) != 1 or _children(router):
         raise RuntimeError("installed model unavailable or installed worker still present")
-    _worker_args(matches[0], root, base, name, parity.MODELS_DIR / pins[0][0], slots)
+    _worker_args(matches[0], root, worker, name, parity.MODELS_DIR / pins[0][0], slots)
     return router, governor, _libraries(router, root, ctl)
 
 

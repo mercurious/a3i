@@ -149,7 +149,8 @@ for u in "${UNITS[@]}"; do
     if [ -e "$UNIT_DIR/$u" ] || [ -L "$UNIT_DIR/$u" ] \
        || [ -e "$UNIT_DIR/graphical-session.target.wants/$u" ] || [ -L "$UNIT_DIR/graphical-session.target.wants/$u" ] \
        || [ -L "$UNIT_DIR/timers.target.wants/$u" ] \
-       || [ -e "$UNIT_DIR/$u.d/a3i-context.conf" ] || [ -e "$UNIT_DIR/$u.d/a3i-slot-cache.conf" ]; then
+       || [ -e "$UNIT_DIR/$u.d/a3i-context.conf" ] || [ -e "$UNIT_DIR/$u.d/a3i-slot-cache.conf" ] \
+       || [ -e "$UNIT_DIR/$u.d/a3i-calibration.conf" ]; then
         linked+=("$u")
     fi
 done
@@ -161,6 +162,11 @@ if [ ${#linked[@]} -gt 0 ]; then
             say "stopped and disabled"
         else
             warn "systemctl --user could not do it: no user session, or already stopped"
+        fi
+        state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/a3i
+        if [ -f "$state_dir/calibration/activation.json" ]; then
+            python3 -B "$DIR/lab/calibration_install.py" uninstall "$UNIT_DIR" \
+                || die "could not undo the local calibration; kept its recovery record"
         fi
         systemctl --user daemon-reload 2>/dev/null || true
         for u in "${linked[@]}"; do
@@ -199,7 +205,6 @@ if [ ${#linked[@]} -gt 0 ]; then
             rm -f "$XDG_RUNTIME_DIR/a3i-models.ini"
             say "removed $XDG_RUNTIME_DIR/a3i-models.ini (the router's preset file)"
         fi
-        state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/a3i
         if [ -d "$state_dir" ]; then
             rm -rf -- "$state_dir"
             say "removed $state_dir (the update state)"

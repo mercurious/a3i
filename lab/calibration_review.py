@@ -176,6 +176,7 @@ class Review:
         self.machine, self.plan = machine, plan
         self.first = self.last = self.ready = self.pending = self.failure = self.drained = None
         self.approved = self.complete = False
+        self.completed_at = None
         self.time = self.attempts = 0
         self.workers, self.rows, self.answers = [], [], {}
         self.minimum_mib = None
@@ -245,6 +246,12 @@ class Review:
         if self.drained is not None:
             if kind != "complete" or self.last["at_s"] - self.drained < self.plan["screen"]["teardown_watch_s"]:
                 raise Stop("lost_observation", "missing post-teardown safety check")
+            # Older C3 journals have only relative times. Replay them without
+            # inventing a wall clock from the file or the time of replay.
+            if "completed_at" in event:
+                if type(event["completed_at"]) is not int or event["completed_at"] < 0:
+                    raise Stop("lost_observation", "invalid completion time")
+                self.completed_at = event["completed_at"]
             self.complete = True
             return
         if kind == "ready" and self.ready is None:
@@ -328,4 +335,5 @@ class Review:
                     conditions=dict(first=self.first, last=self.last, minimum_available_mib=self.minimum_mib,
                                     display=self.machine["compatibility"]["display"]), observations=["observations.jsonl"],
                     constraints=gates, cells=cells, candidate_over_baseline=pairs, selected_delta=delta,
-                    reason=reason, detail=failure.detail if failure else None)
+                    reason=reason, detail=failure.detail if failure else None,
+                    **({"completed_at": self.completed_at} if self.completed_at is not None else {}))

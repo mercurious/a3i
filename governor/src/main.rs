@@ -253,8 +253,54 @@ fn ctl_write(path: &PathBuf, pattern: &Pattern) -> io::Result<()> {
     ctl_file(path)?.write_all_at(pattern, 0)
 }
 
+const CALIBRATED_BUDGET_US: u32 = 3000;
+
+/// The governor gets a profile digest, not authority to change the budget on its own. The
+/// router's preset generator checks the evidence, machine and weights on each router start.
+struct Calibration {
+    preset: PathBuf,
+    profile_sha256: String,
+    prefix: String,
+}
+
+impl Calibration {
+    fn new(ctl: &Path, profile_sha256: String) -> Option<Self> {
+        if profile_sha256.len() != 64 || !profile_sha256.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+            return None;
+        }
+        Some(Self {
+            preset: ctl.with_file_name("a3i-models.ini"),
+            prefix: format!("; a3i-calibration {profile_sha256} budget_us={CALIBRATED_BUDGET_US} "),
+            profile_sha256,
+        })
+    }
+
+    /// Reopen even if the last check succeeded: the router can restart without the governor.
+    /// Read only enough for the longest valid first line, including its required newline.
+    fn model(&self) -> Option<&'static str> {
+        if !self.preset.symlink_metadata().ok()?.is_file() {
+            return None;
+        }
+        let mut head = [0; 128];
+        let n = File::open(&self.preset).ok()?.read_at(&mut head, 0).ok()?;
+        let end = head[..n].iter().position(|&b| b == b'\n')?;
+        let model = str::from_utf8(&head[..end]).ok()?.strip_prefix(&self.prefix)?;
+        // Public text router IDs from lab/lab_config.py PARITY_FILES, never aliases.
+        ["gemma-4-E4B_q4_0-it", "Inkling-2-Mini-GGUF", "Qwen4-35B-A3B-GGUF"].into_iter().find(|&id| id == model)
+    }
+
+    fn matches(&self, requests: &Requests) -> bool {
+        !requests.active.is_empty() && self.model().is_some_and(|model| {
+            requests.active.values().all(|flight| flight.row["model"] == model)
+        })
+    }
+}
+
 struct Governor {
     cfg: Config,
+    calibration: Option<Calibration>,
+    /// Pending response bodies can be dropped by Tokio after run has restored the old block.
+    stopped: AtomicBool,
     client: Client<HttpConnector, BoxedBody>,
     started: Instant,
     /// The compositor has reported no input for `--idle-s`, and none since.
@@ -478,6 +524,7 @@ impl Observation {
         }
         requests.active.insert(id, Flight { started, row });
         drop(requests);
+        gov.ctl_reassess();
         if gov.cfg.texts {
             gov.live_begin(id, path, prompt_text(body));
         }
@@ -500,10 +547,8 @@ impl Observation {
         self.first = true;
         self.tool |= tool;
     }
-}
 
-impl Drop for Observation {
-    fn drop(&mut self) {
+    fn finish(&mut self) {
         let gov = &self.gov;
         if gov.cfg.texts {
             let mut live = gov.live.lock().unwrap_or_else(PoisonError::into_inner);
@@ -542,6 +587,14 @@ impl Drop for Observation {
         if requests.kept.len() > REQUESTS_KEPT {
             requests.kept.pop_front();
         }
+    }
+}
+
+impl Drop for Observation {
+    fn drop(&mut self) {
+        self.finish();
+        // Even if there were no timings (upstream error or cancellation), the active set changed.
+        self.gov.ctl_reassess();
     }
 }
 
@@ -674,14 +727,28 @@ impl Governor {
         eprintln!("[{:9.3}] {message}", self.started.elapsed().as_secs_f64());
     }
 
-    /// Writes the setting for the desktop as it is now: the budget, or while nobody is at it the
-    /// idle budget, which is pacing off unless one was given.
-    fn ctl_set(&self) {
+    /// One control block for every model. Idle always wins; otherwise only a unanimous
+    /// active set gets the calibrated budget, including on a metadata request or resume.
+    fn ctl_set(&self) -> u32 {
         let cfg = &self.cfg;
-        let idle = self.user_idle.load(Ordering::Relaxed);
-        let pattern = if idle { pattern(cfg.idle_budget_us, 0) } else { pattern(cfg.budget_us, cfg.gap_us) };
-        if let Err(e) = ctl_write(&cfg.ctl, &pattern) {
+        let (budget_us, gap_us) = if self.user_idle.load(Ordering::Relaxed) {
+            (cfg.idle_budget_us, 0)
+        } else if let Some(rule) = &self.calibration
+            && rule.matches(&self.requests.lock().unwrap_or_else(PoisonError::into_inner))
+        {
+            (CALIBRATED_BUDGET_US, cfg.gap_us)
+        } else {
+            (cfg.budget_us, cfg.gap_us)
+        };
+        if let Err(e) = ctl_write(&cfg.ctl, &pattern(budget_us, gap_us)) {
             self.log(format_args!("cannot write {}: {e}", cfg.ctl.display()));
+        }
+        budget_us
+    }
+
+    fn ctl_reassess(&self) {
+        if self.calibration.is_some() && !self.stopped.load(Ordering::Relaxed) {
+            self.ctl_set();
         }
     }
 
@@ -1402,11 +1469,11 @@ impl Dispatch<ExtIdleNotificationV1, ()> for IdleWatch {
         };
         let gov = &watch.0;
         gov.user_idle.store(idle, Ordering::Relaxed);
-        gov.ctl_set();
+        let budget_us = gov.ctl_set();
         if idle {
             gov.log(format_args!("no input: {}", gov.idle_setting()));
         } else {
-            gov.log(format_args!("input: budget {} us", gov.cfg.budget_us));
+            gov.log(format_args!("input: budget {budget_us} us"));
         }
     }
 }
@@ -1493,10 +1560,15 @@ fn status(gov: &Governor) -> Response<BoxedBody> {
         status
     });
     let hist: Vec<u64> = (0..CTL_HIST).map(|i| u64_at(CTL_HEAD + 8 * i)).collect();
+    let calibration = gov.calibration.as_ref().and_then(|rule| {
+        let model = rule.model()?;
+        Some(format!(",\"calibration\":{{\"model\":\"{model}\",\"budget_us\":{CALIBRATED_BUDGET_US},\"profile_sha256\":\"{}\"}}",
+                     rule.profile_sha256))
+    }).unwrap_or_default();
     let body = format!(
         "{{\"desktop\":\"{desktop}\",\"budget_us\":{},\"gap_us\":{},\"idle_s\":{},\"idle_budget_us\":{},\
          \"pace\":{{\"budget_us\":{},\"gap_us\":{},\"flags\":{},\"submits\":{},\"busy_us\":{},\"idle_us\":{},\"max_us\":{},\
-         \"hist\":{}}},\"slot_cache\":{slot_cache}}}\n",
+         \"hist\":{}}},\"slot_cache\":{slot_cache}{calibration}}}\n",
         cfg.budget_us,
         cfg.gap_us,
         cfg.idle_ms / 1000,
@@ -1614,9 +1686,12 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
     let (mut parts, body) = request.into_parts();
     let mut body = body.boxed();
 
-    // Written again for every request: a llama-server started since the last one has a new
-    // block, or has put its environment's values into this one.
-    gov.ctl_set();
+    // A new worker can replace or reset the block. With a rule, wait for the completion's
+    // model before writing (Observation::start); all other requests reapply the current choice.
+    let watch = parts.method == Method::POST && completion_path(parts.uri.path());
+    if !watch || gov.calibration.is_none() {
+        gov.ctl_set();
+    }
 
     // The router takes the model from a POST's JSON body and from a GET's query. With
     // `autoload=false` it loads nothing (the panel widget polls `/slots` so), so nothing is saved for
@@ -1624,7 +1699,6 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
     let autoload = query_param(&parts.uri, "autoload").is_none_or(|a| a == "true" || a == "1");
     let enabled = gov.slots.as_ref().filter(|cache| cache.on());
     let cache = enabled.filter(|_| autoload);
-    let watch = parts.method == Method::POST && completion_path(parts.uri.path());
     // The original bytes go upstream. Only the optional text view retains the prompt.
     let mut sent = None;
     let model_change = matches!(parts.uri.path(), "/models/load" | "/models/unload");
@@ -1645,6 +1719,8 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
         let model = (parts.method == Method::GET).then(|| query_param(&parts.uri, "model")).flatten();
         if let Some(name) = model.as_deref().or_else(|| sent.as_ref()?.get("model")?.as_str()) {
             disk_restore = cache.before(&gov, &parts.method, parts.uri.path(), name, id).await;
+            // A restore can load a worker before the actual request is dispatched.
+            gov.ctl_reassess();
         }
     }
     if let Some(id) = id {
@@ -1722,6 +1798,8 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
         names: Mutex::new(HashMap::new()),
     });
     let gov = Arc::new(Governor {
+        calibration: std::env::var("A3I_CALIBRATION").ok().and_then(|sha| Calibration::new(&cfg.ctl, sha)),
+        stopped: AtomicBool::new(false),
         client: Client::builder(TokioExecutor::new()).build(connector),
         started: Instant::now(),
         user_idle: AtomicBool::new(false),
@@ -1779,11 +1857,11 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
                     let Err(e) = idle_watch(gov.clone(), conn, queue).await;
                     gov.idle_watching.store(false, Ordering::Relaxed);
                     gov.user_idle.store(false, Ordering::Relaxed);
-                    gov.ctl_set();
-                    gov.log(format_args!("compositor lost, the budget stays {} us: {e}", gov.cfg.budget_us));
+                    let budget_us = gov.ctl_set();
+                    gov.log(format_args!("compositor lost, budget {budget_us} us: {e}"));
                 });
             }
-            Err(e) => gov.log(format_args!("no idle detection, the budget stays {} us: {e}", gov.cfg.budget_us)),
+            Err(e) => gov.log(format_args!("no idle detection, default budget {} us: {e}", gov.cfg.budget_us)),
         }
     }
 
@@ -1814,6 +1892,7 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
     {
         gov.log(format_args!("slot cache: not saved within {} s of the stop", STOP_SAVE.as_secs()));
     }
+    gov.stopped.store(true, Ordering::Relaxed);
     ctl_write(&gov.cfg.ctl, &found)?;
     Ok(())
 }
@@ -1833,5 +1912,92 @@ async fn main() -> ExitCode {
             eprintln!("a3i-governor: {e}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    async fn read_status(gov: &Governor) -> Value {
+        let body = status(gov).into_body().collect().await.unwrap().to_bytes();
+        serde_json::from_slice(&body).unwrap()
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn budget_follows_receipt_and_all_active_completions() {
+        // No listener, upstream traffic, Wayland, or user runtime directory.
+        let dir = std::env::current_exe().unwrap().with_extension(format!("budget-{}", std::process::id()));
+        DirBuilder::new().mode(0o700).create(&dir).unwrap();
+        let ctl = dir.join("pace");
+        let preset = dir.join("a3i-models.ini");
+        let model = "Inkling-2-Mini-GGUF";
+        let sha = "a".repeat(64);
+        let line = format!("; a3i-calibration {sha} budget_us=3000 {model}");
+        assert!(Calibration::new(&ctl, sha.to_uppercase()).is_none());
+        assert!(Calibration::new(&ctl, "a".repeat(63)).is_none());
+        let gov = Arc::new(Governor {
+            calibration: Calibration::new(&ctl, sha.clone()),
+            stopped: AtomicBool::new(false),
+            cfg: Config {
+                ctl, listen: "127.0.0.1:0".parse().unwrap(), upstream: String::new(),
+                budget_us: 8000, gap_us: 10, idle_ms: 1000, idle_budget_us: 16000, slots: None, texts: false,
+            },
+            client: Client::builder(TokioExecutor::new()).build(HttpConnector::new()),
+            started: Instant::now(),
+            user_idle: AtomicBool::new(false),
+            idle_watching: AtomicBool::new(false),
+            slots: None,
+            requests: Mutex::new(Requests::default()),
+            instance: 0,
+            events: None,
+            live: Mutex::new(Live::default()),
+        });
+        let watch = |body: Value| Observation::start(gov.clone(), "/completion", &HeaderMap::new(), &body, Instant::now());
+        let expect = |budget, gap| assert_eq!(ctl_read(&gov.cfg.ctl).unwrap(), pattern(budget, gap));
+
+        let first = watch(json!({"model": model}));
+        expect(8000, 10);
+        for bad in [line.clone(), format!("\n{line}\n"), format!("{line} \n"),
+                    format!("{line}\n").replace("3000", "4000"), format!("{line}\n").replace(model, "alias")] {
+            std::fs::write(&preset, bad).unwrap();
+            gov.ctl_set();
+            expect(8000, 10);
+        }
+        std::fs::write(&preset, format!("{line}\n[{model}]\n")).unwrap();
+        let second = watch(json!({"model": model}));
+        expect(3000, 10);
+        drop(first);
+        expect(3000, 10);
+        let status = read_status(&gov).await;
+        assert_eq!(status["calibration"], json!({"model":model, "budget_us":3000, "profile_sha256":sha}));
+        assert_eq!(status["budget_us"], 8000);
+        assert_eq!(status["pace"]["budget_us"], 3000);
+
+        for body in [json!({}), json!({"model":"Qwen4-35B-A3B-GGUF"}), json!({"model":model.to_lowercase()})] {
+            let other = watch(body);
+            expect(8000, 10);
+            drop(other); // Cancelled without timings.
+            expect(3000, 10);
+        }
+        gov.user_idle.store(true, Ordering::Relaxed);
+        gov.ctl_set();
+        drop(watch(json!({"model": model})));
+        expect(16000, 0);
+        gov.user_idle.store(false, Ordering::Relaxed);
+        gov.ctl_set();
+        expect(3000, 10);
+        std::fs::remove_file(&gov.cfg.ctl).unwrap();
+        gov.ctl_set(); // A forwarded metadata request after a worker reset.
+        expect(3000, 10);
+        drop(second);
+        expect(8000, 10);
+
+        std::fs::write(&preset, format!("{line}\n").replace(&sha, &"b".repeat(64))).unwrap();
+        let stale = watch(json!({"model": model}));
+        expect(8000, 10);
+        assert!(read_status(&gov).await.get("calibration").is_none());
+        drop(stale);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

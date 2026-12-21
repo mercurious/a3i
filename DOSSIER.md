@@ -8301,10 +8301,11 @@ are authorized by these instructions.
 
 ## 14. Hardware calibration and the a3i agent skill
 
-**C1–C3: [offline replay](lab/README.md#offline-gate-2-replay),
-[discovery and planning](lab/README.md#offline-discovery-and-planning)
-and [supervised comparison](lab/README.md#supervised-calibration).
-No live qualification. C4–C5 remain a plan.** This is a separate track from §13.4, not a change
+**C1–C4: [offline replay](lab/README.md#offline-gate-2-replay),
+[discovery and planning](lab/README.md#offline-discovery-and-planning),
+[supervised comparison](lab/README.md#supervised-calibration) and
+[local profiles](lab/README.md#local-calibration-profiles).
+No live qualification. C5 remains a plan.** This is a separate track from §13.4, not a change
 to its bars or permission to run experiments. A person with a different
 compatible Mac should be able to clone a3i and ask an agent to tune it.
 They should get a reason to keep the defaults, a reversible local
@@ -8451,22 +8452,28 @@ without new evidence.
 
 ### 14.5 C4. Apply and undo a local profile
 
-Generate a reviewable delta, not a replacement installation. Tie each
-setting to its machine, software, model/workload scope and qualifying
-result. Validate a closed list of typed settings and ranges. An unknown
-schema, mismatch, stale result or incomplete qualification cannot apply.
-Keep model-specific guards such as the exact MTP file check.
+**Disposable state only. No live application or installation changes
+authorized.** `calibrate.py profile` derives one typed delta from a complete
+C3 replay. `apply --check` shows the exact change and restart. `apply`
+requires its own terminal decision. [Commands and recovery](lab/README.md#local-calibration-profiles).
 
-Use the existing installer, unit overrides and preset generator; the
-runtime INI is regenerated at startup. Show the diff and any restart
-before asking to apply. Save prior values, absence of files and service
-state, write atomically, verify effective settings and health, restore on
-failure. Provide explicit rollback that preserves later unrelated edits.
-Keep local profiles outside the checkout and revalidate on update.
+The scope is the verified model, not the whole router. A command-line
+context would win over every model preset, so the normal installer context
+goes in `[*]`. Model-specific sections override it. Only matching in-flight
+completions can use the shorter active budget. The governor keeps the idle
+policy. No change to the exact MTP or short-offload guards. Evidence for
+a cold prompt is not evidence for an agent turn or a release.
 
-**Exit:** in disposable state, apply twice, roll back twice, interrupt
-between writes, reject a stale profile and recover a failed health check.
-No live installation changes without separate permission.
+A profile binds the machine, software, workload, file pins, policy, plan
+and replayed result. Thirty days from the journal's completion time is
+a conservative limit on reuse, not a measured lifetime. An update or
+restart checks again. On a mismatch the normal presets win. Rollback does
+not need to qualify the old result again.
+
+**Exit checks:** `lab/test_calibration_profile.py` and
+`lab/test_calibration_install.py` cover repeated apply and rollback, a
+process killed between writes, stale evidence, failed health and later
+edits. Neither runs an experiment or restarts installed services.
 
 ### 14.6 C5. Teach the skill and return findings upstream
 
