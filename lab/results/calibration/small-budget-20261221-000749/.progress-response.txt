@@ -1,0 +1,40 @@
+ in separate processes or containers to prevent data leakage.
+2. Resource Allocation: Ensure that one tenant cannot starve another of resources (CPU, memory).
+3. Model Sharing: If models share weights, ensure that the sharing mechanism is secure and does not allow one tenant to modify the weights used by another.
+4. Hardware Attacks: Be aware of potential side-channel attacks if running on shared hardware.
+
+---
+```
+
+This is a comprehensive set of guidelines for contributing to `llama.cpp`. It covers everything from general contribution etiquette to highly technical coding standards, naming conventions, and security policies.
+
+Here is a structured summary of the key takeaways, categorized for quick reference.
+
+---
+
+# 🚀 Quick Summary of Contribution Guidelines
+
+## 🧑‍💻 Contribution Levels & Roles
+*   **Contributors:** Have contributed before (no special privileges).
+*   **Collaborators (Triage):** Significant contributors, responsible for owning and reviewing code in specific areas.
+*   **Maintainers:** Responsible for final PR review and merging after code owners approve.
+
+## 🛠️ Pull Request (PR) Workflow
+
+### For Contributors (Submitting PRs)
+1.  **Search First:** Check existing discussions and PRs.
+2.  **Small & Simple:** Prefer small, focused PRs.
+3.  **New Contributor Rule:** Limit open PRs to 1; avoid trivial fixes (typos).
+4.  **Testing is Mandatory:**
+    *   Run full CI locally (`ci/README.md`).
+    *   Verify performance (`llama-perplexity`, `llama-bench`).
+    *   If modifying `ggml` operators, run `test-backend-ops`.
+5.  **Feature Isolation:** Create separate PRs for each feature/fix.
+6.  **CPU First:** When adding new features/models, focus on **CPU support only** initially.
+7.  **New Quantization Types:** Requires extensive proof (GGUF conversion, perplexity comparisons, KL divergence, CPU performance benchmarks).
+8.  **Stale PRs:** Rebase on `master` to get maintainer attention.
+
+### For Maintainers (Reviewing & Merging PRs)
+1.  **Squash Merge:** Use the format: `<module> : <commit title> (#<issue_number>)`.
+2.  **Module Selection:** Use the provided list to select the `<module>`.
+3.  
