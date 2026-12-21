@@ -1177,6 +1177,20 @@ under `results/.progress-work/SESSION/` retain the exact dialogue and
 evidence. Count model use by distinct call ID, not by summing fork times.
 [Protocol](../DOSSIER.md#1615-mile-w6-answer-the-question-the-model-actually-asked).
 
+#### MiLE-W7 controller clarification and stable references (closed)
+
+`python3 -B -m unittest test_mile_w6 test_mile_w7` checks binding,
+reordering, window loss, lifetime reuse, stale state and readback offline.
+`mile_w7_run.py SESSION BASELINE` requires fresh approval, W2 private
+admission and the private W6 opening. The controller, not Qwen4, asks
+the question. ID and REF get the same spoken order and current windows.
+Treat `exact` as model interpretation, `correct` as the independently
+scored effect, clarification or cancellation. A successful readback
+of the wrong window fails. Count follow-up decisions separately;
+their elapsed times include the parent. Keep questions, owner replies,
+proposals, dispatches and readbacks in `results/.progress-work/SESSION/`.
+[Protocol](../DOSSIER.md#1616-mile-w7-the-choice-list-belongs-to-the-question).
+
 ### Review an omp export
 
 `python3 omp.py /path/to/export.html` from `lab/` reads the selected branch
@@ -1822,6 +1836,7 @@ says where.
 | `results/wingsuit/mile-w4.json`, `mile-w4-audit.json` | 12-21 | AC, desktop in use; rejected proposal and nine Qwen4 goals with the reference controller, ../DOSSIER.md §4.175 |
 | `results/wingsuit/mile-w5.json`, `mile-w5-audit.json` | 12-21 | AC, desktop in use; six paired scope decisions, 91 repair checks and nine verified simulations with Qwen4's repaired controller, ../DOSSIER.md §4.176 |
 | `results/wingsuit/mile-w6.json`, `mile-w6-audit.json` | 12-21 | AC, desktop in use; 5/6 direct and 5/9 conversational outcomes verified. One premature window goal blocked all three dependent branches, ../DOSSIER.md §4.177 |
+| `results/wingsuit/mile-w7.json`, `mile-w7-audit.json` | 12-21 | AC, desktop in use; 12 paired decisions and three conditional replies. Four wrong simulated window changes with handles, none with ordered references, ../DOSSIER.md §4.178 |
 | `results/run1/synthetic-compute-probe-only.json` | 17:21–17:25 | before es2gears was wired in |
 | `results/run1/infer-small.json` | 17:26–17:32 | es2gears restarted per phase, so FPS is biased low; CPU prompts 3000 chars |
 | `results/run1/synthetic-gears-started-under-load.json` | 17:35–17:39 | same bias |

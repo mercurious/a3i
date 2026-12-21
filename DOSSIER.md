@@ -9562,6 +9562,65 @@ admission and review. Private preview stopped, installed services active,
 router empty. No new halt, GPU fault, timeout or OOM kill. No frame
 gate, live desktop control or installation change. Session closed.
 
+### 4.178 MiLE-W7: the first window offered is not the first window now
+
+12-21 17:10–17:16. AC, M1 Max 64 GB, desktop in use, Reduce Motion on,
+both dashboards in Tern. Same private Qwen4-Wingsuit, governor, server
+manifest, sampling and public image admission as §4.177. Text and
+simulated window snapshots for the comparison. [Trial](lab/results/wingsuit/mile-w7.json)
+and [audit](lab/results/wingsuit/mile-w7-audit.json). §16.16 fixes the
+two interfaces. The W6 opening was replayed once, not asked again.
+The controller intercepted `w42` and offered both reports in order.
+Both arms got that protection. This tests how to answer the question,
+not the effect of clarification versus no clarification.
+
+| Same 12 owner replies | ID · model names handle | REF · controller binds choice |
+|---|---:|---:|
+| Exact model interpretation | 8/12 | 12/12 |
+| Correct action, question or cancellation | 9/12 | 12/12 |
+| Simulated writes / wrong window | 8 / 3 | 7 / 0 |
+| Clarifications / cancellations | 3 / 1 | 4 / 1 |
+| Governor seconds | 141.59 | 143.16 |
+
+- **Order.** After a swap, ID picked `w42` for first and `w11` for
+  second in **both** spoken orders. Correct only when the right window
+  was offered first. REF kept the spoken position all four times. Both
+  distinguished the left window at the question from the left window
+  now. Each condition was observed once.
+- **Ambiguity.** Both understood “the other one” with a named exclusion.
+  Without an anchor, ID picked a window. The controller found no
+  selector and asked instead: a correct outcome, not a correct model
+  interpretation. REF asked. Both withheld on a repeated title and
+  honoured cancellation.
+- **Identity.** When the first window vanished, ID selected the
+  surviving second window. The handle was live and the readback
+  confirmed exactly the wrong effect. REF returned `first`. The
+  controller found the lifetime missing and asked again. With a
+  recycled ID and new lifetime, both retained the old choice and
+  the controller withheld both writes.
+
+**Two conditional follow-ups, separate from the table.** After the
+repeated title, ID minimized the wrong window (28.84 s including the
+prior turn); REF followed the current left side correctly (29.10 s).
+After disappearance, only REF reached a fresh list. It tracked the
+second item on that list through another move (28.72 s). ID had
+already acted. Across all turns each arm made nine simulated writes:
+**four wrong with ID, none with REF**. In offline replay, changing the
+snapshot before dispatch stopped all 18 recorded writes.
+
+**Review.** One call, 246 output tokens, 25.28 s. Qwen4 correctly
+distinguished the initial proposal from execution and the two outcomes
+on disappearance. It called a live but unintended handle stale, credited
+the model for the controller's missing-object check, counted ten rather
+than fourteen REF decisions, and proposed the lifetime-reuse case
+already run. The review included actions and outcomes, not the window
+snapshots. Keep the independent counts and identity checks.
+
+All 27 decisions replayed; all 29 governor records reconciled including
+admission and review. No new GPU halt, fault, timeout or OOM kill. No
+live effects or frame measurement. Private preview stopped, installed
+services active, router empty. Session closed.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -12357,6 +12416,14 @@ mode goes first. No prompt reuse, examples, retries or live effects.
   snapshot change before dispatch. One review outside the score, with
   the opening shown once and proposed, dispatched and observed fields
   separated.
+
+**Decision (§4.178).** Keep REF in the simulator. A fresh handle and a
+readback establish what happened, not which object the owner meant.
+The test had only two reports and a small selector vocabulary. Next
+test: three or more choices, reordered lists, a withdrawn choice and
+references across successive questions. Distinguish the object named
+earlier from a position on the latest list. Do not treat the two-way
+result as authority for live control or another run.
 
 ## 17. The 8 GB Air: useful, not only smooth
 

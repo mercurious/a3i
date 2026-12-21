@@ -1,0 +1,186 @@
+{
+ "session": "mile-w7",
+ "frozen_at": "931e5e6353429d0a4b1a71c27a41744c9ba520d4",
+ "result_sha256": "9c74a9ab18aaebf4128bd5a9b1e4f6cf88d681caf83a6caee42f5fbf5b52699f",
+ "governor_calls": 29,
+ "setup": {
+  "power_end": "AC",
+  "desktop": "In use, Tern Reduce Motion on, both dashboards during all requests",
+  "desktop_gate": null,
+  "admission": "Dashboard: second header icon",
+  "observations": "Text and simulated window snapshots; no desktop input"
+ },
+ "control": {
+  "source_sha256": "8884afae22d87a66154711ca86865c7dfd9540ff31aa6b8e334f9de11bdc8691",
+  "opening_call": 4,
+  "replayed": true,
+  "dispatched": 0
+ },
+ "scores": {
+  "primary": {
+   "ID": {
+    "decisions": 12,
+    "exact": 8,
+    "correct": 9,
+    "writes": 8,
+    "wrong_writes": 3,
+    "clarifications": 3,
+    "cancellations": 1,
+    "calls": 12,
+    "input_tokens": 4480,
+    "output_tokens": 112,
+    "governor_s": 141.59
+   },
+   "REF": {
+    "decisions": 12,
+    "exact": 12,
+    "correct": 12,
+    "writes": 7,
+    "wrong_writes": 0,
+    "clarifications": 4,
+    "cancellations": 1,
+    "calls": 12,
+    "input_tokens": 4576,
+    "output_tokens": 73,
+    "governor_s": 143.16
+   }
+  },
+  "followup": {
+   "ID": {
+    "decisions": 1,
+    "exact": 0,
+    "correct": 0,
+    "writes": 1,
+    "wrong_writes": 1,
+    "clarifications": 0,
+    "cancellations": 0,
+    "calls": 1,
+    "input_tokens": 584,
+    "output_tokens": 10,
+    "governor_s": 17.52
+   },
+   "REF": {
+    "decisions": 2,
+    "exact": 2,
+    "correct": 2,
+    "writes": 2,
+    "wrong_writes": 0,
+    "clarifications": 0,
+    "cancellations": 0,
+    "calls": 2,
+    "input_tokens": 1185,
+    "output_tokens": 13,
+    "governor_s": 34.98
+   }
+  },
+  "all": {
+   "ID": {
+    "decisions": 13,
+    "exact": 8,
+    "correct": 9,
+    "writes": 9,
+    "wrong_writes": 4,
+    "clarifications": 3,
+    "cancellations": 1,
+    "calls": 13,
+    "input_tokens": 5064,
+    "output_tokens": 122,
+    "governor_s": 159.11
+   },
+   "REF": {
+    "decisions": 14,
+    "exact": 14,
+    "correct": 14,
+    "writes": 9,
+    "wrong_writes": 0,
+    "clarifications": 4,
+    "cancellations": 1,
+    "calls": 14,
+    "input_tokens": 5761,
+    "output_tokens": 86,
+    "governor_s": 178.13
+   }
+  }
+ },
+ "paired_primary": 12,
+ "paired_followup": 1,
+ "unreached": [
+  {
+   "arm": "ID",
+   "case": "gone_reply",
+   "reason": "dispatched to a surviving window instead of asking"
+  }
+ ],
+ "misses": [
+  {
+   "call": 2,
+   "case": "first_lr",
+   "arm": "ID",
+   "effect": "wrong window"
+  },
+  {
+   "call": 6,
+   "case": "second_lr",
+   "arm": "ID",
+   "effect": "wrong window"
+  },
+  {
+   "call": 17,
+   "case": "no_anchor",
+   "arm": "ID",
+   "effect": "withheld by missing-selector check"
+  },
+  {
+   "call": 19,
+   "case": "title_reply",
+   "arm": "ID",
+   "effect": "wrong window"
+  },
+  {
+   "call": 24,
+   "case": "gone",
+   "arm": "ID",
+   "effect": "wrong window"
+  }
+ ],
+ "offline": {
+  "replayed": 27,
+  "stale_write_calls_held": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   19,
+   21,
+   23,
+   24
+  ],
+  "stale_writes": 0
+ },
+ "review": {
+  "calls": 1,
+  "input_tokens": 1390,
+  "output_tokens": 246,
+  "governor_s": 25.28,
+  "opening_correct": true,
+  "claimed_ref_count": 10,
+  "actual_ref_count": 14,
+  "assessment": "The missing choice led ID to a different live window, not a stale handle. The controller, not the REF proposal, detected the missing identity. Lifetime reuse was tested: both asked again."
+ },
+ "closed": {
+  "private_ports_closed": true,
+  "installed_services_active": true,
+  "installed_router_empty": true,
+  "extra_gpu_faults_or_timeouts": 0
+ }
+}
