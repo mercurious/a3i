@@ -26,6 +26,35 @@ and scrolling Chrome: 16/16 at ≥90% of paced prompt / unpaced generation
 speed and ≥105 / 110 FPS. **Two GPU timeouts** at teardown, server idle;
 driver recovered, OOM unknown ([digest notes](../../../lab/gate2-notes.json)).
 
+## What does the GPU itself report?
+
+**Verified · 2026-12-20**, kernel `7.3.4-dpalt7.asahi.fc45.aarch64+16k`
+(the owner's private build, as is `dpalt8`; no released kernel has this),
+firmware 13.5, on battery, one request, no frame count beside it
+([DOSSIER.md](../../../DOSSIER.md) §§4.120, 4.121).
+The firmware's statistics channel, which the `asahi` driver otherwise drops,
+published as `/sys/class/drm/card*/device/gpu_stats`; six clock states,
+388.8–1,296 MHz by the devicetree. Qwen4-35B-A3B (hybrid), 525 tokens read
+in 3.59 s, 128 written in 7.41 s:
+
+| Span | Powered on | At 1,296 MHz | Filtered power | Hottest die sensor |
+|---|---|---|---|---|
+| Prompt on the GPU | 98.1% | 96.8% | 20.2 W | 60.3 °C |
+| Answer on the CPU | 6.8% | 0.03% | 3.2 W, the filter falling | 61.7 °C |
+
+An earlier capture of the same messages from the kernel log
+([raw](../../../lab/results/fwstats/qwen4-prompt-12-20.log.gz)) agrees: 96%
+on, 19.3 W. The power value is filtered over about a second.
+
+**Scope.** One model, one short cold prompt, one machine. It agrees with §4.24
+(a prompt already runs at the top clock, so the operating point is not a
+tuning lever), by reading rather than by power draw. It measures no frames
+and qualifies no setting. Gate 2 and the driver comparison below were taken
+on earlier kernels, without these readings; the kernel differs, so they do
+not transfer either way without a matching observation. Invalidated by a
+firmware or driver whose message layouts differ. Not exposed: per-process
+use, energy, the unit of the `Power` message.
+
 ## Which driver and workload?
 
 **Verified · 2026-12-17**, kernel `7.3.4-dpalt6.asahi.fc45.aarch64+16k`,

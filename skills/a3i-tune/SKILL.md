@@ -38,6 +38,18 @@ the backend, instruments or a local CPU calibration. Say so.
   dependent evidence. A partial match or a related chip supplies hypotheses
   only. Don't transfer a CPU quantum, shader round or memory limit. No 90 Hz
   policy, no interpolation. `null` isn't zero or failure of the silicon.
+- **The GPU's own statistics** are a direct reading only where the kernel
+  publishes them. Check, read only: `ls /sys/class/drm/card*/device/gpu_stats`.
+  No released kernel has the file; the owner's private build for the M1 Max
+  does (`7.3.4-dpalt7` and later, DOSSIER.md §§4.120–4.121). Absent is
+  **unknown**, not an idle GPU: fall back to machine power, never to a guess.
+  Present, `curl -s http://127.0.0.1:8088/a3i/gpu` and each record's `gpu` in
+  `/a3i/requests` give share of the time powered on, clock, filtered watts and
+  die temperature for requests **already made**. They describe that visit and
+  that kernel. Not a gate cell, not a calibration input, and `calibrate.py`
+  neither reads nor needs them: a supervised run's evidence carries none.
+  That kernel is not the archived evidence's: report the mismatch as any
+  other, and do not propose installing a kernel to get the reading.
 - [M1 Max](../../hardware/apple/t6001/README.md): 120 Hz Gate 2 passed 16/16,
   **two teardown timeouts**. Do not confuse the private 26.2.8 ICD with the
   installed 26.3.2 run's scrolling misses. [M1 Air](../../hardware/apple/t8103/README.md):
@@ -49,6 +61,11 @@ the backend, instruments or a local CPU calibration. Say so.
 1. Choose a public text model and one uncertainty. Prefer an existing replay
    or direct reading over a comparison below the 1–7% run noise. For example,
    `python3 -B lab/calibrate.py replay lab/results/air/gate2.json` is offline.
+   Where `gpu_stats` exists, “is the prompt at the top clock?”, “does the
+   answer leave the GPU off?” or “how hot does it get?” are answered from the
+   owner's own recent requests, without a run. The filtered power lags by
+   about a second; a span shorter than that reads low. A clock or power
+   reading is not a frame count and cannot stand in for a desktop cell.
    For a saved representative machine: `python3 -B lab/calibrate.py plan FILE
    --model small --change budget`. Never pass an archive, invented machine,
    contributor export or profile off as fresh discovery.
@@ -122,6 +139,11 @@ never include private machine data in queries. For each opportunity record:
   with a falsifier and cheapest discriminating check, or **rejected** with
   counterevidence. Give invalidation conditions. Retain negative and inconclusive
   results. No fabricated readings or recommendations for unmatched hardware.
+- A worked chain, for its shape and its limits: the AGX firmware's statistics
+  channel → a private `asahi` driver patch publishing `gpu_stats` → `run.GpuStats`
+  and the governor's `/a3i/gpu` → clock and power by request phase (§§4.120–4.121,
+  one prompt on one machine). It stops there: no setting was chosen from it,
+  per-process use and energy are not exposed, and `Power`'s unit is undecoded.
 - Experimental builds, kernel/driver or shader changes and runs each need
   explicit permission. Don't retry a rejected approach without new evidence.
   See §§4.25, 4.29–4.30 and [lab build](../../lab/README.md#build): CPU-reference
