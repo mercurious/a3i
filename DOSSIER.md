@@ -8418,6 +8418,49 @@ target by observing the first failed check, fence signal and target
 on one commit. Don't tune inference pacing or reduce the commit margin
 from these data. The separate high-CPU windows of §4.157 remain open.
 
+### 4.160 Paced and unpaced answers part: the pacer's k split
+
+12-21, M1 Air (`apple,t8103`, 8 GB), kernel 7.3.8-dpalt8, Mesa 26.3.2
+Honeykrisp, the shipped backend (`libggml-vulkan.so` `77f7f56c…`), on AC.
+The first supervised calibration on the Air (`lab/calibrate.py run --model
+small --change budget`) stopped twice on `incorrect_work`: Gemma E4B's 512
+greedy tokens through the unpaced route and through the paced 8 ms route
+part at token 25. The same two digests came back in both runs, so each route
+is deterministic (`lab/results/calibration/small-budget-20261221-000034`,
+`-000749`).
+
+- **The ops pass against the CPU.** `test-backend-ops` MUL_MAT (2,909) and
+  FLASH_ATTN_EXT (6,034), unpaced and at 50 µs with every node paced, and
+  attention also with the probe forced and rounds of 6 and 100: all passed
+  (`lab/results/air/2026-12-21-backend-ops.log`). That test allows a tolerance
+  (NMSE), not bit equality.
+- **The first op that differs is the first heavy matmul.** `lab/opdiff.c`
+  hashes each node's output in one 512-token prompt pass. Unpaced is the same
+  bit for bit twice over. Paced at 8 ms with `HEAVY_GRAPHS`, every node of
+  layer 0 up to `ffn_norm-0` matches, the Q/K/V matmuls included (5.4 GFLOP,
+  under the 8 GFLOP heavy line). `ffn_gate-0` (2560→10240, 26.8 GFLOP) is the
+  first to differ, and everything after it. 5.22 M of its 5.24 M values
+  differ, at most 0.29 on values to 19.9, NMSE 4.1×10⁻⁵, spread over every
+  row and column. Nothing is grouped at the parts' edges
+  (`lab/results/air/opdiff-2026-12-21/`).
+- **Cause: by design.** A paced heavy node splits k into up to
+  `vk_pace_max_ksplit` = 16 slices, so that no workgroup runs the whole inner
+  dimension (`ggml_vk_guess_split_k`, the trace's `split_k_reduce` after each
+  cut matmul). The matmul accumulates in f16 (`…_f16acc_…`). Sixteen partial
+  sums added in fp32 round differently from one long sum. That holds on any
+  machine. The budget decides which nodes are heavy, so two budgets also sum
+  differently.
+- **Consequence for the calibrator.** Equal greedy answers across routes was
+  the wrong correctness test, as `calibration_review` already has it since
+  12-21 00:03 (`2e3fe01`): each arm (unpaced, baseline, candidate) must repeat
+  its own answer. This traces that rule to the op. Agreement with the CPU is
+  `test-backend-ops`' job. Which of the two orders is closer to fp32 was not
+  measured.
+- **The budget run** (`small-budget-20261221-010645`, 20 of 22 requests,
+  cut at the 60-minute cap: about 180 s a request on the Air) held each arm to
+  its own answer throughout. 3 ms was 9–10% slower than 8 ms in the first
+  clean pairs and at most 5% faster in any pair: no budget change selected.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
