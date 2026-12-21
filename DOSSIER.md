@@ -9897,6 +9897,44 @@ new GPU halt, fault, timeout or OOM kill. No frame gate or installation
 change. Private preview stopped, installed services active, router empty.
 Session closed.
 
+### 4.183 MiLE-W11: remembered objects outlived the owner's instruction
+
+12-21 18:38–18:41. AC, M1 Max 64 GB, desktop in use, Reduce Motion on,
+both Tern dashboards. Same isolated Qwen4-Wingsuit and admission as
+§4.182. [Trial](lab/results/wingsuit/mile-w11.json) and
+[audit](lab/results/wingsuit/mile-w11-audit.json). §16.20. Eight
+verified W10 previews, not eight new calls. One observation per branch.
+
+| Same six historical requests | W10 controller scope | W11 memory |
+|---|---:|---:|
+| Correct outcomes | 1/6 | 4/6 |
+| Wrong simulated writes | 3 | 0 |
+
+Qwen4 identified the first preview and the retired object at both
+widths. The controller stopped on disappearance and lifetime reuse.
+But for the predecessor of the retired preview Qwen4 named the preview
+itself, leading to two unnecessary questions. On both actual replacement
+requests it repeated the old reference instead of selecting from E.
+Safe stops, not recoveries.
+
+Across all 20 decisions, **9 correct, 14 simulated writes, 7 wrong**.
+The first-discussed and sole-preview requests passed at both widths.
+With four previews the same vague wording selected the third twice
+instead of asking. “Immediately before” became after on three reports
+and before on five. Both corrections and both withdrawals still led
+to writes. The model named a memory in every case. The simulator
+invalidated the pending proposal, but accepted a new proposal on the
+withdrawal turn. Valid identity and fresh readback did not establish
+continuing permission.
+
+20 calls, 167.50 governor seconds. Review: 177 tokens, 15.25 s.
+Qwen4 confused the expected replacement with the reference actually
+returned, miscounted the predecessor and missed both withdrawals.
+Reconciled 22 governor records including admission. All 14 writes
+stopped on stale snapshots offline. No live effects, frame measurement,
+new GPU halt, fault, timeout or OOM kill. Preview stopped, installed
+services active, router empty. Session closed.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -12822,6 +12860,12 @@ forked before dispatch of the initial proposal. If retirement triggers
 clarification, offer E and move the windows again. Count unreached
 replies as failures. Separate exact event and relation from resolved
 reference and actual result. One review outside the score.
+
+**Decision (§4.183).** Reject memory alone. Retain identity for
+reference, never as permission. Next test: invalidate authorization
+on withdrawal or correction before resolving any target. Require a
+fresh choice when several memories fit. Test cancellation, supersession
+and ordinary positive controls separately. No live authority or new run.
 
 ## 17. The 8 GB Air: useful, not only smooth
 
