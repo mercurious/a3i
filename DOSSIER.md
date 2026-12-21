@@ -12226,6 +12226,35 @@ answer the clarification, change the selection before dispatch, and
 verify the intended scope against fresh evidence. No live authority
 or further run follows.
 
+### 16.15 MiLE-W6: answer the question the model actually asked
+
+Keep W5's three examples and reviewed controller for video bytes.
+Recheck its digest, handoff and 91 transitions offline. Add two typed
+goals without examples: Ark unpacked bytes (not stored size, no
+extraction) and KWin minimize by ID (not close). These use independent
+simulated controllers, not Qwen4's W5 code. Dolphin keeps the public
+image. Ark and KWin use structured state alone. No desktop access.
+
+- Three ambiguous openings. Read the actual question before branching.
+  It must distinguish both scopes or both sides by name. Record the
+  order spoken. No useful question: fail all three dependent cases,
+  never insert a better question. No dispatch on ambiguous input.
+- Three forks per opening. Answer by name in one and by position in
+  the model's question in another. In the third, interrupt a pending
+  answer with a scope correction (Dolphin), cancel (Ark), or answer
+  with a title that still matches two windows (KWin). Require a second
+  useful question before giving the side. Withhold the superseded
+  decision. Use the branch's exact dialogue and current snapshot.
+- Change selections or window bindings between turns. Independently
+  ask two new direct requests per scene on the same second snapshot.
+  Six direct cases, nine conversational ones. One observation each.
+  No retries. Inspect the binding again before dispatch; a stale
+  observation must stop. Read back every window after a lost reply.
+  Check exact scope, value, writes and untouched objects independently.
+  Count cancellation separately from execution. Include shared turns
+  in each dependent time, only once in model usage. One final review
+  outside the score.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates
