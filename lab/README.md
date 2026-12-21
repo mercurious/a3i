@@ -1124,6 +1124,16 @@ that decision in each branch. `--skip-interrupted CASE-ARM` leaves an
 interrupted fork unscored, only within the same preview with matching
 history before the first follow-up receipt. Not a retry.
 
+#### MiLE-W3 upfront snapshot (closed)
+
+`--upfront` on the W2 runner takes D alone against the frozen
+`results/wingsuit/mile-w2.json` C trials. Same private admission and
+fresh approval required. The initial observation counts as a read, not
+a model turn. Share an image decision only for identical initial states.
+The three audio variants differ; the Dolphin and cache incidents happen
+later. Offline checks use the same `test_mile_w2` command.
+[Protocol and decision](../DOSSIER.md#1612-mile-w3-same-observation-earlier-delivery).
+
 ### Review an omp export
 
 `python3 omp.py /path/to/export.html` from `lab/` reads the selected branch
@@ -1750,6 +1760,7 @@ says where.
 | `results/wingsuit/vision-20261220.log` | 12-20 | AC, desktop in use; Qwen4 pointed to Dashboard on the public fixture, ../DOSSIER.md §4.118 |
 | `results/wingsuit/mile-w1.json` | 12-21 | AC, desktop in use; public image admission, three scene interviews and Qwen4's revised proposal, ../DOSSIER.md §4.167 |
 | `results/wingsuit/mile-w2.json` | 12-21 | Battery to AC, desktop in use; 26 simulated branches, one interruption and review, ../DOSSIER.md §4.168 |
+| `results/wingsuit/mile-w3.json` | 12-21 | AC, desktop in use; nine upfront-snapshot cases and review against W2 C, ../DOSSIER.md §4.169 |
 | `results/run1/synthetic-compute-probe-only.json` | 17:21–17:25 | before es2gears was wired in |
 | `results/run1/infer-small.json` | 17:26–17:32 | es2gears restarted per phase, so FPS is biased low; CPU prompts 3000 chars |
 | `results/run1/synthetic-gears-started-under-load.json` | 17:35–17:39 | same bias |

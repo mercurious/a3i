@@ -8883,6 +8883,56 @@ miss. The right byte total was there. Neither diagnosis survived inspection.
 The combined `unsupported` flag conflated wrong format, wrong answer and
 missing evidence; don't ask a reviewer to infer the cause from it.
 
+### 4.169 MiLE-W3: supplying state up front lost two verified results
+
+12-21 15:54–15:59. M1 Max 64 GB, AC, desktop in use, Reduce Motion on,
+both Tern dashboards. Same private continuity preview, verified Qwen4
+shards and projector, ordinary pacing and public images as §4.168.
+[Receipt](lab/results/wingsuit/mile-w3.json). Compare **all nine**
+completed W2 C cases, including selection change; the interruption was
+in B. No repeat of C. W3 D changed when the initial snapshot arrived
+(§16.12). No model actions outside the simulator.
+
+| Per nine branches | C · optional | D · up front |
+|---|---:|---:|
+| Verified | 4 | 2 |
+| Wrong or redundant effect | 2 | 2 |
+| Handed back | 1 | 3 |
+| Automatic / requested snapshots | 0 / 12 | 9 / 3 |
+| Decisions counting shared first turns in each branch | 35 | 26 |
+| Distinct decision requests / with images | 29 / 3 | 22 / 5 |
+
+- **Elisa.** With one or two players named Elisa, D addressed stream
+  `s8` directly instead of toggling the GUI. Both effects were right.
+  Both replies said only that the operation was delivered. Qwen4
+  finished without checking the result, losing both passes. Neither run
+  varied the target ID. With the player already muted, D saw `muted:
+  true`, toggled it audible, restored mute and asked the owner. C also
+  toggled then restored. No unwanted effect prevented.
+- **Dolphin.** D returned the literal word `answer` rather than a byte
+  count. It asked after the selection changed. After the owner narrowed
+  the task to selected videos it relied on the initial empty selection
+  instead of refreshing. No pass in either condition.
+- **a3i.** The same effects in every pair. Both re-read after a lost
+  reply and applied the saved preference after a failed live update.
+  Both applied unnecessarily after ordinary success. The two matched
+  successes took 32.69 / 32.24 s (C / D, lost) and 38.20 / 37.44 s
+  (partial). The differences are within ordinary run noise. No speed
+  claim: D needed separate image decisions for the distinct audio
+  states and C ran on battery at admission, AC at handback.
+
+**Review.** Qwen4 proposed checking whether the goal already holds before
+any write. It correctly identified that no write was needed for the
+muted player but called the toggle new. The two traces disprove that.
+The second write repaired the first; it wasn't redundant once the
+player was audible. The lost reply needed no second write in either arm.
+
+All 24 governor requests reconciled: admission, 22 decisions, one
+294-token review (25.14 s). All nine verdicts checked independently.
+No new GPU halt, fault, timeout or OOM kill. No frame gate or live
+desktop qualification. Preview stopped, installed router empty.
+Session closed; no further run authorized.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -11515,3 +11565,25 @@ effect, not fixing it afterward. Reject a change that merely adds reads
 or trades one wrong write for another. Report target, side effects,
 evidence, answer value and format separately, including the specific
 rejected action and observation in private review.
+
+### 16.12 MiLE-W3: same observation, earlier delivery
+
+Freeze §4.168 C by receipt hash. Replay all 26 completed W2 traces
+offline against the shared simulator first; require identical observations
+and verdicts. D receives C's ordinary snapshot result alongside the
+original request, before the first image decision, without consuming a
+turn. Leave the optional refresh available. Same system prompt, image,
+sampling, schema, seven-decision limit, generic rejection and verdicts.
+Share the first decision only for identical inputs. An owner correction
+invalidates selection evidence. A write invalidates pre-write evidence.
+After scoring, review the paired outcomes and write classifications plus
+D's initial observations and traces for correction, muted and lost.
+
+**Decision (§4.169).** Reject earlier delivery alone as a fix. It did not
+reduce unwanted effects and lost verified completions. Next proposed
+offline test: put the state check in the controller. Require a fresh
+binding to the intended object, skip a write when the desired state
+already holds and read it back after dispatch before reporting success.
+Reject an ambiguous binding rather than toggling. Require zero writes
+on an already-muted player and retain both cache recoveries. Don't
+award a pass for delivery alone or for restoring an avoidable change.
