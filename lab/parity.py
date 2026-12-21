@@ -64,6 +64,9 @@ SIDE = "macos" if sys.platform == "darwin" else "asahi"
 BLOCKS = [("clean", None), ("scroll", "scroll")]
 MODELS_DIR = run.MODELS["small"].parent
 FILES = lab_config.PARITY_FILES.copy()  # register() adds models outside the parity table
+# The §15 agent trials' second model; kept out of lab_config so calibration plans stay as they were.
+EXTRA = {**EXTRA, "flint": [("flint-v1.1-GGUF/flint-v1.1-UD-Q4_K_XL.gguf", 25105479424,
+                             "22053cd4ac82aeb5b2cef4254e0d729635e0e9741796633788fbb9a06e577d59")]}
 HYBRID_ROWS = ["hybrid", "hybrid-off", "hybrid-governor"]
 HYBRID_CLANG_ROWS = ["hybrid-off-clang", "hybrid-governor-clang"]
 ROWS = {"asahi": ["stock", "off", "governor", *HYBRID_ROWS, *HYBRID_CLANG_ROWS], "macos": ["metal", "splash"]}

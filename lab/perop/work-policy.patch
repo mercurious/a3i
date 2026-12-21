@@ -1,0 +1,62 @@
+--- a/common/speculative.cpp
++++ b/common/speculative.cpp
+@@ -1925,6 +1925,13 @@
+ struct common_speculative_impl_draft_mtp : public common_speculative_impl {
+     common_params_speculative_draft params; // reuses the draft-model params slot (ctx_tgt/ctx_dft)
+ 
++    // This private worker serves one Qwen4 sequence. A four-position
++    // cycle must deliver about 2.5 tokens to cover a ~130 ms cycle at
++    // ~52 ms per serial step. Stand down briefly when it does not.
++    struct {
++        int groups, accepted, serial;
++    } yield = {};
++
+     common_batch batch;
+ 
+     std::vector<common_sampler_ptr> smpls;
+@@ -2077,6 +2084,7 @@
+     void begin(llama_seq_id seq_id, const llama_tokens & prompt) override {
+         // reset here rather than per round, or two identical requests differ
+         common_sampler_reset(smpls[seq_id].get());
++        yield = {};
+ 
+         const int32_t N = (int32_t) prompt.size();
+         if (N <= 0) {
+@@ -2247,6 +2255,13 @@
+ 
+         batch.clear();
+ 
++        // An empty draft takes the ordinary sampler. process() still feeds
++        // the head every accepted token, including the serial interval.
++        if (yield.serial > 0) {
++            yield.serial--;
++            return;
++        }
++
+         // keep track of which sequences are still drafting
+         int n_drafting = 0;
+         std::vector<bool> drafting(n_seq);
+@@ -2408,12 +2423,22 @@
+         }
+     }
+ 
+-    void accept(llama_seq_id seq_id, uint16_t n_accepted, bool /*is_other*/) override {
++    void accept(llama_seq_id seq_id, uint16_t n_accepted, bool is_other) override {
+         if (seq_id < 0 || seq_id >= (llama_seq_id) n_seq) {
+             return;
+         }
+ 
+         const int32_t n_rows = verify_h_rows[seq_id];
++        if (n_seq == 1 && !is_other && !chain_heads && !is_mem_shared && params.n_max == 3 && n_rows == 4) {
++            yield.accepted += n_accepted;
++            if (++yield.groups == 8) {
++                if (yield.accepted < 12) {
++                    yield.serial = 32;
++                    SPC_TRC("MTP: %d of 24 accepted, pausing for %d serial positions\n", yield.accepted, yield.serial);
++                }
++                yield.groups = yield.accepted = 0;
++            }
++        }
+         if (n_rows <= 0) {
+             return;
+         }

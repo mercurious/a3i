@@ -1,0 +1,22 @@
+--- a/ggml/src/ggml-cpu/tiled/tiled.cpp
++++ b/ggml/src/ggml-cpu/tiled/tiled.cpp
+@@ -17,6 +17,7 @@
+ 
+ #if defined(__AARCH64EL__) && defined(__ARM_FEATURE_DOTPROD) && !defined(__ARM_FEATURE_MATMUL_INT8)
+ #include "../arch/arm/host-panel.h"
++#include "work-routed.h"
+ #endif
+ 
+ #define UNUSED GGML_UNUSED
+@@ -1243,6 +1244,11 @@
+     if (params->use_ref) {
+         return false;
+     }
++#if defined(__AARCH64EL__) && defined(__ARM_FEATURE_DOTPROD) && !defined(__ARM_FEATURE_MATMUL_INT8)
++    if (cne1 >= 2 && ggml_tiled_matmul_enabled() && a3i::multi_hit(params, dst, cur_a, cne1, expert_rows)) {
++        return true;
++    }
++#endif
+     if (!ggml_tiled_supported(dst->src[0], dst->src[1])) {
+         return false;
+     }

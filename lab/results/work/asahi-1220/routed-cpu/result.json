@@ -1,0 +1,725 @@
+{
+ "boot": {
+  "boot_s": 45351,
+  "suspended_s": 3853,
+  "suspends": 3,
+  "gpu_halts": 0,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 0,
+ "power": "AC",
+ "before": {
+  "available_gib": 52.58,
+  "swap_mib": 83.7
+ },
+ "installed": {
+  "instance": 1797715594742176,
+  "last": 6,
+  "loaded": 0,
+  "active": 0
+ },
+ "start": "2026-12-20T05:01:55-0500",
+ "session": "asahi-1220",
+ "run": "routed-cpu",
+ "meta": {
+  "mode": "qualify",
+  "arm": "routed",
+  "limit": 180
+ },
+ "requests": [],
+ "governor": "483531a76cb3c8ab0b2e13a0463da28b19f9c5a09877e901d233439b82a1f9e9",
+ "presets": "d0308f48e488f68c2cfd44f14f03bbe21d55b5c97007875d06b3ab51ca273efb",
+ "build": {
+  "patch": {
+   "work-team.patch": "0fbbbd0384cd3ddeee6635ccf9027cda72ede0ae5f550a78d5c990e7f2564c79",
+   "work-columns.patch": "a6c99d85895f99d4a86ce67ea06b35035190c615b49a66369ff24e0cd8c058ea",
+   "work-attention.patch": "ce6e5acc811e65311a21a44d57190d941f652c5116c119e73a76d5a221678da0",
+   "work-gqa.patch": "c7e3782287a7452a1a048d31002ebb72273ea9d89618934283fa118bf8238573",
+   "work-quad.patch": "5347fdccea07a4411740faeb7cac151d3eb3cfaa6a12514f3066bf7839cabd88",
+   "work-routed.patch": "6c47d16dfd436a870c3f0d2da5f67773607cde029fa35c692f19a86bccf1360f"
+  },
+  "commands": [
+   [
+    "/usr/lib64/ccache/clang",
+    "-DGGML_BACKEND_BUILD",
+    "-DGGML_BACKEND_DL",
+    "-DGGML_BACKEND_SHARED",
+    "-DGGML_SCHED_MAX_COPIES=4",
+    "-DGGML_SHARED",
+    "-DGGML_USE_CPU_REPACK",
+    "-DGGML_USE_DOTPROD",
+    "-DGGML_USE_FP16_VECTOR_ARITHMETIC",
+    "-DGGML_USE_LLAMAFILE",
+    "-DGGML_USE_OPENMP",
+    "-D_GNU_SOURCE",
+    "-D_XOPEN_SOURCE=600",
+    "-Dggml_cpu_armv8_2_2_EXPORTS",
+    "-I/home/dave/checkouts/a3i-arm-routed/ggml/src/..",
+    "-I/home/dave/checkouts/a3i-arm-routed/ggml/src/.",
+    "-I/home/dave/checkouts/a3i-arm-routed/ggml/src/ggml-cpu",
+    "-I/home/dave/checkouts/a3i-arm-routed/ggml/src/../include",
+    "-O3",
+    "-DNDEBUG",
+    "-std=gnu11",
+    "-fPIC",
+    "-Xclang",
+    "-fno-pch-timestamp",
+    "-Wshadow",
+    "-Wstrict-prototypes",
+    "-Wpointer-arith",
+    "-Wmissing-prototypes",
+    "-Werror=implicit-int",
+    "-Werror=implicit-function-declaration",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wcast-qual",
+    "-Wno-unused-function",
+    "-Wunreachable-code-break",
+    "-Wunreachable-code-return",
+    "-Wdouble-promotion",
+    "-march=armv8.2-a+dotprod+fp16",
+    "-fopenmp=libomp",
+    "-o",
+    "/home/dave/a3i/deps/work/routed/8.o",
+    "-c",
+    "/home/dave/checkouts/a3i-arm-routed/ggml/src/ggml-cpu/ggml-cpu.c",
+    "-I/home/dave/a3i/lab",
+    "-ffile-prefix-map=/home/dave/checkouts/a3i-arm-routed=/home/dave/a3i/build-src"
+   ],
+   [
+    "/usr/lib64/ccache/clang++",
+    "-DGGML_BACKEND_BUILD",
+    "-DGGML_BACKEND_DL",
+    "-DGGML_BACKEND_SHARED",
+    "-DGGML_SCHED_MAX_COPIES=4",
+    "-DGGML_SHARED",
+    "-DGGML_USE_CPU_REPACK",
+    "-DGGML_USE_DOTPROD",
+    "-DGGML_USE_FP16_VECTOR_ARITHMETIC",
+    "-DGGML_USE_LLAMAFILE",
+    "-DGGML_USE_OPENMP",
+    "-D_GNU_SOURCE",
+    "-D_XOPEN_SOURCE=600",
+    "-Dggml_cpu_armv8_2_2_EXPORTS",
+    "-I/home/dave/checkouts/a3i-arm-routed/ggml/src/..",
+    "-I/home/dave/checkouts/a3i-arm-routed/ggml/src/.",
+    "-I/home/dave/checkouts/a3i-arm-routed/ggml/src/ggml-cpu",
+    "-I/home/dave/checkouts/a3i-arm-routed/ggml/src/../include",
+    "-O3",
+    "-DNDEBUG",
+    "-std=gnu++17",
+    "-fPIC",
+    "-Xclang",
+    "-fno-pch-timestamp",
+    "-Wmissing-declarations",
+    "-Wmissing-noreturn",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wcast-qual",
+    "-Wno-unused-function",
+    "-Wunreachable-code-break",
+    "-Wunreachable-code-return",
+    "-Wmissing-prototypes",
+    "-Wextra-semi",
+    "-march=armv8.2-a+dotprod+fp16",
+    "-fopenmp=libomp",
+    "-o",
+    "/home/dave/a3i/deps/work/routed/16.o",
+    "-c",
+    "/home/dave/checkouts/a3i-arm-routed/ggml/src/ggml-cpu/tiled/tiled.cpp",
+    "-I/home/dave/a3i/lab",
+    "-ffile-prefix-map=/home/dave/checkouts/a3i-arm-routed=/home/dave/a3i/build-src"
+   ],
+   [
+    "/usr/lib64/ccache/clang++",
+    "-DGGML_BACKEND_BUILD",
+    "-DGGML_BACKEND_DL",
+    "-DGGML_BACKEND_SHARED",
+    "-DGGML_SCHED_MAX_COPIES=4",
+    "-DGGML_SHARED",
+    "-DGGML_USE_CPU_REPACK",
+    "-DGGML_USE_DOTPROD",
+    "-DGGML_USE_FP16_VECTOR_ARITHMETIC",
+    "-DGGML_USE_LLAMAFILE",
+    "-DGGML_USE_OPENMP",
+    "-D_GNU_SOURCE",
+    "-D_XOPEN_SOURCE=600",
+    "-Dggml_cpu_armv8_2_2_EXPORTS",
+    "-I/home/dave/checkouts/a3i-arm-routed/ggml/src/..",
+    "-I/home/dave/checkouts/a3i-arm-routed/ggml/src/.",
+    "-I/home/dave/checkouts/a3i-arm-routed/ggml/src/ggml-cpu",
+    "-I/home/dave/checkouts/a3i-arm-routed/ggml/src/../include",
+    "-O3",
+    "-DNDEBUG",
+    "-std=gnu++17",
+    "-fPIC",
+    "-Xclang",
+    "-fno-pch-timestamp",
+    "-Wmissing-declarations",
+    "-Wmissing-noreturn",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wcast-qual",
+    "-Wno-unused-function",
+    "-Wunreachable-code-break",
+    "-Wunreachable-code-return",
+    "-Wmissing-prototypes",
+    "-Wextra-semi",
+    "-march=armv8.2-a+dotprod+fp16",
+    "-fopenmp=libomp",
+    "-o",
+    "/home/dave/a3i/deps/work/routed/21.o",
+    "-c",
+    "/home/dave/checkouts/a3i-arm-routed/ggml/src/ggml-cpu/ops.cpp",
+    "-I/home/dave/a3i/lab",
+    "-ffile-prefix-map=/home/dave/checkouts/a3i-arm-routed=/home/dave/a3i/build-src"
+   ]
+  ],
+  "sources": {
+   "ggml/src/ggml-cpu/ggml-cpu.c": [
+    "5e39049e8f0c104f274f0a85ca8d5eab04f0ebc5afebfff3f28ccb5b711de8ed",
+    "1e861f33d7d19b34848ef979b8f2a215979316d59acfd0119abbbca3e1c009e3"
+   ],
+   "ggml/src/ggml-cpu/tiled/tiled.cpp": [
+    "91024602226173f39002219622903b8444495f1b164b5cc65dd725e3c5e4ef25",
+    "bb28f55c1808ebb6bb72b30d187abfc427eba9957c669af3a75d55469db87d5d"
+   ],
+   "ggml/src/ggml-cpu/ops.cpp": [
+    "7df8c8fe58afd7344a20c83a77e911afb9b81ffd1bcb028ba2f68d0867c30d03",
+    "8bd16bc7ad9c3d72fc9b3a78ca669ae108e5e99df388a5767b1277c8390a6c8a"
+   ]
+  },
+  "link": [
+   "/usr/lib64/ccache/clang++",
+   "-fPIC",
+   "-O3",
+   "-DNDEBUG",
+   "-shared",
+   "-o",
+   "/home/dave/a3i/deps/work/routed/bin/libggml-cpu-armv8.2_2.so",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2-feats.dir/ggml-cpu/arch/arm/cpu-feats.cpp.o",
+   "/home/dave/a3i/deps/work/routed/8.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/ggml-cpu.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/repack.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/hbm.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/quants.c.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/traits.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/amx/amx.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/amx/mmq.cpp.o",
+   "/home/dave/a3i/deps/work/routed/16.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/tiled/tiled-kernel.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/binary-ops.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/unary-ops.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/vec.cpp.o",
+   "/home/dave/a3i/deps/work/routed/21.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/llamafile/sgemm.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/arch/arm/quants.c.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/arch/arm/repack.cpp.o",
+   "-Wl,-rpath,/home/dave/a3i/build-a3i/bin:",
+   "bin/libggml-base.so.1.2.0",
+   "/usr/lib64/libomp.so",
+   "/usr/lib64/libpthread.a"
+  ],
+  "headers": {
+   "work-matvec.h": "5bf54244d85f84d55d316d7c5c4ca7b941f123b08b600dc9865e092fc3307326",
+   "work-columns.h": "9a98d0e054470b8247dc825b20e5daeb5044648cfecee24f2108783f960b9497",
+   "work-quad.h": "3e1c4374a6bf72d04d0f3d1593c1dcfad89f2120b13b369ad6ed53cd90ee0969",
+   "work-routed.h": "42ea36323c85cd311aa588e27e6bd67b33abbe4c46cb31008a0497a989f91577",
+   "work-gqa.h": "4b598d7b4dcedbf37cf90edb2d7d628bad39684185ab29ed3d80245fff71f8b5"
+  },
+  "cpu": "464775a1456ee11b25c4b2c9a8d31c6124d7130cb27b03c8988c84283eeffb89",
+  "shipped_cpu": "97b883f4c3ace3a6e15f0d34da18e55347bc497a970cc1aade32a466894e95bd"
+ },
+ "command": [
+  "clang",
+  "-std=gnu11",
+  "-O3",
+  "-Wall",
+  "-Wextra",
+  "-Werror",
+  "-fopenmp=libomp",
+  "-march=armv8.2-a+dotprod+fp16",
+  "-I/home/dave/a3i/build-src/ggml/include",
+  "-I/home/dave/a3i/build-src/ggml/src",
+  "/home/dave/a3i/lab/workops.c",
+  "-o",
+  "/home/dave/a3i/lab/results/.progress-work/asahi-1220/routed-cpu/workops",
+  "-L/home/dave/a3i/lab/llama-paced/bin",
+  "-l:libggml-cpu-armv8.2_2.so",
+  "-lggml-base",
+  "-ldl"
+ ],
+ "source": "69434014fbdb5307c095986c05882f1b5c73d8b1019e7c87bcdb81ee1a1afc5f",
+ "checker": "f0f9ff2f336851d2484dfdd440aa321893277434174694c333d51e200c92d2cc",
+ "serial_columns": true,
+ "attention": true,
+ "min_available_gib": 52.19,
+ "peak_swap_mib": 83.7,
+ "conditions": {
+  "release": {
+   "seconds": 2.240710293997836,
+   "child_cores": 5.826234669858935,
+   "other_cores": 0.5333558752335323
+  },
+  "candidate": {
+   "seconds": 2.183554533003189,
+   "child_cores": 5.813475142542483,
+   "other_cores": 0.6118280903025587
+  },
+  "1-quartet": {
+   "seconds": 0.20586018200265244,
+   "child_cores": 6.079286376924871,
+   "other_cores": 0.6728693167685319,
+   "cpus": [
+    9,
+    5,
+    7,
+    4,
+    3,
+    8
+   ]
+  },
+  "1-routed": {
+   "seconds": 0.17712650800240226,
+   "child_cores": 5.8805145076640635,
+   "other_cores": 0.3297360775380015,
+   "cpus": [
+    9,
+    0,
+    5,
+    7,
+    4,
+    2
+   ]
+  },
+  "2-routed": {
+   "seconds": 0.17169874400133267,
+   "child_cores": 5.882768717237453,
+   "other_cores": 0.3490765197823351,
+   "cpus": [
+    6,
+    3,
+    7,
+    5,
+    9,
+    4
+   ]
+  },
+  "2-quartet": {
+   "seconds": 0.19971924299898092,
+   "child_cores": 5.90254590543392,
+   "other_cores": 0.15595893277050404,
+   "cpus": [
+    6,
+    5,
+    7,
+    3,
+    9,
+    4
+   ]
+  },
+  "3-quartet": {
+   "seconds": 0.20605351800622884,
+   "child_cores": 5.876342280957302,
+   "other_cores": 0.23857394178452124,
+   "cpus": [
+    6,
+    8,
+    7,
+    4,
+    9,
+    3
+   ]
+  },
+  "3-routed": {
+   "seconds": 0.2854617590055568,
+   "child_cores": 5.106319687365288,
+   "other_cores": 0.7438509478555837,
+   "cpus": [
+    8,
+    6,
+    6,
+    6,
+    6,
+    8
+   ]
+  }
+ },
+ "matches": 1089229,
+ "reference": "1913cd916b88f96801e2ec22323bbeae22b06f6687a1af4b4ad25e8c78fe2556",
+ "rounds": [
+  {
+   "quartet": {
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 18874368,
+     "us": 214.6954,
+     "GBs": 87.912
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 23068672,
+     "us": 274.0246,
+     "GBs": 84.185
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 23068672,
+     "us": 390.3626,
+     "GBs": 59.096
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 27525120,
+     "us": 385.8234,
+     "GBs": 71.341
+    }
+   },
+   "routed": {
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 18874368,
+     "us": 199.4357,
+     "GBs": 94.639
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 23068672,
+     "us": 230.5406,
+     "GBs": 100.063
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 23068672,
+     "us": 276.5306,
+     "GBs": 83.422
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 27525120,
+     "us": 271.3427,
+     "GBs": 101.44
+    }
+   }
+  },
+  {
+   "routed": {
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 18874368,
+     "us": 183.1625,
+     "GBs": 103.047
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 23068672,
+     "us": 206.5903,
+     "GBs": 111.664
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 23068672,
+     "us": 269.2697,
+     "GBs": 85.671
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 27525120,
+     "us": 257.6941,
+     "GBs": 106.813
+    }
+   },
+   "quartet": {
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 18874368,
+     "us": 214.5934,
+     "GBs": 87.954
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 23068672,
+     "us": 253.8473,
+     "GBs": 90.876
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 23068672,
+     "us": 349.1169,
+     "GBs": 66.077
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 27525120,
+     "us": 391.8231,
+     "GBs": 70.249
+    }
+   }
+  },
+  {
+   "quartet": {
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 18874368,
+     "us": 221.7527,
+     "GBs": 85.114
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 23068672,
+     "us": 259.9246,
+     "GBs": 88.751
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 23068672,
+     "us": 368.8458,
+     "GBs": 62.543
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 27525120,
+     "us": 419.6719,
+     "GBs": 65.587
+    }
+   },
+   "routed": {
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 18874368,
+     "us": 1112.8011,
+     "GBs": 16.961
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 23068672,
+     "us": 357.0823,
+     "GBs": 64.603
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 23068672,
+     "us": 278.1722,
+     "GBs": 82.929
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 27525120,
+     "us": 273.5857,
+     "GBs": 100.609
+    }
+   }
+  }
+ ],
+ "routes": {
+  "label": "qwen-decode",
+  "cases": 96,
+  "sha256": "8fa576df7c8f3cfa9a17e2f748b81bcced5702beb587f96a773406a2fb233344",
+  "hits": {
+   "('q4_K', 2048, 512)": {
+    "1": 1400,
+    "4": 95,
+    "3": 162,
+    "2": 403
+   },
+   "('q5_K', 2048, 512)": {
+    "4": 110,
+    "3": 165,
+    "2": 431,
+    "1": 1275
+   },
+   "('q5_K', 512, 2048)": {
+    "1": 1401,
+    "4": 93,
+    "2": 411,
+    "3": 159
+   },
+   "('q6_K', 512, 2048)": {
+    "4": 156,
+    "1": 1031,
+    "2": 413,
+    "3": 197
+   }
+  }
+ },
+ "control": {
+  "patch": {
+   "work-team.patch": "0fbbbd0384cd3ddeee6635ccf9027cda72ede0ae5f550a78d5c990e7f2564c79",
+   "work-columns.patch": "a6c99d85895f99d4a86ce67ea06b35035190c615b49a66369ff24e0cd8c058ea",
+   "work-attention.patch": "ce6e5acc811e65311a21a44d57190d941f652c5116c119e73a76d5a221678da0",
+   "work-gqa.patch": "c7e3782287a7452a1a048d31002ebb72273ea9d89618934283fa118bf8238573",
+   "work-quad.patch": "5347fdccea07a4411740faeb7cac151d3eb3cfaa6a12514f3066bf7839cabd88"
+  },
+  "commands": [
+   [
+    "/usr/lib64/ccache/clang",
+    "-DGGML_BACKEND_BUILD",
+    "-DGGML_BACKEND_DL",
+    "-DGGML_BACKEND_SHARED",
+    "-DGGML_SCHED_MAX_COPIES=4",
+    "-DGGML_SHARED",
+    "-DGGML_USE_CPU_REPACK",
+    "-DGGML_USE_DOTPROD",
+    "-DGGML_USE_FP16_VECTOR_ARITHMETIC",
+    "-DGGML_USE_LLAMAFILE",
+    "-DGGML_USE_OPENMP",
+    "-D_GNU_SOURCE",
+    "-D_XOPEN_SOURCE=600",
+    "-Dggml_cpu_armv8_2_2_EXPORTS",
+    "-I/home/dave/checkouts/a3i-arm-quartet/ggml/src/..",
+    "-I/home/dave/checkouts/a3i-arm-quartet/ggml/src/.",
+    "-I/home/dave/checkouts/a3i-arm-quartet/ggml/src/ggml-cpu",
+    "-I/home/dave/checkouts/a3i-arm-quartet/ggml/src/../include",
+    "-O3",
+    "-DNDEBUG",
+    "-std=gnu11",
+    "-fPIC",
+    "-Xclang",
+    "-fno-pch-timestamp",
+    "-Wshadow",
+    "-Wstrict-prototypes",
+    "-Wpointer-arith",
+    "-Wmissing-prototypes",
+    "-Werror=implicit-int",
+    "-Werror=implicit-function-declaration",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wcast-qual",
+    "-Wno-unused-function",
+    "-Wunreachable-code-break",
+    "-Wunreachable-code-return",
+    "-Wdouble-promotion",
+    "-march=armv8.2-a+dotprod+fp16",
+    "-fopenmp=libomp",
+    "-o",
+    "/home/dave/a3i/deps/work/quartet/8.o",
+    "-c",
+    "/home/dave/checkouts/a3i-arm-quartet/ggml/src/ggml-cpu/ggml-cpu.c",
+    "-I/home/dave/a3i/lab",
+    "-ffile-prefix-map=/home/dave/checkouts/a3i-arm-quartet=/home/dave/a3i/build-src"
+   ],
+   [
+    "/usr/lib64/ccache/clang++",
+    "-DGGML_BACKEND_BUILD",
+    "-DGGML_BACKEND_DL",
+    "-DGGML_BACKEND_SHARED",
+    "-DGGML_SCHED_MAX_COPIES=4",
+    "-DGGML_SHARED",
+    "-DGGML_USE_CPU_REPACK",
+    "-DGGML_USE_DOTPROD",
+    "-DGGML_USE_FP16_VECTOR_ARITHMETIC",
+    "-DGGML_USE_LLAMAFILE",
+    "-DGGML_USE_OPENMP",
+    "-D_GNU_SOURCE",
+    "-D_XOPEN_SOURCE=600",
+    "-Dggml_cpu_armv8_2_2_EXPORTS",
+    "-I/home/dave/checkouts/a3i-arm-quartet/ggml/src/..",
+    "-I/home/dave/checkouts/a3i-arm-quartet/ggml/src/.",
+    "-I/home/dave/checkouts/a3i-arm-quartet/ggml/src/ggml-cpu",
+    "-I/home/dave/checkouts/a3i-arm-quartet/ggml/src/../include",
+    "-O3",
+    "-DNDEBUG",
+    "-std=gnu++17",
+    "-fPIC",
+    "-Xclang",
+    "-fno-pch-timestamp",
+    "-Wmissing-declarations",
+    "-Wmissing-noreturn",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wcast-qual",
+    "-Wno-unused-function",
+    "-Wunreachable-code-break",
+    "-Wunreachable-code-return",
+    "-Wmissing-prototypes",
+    "-Wextra-semi",
+    "-march=armv8.2-a+dotprod+fp16",
+    "-fopenmp=libomp",
+    "-o",
+    "/home/dave/a3i/deps/work/quartet/21.o",
+    "-c",
+    "/home/dave/checkouts/a3i-arm-quartet/ggml/src/ggml-cpu/ops.cpp",
+    "-I/home/dave/a3i/lab",
+    "-ffile-prefix-map=/home/dave/checkouts/a3i-arm-quartet=/home/dave/a3i/build-src"
+   ]
+  ],
+  "sources": {
+   "ggml/src/ggml-cpu/ggml-cpu.c": [
+    "5e39049e8f0c104f274f0a85ca8d5eab04f0ebc5afebfff3f28ccb5b711de8ed",
+    "1e861f33d7d19b34848ef979b8f2a215979316d59acfd0119abbbca3e1c009e3"
+   ],
+   "ggml/src/ggml-cpu/ops.cpp": [
+    "7df8c8fe58afd7344a20c83a77e911afb9b81ffd1bcb028ba2f68d0867c30d03",
+    "8bd16bc7ad9c3d72fc9b3a78ca669ae108e5e99df388a5767b1277c8390a6c8a"
+   ]
+  },
+  "link": [
+   "/usr/lib64/ccache/clang++",
+   "-fPIC",
+   "-O3",
+   "-DNDEBUG",
+   "-shared",
+   "-o",
+   "/home/dave/a3i/deps/work/quartet/bin/libggml-cpu-armv8.2_2.so",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2-feats.dir/ggml-cpu/arch/arm/cpu-feats.cpp.o",
+   "/home/dave/a3i/deps/work/quartet/8.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/ggml-cpu.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/repack.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/hbm.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/quants.c.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/traits.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/amx/amx.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/amx/mmq.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/tiled/tiled.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/tiled/tiled-kernel.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/binary-ops.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/unary-ops.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/vec.cpp.o",
+   "/home/dave/a3i/deps/work/quartet/21.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/llamafile/sgemm.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/arch/arm/quants.c.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/arch/arm/repack.cpp.o",
+   "-Wl,-rpath,/home/dave/a3i/build-a3i/bin:",
+   "bin/libggml-base.so.1.2.0",
+   "/usr/lib64/libomp.so",
+   "/usr/lib64/libpthread.a"
+  ],
+  "headers": {
+   "work-matvec.h": "5bf54244d85f84d55d316d7c5c4ca7b941f123b08b600dc9865e092fc3307326",
+   "work-columns.h": "9a98d0e054470b8247dc825b20e5daeb5044648cfecee24f2108783f960b9497",
+   "work-quad.h": "3e1c4374a6bf72d04d0f3d1593c1dcfad89f2120b13b369ad6ed53cd90ee0969",
+   "work-gqa.h": "4b598d7b4dcedbf37cf90edb2d7d628bad39684185ab29ed3d80245fff71f8b5"
+  },
+  "cpu": "80e858dc0d6dedc8c360e2e08816989d2c977342deb05f3a51bd09eda77c7086",
+  "shipped_cpu": "97b883f4c3ace3a6e15f0d34da18e55347bc497a970cc1aade32a466894e95bd"
+ },
+ "medians": {
+  "q4_K 2048x512 top=8": [
+   214.6954,
+   199.4357
+  ],
+  "q5_K 2048x512 top=8": [
+   259.9246,
+   230.5406
+  ],
+  "q5_K 512x2048 top=8": [
+   368.8458,
+   276.5306
+  ],
+  "q6_K 512x2048 top=8": [
+   391.8231,
+   271.3427
+  ]
+ },
+ "after": {
+  "available_gib": 52.36,
+  "swap_mib": 83.7
+ },
+ "end_boot": {
+  "boot_s": 45358,
+  "suspended_s": 3853,
+  "suspends": 3,
+  "gpu_halts": 0,
+  "oom_kills": 0
+ },
+ "end_timeouts": 0,
+ "end": "2026-12-20T05:02:02-0500",
+ "power_mean": {
+  "Total System Power": 42.92,
+  "AC Input Power": 43.87,
+  "3.8 V Rail Power": 9.9,
+  "Heatpipe Power": 30.0,
+  "Fan 1 rpm": 5784.11,
+  "Fan 2 rpm": 6244.96,
+  "NAND Flash Temperature C": 36.98,
+  "Battery Hotspot C": 30.5,
+  "Charge Regulator Temp C": 50.89,
+  "WiFi/BT Module Temp C": 57.26,
+  "Backlight apple-panel-bl %": 35.2,
+  "samples": 28
+ },
+ "other_cpu_cores": 0.7,
+ "state": "passed",
+ "label": "routed-cpu"
+}

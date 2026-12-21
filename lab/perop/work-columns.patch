@@ -1,0 +1,64 @@
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1193,6 +1193,9 @@
+ 
+ // ggml_compute_forward_mul_mat
+ 
++#include "work-matvec.h"
++#include "work-columns.h"
++
+ static void ggml_compute_forward_mul_mat_one_chunk(
+     const struct ggml_compute_params * params,
+     struct ggml_tensor * dst,
+@@ -1226,6 +1229,33 @@
+ 
+     const void * wdata = (src1->type == vec_dot_type) ? src1->data : params->wdata;
+     const size_t row_size = ggml_row_size(vec_dot_type, ne10);
++#ifdef A3I_MATVEC
++    const size_t step = src1->type == vec_dot_type ? nb11 : row_size;
++    const char * x = (const char *) src0->data;
++    if (!params->use_ref && type == GGML_TYPE_BF16 && ne00 % 4 == 0 && ne12 == 1 && ne13 == 1 &&
++            (ne11 == 1 || a3i_columns(params, dst))) {
++        for (int64_t c = ir1_start; c < ir1_end; ++c) {
++            const char * y = (const char *) wdata + c*step;
++            float * out = (float *) ((char *) dst->data + c*nb1);
++            int64_t r = ir0_start;
++            for (; r + 8 <= ir0_end; r += 8) {
++                a3i_bf16_eight(ne00, out + r, x + r*nb01, nb01, y);
++            }
++            for (; r < ir0_end; ++r) {
++                vec_dot(ne00, out + r, 0, x + r*nb01, 0, y, 0, 1);
++            }
++        }
++        return;
++    }
++    if (type == GGML_TYPE_Q8_0 && ne00 % (2*QK8_0) == 0 && a3i_columns(params, dst) &&
++            ir1_start == 0 && ir1_end == ne11) {
++        switch (ne11) {
++            case 2: a3i_q8_columns(2, ne00/QK8_0, x, nb01, wdata, step, dst->data, nb1, ir0_start, ir0_end); return;
++            case 3: a3i_q8_columns(3, ne00/QK8_0, x, nb01, wdata, step, dst->data, nb1, ir0_start, ir0_end); return;
++            case 4: a3i_q8_columns(4, ne00/QK8_0, x, nb01, wdata, step, dst->data, nb1, ir0_start, ir0_end); return;
++        }
++    }
++#endif
+ 
+     assert(ne12 % ne02 == 0);
+     assert(ne13 % ne03 == 0);
+@@ -1395,7 +1425,7 @@
+ 
+     const bool src1_cont = ggml_is_contiguous(src1);
+ 
+-    if (!params->use_ref && src1_cont) {
++    if (!params->use_ref && src1_cont && !a3i_columns(params, dst)) {
+         for (int64_t i13 = 0; i13 < ne13; i13++)
+             for (int64_t i12 = 0; i12 < ne12; i12++)
+                 if (!llamafile_sgemm(params,
+@@ -1473,7 +1503,7 @@
+     ggml_barrier(params->threadpool);
+ 
+ #if GGML_USE_LLAMAFILE
+-    if (!params->use_ref && src1->type != vec_dot_type) {
++    if (!params->use_ref && src1->type != vec_dot_type && !a3i_columns(params, dst)) {
+         const void* wdata = (src1->type == vec_dot_type) ? src1->data : params->wdata;
+         const size_t row_size = ggml_row_size(vec_dot_type, ne10);
+ 

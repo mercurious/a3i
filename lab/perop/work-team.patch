@@ -1,0 +1,51 @@
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -511,6 +511,11 @@
+     uint32_t     poll;        // Polling level (0 - no polling)
+ 
+     enum ggml_status ec;
++#if defined(GGML_USE_OPENMP) && defined(__aarch64__) && defined(__linux__)
++    // One writer per Apple Silicon cache line. Reset before publishing the
++    // actual team size, never while a previous graph is still executing.
++    struct { atomic_uint epoch; unsigned char pad[128 - sizeof(atomic_uint)]; } arrival[6];
++#endif
+ };
+ 
+ // Per-thread state
+@@ -589,6 +594,22 @@
+     }
+ 
+ #ifdef GGML_USE_OPENMP
++#if defined(__aarch64__) && defined(__linux__)
++    if (n_threads == 6) {
++        const int me = omp_get_thread_num();
++        const unsigned last = atomic_load_explicit(&tp->arrival[me].epoch, memory_order_relaxed);
++        atomic_store_explicit(&tp->arrival[me].epoch, last + 1, memory_order_release);
++        // The last rendezvous observed every peer at least at `last`.
++        // A fast peer may already have announced the NEXT one, but can
++        // never lap us: its release must be seen by all six before exit.
++        for (int i = 0; i < 6; ++i) {
++            while (atomic_load_explicit(&tp->arrival[i].epoch, memory_order_acquire) == last) {
++                ggml_thread_cpu_relax();
++            }
++        }
++        return;
++    }
++#endif
+     #pragma omp barrier
+ #else
+     int n_passed = atomic_load_explicit(&tp->n_barrier_passed, memory_order_relaxed);
+@@ -3581,6 +3602,13 @@
+             {
+                 // update the number of threads from the actual number of threads that we got from OpenMP
+                 n_threads = omp_get_num_threads();
++#if defined(__aarch64__) && defined(__linux__)
++                if (n_threads == 6) {
++                    for (int i = 0; i < 6; ++i) {
++                        atomic_init(&threadpool->arrival[i].epoch, 0);
++                    }
++                }
++#endif
+                 atomic_store_explicit(&threadpool->n_graph, n_threads, memory_order_relaxed);
+             }
+ 

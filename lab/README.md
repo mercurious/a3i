@@ -332,6 +332,19 @@ that a measurement, completion, approval or hardware identity is genuine.
 A digest detects drift, not authorship. A reproducible exported win is not
 authorization to change a machine or a default (../DOSSIER.md §14.6).
 
+[Qwen4 at work on Asahi](../DOSSIER.md#15-qwen4-at-work-on-asahi)
+uses the shared dashboard, private router and fresh bubblewrap namespaces.
+The six agent cases are local lab work, not an installed service. Reopen
+the retained observation without running a model: `cd lab && python3
+console.py --work asahi-1220` at `http://127.0.0.1:18737/` if it isn't
+already open. `/?bench` is the ordinary bench view.
+
+The optional `flint` key uses [Unsloth's pinned UD-Q4_K_XL](https://huggingface.co/unsloth/flint-v1.1-GGUF/blob/3a53d35c54c9cc25c24d535df4d262e10ab04b33/flint-v1.1-UD-Q4_K_XL.gguf)
+under `~/models/flint-v1.1-GGUF/`. Use `parity.register("flint")` before
+`parity.check_files("flint")` in the private runner. `bench.py tune flint`
+starts hybrid by default; it does not run the agent trials. Flint is not
+part of the default cold regression or an installed-service test.
+
 ## Build
 
 ```sh
@@ -1065,6 +1078,221 @@ and write access to `/dev/uinput`.
 
 Wingsuit private image admission: [supervised procedure](../wingsuit/README.md#supervised-acceptance-only).
 Use the public screenshot, not a live desktop (../DOSSIER.md §4.118).
+### Private Pi work (§15)
+
+12-20 handback: [results and decision](../DOSSIER.md#155-handback-2026-12-20).
+`asahi-1220` is **closed**. The [local comparison](http://127.0.0.1:18737/?run=qwen-studio-tail&compare=flint-studio)
+opens the two creative revisits. Earlier attempts, the six original tasks
+and the private performance comparisons remain selectable. Restart review
+only with `python3 console.py --work asahi-1220` and `python3 viewer.py asahi-1220`
+if needed. No permission to start new trials carries over.
+
+**Review does not authorize a run.** The machine that ran a session keeps
+the texts, workspace snapshots, private server and Pi logs, and assessments
+in `results/.progress-work/SESSION/` (owner only, not versioned). The
+dashboard takes `?run=LABEL&compare=LABEL` or follows new trials. Select
+a row to hold the view. Scroll the timeline to stop following text. The
+comparison, assessment, stop and pause controls are outside the boxes.
+Images are inert PNGs; don't open a generated HTML file in a host browser.
+For interactive inspection, `python3 viewer.py SESSION` serves the
+receiver at `http://127.0.0.1:18739/`. Open **Explore in an isolated
+browser** beside the trial assessment. The receiver checks the frozen
+digest and starts a new software Chrome only on demand, between trials.
+Drag, wheel and letter keys go in, rendered pixels come out. It stops
+on close, loss of the viewer, new inference or after three minutes. Its
+frame rate is not a desktop measurement. Without the web receiver use
+`python3 scene.py preview results/.progress-work/SESSION/LABEL/final NEW_OUT`
+with `drag X Y TO_X TO_Y`, `key r` and `shot` to save stills. No host
+display, GPU device or outside network is given to the page.
+`scene.py check BUNDLE NEW_OUT` runs the controlled checks.
+
+On this Linux host a session is named once (`python3 progress.py work
+new SESSION UTC_CUTOFF`, an ISO timestamp, **before** the handback
+reserve). Start `console.py --work SESSION` in place of a plain lab
+console, without restarting either installed unit. Open both dashboards
+in Tern, Reduce Motion on. `python3 progress.py work SESSION status`
+shows the current ID. `pause RUN` blocks the next admission, `resume RUN`
+opens it, `stop RUN` cancels that trial, `end RUN` also cancels pending
+work, `finish -` closes a drained session. Use `-` between trials. These
+are suffixes after `python3 progress.py work SESSION`. Use `note TEXT`
+for a decision. Labels are single-use. No auto-retry. No installed worker
+is unloaded by this runner. Confirm the installed router is idle and
+empty first; new installed activity stops the private run.
+
+After separate approval, from `lab/`, with a fresh session, the checks
+are `python3 workcheck.py SESSION LABEL cancel` (stop it from the page),
+then `inputs`, `scenes` and `feedback`, each with a new label. The latter
+runs the model-facing `scene-check` through the private socket and proves
+a stale self-check cannot pass. `python3 atwork.py SESSION LABEL MODEL
+witness` for `qwen4` and `flint` precedes their cases. Watch the tool
+arguments during generation and reload before accepting the witness.
+Replace `witness` by `devops`, `coding` or `creative` in `workplan.TRIALS`
+order. The task clock excludes load and independent verification. The
+Pi release is mounted read-only; `pi-box` is the lab adaptation, **not**
+the personal launcher. Only the selected model's discovery and streamed
+chat go through 18738 to 18735; port 8088 in the box is private loopback.
+No personal Pi state is used. Executed code and reviewers run in separate
+offline boxes. `result.json` has timings and grades, not a conversation.
+`workloads/` separates the seed files from the independent checks.
+`python3 workreview.py SESSION LABEL` joins the executed tool receipts
+to the frozen submission and retains the diff or scene archive.
+`python3 workresults.py SESSION` summarizes completed and incomplete
+trials by mode, including observed depth ranges. `--publish` adds the
+receipts and matched comparisons to finished runs in the private console.
+Select a task name to put its two timelines side by side. **Generation
+comparisons** links the two original-code answers of each pair. A trial
+can run out of time even when its last saved revision passes the independent
+checks. Publication doesn't change the owner's verdict or notes.
+`stream_bytes` uses the recorded Pi deltas and final replacements, not a
+token estimate. `last_observed_context` can include the unfinished turn;
+`depth` and the quoted rates use only completed, timed requests.
+
+For §4.134 use `--build team --focused` on `atwork.py ... witness`
+and then `creative`, separately for both models. Require the corresponding
+CPU and per-model greedy proofs first. The focused witness must report
+the actual missing module from an offline browser. The subsequent creative
+workspace starts empty. Pi gets `read`, `edit`, `write` and `scene-check`
+instead of a shell. The extension's only command is the same isolated browser
+client. No generated HTML or JavaScript is served by `console.py` or `viewer.py`.
+
+Only if a focused model's **own outstanding** scene check was blocked
+by the lab browser, re-prove the browser and feedback before continuing.
+`--continue-browser INTERRUPTED_LABEL` under a fresh label restores that
+agent's frozen files, messages and failed tool receipt, not another brief.
+It checks the old request prefix and the outstanding tool ID before sending.
+One continuation, original deadline including downtime. No continuation
+of an owner stop, a timeout, an ordinary test failure or a completed trial.
+The two parts link to each other in the console.
+**Full assignment and rate by depth** shows the two-part clock,
+including downtime; the timeline itself keeps the segment's own times.
+For other cases, **Generation by occupied context** counts whole timed
+replies; crossings stay together. A reader can keep an assessment after
+the session closes. The closed laboratory refreshes owner notes at a
+lower rate; selecting a trial still fetches it immediately.
+
+For §4.150, `atwork.py SESSION LABEL MODEL witness --command-history`
+with the respective qualified build, then the same options for `coding`.
+Use `--build shortlist --proposals 3` for Qwen4, `--build quartet` for
+Flint. The counter appends a fact to a real tool result from the third
+identical consecutive command. All calls still execute. The 160-request
+limit and the task deadline both freeze work for independent review.
+
+### Private generation comparison
+
+`workplan.py` freezes the sampler, widget body and original scheduling
+task. `python3 workbench.py SESSION LABEL qwen4 pair --pair ID` uses a
+fresh worker, first the private widget reproduction and then a complete
+new answer with Chrome scrolling. Match `ID` with `--build NAME` for
+the other arm. Use three distinct IDs in AB, BA, AB order. The first
+arm records the timestamp in a pair; verify equal request bytes.
+The governor's server rate and total generation ms / all delivered
+tokens use different denominators. `workloads/checks/schedule.py` runs
+only inside a separate offline box.
+
+`python3 workbuild.py NAME PATCH...` takes `perop/work-PATCH.patch`
+over the shipped `build-src` in a temporary ovnfs. Needs the corresponding
+`build-a3i` with its generated commands and objects. Require an exact
+relink of the original CPU library first. The new module and the same
+server and other libraries go to `../deps/work/NAME/bin/`, never the
+installed directory. `python3 workops.py SESSION LABEL NAME [--stream|--clusters]`
+compares the graphs bitwise before any streaming microbenchmark. Then
+`python3 workbench.py SESSION LABEL qwen4 greedy` on the shipped arm
+and `--build NAME --reference SHIPPED_LABEL` on the candidate. Keep
+all the checks and both dashboards in the approved session.
+
+For §4.128, `workbuild.py ordered ordered`, then `workops.py SESSION
+LABEL ordered --clusters` to compare 4+2 with 3+3 on the same CPU
+library. On this M1 Max only, `--build ordered --balanced` in both the
+greedy check and candidate requests adds strict 3+3 placement to
+the private hybrid preset, checked on the loaded threads. Without
+`--balanced` the preset is unchanged. The control never gets the flag.
+
+`python3 workwidth.py SESSION LABEL CANDIDATE_GREEDY_LABEL` uses the
+same approved libraries, prefix IDs and last checkpoint boundary from
+a matched greedy check. Restore a fixed continuation with all logits at
+1, 2, 3, 4, 8 and 16 positions. A native diagnostic as in `b8.py`,
+**not** a throughput measurement. Verify placements separately from timing.
+For §4.133, use `workbuild.py columns team columns` and run `workops.py
+SESSION LABEL columns --columns` against standalone serial rows before
+the greedy check. Append `--locate WIDTH_LABEL` to `workwidth.py` for
+the first-token activation comparison, or `--rollback WIDTH_LABEL` for
+serialized, live and serial continuations. Use the corresponding completed
+width run and greedy proof for each build.
+
+§4.136: `workbuild.py mixed-kv team columns attention gqa` and
+`workops.py SESSION LABEL mixed-kv --gqa` include the serial attention
+oracle. `--attention` checks without timings. Require greedy agreement,
+`workwidth.py ... --boundary` (the next 32 positions in the same greedy
+trajectory, then compare over 256), the width run and `--rollback`.
+`workbuild.py mixed --verifier mixed-kv` relinks only libllama on top of
+that exact module. `--build mixed --proposals 2` in `workbench.py` requires
+all these proofs; start with `greedy --reference SHIPPED_LABEL` before
+`pair`. This is a separate Qwen4-only lab configuration, not an option
+for the installed service.
+`python3 workcycles.py SESSION LABEL ...` reconciles the private worker's
+cumulative draft counters to each governor response. `cycles.json` includes
+the entire generation interval and any time outside it and prompt evaluation.
+For §4.139, `workbuild.py quartet team columns attention gqa quad`,
+`workops.py SESSION LABEL quartet --quad mixed-kv` against the checked
+parent. Greedy, boundary and width checks as above, `--rollback3` for
+the additional position, then `workbuild.py packed --verifier3 quartet`.
+The greedy command and paired runs use `--build packed --proposals 3`.
+Both proposal counts also require a new verified greedy result before
+`atwork.py` accepts the corresponding worker.
+
+`python3 workbench.py SESSION LABEL qwen4 cache --build packed --proposals 3 --reference SHIPPED_GREEDY`
+checks every ID on a cold request, the immediate return and a fresh
+worker after the private governor saves and restores a temporary disk
+slot. `python3 workframes.py SESSION LABEL packed 3 VERIFIED_CODE_LABEL`
+is a separate 512-token prefix diagnostic with Chrome, the B7 cycle
+client and read-only per-thread scheduler counters. Never add it to
+a throughput pair. Keep `frames.gz`, `cycles.gz` and `scheduler.tsv.gz`
+together: monotonic ns before the reads, then CPU ns, runnable wait ns,
+schedule count for each `schedule.names` entry in order, then ns after.
+Neither client send nor a scheduler sample supplies a compositor deadline.
+§4.153 used `shortlist 3` instead of `packed 3` with its own complete
+matched answer. `--background` changes only the private server's CPU
+weight (nice +10) at launch. Retained for diagnosis, not a recommendation.
+
+For the §4.144 rejected policy use `workbuild.py adaptive --policy packed`
+and qualify `adaptive` with its own three-proposal greedy run first.
+`workpolicy.py SESSION LABEL SHIPPED_GREEDY` collects the prose control.
+Append `BUILD PROSE_CONTROL` for the same two requests on `packed` and
+`adaptive`. No agent input or cached text. The worker's changes of policy
+and native counts are separate from the delivered-token timing.
+
+For §4.125, `workbuild.py trace trace`, the same CPU check, then
+`workbench.py SESSION LABEL qwen4 profile --build trace --reference
+SHIPPED_LABEL` with §4.69's `../deps/b7/cycle/frames` present.
+`python3 worktrace.py SESSION LABEL` checks the graph and worker times,
+archives the marks as `decode.bin.gz` and computes `profile.json`. The
+presentation join is private to this diagnostic, not in either timed arm.
+
+§4.145: `workbuild.py tally team columns attention gqa quad tally`.
+Repeat the §4.139 CPU (`--attention` for checks only), greedy, boundary,
+width and rollback3 proofs on this instrumented CPU. `workbuild.py observed
+--verifier3 tally`, `workbench.py SESSION LABEL qwen4 profile --build observed
+--proposals 3 --reference SHIPPED_GREEDY`, `worktally.py SESSION LABEL`.
+Keep `passes.bin.gz` and `breakdown.json` with `cycles.json`; the observed
+build is barred from timed pairs.
+
+§4.146: `workbuild.py shortlist --head quartet` selects three proposals
+and the two-range proposal graph on the existing verified CPU. Require
+`workops.py SESSION LABEL quartet --head` before the `shortlist` greedy
+check with `--proposals 3`. Use `workpolicy.py` for the cold prose and
+request reset and `workbench.py` for complete pairs.
+
+§4.148: `workbuild.py routed team columns attention gqa quad routed`
+and `workops.py SESSION LABEL routed --routed quartet DECODE_PROFILE`.
+Only the recorded expert ids are replayed; not the answer or its weights.
+The reference must be the completed §4.125 profile. The checker includes
+two to four selected hits, repeated slots, omissions and scale application.
+The full check in §4.149 uses the same greedy, boundary, widths,
+`--rollback3` and `--head` steps with the `routed` CPU. `workbuild.py
+joint --head routed` combines it with the smaller proposal graph. This
+combination did not meet the four-position cutoff for application testing.
+
+### Workloads and gates
 
 ```sh
 python3 run.py synthetic        # job length, priority, queue depth, crude duty cycles
@@ -1456,6 +1684,40 @@ says where.
 | `results/b7/local-{agreement,screen,third}/` | 12-20 12:06–12:19 | `../DOSSIER.md` §4.115. AC, 0.24–1.32 other cores. Decline optional weight offload on the selected short graphs, one CPU split each. 32/32 correct, faster than control, desktop still missed. |
 | `results/bench/2026-12-20-local*` | 12-20 12:19–12:36 | `../DOSSIER.md` §4.116. AC, 0.47–1.03 other cores, 18 uncached requests through the private router. Three models, three rounds, clean and scrolling; no installed block. All missed desktop. |
 | `results/b7/{continuity-eject,dec20-session}/`, `local-agreement/dense.log` | 12-20 11:15–12:39 | `../DOSSIER.md` §4.117. AC. Private Qwen4 return via the launcher, 3.18 cores including the launcher and its children. Original dense outputs, session and safety record. No installed inference. |
+| `results/work/asahi-1220/{stop-proof,pinned-inputs,chrome-proof,feedback-proof,qwen-proof,qwen-wire,flint-wire}/` | 12-19 23:07–23:22 | §4.122: real cancellation and recovery, pinned files, empty catalog failure before inference, both Pi witnesses. Chrome calibration PNGs and console reports including a stale check. |
+| `results/work/asahi-1220/{qwen,flint}-devops/` | 12-19 23:23–23:32 | §4.123: Harbor. Both diagnosed, repaired and independently passed. AC, 1.18 / 1.34 other cores. Worst 75.2 / 75.1 FPS. |
+| `results/work/asahi-1220/{flint,qwen}-coding/` | 12-19 23:33–12-20 00:16 | §4.124: Relay. AC, 1.33 / 1.10 other cores. Two 20 min timeouts; both exact submissions passed four original and five independent checks. Flint's post-cutoff grade is in `receipts.json`. |
+| `results/work/asahi-1220/{trace-cpu,qwen-reference,qwen-greedy,qwen-decode}/` | 12-20 00:16–00:22 | §4.125. AC, 0.66–1.12 other cores over requests. Private widget and original program reference, CPU correctness, 65 matching greedy IDs, six-worker marks and real Wayland update join. |
+| `results/work/asahi-1220/{neon,direct}-cpu/` | 12-20 00:53 | §4.126. `workbuild.py neon matvec`, `workbuild.py direct matvec routes q4`, `workops.py --stream`. AC, CPU only. Each exact on 196,151 outputs; keep the BF16 direction, reject both mixed builds. |
+| `results/work/asahi-1220/{qwen,flint}-creative/` | 12-20 00:23–01:24 | §4.127. AC, Tern and gears, 1.07 / 1.18 other cores. Both timed out. No Qwen4 file, six Flint attempts, final test pattern failed camera independently. `attempt-*/`, `final/`, `receipts.json`, Flint's `scene.tar.gz`. |
+| `results/work/asahi-1220/{stream-cpu,balanced-cpu,balanced-greedy}/` | 12-20 01:24–01:27 | §4.128. AC. `workbuild.py stream stream`, `workops.py --stream`: reject prefetch. `ordered`, 4+2 versus 3+3, 196,151 exact, 65/65 greedy, verified masks. No full generation frame window. |
+| `results/work/asahi-1220/qwen-balance-{A,B}{1,2,3}/` | 12-20 01:27–01:53 | §4.129. `workbench.py pair`, release vs `--build ordered --balanced`, AB / BA / AB. AC, scrolling, 1.06–1.17 other cores. Same programs passed, 16.00 / 15.90 t/s, 95 / 103 FPS worst. No speed gain or desktop pass. |
+| `results/work/asahi-1220/{team-cpu,team-sync}/` | 12-20 01:53 | §4.130. `workbuild.py team team ordered`, `workops.py --stream`. AC. First output parsing stopped. Both matched 214,583 outputs, including repeated graphs. No pinning. |
+| `results/work/asahi-1220/team-{greedy,widths,split}/` | 12-20 01:54–01:57 | §4.131. AC. 65/65 greedy. The full 222-token prefix changed two serial winners. With the actual 218+4 split, all 16 matched. `workwidth.py`, 0.70 other cores: four changed winners at every wider batch, 97.87 ms for three positions on six workers before draft work. |
+| `results/work/asahi-1220/qwen-team-{A,B}{1,2,3}/` | 12-20 01:57–02:21 | §4.132. AC, scrolling, 1.06–1.16 other cores. AB / BA / AB, `--build team`. Identical programs and tests. Median code 15.92 → 17.55 t/s, widget 16.87 → 18.88. Worst 92.65 / 92.73 FPS. Speed only. |
+| `results/work/asahi-1220/{team-locate,columns-*}/` | 12-20 02:22–02:25 | §4.133. AC, 0.47–0.74 other cores. First differing Q8_0 product and the ordered verifier. 482,189 exact CPU outputs, all logits exact at widths 2–4 on six threads, including the alternate continuation check after discarding zero to two of three positions. |
+| `results/work/asahi-1220/{qwen-scene-wire,flint-greedy,team-flint-greedy,flint-scene-wire}/` | 12-20 02:25–02:28 | §4.134. AC, 0.73–0.91 other cores. Both Pi agents invoked the browser tool and named the missing import. Flint 65/65 on the unpinned team. No depth or desktop pass from a tool check. |
+| `results/work/asahi-1220/{flint-studio,qwen-studio,raster-proof,painted-proof,painted-feedback,qwen-studio-tail}/` | 12-20 02:28–03:21 | §4.135. AC. Direct tool on `team`, 1.07–1.57 other cores during agent work. Flint timeout without a file. Browser deadline and failed first recalibration preserved. Qwen4 continued within the same clock, two final self-checks plus fresh browser pass. Final archive and stills under `qwen-studio-tail/`. |
+| `results/work/asahi-1220/{serial-attention-cpu,shared-attention-cpu,columns-boundary,mixed-attention-cpu,mixed-greedy,mixed-boundary,mixed-widths,mixed-rollback,mtp2-greedy}/` | 12-20 02:59, 03:23–03:27 | §4.136. AC, 0.38–0.86 other cores. Keep failed half-query (`75fc8fb7ce`) and first score difference at 257. Corrected 834,445 bitwise matches; all checked scores at the cache boundary, serialized and live rollback, and 65/65 with the two-proposal head. |
+| `results/work/asahi-1220/qwen-mtp2-{A,B}{1,2,3}/` | 12-20 03:27–03:49 | §4.137. `--build mixed --proposals 2`, AC, scrolling, 1.03–1.23 other cores. AB / BA / AB. Sustained 16.01 → 23.52 t/s on the identical tested program; widget median 16.91 → 21.82 with one loss. Worst 93.34 / 102.91 FPS. Draft counts in `cycles.json`. |
+| `results/work/asahi-1220/qwen-mtp2-harbor/` | 12-20 03:50–03:53 | §4.138. AC, 1.02 other cores, 12 live hits, 17 tools. Correct repair and second restart. Verified 187.46 s; generation 22.04 t/s, worst 95.80 FPS. One case. |
+| `results/work/asahi-1220/{quartet-*,mixed-rollback3,mtp3-greedy}/` | 12-20 03:49–03:50, 03:54–03:57 | §4.139. AC, 0.54–0.76 other cores. Four-position scales, serial scores, live and serialized rejection, three-proposal greedy check. No application verdict from those. |
+| `results/work/asahi-1220/qwen-mtp3-{A,B}{1,2,3}/` | 12-20 03:57–04:19 | §4.140. AC, 1.06–1.18 other cores, scrolling. Six identical tested programs. 15.67 → 25.90 tok/s median; widget 16.93 → 18.02 with one loss. 101.6 FPS worst on candidate, 8.8% late reading. Private only. |
+| `results/work/asahi-1220/packed-cache/` | 12-20 04:19–04:20 | §4.141. AC, 1.00 other core. All 65 shipped ids cold, live and after exit and disk restore. No installed slot access. |
+| `results/work/asahi-1220/{packed-frames,packed-dispatch}/` | 12-20 04:20–04:21, 04:29–04:30 | §4.142. AC, 0.97 / 1.09 other cores, Chrome. First probe followed the stdin reader. Actual dispatch: 135/2,415 generation intervals late. 116 comparable sends all early. No compositor deadline. |
+| `results/work/asahi-1220/{quartet-flint-greedy,flint-quartet-harbor,qwen-mtp3-harbor}/` | 12-20 04:21–04:29 | §4.143. AC, 0.73–1.12 other cores. Correct second restarts on both models, Qwen4 with three proposals. 19.38 / 24.10 tok/s on different autonomous turns. |
+| `results/work/asahi-1220/{adaptive-greedy,prose-serial,prose-fixed,prose-yield}/` | 12-20 04:30–04:33 | §4.144. AC, 0.78–1.38 other cores. Draft pauses on low acceptance: 257 identical ids. One prose gain, code loss; rejected. |
+| `results/work/asahi-1220/tally-*/` | 12-20 04:33–04:36 | §4.145. AC, 0.49–0.99 other cores. CPU and rollback checks, three-proposal trace with actual route union and serial tail. No application verdict. |
+| `results/work/asahi-1220/{head-cpu,head-greedy,prose-head}/` | 12-20 04:38–04:40 | §4.146. AC, 0.69–0.92 other cores. Verified masked proposal graph and unchanged target including out-of-set ids. |
+| `results/work/asahi-1220/{qwen-head-{A,B}{1,2,3},shortlist-cache}/` | 12-20 04:40–05:01, 05:02–05:03 | §4.147. AC, 0.99–1.20 other cores. Six identical programs, 16.02 → 27.58 tok/s median; private widget 16.86 → 20.44. Worst 98.9 FPS, 8.1% late reading, no release. Cold, live and disk exact. |
+| `results/work/asahi-1220/routed-cpu/` | 12-20 05:01–05:02 | §4.148. AC, 0.70 other core. 1,089,229 exact CPU outputs. Multi-hit experts on four recorded route groups per graph, including a large loss on the third round. |
+| `results/work/asahi-1220/{routed-greedy,routed-boundary,routed-widths,routed-rollback,routed-scores,joint-greedy}/` | 12-20 05:04–05:08 | §4.149. AC, 0.43–0.84 other cores. Exact narrow target and trims. Reject: 97.71 ms at width four, not ≤90.15. |
+| `results/work/asahi-1220/{qwen,flint}-history-wire/` | 12-20 05:03–05:04 | §4.150. AC, 0.96 / 0.91 other cores. Both models executed all three calls. The third returned a repeat count, final answers correct. |
+| `results/work/asahi-1220/{qwen,flint}-count-coding/` | 12-20 05:08–05:29 | §4.151. AC, 0.98 / 1.00 other cores. Both reproduced, repaired, retested and handed back. Both passed 4 + 5 independent checks. No count triggered. Verified 166.67 / 1,027.32 s. |
+| `results/work/asahi-1220/qwen-head-harbor/` | 12-20 05:29–05:32 | §4.152. AC, 1.03 other cores. Qwen4 on the smaller proposal worker: verified at 156.53 s. 24.91 t/s on live tasks, 92.65 FPS worst. |
+| `results/work/asahi-1220/dispatch-weight-{A,B}{1,2}/` | 12-20 05:32–05:36 | §4.153. AC, 0.92–1.04 other cores. Actual 512-token prefix and two launch orders, nice 0 and +10. Comparable request time; no recovery to 118 FPS. |
+| `results/work/asahi-1220/flint-code-{A,B}1/` | 12-20 05:36–05:44 | §4.154. AC, 1.21 / 1.17 other cores. Same reasoning, no program at 4,096 on either arm. Failed pair retained, no code verdict from thinking speed. |
+| `results/work/asahi-1220/{summary,handback}.json` | 12-20 05:48 | §4.155 and §15.5. Drained, both installed PIDs unchanged. Review open, authorization spent. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

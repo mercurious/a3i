@@ -1,0 +1,47 @@
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -486,8 +486,11 @@
+ 
+ #endif
+ 
++#include "work-tally.h"
++
+ // Threadpool def
+ struct ggml_threadpool {
++    struct work_tally * tally;
+     ggml_mutex_t mutex;       // mutex for cond.var
+     ggml_cond_t  cond;        // cond.var for waiting for new work
+ 
+@@ -3355,6 +3358,7 @@
+             continue;
+         }
+ 
++        work_interval * mark = tally_begin(tp->tally, params.ith, node_n, node);
+         // TODO: move fused-op detection into ggml_graph_plan so fusion decisions are made once at planning time
+         // Try fused ops, fall back to normal compute
+         const int n_fused = ggml_cpu_try_fuse_ops(cgraph, node_n, &params, cplan);
+@@ -3363,6 +3367,7 @@
+         } else {
+             ggml_compute_forward(&params, node);
+         }
++        if (mark) mark->end = tally_now();
+ 
+         if (state->ith == 0 && cplan->abort_callback &&
+                 cplan->abort_callback(cplan->abort_callback_data)) {
+@@ -3633,6 +3638,7 @@
+         threadpool->ec               = GGML_STATUS_SUCCESS;
+     }
+ 
++    threadpool->tally = tally_open(cgraph->n_nodes, n_threads);
+ #ifdef GGML_USE_OPENMP
+     if (n_threads > 1) {
+         #pragma omp parallel num_threads(n_threads)
+@@ -3677,6 +3683,8 @@
+     ggml_graph_compute_thread(&threadpool->workers[0]);
+ #endif
+ 
++    tally_close(threadpool->tally, cgraph);
++    threadpool->tally = NULL;
+     // don't leave affinity set on the main thread
+     clear_numa_thread_affinity();
+ 

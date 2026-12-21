@@ -1,0 +1,53 @@
+--- a/reader.py
++++ b/reader.py
+@@ -2,13 +2,43 @@
+ import json
+ 
+ 
++def _parse_record(raw):
++    """Parse one complete record; return the dict, or None if unusable."""
++    try:
++        text = raw.decode('utf-8')
++    except UnicodeDecodeError:
++        return None
++    try:
++        value = json.loads(text)
++    except ValueError:
++        return None
++    if not isinstance(value, dict):
++        return None
++    return value
++
++
+ def read_records(chunks):
+     """Yield valid object records in arrival order."""
++    pending = b''
+     for chunk in chunks:
+-        for line in chunk.split(b'\n'):
+-            try:
+-                record = json.loads(line.decode('utf-8'))
+-            except (UnicodeDecodeError, json.JSONDecodeError):
+-                continue
+-            if isinstance(record, dict):
+-                yield record
++        if pending:
++            data = pending + chunk
++        else:
++            data = chunk
++        start = 0
++        while True:
++            end = data.find(b'\n', start)
++            if end < 0:
++                break
++            record = data[start:end]
++            if record.endswith(b'\r'):
++                record = record[:-1]
++            value = _parse_record(record)
++            if value is not None:
++                yield value
++            start = end + 1
++        pending = data[start:]
++    if pending:
++        value = _parse_record(pending)
++        if value is not None:
++            yield value

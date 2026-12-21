@@ -1,0 +1,705 @@
+{
+ "boot": {
+  "boot_s": 32331,
+  "suspended_s": 3853,
+  "suspends": 3,
+  "gpu_halts": 0,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 0,
+ "power": "AC",
+ "before": {
+  "available_gib": 52.97,
+  "swap_mib": 84.0
+ },
+ "installed": {
+  "instance": 1797715594742176,
+  "last": 6,
+  "loaded": 0,
+  "active": 0
+ },
+ "start": "2026-12-20T01:24:56-0500",
+ "session": "asahi-1220",
+ "run": "stream-cpu",
+ "meta": {
+  "mode": "qualify",
+  "arm": "stream",
+  "limit": 180
+ },
+ "requests": [],
+ "governor": "483531a76cb3c8ab0b2e13a0463da28b19f9c5a09877e901d233439b82a1f9e9",
+ "presets": "d0308f48e488f68c2cfd44f14f03bbe21d55b5c97007875d06b3ab51ca273efb",
+ "build": {
+  "shipped_cpu": "97b883f4c3ace3a6e15f0d34da18e55347bc497a970cc1aade32a466894e95bd",
+  "patch": {
+   "work-stream.patch": "08a12bcf71a7624de088800b007599ef24586420dd4c857b880c667744562705"
+  },
+  "commands": [
+   [
+    "/usr/lib64/ccache/clang",
+    "-DGGML_BACKEND_BUILD",
+    "-DGGML_BACKEND_DL",
+    "-DGGML_BACKEND_SHARED",
+    "-DGGML_SCHED_MAX_COPIES=4",
+    "-DGGML_SHARED",
+    "-DGGML_USE_CPU_REPACK",
+    "-DGGML_USE_DOTPROD",
+    "-DGGML_USE_FP16_VECTOR_ARITHMETIC",
+    "-DGGML_USE_LLAMAFILE",
+    "-DGGML_USE_OPENMP",
+    "-D_GNU_SOURCE",
+    "-D_XOPEN_SOURCE=600",
+    "-Dggml_cpu_armv8_2_2_EXPORTS",
+    "-I/home/dave/checkouts/a3i-arm-stream/ggml/src/..",
+    "-I/home/dave/checkouts/a3i-arm-stream/ggml/src/.",
+    "-I/home/dave/checkouts/a3i-arm-stream/ggml/src/ggml-cpu",
+    "-I/home/dave/checkouts/a3i-arm-stream/ggml/src/../include",
+    "-O3",
+    "-DNDEBUG",
+    "-std=gnu11",
+    "-fPIC",
+    "-Xclang",
+    "-fno-pch-timestamp",
+    "-Wshadow",
+    "-Wstrict-prototypes",
+    "-Wpointer-arith",
+    "-Wmissing-prototypes",
+    "-Werror=implicit-int",
+    "-Werror=implicit-function-declaration",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wcast-qual",
+    "-Wno-unused-function",
+    "-Wunreachable-code-break",
+    "-Wunreachable-code-return",
+    "-Wdouble-promotion",
+    "-march=armv8.2-a+dotprod+fp16",
+    "-fopenmp=libomp",
+    "-o",
+    "/home/dave/a3i/deps/work/stream/8.o",
+    "-c",
+    "/home/dave/checkouts/a3i-arm-stream/ggml/src/ggml-cpu/ggml-cpu.c",
+    "-I/home/dave/a3i/lab",
+    "-ffile-prefix-map=/home/dave/checkouts/a3i-arm-stream=/home/dave/a3i/build-src"
+   ]
+  ],
+  "sources": {
+   "ggml/src/ggml-cpu/ggml-cpu.c": [
+    "5e39049e8f0c104f274f0a85ca8d5eab04f0ebc5afebfff3f28ccb5b711de8ed",
+    "98eb49f70edcbcc834575eba844e4bfd5f5bb8b6685a1750f4e5ddf20fbcf236"
+   ]
+  },
+  "link": [
+   "/usr/lib64/ccache/clang++",
+   "-fPIC",
+   "-O3",
+   "-DNDEBUG",
+   "-shared",
+   "-o",
+   "/home/dave/a3i/deps/work/stream/bin/libggml-cpu-armv8.2_2.so",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2-feats.dir/ggml-cpu/arch/arm/cpu-feats.cpp.o",
+   "/home/dave/a3i/deps/work/stream/8.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/ggml-cpu.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/repack.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/hbm.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/quants.c.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/traits.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/amx/amx.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/amx/mmq.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/tiled/tiled.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/tiled/tiled-kernel.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/binary-ops.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/unary-ops.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/vec.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/ops.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/llamafile/sgemm.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/arch/arm/quants.c.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/arch/arm/repack.cpp.o",
+   "-Wl,-rpath,/home/dave/a3i/build-a3i/bin:",
+   "bin/libggml-base.so.1.2.0",
+   "/usr/lib64/libomp.so",
+   "/usr/lib64/libpthread.a"
+  ],
+  "headers": {
+   "work-matvec.h": "5bf54244d85f84d55d316d7c5c4ca7b941f123b08b600dc9865e092fc3307326",
+   "work-stream.h": "b3b4f62e7e1ccaad176d18a589d2ea7134597547ef5508de468fb46adecd391e"
+  },
+  "cpu": "1e592b8104709c56877f904d76f9bac51cfc24c0becc96d0d474f025e1cb8341"
+ },
+ "command": [
+  "clang",
+  "-std=gnu11",
+  "-O3",
+  "-Wall",
+  "-Wextra",
+  "-Werror",
+  "-fopenmp=libomp",
+  "-march=armv8.2-a+dotprod+fp16",
+  "-I/home/dave/a3i/build-src/ggml/include",
+  "-I/home/dave/a3i/build-src/ggml/src",
+  "/home/dave/a3i/lab/workops.c",
+  "-o",
+  "/home/dave/a3i/lab/results/.progress-work/asahi-1220/stream-cpu/workops",
+  "-L/home/dave/a3i/lab/llama-paced/bin",
+  "-l:libggml-cpu-armv8.2_2.so",
+  "-lggml-base",
+  "-ldl"
+ ],
+ "source": "a6a00d6fbf1551ddf6e6b94832e6bac7aec5ea765bdccc6bf177797404b46614",
+ "checker": "ba5fdfc79119bc20a68234c6917a894db283064a0f092b716d31337a1abca94a",
+ "min_available_gib": 52.92,
+ "peak_swap_mib": 84.0,
+ "conditions": {
+  "release": {
+   "seconds": 0.9710047640000994,
+   "child_cores": 5.928835998995583,
+   "other_cores": 0.49749704419641544
+  },
+  "candidate": {
+   "seconds": 0.9705155509982433,
+   "child_cores": 5.884537341133587,
+   "other_cores": 0.46260464300824417
+  },
+  "1-shipped": {
+   "seconds": 0.2355940340021334,
+   "child_cores": 5.908315997456009,
+   "other_cores": 0.28878490199942375,
+   "cpus": [
+    9,
+    4,
+    7,
+    3,
+    6,
+    2
+   ]
+  },
+  "1-stream": {
+   "seconds": 0.21666854900104227,
+   "child_cores": 5.879482766988355,
+   "other_cores": 0.35123233310779667,
+   "cpus": [
+    8,
+    5,
+    2,
+    9,
+    7,
+    3
+   ]
+  },
+  "2-stream": {
+   "seconds": 0.2173760570003651,
+   "child_cores": 5.899223758566222,
+   "other_cores": 0.6332344137265093,
+   "cpus": [
+    6,
+    4,
+    7,
+    5,
+    8,
+    3
+   ]
+  },
+  "2-shipped": {
+   "seconds": 0.23302421600237722,
+   "child_cores": 5.915994584811462,
+   "other_cores": 0.09196469088843771,
+   "cpus": [
+    6,
+    5,
+    7,
+    4,
+    8,
+    3
+   ]
+  },
+  "3-shipped": {
+   "seconds": 0.23610770599771058,
+   "child_cores": 5.912106909435365,
+   "other_cores": 0.8221078561425321,
+   "cpus": [
+    9,
+    3,
+    6,
+    2,
+    7,
+    5
+   ]
+  },
+  "3-stream": {
+   "seconds": 0.21988045800026157,
+   "child_cores": 5.873787110259999,
+   "other_cores": 0.17495415630001582,
+   "cpus": [
+    8,
+    4,
+    9,
+    2,
+    6,
+    3
+   ]
+  }
+ },
+ "matches": 196151,
+ "reference": "87a4c7d2b792c02317c877b05083e947dabcc55c3ea7e09e9568670fbdefbeaa",
+ "rounds": [
+  {
+   "shipped": {
+    "read 0x0 top=0": {
+     "weight_bytes": 268435456,
+     "us": 2831.695,
+     "GBs": 94.797
+    },
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 312.1837,
+     "GBs": 85.651
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 108.2641,
+     "GBs": 82.325
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 34.6038,
+     "GBs": 65.399
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 45.9643,
+     "GBs": 48.477
+    },
+    "bf16 2048x8192 top=0": {
+     "weight_bytes": 33554432,
+     "us": 2731.6196,
+     "GBs": 12.284
+    },
+    "bf16 2048x512 top=0": {
+     "weight_bytes": 2097152,
+     "us": 175.4242,
+     "GBs": 11.955
+    },
+    "q6_K 2048x248320 top=0": {
+     "weight_bytes": 417177600,
+     "us": 4844.341,
+     "GBs": 86.116
+    },
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 4718592,
+     "us": 72.2559,
+     "GBs": 65.304
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 5767168,
+     "us": 82.4318,
+     "GBs": 69.963
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 5767168,
+     "us": 108.4686,
+     "GBs": 53.169
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 6881280,
+     "us": 128.4883,
+     "GBs": 53.556
+    }
+   },
+   "stream": {
+    "read 0x0 top=0": {
+     "weight_bytes": 268435456,
+     "us": 2888.696,
+     "GBs": 92.926
+    },
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 309.6558,
+     "GBs": 86.35
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 105.949,
+     "GBs": 84.124
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 32.2802,
+     "GBs": 70.106
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 42.4383,
+     "GBs": 52.505
+    },
+    "bf16 2048x8192 top=0": {
+     "weight_bytes": 33554432,
+     "us": 680.382,
+     "GBs": 49.317
+    },
+    "bf16 2048x512 top=0": {
+     "weight_bytes": 2097152,
+     "us": 60.2128,
+     "GBs": 34.829
+    },
+    "q6_K 2048x248320 top=0": {
+     "weight_bytes": 417177600,
+     "us": 4879.3,
+     "GBs": 85.499
+    },
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 4718592,
+     "us": 70.476,
+     "GBs": 66.953
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 5767168,
+     "us": 80.204,
+     "GBs": 71.906
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 5767168,
+     "us": 104.9698,
+     "GBs": 54.941
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 6881280,
+     "us": 121.8059,
+     "GBs": 56.494
+    }
+   }
+  },
+  {
+   "stream": {
+    "read 0x0 top=0": {
+     "weight_bytes": 268435456,
+     "us": 2880.988,
+     "GBs": 93.175
+    },
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 310.0378,
+     "GBs": 86.243
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 106.3241,
+     "GBs": 83.828
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 32.7483,
+     "GBs": 69.104
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 43.0605,
+     "GBs": 51.746
+    },
+    "bf16 2048x8192 top=0": {
+     "weight_bytes": 33554432,
+     "us": 682.1736,
+     "GBs": 49.188
+    },
+    "bf16 2048x512 top=0": {
+     "weight_bytes": 2097152,
+     "us": 66.6321,
+     "GBs": 31.474
+    },
+    "q6_K 2048x248320 top=0": {
+     "weight_bytes": 417177600,
+     "us": 5111.719,
+     "GBs": 81.612
+    },
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 4718592,
+     "us": 84.5842,
+     "GBs": 55.786
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 5767168,
+     "us": 102.4333,
+     "GBs": 56.302
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 5767168,
+     "us": 119.9127,
+     "GBs": 48.095
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 6881280,
+     "us": 126.3972,
+     "GBs": 54.442
+    }
+   },
+   "shipped": {
+    "read 0x0 top=0": {
+     "weight_bytes": 268435456,
+     "us": 2926.28,
+     "GBs": 91.733
+    },
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 308.5587,
+     "GBs": 86.657
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 106.5454,
+     "GBs": 83.654
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 33.8712,
+     "GBs": 66.813
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 44.1992,
+     "GBs": 50.413
+    },
+    "bf16 2048x8192 top=0": {
+     "weight_bytes": 33554432,
+     "us": 2732.078,
+     "GBs": 12.282
+    },
+    "bf16 2048x512 top=0": {
+     "weight_bytes": 2097152,
+     "us": 174.63,
+     "GBs": 12.009
+    },
+    "q6_K 2048x248320 top=0": {
+     "weight_bytes": 417177600,
+     "us": 4901.133,
+     "GBs": 85.119
+    },
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 4718592,
+     "us": 69.6882,
+     "GBs": 67.71
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 5767168,
+     "us": 87.8551,
+     "GBs": 65.644
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 5767168,
+     "us": 105.423,
+     "GBs": 54.705
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 6881280,
+     "us": 117.7121,
+     "GBs": 58.459
+    }
+   }
+  },
+  {
+   "shipped": {
+    "read 0x0 top=0": {
+     "weight_bytes": 268435456,
+     "us": 2834.363,
+     "GBs": 94.708
+    },
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 324.809,
+     "GBs": 82.321
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 111.3579,
+     "GBs": 80.038
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 36.8282,
+     "GBs": 61.449
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 46.0838,
+     "GBs": 48.352
+    },
+    "bf16 2048x8192 top=0": {
+     "weight_bytes": 33554432,
+     "us": 2732.8946,
+     "GBs": 12.278
+    },
+    "bf16 2048x512 top=0": {
+     "weight_bytes": 2097152,
+     "us": 175.1255,
+     "GBs": 11.975
+    },
+    "q6_K 2048x248320 top=0": {
+     "weight_bytes": 417177600,
+     "us": 4878.55,
+     "GBs": 85.513
+    },
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 4718592,
+     "us": 69.3731,
+     "GBs": 68.018
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 5767168,
+     "us": 80.3693,
+     "GBs": 71.758
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 5767168,
+     "us": 104.1066,
+     "GBs": 55.397
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 6881280,
+     "us": 121.7577,
+     "GBs": 56.516
+    }
+   },
+   "stream": {
+    "read 0x0 top=0": {
+     "weight_bytes": 268435456,
+     "us": 2923.78,
+     "GBs": 91.811
+    },
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 308.8297,
+     "GBs": 86.581
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 106.5922,
+     "GBs": 83.617
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 33.1059,
+     "GBs": 68.358
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 43.1828,
+     "GBs": 51.6
+    },
+    "bf16 2048x8192 top=0": {
+     "weight_bytes": 33554432,
+     "us": 679.8904,
+     "GBs": 49.353
+    },
+    "bf16 2048x512 top=0": {
+     "weight_bytes": 2097152,
+     "us": 64.2423,
+     "GBs": 32.644
+    },
+    "q6_K 2048x248320 top=0": {
+     "weight_bytes": 417177600,
+     "us": 5092.719,
+     "GBs": 81.916
+    },
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 4718592,
+     "us": 83.2144,
+     "GBs": 56.704
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 5767168,
+     "us": 96.1924,
+     "GBs": 59.955
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 5767168,
+     "us": 112.134,
+     "GBs": 51.431
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 6881280,
+     "us": 130.0717,
+     "GBs": 52.904
+    }
+   }
+  }
+ ],
+ "medians": {
+  "read 0x0 top=0": [
+   2834.363,
+   2888.696
+  ],
+  "q8_0 2048x12288 top=0": [
+   312.1837,
+   309.6558
+  ],
+  "q8_0 4096x2048 top=0": [
+   108.2641,
+   106.3241
+  ],
+  "q8_0 8192x260 top=0": [
+   34.6038,
+   32.7483
+  ],
+  "q8_0 256x8192 top=0": [
+   45.9643,
+   43.0605
+  ],
+  "bf16 2048x8192 top=0": [
+   2732.078,
+   680.382
+  ],
+  "bf16 2048x512 top=0": [
+   175.1255,
+   64.2423
+  ],
+  "q6_K 2048x248320 top=0": [
+   4878.55,
+   5092.719
+  ],
+  "q4_K 2048x512 top=8": [
+   69.6882,
+   83.2144
+  ],
+  "q5_K 2048x512 top=8": [
+   82.4318,
+   96.1924
+  ],
+  "q5_K 512x2048 top=8": [
+   105.423,
+   112.134
+  ],
+  "q6_K 512x2048 top=8": [
+   121.7577,
+   126.3972
+  ]
+ },
+ "after": {
+  "available_gib": 52.64,
+  "swap_mib": 84.0
+ },
+ "end_boot": {
+  "boot_s": 32335,
+  "suspended_s": 3853,
+  "suspends": 3,
+  "gpu_halts": 0,
+  "oom_kills": 0
+ },
+ "end_timeouts": 0,
+ "end": "2026-12-20T01:24:59-0500",
+ "power_mean": {
+  "Total System Power": 32.32,
+  "AC Input Power": 39.71,
+  "3.8 V Rail Power": 8.81,
+  "Heatpipe Power": 28.9,
+  "Fan 1 rpm": 5430.07,
+  "Fan 2 rpm": 5877.0,
+  "NAND Flash Temperature C": 37.3,
+  "Battery Hotspot C": 30.63,
+  "Charge Regulator Temp C": 50.71,
+  "WiFi/BT Module Temp C": 57.1,
+  "Backlight apple-panel-bl %": 35.2,
+  "samples": 15
+ },
+ "other_cpu_cores": 0.6,
+ "state": "passed",
+ "label": "stream-cpu"
+}

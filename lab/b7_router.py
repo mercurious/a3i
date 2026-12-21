@@ -122,22 +122,27 @@ def native_head(preset):
 
 @contextlib.contextmanager
 def router(data, row, root, enabled, floor=512, budget=bench.BUDGET_US, *, slot_dir=None, mtp=False, branch=False,
-           no_texts=False, placement=False, policy=None):
+           no_texts=False, sched_debug=False, policy=None, placement=None, proposals=0, background=False):
     b7_profile.watched()
     b7_profile.check(data)
     if mtp and 'qwen38' not in data['files']:
         raise RuntimeError('need a verified Qwen3.8 model for MTP')
     if policy and 'qwen4' not in data['files']:
         raise RuntimeError('need both verified Qwen4 shards for B3')
+    if proposals and (proposals not in (2,3) or mtp or placement or policy or root==SHIPPED or
+                      data['files']!={name:h for name,_,h in parity.FILES['qwen4']}):
+        raise RuntimeError('need a checked private Qwen4 verifier')
     with services(row, root, enabled, floor, budget, slot_dir=slot_dir, mtp=mtp, branch=branch,
-                  no_texts=no_texts, placement=placement, policy=policy) as (proc, _):
+                  no_texts=no_texts, sched_debug=sched_debug, policy=policy,
+                  placement=placement, proposals=proposals, background=background) as (proc, _):
         yield proc
     b7_profile.check(data)
 
 
 @contextlib.contextmanager
 def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=False, slot_dir=None, mtp=False,
-             branch=False, no_texts=False, placement=False, policy=None):
+             branch=False, no_texts=False, sched_debug=False, policy=None, placement=None, proposals=0,
+             background=False):
     """The measured startup path, also used by a3i-preview without lab telemetry."""
     b7_queue.lab_free()
     with socket.socket() as sock:
@@ -169,6 +174,20 @@ def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=F
                        env=dict(os.environ, A3I_HYBRID_MIN_GB='12', A3I_MTP='0', A3I_QWEN4_SHORT='0'), check=True)
         if mtp:
             native_head(preset)
+        if placement or proposals:
+            if proposals:
+                model = bench.router_name('qwen4')
+                options = f'spec-type = draft-mtp\nspec-draft-n-max = {proposals}\n'
+                row['proposals'] = proposals
+            else:
+                model, cores = placement
+                mask = sum(1 << i for i in cores)
+                options = f'cpu-mask = {mask:#x}\ncpu-strict = 1\n'
+            section = f'[{model}]\n'
+            text = preset.read_text()
+            if preview or text.count(section) != 1 or section + 'ngl = 0\n' not in text:
+                raise ValueError('need a single lab-only hybrid section')
+            preset.write_text(text.replace(section, section + options))
         shared = dict(os.environ, A3I_EVENTS=str(Path(tmp) / 'events'))
         shared.pop('A3I_DENSE_SHORT', None)
         shared.pop('A3I_QWEN4_SHORT', None)
@@ -184,11 +203,17 @@ def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=F
         cmd = [str(root / 'bin/llama-server'), '--models-dir', str(parity.MODELS_DIR), '--models-preset', str(preset),
                '--models-max', '1', '-c', str(bench.CTX), '--parallel', '1', '--flash-attn', 'on', '--fit', 'off',
                '--slot-save-path', str(slots), '--host', '127.0.0.1', '--port', str(run.PORT)]
-        if placement:
+        if sched_debug:
             cfg['GGML_SCHED_DEBUG'] = '2'
             cmd.extend(['-lv', '5'])
         elif not preview:
             cmd.extend(['-lv', '4'])
+        if background:
+            if preview or not proposals or root==SHIPPED:
+                raise ValueError('lower weight is only for private verification diagnostics')
+            # Only the private router and the worker it starts. No changes
+            # by PID, to the governor, or to the foreground session.
+            cmd=['nice','-n','10',*cmd]
         proxy = [str(gate2.GOVERNOR), '--listen', f'127.0.0.1:{gate2.GOVERNOR_PORT}', '--upstream', gate1.URL,
                  '--ctl', str(gate1.CTL), '--slot-dir', str(slots), '--slot-cache-gb', '8' if slot_dir else '0',
                  '--budget-us', str(budget)]
@@ -245,6 +270,10 @@ def load(data, row, router_pid, key, expected, url=GOV):
         if (args[args.index('--spec-type')+1] != 'draft-mtp' or args[args.index('--spec-draft-n-max')+1] != '3'
                 or args[args.index('--model')+1] != str(run.MODELS[key])):
             raise RuntimeError('expected embedded Qwen3.8 MTP, three proposals')
+    elif row.get('proposals') and key == 'qwen4':
+        if (args[args.index('--spec-type')+1] != 'draft-mtp' or args[args.index('--spec-draft-n-max')+1] != str(row['proposals'])
+                or args[args.index('--model')+1] != str(run.MODELS[key]) or '--model-draft' in args):
+            raise RuntimeError('expected the selected embedded Qwen4 proposal count')
     elif '--spec-type' in args or '--spec-draft-n-max' in args:
         raise RuntimeError('unexpected draft on control worker')
     if env.get(FLOOR) != str(expected) or any(env.get(k) != row['env'].get(k) for k in

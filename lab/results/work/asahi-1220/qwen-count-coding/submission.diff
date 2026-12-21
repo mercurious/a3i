@@ -1,0 +1,33 @@
+--- a/reader.py
++++ b/reader.py
+@@ -4,11 +4,29 @@
+ 
+ def read_records(chunks):
+     """Yield valid object records in arrival order."""
++    buf = bytearray()
+     for chunk in chunks:
+-        for line in chunk.split(b'\n'):
++        buf += chunk
++        while True:
++            idx = buf.find(b'\n')
++            if idx < 0:
++                break
++            line = bytes(buf[:idx])
++            del buf[:idx + 1]
++            if line.endswith(b'\r'):
++                line = line[:-1]
++            if not line.strip():
++                continue
+             try:
+                 record = json.loads(line.decode('utf-8'))
+             except (UnicodeDecodeError, json.JSONDecodeError):
+                 continue
+             if isinstance(record, dict):
+                 yield record
++    if buf.strip():
++        try:
++            record = json.loads(buf.decode('utf-8'))
++        except (UnicodeDecodeError, json.JSONDecodeError):
++            return
++        if isinstance(record, dict):
++            yield record

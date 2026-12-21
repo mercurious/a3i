@@ -1,0 +1,50 @@
+--- a/reader.py
++++ b/reader.py
+@@ -2,13 +2,41 @@
+ import json
+ 
+ 
++def _record_from_line(line):
++    """Return the record encoded by a complete line, or None to skip it."""
++    if line.endswith(b'\r'):
++        line = line[:-1]
++    if not line:
++        return None
++    try:
++        text = line.decode('utf-8')
++    except UnicodeDecodeError:
++        return None
++    try:
++        record = json.loads(text)
++    except json.JSONDecodeError:
++        return None
++    if not isinstance(record, dict):
++        return None
++    return record
++
++
+ def read_records(chunks):
+     """Yield valid object records in arrival order."""
++    pending = b''
+     for chunk in chunks:
+-        for line in chunk.split(b'\n'):
+-            try:
+-                record = json.loads(line.decode('utf-8'))
+-            except (UnicodeDecodeError, json.JSONDecodeError):
+-                continue
+-            if isinstance(record, dict):
++        data = (pending + chunk) if pending else chunk
++        start = 0
++        while True:
++            end = data.find(b'\n', start)
++            if end < 0:
++                break
++            record = _record_from_line(data[start:end])
++            if record is not None:
+                 yield record
++            start = end + 1
++        pending = data[start:]
++    if pending:
++        record = _record_from_line(pending)
++        if record is not None:
++            yield record

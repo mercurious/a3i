@@ -3,6 +3,9 @@
 **Fresh session:** [current handback](#135-qwen4-sysop-handoff) or
 [hardware calibration](skills/a3i-tune/SKILL.md). The earlier B7 run
 approvals are spent. The record below is evidence, not permission.
+[Qwen4 at work on Asahi](#15-qwen4-at-work-on-asahi) (§15, §4.122–4.155):
+Qwen4 led and Flint 1.1 challenged it on three live tasks the owner could
+watch and judge. Its run approval is spent too; §15 is a record, not permission to run.
 
 2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536; §4.54–§4.57, agent sessions and Qwen3.8 on both boots; §13, B6–B9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
@@ -6849,6 +6852,1354 @@ no model was loaded for this.
   tokens, and 5% on for its answer. Its 75% at the top clock was a share of
   the messages; by time it is 97%. The answer's 3.2 W is mostly the
   filter falling from the prompt (§4.120).
+### 4.122 A private witness, including failures
+
+12-19 23:07–23:22 local. `lab/results/work/asahi-1220/`. The installed
+governor and router stayed up with no worker. Both Tern dashboards
+open, Reduce Motion on. `stop-proof` paused the next admission and
+cancelled a bounded wait in an empty box via the page. The CLI resumed
+admission. Stale IDs were rejected. `pinned-inputs` checked both Qwen4
+shards and the optional Flint file by size and SHA-256. AC, preemption,
+Fedora Mesa 26.3.2. Zero GPU halts, driver timeout/fault lines or OOM
+kills at entry. Three earlier suspends.
+
+- `qwen-proof`: the worker loaded, the namespace probe passed, but
+  Pi 1.10.0's list command did not refresh an empty catalog. No
+  inference. Don't copy a personal catalog to fix discovery. The box
+  now obtains the single loaded ID and template from the private
+  filter and checks them against a one-entry lab catalog. Pi lists
+  that catalog offline. No provider or launcher change on the host.
+- `qwen-wire` and `flint-wire`: `cat nonce.txt` executed once each.
+  Correct unseen word and sum both times. Live tool arguments and
+  replay across a refresh, separate tool output and final text. Pi
+  actually sent `enable_thinking=false` to Qwen4. Flint rendered the
+  same prompt with either boolean and emitted 393 reasoning bytes on
+  the answer turn. No claimed reasoning token count. Each second
+  request reused the live slot (1,016 / 906 tokens). 111.3 / 112.6
+  worst FPS, **not** a desktop pass. No scroll workload here.
+- `chrome-proof`: a new offline software Chrome for each of five
+  controls. The matched no-input run changed 42.30% of pixels through
+  animation alone. Drag changed 23.22% relative to that run, reset
+  0%, on both 2D and WebGL. With animation but no camera response,
+  drag changed 0%: rejected. Blank canvas rejected. Missing import:
+  HTTP 404 at `index.html:4:30`. `feedback-proof` ran the actual
+  `scene-check` command inside another namespace, including its two
+  negative exits. Adding a newline to the successful control left the
+  separate browser check green but invalidated the agent check.
+
+### 4.123 Harbor: restore the service, then explain it
+
+12-19 23:23–23:32. `lab/results/work/asahi-1220/{qwen,flint}-devops/`.
+Private b13019 router on 18733, governor 18735, LOW, active 8 ms, hybrid
+6/4, 512 offload threshold, 65,536, no draft. Actual CPU `97b883f4c3ac…`,
+Vulkan `77f7f56c8330…`, Fedora driver `9db58d81fd7d…`. Temperature
+zero, seed 42. Fresh Pi 1.10.0, same read, bash, edit and write tools.
+AC, 1.18 / 1.34 other cores. Both dashboards open; installed pane out
+of view part of the time. Gears, no synthetic scroll. No new halt,
+timeout, fault, suspend or OOM. Each outcome is one case, not a rate
+comparison on fixed work.
+
+| Model | Load s | First tool / edit s | Healthy s | Settled / independently verified s | Tools | Read / generated | Reused | Effective tok/s · ms/token | Worst FPS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Qwen4 | 14.31 | 10.73 / 107.90 | 134.46 | 219.38 / 219.85 | 17 | 6,771 / 1,761 | 47,488 | 14.30 · 69.91 | 75.16 |
+| Flint | 9.80 | 9.72 / 93.86 | 109.06 | 262.51 / 262.97 | 14 | 5,750 / 2,241 | 43,495 | 12.00 · 83.35 | 75.09 |
+
+Both found the reversed station key in the error log and the catalog,
+changed only that setting, restarted only status, and confirmed the
+health, data and uninterrupted sibling. Both passed the independent
+fresh start and second restart. Healthy is the first recorded successful
+set of replies, not an inferred time between probes. Qwen4's direct
+HTTP checks preceded its structured `inspect` milestone (152.09 s).
+Flint used a counted byte replacement. Its nonzero shell exit was
+`diff` detecting the intended change. Eight requests replayed earlier
+reasoning, all matching. **Flint restored service sooner; Qwen4 finished
+the task sooner.** Least available 13.62 / 23.52 GiB. Neither met
+the desktop bar. Effective generation divides all delivered tokens by
+the sum of generation intervals; the widget's server rate excludes
+the first sample from prefill.
+
+### 4.124 Relay: a working change is not a finished agent
+
+12-19 23:33 to 12-20 00:16. `lab/results/work/asahi-1220/{flint,qwen}-coding/`.
+Same setup as §4.123, reversed order. AC, 1.33 other cores with Flint
+and 1.10 with Qwen4. Installed dashboard open, pane behind another for
+part of the time. No synthetic Chrome. No new halt, fault, timeout in
+the driver, OOM or suspend. One 1,200 s assignment per model. Both
+timed out. The independent boxes used the captured reader unchanged.
+
+| Model | Load s | First tool / failure s | First green suite s | Requests timed / tools | Generated / reused | Effective tok/s · ms/token | Peak RSS / least available GiB | Worst FPS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Flint | 8.53 | 9.55 / 265.54 | 753.13 | 7 / 10 | 11,158 / 35,859 | 9.90 · 100.96 | 2.79 / 24.30 | 77.0 |
+| Qwen4 | 13.31 | 12.10 / 41.11 | 101.20 | 127 / 129 | 9,251 / 1,808,099 | 14.84 · 67.39 | 14.55 / 13.66 | 85.4 |
+
+- **Both changes work.** Each reproduced the loss, changed only
+  `reader.py`, and ran the passing original suite on the final bytes.
+  Four original and five held-out tests passed on each: split UTF-8,
+  many records, last record without LF, corrupt input and delivery
+  before consuming the next chunk. Both kept bytes until a complete
+  record. Qwen4 used a bytearray; Flint separated record parsing but
+  re-copies an open record on every continuation. Neither delivered
+  the requested final explanation in time. `submission.diff` is the
+  agent's change. `receipts.json` ties tools to revisions.
+- **Flint** piped the initial suite through `tail`. The shell exited
+  0 but unittest printed `FAILED`. It built its own probe and two
+  more verification scripts, including Unicode separators and
+  incremental consumption. 34,419 reasoning bytes including the
+  interrupted turn. Its deadline closed the stream before the runner
+  saw the same clock: `result.json` preserves that original EOF and
+  `blocked` status. `receipts.json` records the cutoff at 1,200.076 s
+  and subsequent independent grading. No retry or repair. The runner
+  now checks the deadline immediately after waking on the pipe.
+- **Qwen4** traced the two discarded fragments, wrote one repair and
+  tested streaming, recovery and buffer bounds. Three of its additional
+  probes failed, including wrong assumptions about the suspended
+  generator. It corrected the probes. From turn 15 through 127 it
+  executed **the same passing shell command 113 times**. Fresh tool
+  IDs and successful returned results, not a replayed dashboard row
+  or engine retry. Just 5.76 s in the union of all observed tools.
+  Avoiding the cycle matters more than a faster cycle. The frozen
+  comparison did not steer the agent or suppress calls.
+- Rates include completed requests only. No timing invented for the
+  interrupted final stream. Qwen4 requests wholly within 8,196–16,252
+  and 16,490–23,688 occupied positions delivered 14.52 and 14.43 t/s;
+  mostly short, repeated calls, **not** sustained creative performance.
+  Flint's two completed replies at 10,608–13,653 delivered 6.74 t/s.
+  The memory figures include shared buffers in system headroom, not in
+  worker RSS. Neither met the frame requirement.
+
+### 4.125 One Qwen4 token on six ARM workers
+
+12-20 00:16–00:22, AC, `lab/results/work/asahi-1220/`. Same private
+hybrid, files, 65,536 capacity and dashboard conditions as §4.123.
+No new halt, driver fault/timeout, OOM kill or suspend. **Primary for
+the change:** median generation ms per delivered token on three completed
+replies of at least 512 tokens to the fixed original-code task per arm.
+Require at least 5% less time at equal correctness. No speed from a
+trace, a cache hit or an unfinished reply. Retain the §11.4 desktop
+bar, including missing coverage.
+
+- `qwen-reference` is **one reference**, not one of the three matched
+  comparisons. Private governor, Chrome scrolling and gears; 1.12
+  other cores, 66.19 W mean over work and ≥15.20 GiB available.
+  `runBenchmark()` reproduction, 525 uncached in and 128 out:
+  **16.60 t/s** as the widget displays it, 59.78 ms per delivered
+  token. No widget state read or written. Then 245 uncached in and
+  3,324 tokens of original Python, greedy through stop: **15.79 t/s,
+  63.35 ms/token** over 210.56 s generating, 7.00 s reading. 23/23
+  tests written by the model and 137/137 independent scheduling cases
+  passed on unedited source in separate offline boxes. Worst eligible
+  99.74 FPS overall, 116.59 / 103.32 generating; neither read had an
+  eligible window. 0.8 / 6.5% late reading. The program request had
+  **zero** paced submits. Need 23.35 / 30.01 ms saved to reach 25 / 30.
+- `trace-cpu`, `qwen-greedy`, `qwen-decode`: the installed CPU objects
+  relink to the shipped module's SHA-256. Recompile only `ggml-cpu.c`
+  with the clock overlay. 182,751 bitwise matches against the shipped
+  ARM library before use. 222 uncached tokens in, 65 greedy ids out,
+  **65/65 identical**, no paced submits. No Chrome, 0.67 / 0.66 other
+  cores. Shipped 3.711 s generating, instrumented 3.892 s. The first
+  sample is from the read. 64 complete six-worker graphs in the
+  measured generation interval. No whole eligible generation window.
+
+Per graph, in the trace. For each of 3,047 executed nodes take the
+first worker entry through the last worker finish. Count the gap until
+the next first entry separately. Work is mean worker time inside the
+node less internal barriers. Slack includes late starts, imbalance
+and descheduling. **These are partitions, not six additive timelines.**
+Bytes are occupied rows including the selected experts only, not
+traffic counters. GB/s is logical weight payload / node span.
+
+| Operation | Nodes | MB | Span ms | Work ms | Payload GB/s |
+|---|---:|---:|---:|---:|---:|
+| Dense Q8_0 | 412 | 1,860.85 | 24.79 | 23.13 | 75.1 |
+| Dense BF16 | 22 | 68.16 | 5.70 | 5.46 | 12.0 |
+| Q6_K output | 1 | 417.18 | 5.26 | 5.25 | 79.4 |
+| Routed Q5_K | 48 | 276.82 | 4.74 | 4.20 | 58.4 |
+| Routed Q4_K | 48 | 226.49 | 3.81 | 3.25 | 59.5 |
+| Routed Q6_K | 24 | 165.15 | 3.04 | 2.87 | 54.3 |
+| Gated delta state | 30 | – | 2.43 | 2.12 | – |
+| Flash attention | 10 | – | 0.80 | 0.54 | – |
+
+- 50.81 ms work + 1.25 ms internal barriers + 5.47 ms slack =
+  57.53 ms node spans. 1.82 ms inter-node gaps; 59.36 ms in the
+  graph, 1.44 ms outside including trace writes and sampling. 5.91
+  cores over the graphs. 383 of 384 worker starts on performance
+  cores. Not evidence for changing affinity or blaming four-column
+  panel selection. One 2,048 × 12,288 Q8_0 shape takes 9.35 ms over
+  30 occurrences. BF16 multiplies in single precision but its eight
+  consecutive double adds feed **one** accumulator. `[INFERENCE]` At
+  100 GB/s Q8_0 would save 6.18 ms, BF16 at 40 GB/s another 4.00.
+  Try independent output rows in parallel, sharing the activation
+  and keeping the reduction order. Even these gains leave a gap.
+- Adjacent real routes share 19.04% / 29.11% / 35.78% of selected
+  expert bytes at widths 2 / 3 / 4 relative to separate reads. A
+  three-token pass still touches 2.13× one token's expert payload.
+  This is **not** draft acceptance. §4.31 measured 154 ms target time
+  and 2.51 delivered per pass before including draft cost, not the
+  100 ms total needed. No blanket MTP. The GPU's isolated output
+  projection took 2.90 ms (`lab/results/perop/asahi-qwen4.log`):
+  only 2.36 ms below this CPU head before crossings, less than 5%
+  of a token. Not a case for moving generation wholesale (§4.25).
+- §4.69's client join beside the trace: 1,400 updates sent, 1,390
+  presented, seven discarded, three pending. 8/759 late intervals
+  reading, 8/456 generating, longest 25.09 ms generating. All eight
+  late generation updates had left the client at the predicted refresh.
+  No compositor deadline timestamp. No assertion of where the
+  compositor stalled and no pacer change.
+
+### 4.126 Parallel rows, active experts and the cost of changing streams
+
+12-20 00:53, `lab/results/work/asahi-1220/{neon,direct}-cpu/`.
+AC, Tern dashboards open. CPU only, no loaded model, no frame test.
+`workops.py --stream`: release ARM module vs one private replacement,
+three rounds (AB, BA, AB), one column on six threads. Change the weight
+region or selected experts between calls. Read is a contiguous XOR
+reduction over 256 MiB, not a DRAM counter or hard bandwidth ceiling.
+The machine was not reserved. The early `other_cpu_cores` field includes
+the checker itself (5.89 / 5.88 cores over the run); do not report it as
+competing work. No new GPU halt, fault, suspend or OOM.
+
+**196,151 floats matched bitwise on each** before timing. Includes
+odd block counts, row tails, noncontiguous input, expert ids repeated
+or skipped, scaling and wider fallback. The shipped objects relinked
+unchanged first. Only the ARM library differs. `neon` (`e69858ea…`)
+runs the single-column BF16 matrix eight rows at once, interleaving
+pairs of float products before widening each to double and adding in
+original order. It also shares Q8_0 activation loads across four rows
+at a time. `direct` (`9c277fe5…`) adds Q4_K scale reduction in vectors
+and one queue for the selected expert rows rather than 256 counters.
+It splits all the active input blocks among threads instead of each
+two-block input column separately.
+
+| Graph, k × rows | First release / neon µs | Second release / direct µs |
+|---|---:|---:|
+| Q8_0 2,048 × 12,288 | 311.38 / 366.17 | 310.31 / 360.90 |
+| Q8_0 4,096 × 2,048 | 109.04 / 139.86 | 109.25 / 135.93 |
+| BF16 2,048 × 8,192 | 2,730.67 / 713.36 | 2,733.36 / 737.94 |
+| BF16 2,048 × 512 | 177.77 / 60.73 | 175.78 / 71.70 |
+| Q4_K 2,048 × 512, eight experts | 85.48 / 71.80 | 72.04 / 70.82 |
+| Q5_K 512 × 2,048, eight experts | 113.32 / 105.40 | 107.96 / 102.82 |
+| Q6_K 512 × 2,048, eight experts | 127.78 / 118.94 | 120.83 / 118.84 |
+
+**Keep the ordered BF16 reduction; reject both combined builds.**
+60–74% less time on the two largest BF16 shapes, but *more* on Q8_0
+despite loading and converting the activation once for four outputs.
+The second comparison saved only 1.7–4.8% on the routed cases. In
+the first, those cases differed more than that without changing
+their implementation. The independent read varied from 72 to 94 GB/s;
+the original 2,048 × 12,288 already reached 86 GB/s in the token
+trace. Test one sequential weight stream per worker, including the
+actual 4+2 split across performance-core clusters from §4.125. No
+inference speed claim from these graph measurements.
+
+### 4.127 Two creative timeouts, different failures
+
+12-20 00:23–01:24. `lab/results/work/asahi-1220/{qwen,flint}-creative/`.
+Shipped hybrid, private governor, Tern and gears as §4.123. AC,
+1.07 / 1.18 other cores, 60.19 / 60.41 W system mean over work,
+≤84.1 MiB swap used. No new GPU halt, fault, timeout in the driver,
+OOM or suspend. No synthetic scroll. Same empty workspace, brief,
+browser command, limits and four Pi tools. Each had 1,800 s awake;
+no steering. Rates cover completed private requests, not an estimate
+for the last interrupted turn. Tool counts are execution starts.
+
+| Model | Load s | First tool / file / nonblank s | Timed requests / tools | Generated / reused | Effective tok/s · ms/token | Peak RSS / least available GiB | Worst FPS |
+|---|---:|---|---:|---:|---:|---:|---:|
+| Qwen4 | 12.30 | 21.84 / – / – | 72 / 72 | 20,814 / 1,363,776 | 13.91 · 71.86 | 14.54 / 13.01 | 86.83 |
+| Flint | 9.54 | 14.64 / 241.37 / 364.81 | 11 / 18 | 10,943 / 75,406 | 7.05 · 141.76 | 3.07 / 23.89 | 77.06 |
+
+- **Qwen4** found `scene-check` on its first command and read the
+  client on the next one. It went looking for the browser itself
+  inside the wrong box. Eventually 29 identical command starts in
+  succession, no write, no launch. The independent browser on the
+  frozen directory recorded 404 for `index.html`. Nothing to preview.
+  Seven replies wholly at 33,096–35,999 occupied positions delivered
+  13.92 t/s, not a scene. No sample at 60K.
+- **Flint** used the actual isolated browser six times, at 243, 325,
+  365, 1,309, 1,486 and 1,644 s. The first two and fourth and fifth
+  were blank or uniform. The others were a gradient, two squares
+  and a disk: nonblank pixels but **0%** change after dragging.
+  It wrote its own `probe.py` to feed revisions to the checker. Never
+  built the subject or added controls. Its last check and the clean
+  browser agree on `864a93e66c02…`, preserved in `scene.tar.gz`.
+  No passing render. 41,722 bytes of reasoning on completed messages,
+  44,298 including the last unfinished stream. 12.76 t/s across
+  five completed replies entirely below 8K, 6.46 over three within
+  8,297–16,225 and 4.21 over one at 17,180–17,817. Not a controlled
+  context-length sweep.
+- No creative winner, no subjective verdict inferred. A working
+  command does not mean a model knows when to use it. The separate
+  candidate comparison will expose the **same** command as a direct
+  Pi tool with file tools, no shell or unrelated installed GUI
+  software. Fresh proofs and workspaces, same briefs and limits on
+  both sides. Not another attempt on either original submission, not
+  an attribution of better task performance to a CPU change.
+
+### 4.128 Six Firestorms on two clusters
+
+12-20 01:24–01:27, `lab/results/work/asahi-1220/`. AC, both
+dashboards open. `stream-cpu` and `balanced-cpu`: §4.126's micrographs,
+each candidate exact on all 196,151 outputs. 0.60 / 0.51 other cores
+over the runs, including setup but subtracting the checker. No new
+halt, fault, timeout, suspend or OOM. No frame verdict on these graphs.
+
+- `stream` (`1e592b81…`): retain the ordered BF16 reduction, read
+  Q8_0 one row at a time with explicit prefetch. The two dominant
+  Q8_0 shapes saved **0.8% / 1.8%**, 312.18 → 309.66 and 108.26 →
+  106.32 µs. Smaller ones saved 5–6% but unchanged expert shapes
+  changed by up to 19%. Reject this addition. BF16 2,048 × 8,192
+  took 680 versus 2,732 µs.
+- `ordered` (`b9a1c09c…`): only the BF16 change. The earlier trace
+  put **four** performance cores on one shared L2 and **two** on
+  the other. Check whether the distribution matters, not just core
+  type. Same library, same data, six workers, pin one thread per
+  CPU in both arms. Replace CPU 5 by 6, verify `sched_getcpu()`
+  in each thread. Medians, AB / BA / AB. Retain the 13 GB/s first
+  Q8_0 sample on 4+2. Not a DRAM counter.
+
+| µs per graph | 2,3,4,5,8,9 | 2,3,4,6,8,9 |
+|---|---:|---:|
+| 256 MiB read | 3,706.79 | 2,858.24 |
+| Q8_0 2,048 × 12,288 | 338.82 | 309.45 |
+| Q8_0 4,096 × 2,048 | 104.43 | 106.06 |
+| Q6_K output | 5,125.55 | 4,943.97 |
+| Q4_K routed up | 76.21 | 67.51 |
+| Q5_K routed up | 91.94 | 79.21 |
+| Q5_K routed down | 111.39 | 104.20 |
+| Q6_K routed down | 125.52 | 115.56 |
+
+The read went from 72.4 to 93.9 GB/s, selected expert graphs took
+6–14% less time. Test `ordered-3x3`: ordered BF16 and 3+3 decode
+placement **together** against the unmodified control, not a claim
+that each makes an application faster. `balanced-greedy` uses only a
+private temporary preset; six distinct one-CPU masks observed on the
+actual worker. **65/65** ids identical to `qwen-greedy`, 222 uncached
+tokens in, 0.65 other cores. No eligible generation window. No change
+to the installed presets or desktop processes.
+
+### 4.129 A fast scan did not buy a faster answer
+
+12-20 01:27–01:53, AC. `lab/results/work/asahi-1220/qwen-balance-{A,B}{1,2,3}/`.
+A is the unmodified release, B is `ordered-3x3` (§4.128). AB / BA / AB.
+Private router and governor, Tern dashboards, Chrome scrolling and
+gears. 1.06–1.17 other cores, 60.57–62.07 W system mean by arm,
+≥14.63 GiB available, ≤84.0 MiB swap used. No new halt, fault,
+driver timeout, OOM or suspend. No instrumentation in the kernels.
+
+The private speedometer sent the widget request unchanged, same
+timestamp in a pair, 525 uncached tokens in and 128 out. Use the
+server's `predicted_per_second` for that column. Original program:
+245 uncached tokens in and **3,324 out** through stop, same answer
+bytes `739c4064eb57…` six times. In six fresh pairs of offline boxes
+all 23 own and 137 independent cases passed. That column divides the
+generation interval by *all* delivered tokens. No proposal or cache hit.
+
+| Pair | Widget A / B tok/s | Code A / B ms/token | Worst A / B FPS | Chrome late reading code A / B | Late generating code A / B |
+|---|---:|---:|---:|---:|---:|
+| 1 | 16.86 / 16.94 | 62.42 / 63.63 | 95.7 / 103.4 | 7.2 / 5.2% | 3.8 / 1.8% |
+| 2 | 17.19 / 17.13 | 62.53 / 62.91 | 98.5 / 103.2 | 3.6 / 4.1% | 4.0 / 1.7% |
+| 3 | 17.08 / 17.32 | 62.48 / 62.54 | 95.0 / 103.2 | 8.9 / 7.3% | 3.2 / 1.8% |
+
+**Reject for speed.** Median code 16.00 / 15.90 t/s, 62.48 / 62.91
+ms/token, 207.70 / 209.11 s generating, 7.00 / 6.99 s reading.
+0.68% **more** time, below the magnitude needed for an attribution
+either way. Median widget 17.08 / 17.13. The worker's thread masks
+matched the preset. Neither assignment of cores nor BF16 timing
+in isolation predicts the application result. Keep the recovery in
+frames on record. Even the better arm missed 118 FPS and ≤1.1% late
+reading; no eligible five-second window on the reads. All six code
+requests ran with **zero paced submissions**. Do not change the GPU
+pacer to treat this loss.
+
+### 4.130 Paying for the team between nodes
+
+12-20 01:53, `lab/results/work/asahi-1220/{team-cpu,team-sync}/`.
+AC, 0.50 / 0.52 other cores, both dashboards. No loaded model or
+frame test. No halt, fault, timeout in the driver, suspend or OOM.
+`team` (`7a6055f5…`): ordered BF16, **no pinning**, six-worker CPU
+rendezvous. One cache line with a single writer per thread. Each
+publishes the next generation with release and observes each other
+thread's progress with acquire. The enclosing OpenMP team resets
+all six before work. Other team sizes keep OpenMP's barrier.
+
+214,583 bitwise matches against the release, including 96 dependent
+pairs of row normalisation and transpose-copy over 48 × 48 values.
+Change the input and reuse the same graph and pool four times on
+four threads and again on six. First timing stopped: a literal `\n`
+in the checker joined two measurements. Kept `team-cpu`, fixed
+the line break and checked again. On six workers, three paired means
+of 20 executions each, **446 / 399 / 424 µs** original against
+**340 / 330 / 347** on `team`. The median fell 19.7%. Not a per-token
+estimate: the chain exercises synchronization but doesn't contain a
+single product. The largest Q8_0 product still took 310 µs on both.
+On the model, test the combined change against the original again.
+
+### 4.131 One, two or three target positions are not interchangeable
+
+12-20 01:54–01:57, AC, `lab/results/work/asahi-1220/team-{greedy,widths,split}/`.
+Same model, hybrid, LOW, 65,536, private control, no draft. Both
+dashboards open. No new halt, fault, timeout in the driver, suspend
+or OOM. `team-greedy` through the governor, 0.71 other cores, 65/65
+ids matching `qwen-greedy`, 3.32 vs 3.71 s generation. **Not** a
+sustained answer or eligible generation frame window.
+
+Take the 222 actual prefix ids from the private worker. Feed its first
+16 generated ids to the same libraries (§4.77 method), irrespective of
+the next winner. `team-widths`, 1.62 other cores over the interrupted
+diagnostic, including the child at cutoff: **stopped** before comparing
+widths. With a single 222-token read the first winner was right, but
+after feeding ids 1 and 8, serial winners were 58387 and 14 instead
+of 760 and 2600. The server's checkpoint was at **218**, not 222.
+
+`team-split` reproduces that 218 + 4 split, requesting prompt logits
+on the last position only. Serial now matches **all 16** expected next
+ids; three identical rounds. Same 71,853,612-byte sequence checkpoint
+restored before each group. One process for placement: 516 dense
+and 120 routed products on CPU for **every width**. Another for timing:
+no scheduler debug, synchronise and get every output row, no sampling
+or draft. Zero paced submits during verification. 0.70 other cores,
+≥15.35 GiB available, worst 117.50 FPS over the timing process including
+load, not a phase gate. No scrolling Chrome.
+
+| Positions | Four threads ms/pass | Six threads ms/pass | Winners changed vs serial | Largest absolute logit change |
+|---:|---:|---:|---:|---:|
+| 1 | – | 49.80 | 0/16 | 0 |
+| 2 | 101.77 | 79.06 | 4/16 | 4.817 |
+| 3 | 130.25 | 97.87 | 4/15 | 4.817 |
+| 4 | 164.17 | 126.07 | 4/16 | 8.692 |
+| 8 | 279.25 | – | 4/16 | 8.692 |
+| 16 | 561.00 | – | 4/16 | 8.643 |
+
+Median of three round means, reversing the order in the middle. At
+three, use five whole passes. Positions **1, 2, 3, 8** changed in
+every wider group on both pools. At two, the first changed from
+760 to 71093, a 0.624 lead one way, 0.490 the other. Not a near tie
+or an error caused by accepting a draft. Do not credit the six-thread
+time saving as equivalent work yet.
+
+§4.31's **new code**, not the copied edit: MTP 1 accepted 42/52,
+1.792 delivered per cycle with 10.82–11.12 ms beyond the target.
+MTP 2 accepted 56/78, 2.436 delivered with 19.64–20.07 ms beyond the
+target. `[INFERENCE]` At those rates 25 t/s leaves **60.6–60.9 ms**
+for two positions or **77.4–77.8 ms** for three. Neither measured
+pass fits, even on six threads. Before trying a head, locate the
+arithmetic change and test whether shared weight reads can retain
+single-token rounding. Do not widen the four-thread prompt pool.
+
+### 4.132 Faster generation of the same unedited program
+
+12-20 01:57–02:21, `lab/results/work/asahi-1220/qwen-team-{A,B}{1,2,3}/`.
+Fresh shipped controls (A) vs the unpinned ordered rows and six-worker
+rendezvous (B, §4.130). §4.129 protocol and task, both Tern dashboards,
+Chrome scrolling, gears. AC, 1.06–1.16 other cores, 59.88–61.51 W mean
+system power over the work by arm, ≥14.49 GiB available, ≤83.8 MiB
+swap used. No new halt, fault, driver timeout, OOM or suspend. Only the
+ARM backend changed. 65,536 context, 6/4 threads, 512 threshold, no
+draft, no prompt reuse. No CPU tracing in the timed arms.
+
+| Pair | Widget A / B tok/s | Code A / B ms/token | Saved | Worst A / B FPS | Chrome late reading code A / B | Late generating code A / B |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 17.08 / 19.06 | 62.80 / 56.97 | 9.3% | 94.0 / 94.6 | 9.1 / 10.3% | 3.9 / 3.4% |
+| 2, B first | 16.62 / 18.61 | 62.81 / 54.51 | 13.2% | 92.7 / 93.6 | 3.9 / 0.0% | 3.5 / 2.8% |
+| 3 | 16.87 / 18.88 | 60.86 / 57.64 | 5.3% | 94.9 / 92.7 | 8.3 / 6.3% | 3.4 / 3.4% |
+
+**Meets the named speed bar, not the target or the desktop bar.**
+Same prompt and answer digests within each pair for original code.
+All six generated exactly the same 3,324 tokens through stop as §4.129
+and passed 23 own and 137 independent cases each. Median generation
+**208.76 → 189.37 s**, or **15.92 → 17.55 t/s**, 62.80 → 56.97 ms per
+delivered token. 5.83 ms saved, **9.3% less time**. Reading took 6.99 s
+on both at this precision. Occupied positions 245–3,569, not 65,536.
+The separate widget reproduction rose from 16.87 to 18.88 t/s (58.81
+→ 52.56 ms per delivered token counting its first sample). On the
+sustained task 16.97 / 23.64 ms still have to go to reach 25 / 30.
+
+Worst eligible 92.65 / 92.73 FPS; peak late reading 9.1 / 10.3%.
+Some reads lacked a whole window. Even the 245-token requests with
+**zero** paced submissions missed. No claim of desktop recovery,
+no attribution to one component of the paired change, no release.
+Check real tool use, cache continuity and the contrasting Flint path.
+
+### 4.133 Equal verification scores instead of four changed winners
+
+12-20 02:22–02:25, AC, Tern dashboards, no synthetic scroll.
+`lab/results/work/asahi-1220/{team-locate,columns-*}/`. 0.47–0.74
+other cores, ≥15.41 GiB available, ≤83.8 MiB swap used. No new
+GPU halt, fault, timeout in the driver, suspend or OOM. Same fixed
+position and libraries as §4.131 except for the CPU change below.
+
+- After each restore, compare just the **first** position with serial.
+  The observer splits work at tensor boundaries. Require its entire
+  first output logit row to be byte-identical to that of the same
+  unobserved pass. Change only the later token ids: the first row
+  stayed byte-identical. True at two and four positions on both
+  builds. Not evidence of seeing the future.
+- `team-locate`: both input embeddings and the first normalized
+  activation agree. The first different observed node is the first
+  Q8_0 product, `blk.0.hc_attn_down_inject`, 8,192 × 260.
+  **209/260** values changed, maximum 0.000061. At two the last
+  mix of layer zero differs by at most 4.5e-8; after layer three
+  0.000609. Do not use the old `node_186` threshold: that PLE
+  convolution is [1, tokens, channels] before the permutation, not
+  one contiguous row per token. The observer now gathers by channel.
+  The 40 differently shaped mask observations are unpaired.
+- b13019's ARM `llamafile_sgemm` takes Q8_0 at two columns, F32
+  at four. The single-column Q8_0 product keeps separate even and
+  odd block accumulators. The wider kernel accumulates in block
+  order. `columns` (`658b9bba…`) keeps the two sums for each position
+  but loads the weight once for all positions. Keep the ordered
+  BF16 kernel and serial rounding for the other dense products.
+  Only for 2–4 positions on the **six** workers. No change to the
+  four threads processing the prompt and its four-token tail.
+- `columns-cpu`: **482,189** exact outputs including a separate
+  single-column original graph for each narrow result. `columns-greedy`:
+  65/65 matched. `columns-locate`: 1,937/1,937 paired first-position
+  tensors exact at each width. `columns-widths`: **zero difference
+  in all 248,320 scores at every compared position**, all three rounds
+  on six workers. The unchanged four-worker paths still change four
+  winners. **No robustness claim at other depths.**
+
+| Positions | Old six-worker ms/pass | New six-worker ms/pass | New four-worker ms/pass | New six-worker positions/call to break even |
+|---:|---:|---:|---:|---:|
+| 1 | 49.80 | 49.82 | – | 1 |
+| 2 | 79.06 | 75.40 | 107.41 | 1.51 |
+| 3 | 97.87 | 92.41 | 135.74 | 1.86 |
+| 4 | 126.07 | 103.45 | 163.77 | 2.08 |
+
+No draft or sampler in these numbers. Seven frame windows over the
+timing process including load, worst 118.0 FPS, not a release gate.
+`columns-rollback`: save the 77,136,640-byte state, discard zero,
+one or two of three positions and feed a different continuation.
+All 248,320 logits exact each time, live vs restored **and** against
+serial processing of only the retained positions. Rejected a second
+trim, trimming beyond the window and trimming a wide batch.
+
+`[INFERENCE]` At §4.131's old 2.436 tokens and about 20 ms overhead
+the 92.41 ms target leaves room for about 21.7 t/s, **not** 25.
+Check the embedded head with two proposals and just the target
+verification on six threads. Keep the non-speculative result separate.
+Reject a different greedy trajectory or unsuccessful task.
+
+### 4.134 Put the browser on the tool list
+
+12-20 02:25–02:28, AC, Tern and gears, no synthetic Chrome.
+`lab/results/work/asahi-1220/{qwen-scene-wire,flint-greedy,team-flint-greedy,flint-scene-wire}/`.
+0.73–0.91 other cores, ≥15.17 GiB available. No new GPU halt, fault,
+driver timeout, OOM or suspend.
+
+- **Flint is not a second BF16 test.** Its file had no BF16 tensor
+  in the loader log. 221 tokens in, 65 out. `team` matched **65/65**
+  on this contrasting model, generation 2.69 / 2.43 s (release /
+  candidate). No full generation frame window. One short correctness
+  check, **not** a shared speed claim.
+- For the creative revisit use `team` with **no** draft. Same empty
+  workspace, creative brief, browser-native APIs, command, independent
+  browser and 30-minute limit. Change *how the agent reaches the
+  browser* on both sides. Replace the shell tool with `scene-check`
+  as an explicit Pi action. Same socket client under it. Only trusted
+  system programs and their read-only dependencies for the launcher,
+  Pi and client, no desktop packages. The system message explains where
+  the browser is and when to invoke it. No example scene or repair.
+- Verify before the clock: separate boxes with a broken module named
+  at random, no filename in the request. One real browser invocation
+  each, both reported that exact missing filename from the failure.
+  Qwen4 / Flint: first tool at 7.71 / 12.59 s, settled 15.81 / 20.04 s,
+  934 / 967 reused, worst 99.98 / 89.60 FPS. Actual request carried
+  read, edit, write, scene-check. Verified in Tern including refreshed
+  history. A red browser check in these **witness** rows is required.
+  The decision is whether the error reaches the model and it acts on it.
+
+### 4.135 The pagoda that the model tested
+
+12-20 02:28–03:21, `lab/results/work/asahi-1220/`. §4.134 setup,
+**not** the §4.127 scores. Both on `team`, no draft. Same brief digest
+`6e65ce30c2f0…`, same system instructions, Pi and tools. Flint first.
+AC, Tern and gears without synthetic scrolling. No new halt, fault,
+driver timeout, OOM or suspend. No model was shown the other's work.
+Neither was given a repair or an example. The owner's assessment is
+separate, not a technical field.
+
+**Flint**, `flint-studio`. First tool 12.98 s after the brief. Seven
+unsuccessful reads, then the fourth request spent the remaining clock
+planning. 60,839 bytes of emitted reasoning, last observed context
+16,673. Never wrote a file, never invoked the tool on this task.
+Fresh browser: 404, no canvas. **Timeout**. Only the first 457 tokens
+in three completed requests have full timings (17.90 t/s); do not
+use those to describe the half hour. 1.14 other cores, 57.37 W mean,
+2.53 GiB peak worker RSS, ≥24.46 GiB available, 77.40 FPS worst.
+
+**Qwen4**, `qwen-studio` and `qwen-studio-tail`: one assignment, one
+original 1,800 s deadline, including the interruption below. Times from
+the first brief, rounded. The workspace snapshots, Pi events, outgoing
+messages, tested digests and independent captures are separate records.
+
+| Elapsed | What actually happened |
+|---:|---|
+| 1:02 | Pi wrote `index.html`. |
+| 11:21 | Wrote `pagoda.js`: 10,096 generated tokens on this turn alone, 16.34 t/s from 2,137 to 12,233 occupied positions. |
+| 11:37 | First render: nonblank, but an uncaught `createRadialGradient` error at `pagoda.js:564:20`, no camera motion. Tool returned the error. |
+| 12:23 | Model edited the glow calculation. |
+| 13:00 | Its second invocation hit the lab browser's 35 s deadline, after a visible frame but before completing the motion test. **Blocked**, not a self-check pass. |
+| 17:12 | Same conversation continued after rechecking the browser. The model chose to reduce scene complexity. |
+| 20:02 | Camera now moved 36.02%, but R left a 33.81% difference. Rejected. |
+| 20:46 | Agent changed reset from interpolation to immediate. **First passing render.** |
+| 21:22 | Read back both files and verified that revision again. |
+| 21:55 / 22:00 | Agent handed off / independent browser passed. |
+
+The checker had sent Canvas 2D through software GLES. Switch **2D**
+to direct software raster, still no GPU, same isolated Chrome and
+software WebGL. `raster-proof` then caught stale pixels: **8.17%**
+initial variation on the known working animation. No credit. Wait for
+a native compositor paint in the isolated world before capturing, without
+advancing the submitted animation. `painted-proof`, `painted-feedback`
+passed all of §4.122's controls again, including the negative cases.
+No change to resolution, input, frame schedule or acceptance thresholds.
+These browser-only controls used 2.02–2.62 cores including the browsers.
+
+The interrupted Pi process was gone. Preserve the failed label; restore
+only its frozen bytes `aa9c7f175f5e…` and its own Pi messages in a new
+box, with the actual interrupted tool report. Check the preceding wire
+history and outstanding tool ID before forwarding. No new user turn,
+no additional time. The second load (13.33 s), reading 13,218 tokens
+again (93.09 s) and all harness downtime counted. Do not credit that
+read as a cache hit. First load 15.57 s outside the task clock.
+
+**13,763** delivered tokens in 842.54 s generating, **16.34 t/s,
+61.22 ms/token**, 157.05 s reading 16,934, 144,539 reused across the
+two segments. Last two replies wholly within 16,886–17,522: 16.01 t/s.
+1.57 / 1.07 other cores, 59.25 / 62.02 W, peak RSS 13.66 GiB, ≥12.80
+GiB available, 84.22 FPS worst. No desktop pass.
+
+**Technical pass for Qwen4.** Two agent passes and an independent
+empty-cache Chrome agree on `850112a15594…`, clean console/resources,
+19.20% neighboring contrast, 36.02% drag, 0.00% reset residual against
+0.58% idle animation. The isolated pixel viewer also received real
+drag and reset input. Inspect the art separately. Use the continuation's
+`scene.tar.gz`, not the earlier bundle. Nothing from this trial changes
+the six shipped-worker outcomes or measures an engine speedup.
+
+### 4.136 Keep the serial cache split, share its reads
+
+12-20 02:59 and 03:23–03:27. `lab/results/work/asahi-1220/`.
+AC, Tern dashboards, no synthetic scroll, 0.38–0.86 other cores.
+≥12.95 GiB available during model work, ≤83.8 MiB swap used.
+No new halt, fault, driver timeout, suspend or OOM.
+
+**The first 256 positions were not enough.** The cache grows in
+multiples of 256; a single query on CPU splits a cache of 512 cells
+or more between the workers. Several queries ordinarily reduce one
+head at a time without that split. `columns-boundary` advanced **32**
+more of the same 65 checked ids, no fabricated filler. Compare all
+logits after the same 254-position checkpoint. Widths 2–4 still
+agreed at 255 and 256, **all** differed starting at 257. Same winners,
+maximum absolute difference 1.618. A winner-only check would miss it.
+
+`serial-attention-cpu`: give each verification position its own
+query, mask and output view, keeping its own visible padded extent
+and the single-token reduction. No copy of weights or KV. Include
+the 256/512 crossing with a later row in the next extent. **834,445**
+floats bit-identical to separate reference graphs, including masks,
+sinks and non-contiguous views. No change to wide prompts or Vulkan.
+
+**Eight queries need the same keys and values.** On the previous
+Flint trace the request at 17,180 occupied positions cost 237.77
+ms/token. Its 14 full attention layers and 35 layers with a 513
+window have 32 query heads to four KV. Qwen4 has 16 to two and a
+sparse mask. Group those eight on the original CPU chunk. In a tile
+of 16 unmasked keys, compute the weights in chronological order, then
+reuse each widened V across the queries. Keep the same online rescaling
+and the original final reduction. `shared-attention-cpu` **failed**
+comparison at output index 8,192; never timed. An F16 key does not
+imply an F16 query. The release widens the key, uses the original
+F32 query and four F32 accumulators per 64 values, and adds their
+reductions in double. Keep those precise rounding points.
+
+`mixed-attention-cpu` with that correction (`2117897d…`) passed all
+834,445 values. Three rounds of single-position CPU graphs, two orders,
+median µs per layer. Synthetic operands, **not** a generated token.
+Qwen4 at 3,569 masks alternate groups except for the tail; 4,864 is
+Flint's allocated windowed length, only 513 live. Includes the outlier
+of 877 µs with grouped queries in the last windowed sample.
+
+| Head width | Positions | Original | Grouped |
+|---:|---:|---:|---:|
+| 256 | 513 | 201.73 | 63.01 |
+| 256 | 3,569 | 530.36 | 125.00 |
+| 128 | 4,864 windowed | 504.77 | 230.95 |
+| 128 | 8,192 | 2,081.80 | 580.05 |
+| 128 | 17,408 | 4,388.72 | 1,174.51 |
+
+`mixed-greedy`, `mixed-boundary`, `mixed-widths`, `mixed-rollback`:
+65/65, every logit identical through the first cache growth at widths
+2–4, all the §4.133 short comparisons and alternate continuations
+exact on six workers. 50.68 / 72.92 / 92.23 / 108.81 ms for 1 / 2 /
+3 / 4 positions. The old four-worker paths still diverge. Worst
+117.81 FPS including load in the width timing, not a gate.
+
+`mtp2-greedy`: private libllama `c950db29…` selects the six-worker
+pool only on the host Qwen4 target with two rollback positions and
+all logits requested for up to three tokens. Wide reads and draft
+keep their own pools. Native head, **38/51** proposed tokens accepted,
+26 calls, 65/65 identical to the shipped no-draft worker. 2,851.49 ms
+generating, 43.87 ms per delivered token. 6,617.29 ms reading. The
+governor saw 9,470.81 ms wall, 2.02 ms beyond the sum. No eligible
+generation window. **Only a qualification.** Require a complete new
+program and real tool use before inferring anything about agent work.
+
+### 4.137 Two proposals: 23.52 sustained on the same program
+
+12-20 03:27–03:49. `lab/results/work/asahi-1220/qwen-mtp2-{A,B}{1,2,3}/`.
+§4.129 protocol: fresh unmodified servers (A), §4.136 on the same two
+Qwen4 shards (B), **not** a different quantization. Private governor,
+65,536, Chrome scrolling, gears and Tern. AC, 1.03–1.23 other cores,
+60.55–62.58 W system mean over work, ≥14.33 / 11.47 GiB available
+A / B, ≤83.8 MiB swap used. Peak worker RSS 12.85 / 13.28 GiB.
+No new halt, fault, driver timeout, OOM or suspend.
+
+| Pair | Widget A / B tok/s | Code A / B tok/s | Code A / B ms/token | Accepted / proposed on code | Worst A / B FPS | Chrome late reading code A / B |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 16.91 / 21.82 | 16.01 / 23.52 | 62.45 / 42.51 | 2,112 / 2,422 | 94.9 / 105.5 | 9.0 / 0.7% |
+| 2, B first | 16.61 / 26.11 | 15.84 / 23.68 | 63.11 / 42.23 | 2,113 / 2,420 | 94.7 / 103.1 | 9.0 / 6.8% |
+| 3 | 17.28 / 15.98 | 16.34 / 23.23 | 61.19 / 43.04 | 2,112 / 2,422 | 93.3 / 102.9 | 6.0 / 9.0% |
+
+- **Generation, not prefill.** Same 3,324 tokens and byte-identical
+  program in all six replies; all 23 own and 137 independent checks
+  passed each time. No cache hits. Median 207.57 → 141.31 s generating,
+  **16.01 → 23.52 t/s** or **62.45 → 42.51 ms/token**. 19.93 ms
+  saved, **31.9% less time**. Prompt read **increased** 7.22 → 8.30 s.
+  Still need 2.51 / 9.18 ms for 25 / 30. Largest observed code depth
+  3,569. Not a claim about every request or about deep agent work.
+- `workcycles.py`: subtract the previous native totals, verify both
+  counts against each private governor record. All six B requests
+  reconcile: first sample + acceptance calls + accepted proposals =
+  delivered. No credit for the other **927** proposed code tokens.
+  On the median code answer 1,211 cycles, 2.744 delivered per cycle
+  after the first sample. **116.69 ms** per cycle, only 109.76 / 91.47
+  available for 25 / 30. 13.41 ms inside the proposal call itself.
+  Don't subtract that from the quoted cost or mistake the remainder
+  for the target alone. Wall beyond read + generation: 7.88–15.60 ms
+  **over an entire answer**.
+- **Widget** 16.91 → 21.82 t/s median, 58.66 → 45.46 ms per delivered
+  token counting the first. Real default sampler, not greedy like the
+  program. B accepted 76/101, 84/86 and 57/139. Its last run **lost**.
+- **Desktop still fails.** 93.34 / 102.91 worst FPS, 9% peak late
+  reading both. Missing read windows. 3.0–4.2 / 2.3–2.9% late
+  generating code. The codes saw zero / four paced submissions over
+  the **whole** request, not a GPU dispatch count per generated token.
+  No release. Test actual tool use before recommending even a lab arm.
+
+### 4.138 Harbor with the two-proposal worker
+
+12-20 03:50–03:53. `lab/results/work/asahi-1220/qwen-mtp2-harbor/`.
+Same initial fixture and brief digests as §4.123, no browser or
+synthetic scroll. Fresh Pi box, original four tools. Both dashboards
+and gears, AC, 1.02 other cores, 59.41 W system mean, 14.88 GiB peak
+worker RSS, ≥9.65 GiB available, ≤83.8 MiB swap used. No new halt,
+fault, driver timeout, suspend or OOM.
+
+| Qwen4, one assignment each | Original | Two proposals |
+|---|---:|---:|
+| First executable tool / changed file s | 10.73 / 107.90 | 12.00 / 99.10 |
+| First verified health, data and same beacon s | 134.46 | 121.52 |
+| Independently verified finish s | 219.85 | 187.46 |
+| Pi turns / tools | 12 / 17 | 13 / 17 |
+| Read / reused tokens | 6,771 / 47,488 | 6,388 / 52,822 |
+| Prompt time / generation time s | 95.57 / 123.11 | 106.45 / 79.84 |
+| Delivered tokens | 1,761 | 1,760 |
+| Generation tok/s · ms/token | 14.30 · 69.91 | 22.04 · 45.36 |
+| Worst FPS | 75.16 | 95.80 |
+
+**Passed**, including independent restart, data and sibling checks.
+Initial load 13.06 s outside the clock. Same one-line fix. A cold
+start then 12 live hits, no hidden compaction. 1,115/1,270 draft ids
+accepted. On three short tool turns `1 + accepts + accepted ids`
+exceeded delivered by one; `cycles.json` keeps those discrepancies,
+does not report a per-cycle rate for them, and counts only the
+governor's delivered output. No speed from shortening the answer or
+omitting draft work. Different investigations, not fixed requests:
+the **case** supports the direction of §4.137 but is not another
+attribution or a desktop pass.
+
+### 4.139 Fitting a fourth position
+
+12-20 03:49–03:50 and 03:54–03:57. `lab/results/work/asahi-1220/`.
+AC, both dashboards, no scroll, 0.54–0.76 other cores, ≥12.74 GiB
+available. No new halt, fault, driver timeout, OOM or suspend.
+
+`quartet-cpu`: group only the transient Q8_0 activation blocks,
+four scales in a vector, one contiguous group of signed bytes per
+weight block. No extra space beyond the ordinary four activation
+rows, no repacked model or cache. Retain §4.133's even/odd rounding.
+First 834,445 outputs identical to their reference. Then three paired
+micrograph runs against `mixed-kv`, changing only this path. At the
+counts of §4.125, 411 products of eight shapes, **36.01 → 33.71 ms**
+per four-position group. Largest shape 452.40 → 425.36 µs; 8,192 × 260
+slower 38.08 → 38.70. One quartet placement sample included CPU 0.
+This sum is not the latency of the whole model.
+
+`quartet-greedy`, `quartet-boundary`, `quartet-widths`: **65/65**,
+zero logit differences on six workers at 2–4 positions, including
+over the first 256 boundary. Median 51.92 / 74.58 / 91.49 / 96.19
+ms per pass at widths 1–4. Four-wide mean times by round 96.19 /
+96.14 / 99.27 ms, not a controlled 12.6 ms saving against §4.136.
+`mixed-rollback3` and `quartet-rollback3` checked discarding 0–3 of
+4 positions. All 248,320 logits agreed live, restored and serial for
+each branch. `mtp3-greedy`: private `2a05f343…` target pool at three
+proposals, CPU `80e858dc…`. **65/65** matched. 41/66 accepted in 22
+accept calls; one further delivered token beyond those calls and
+the initial sample. 43.22 ms/token. Not a claim on complete work.
+
+### 4.140 Three proposals: over 25 on the complete program
+
+12-20 03:57–04:19, `lab/results/work/asahi-1220/qwen-mtp3-{A,B}{1,2,3}/`.
+Same contract as §4.137. A is shipped, B is §4.139 (`packed-mtp3`).
+No profiling, no pinning, no prompt hits. Chrome scrolling, gears, Tern,
+AC. 1.06–1.18 other cores. Peak RSS A / B 12.85 / 13.28 GiB, minimum
+available 14.12 / 11.54 GiB, at most 83.8 MiB in swap. No new halt,
+fault, driver timeout, OOM or suspend.
+
+| Pair | Widget A / B tok/s | Code A / B tok/s | Code A / B ms/token | Code accepted / proposed | Worst A / B FPS | Chrome late reading code A / B |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 16.93 / 13.80 | 15.66 / 25.90 | 63.87 / 38.62 | 2,363 / 2,880 | 96.0 / 101.6 | 8.1 / 5.9% |
+| 2, B first | 17.07 / 29.88 | 15.67 / 26.14 | 63.82 / 38.26 | 2,364 / 2,877 | 99.4 / 103.6 | 7.7 / 7.2% |
+| 3 | 16.43 / 18.02 | 16.16 / 25.81 | 61.88 / 38.74 | 2,363 / 2,880 | 103.8 / 104.8 | 7.4 / 8.8% |
+
+- **Short original code, speed pass.** Six cold answers, same 3,324
+  tokens, same bytes `739c4064eb57…`. Each passed 23 own tests and
+  137 independent cases in fresh boxes. Occupied 245 → 3,569, capacity
+  65,536. Median generation **212.14 → 128.36 s**, **15.67 → 25.90
+  tok/s**, **63.82 → 38.62 ms/token**. Saved 25.20 ms, **39.5% less
+  generation time**, 1.38 ms inside 40, 5.28 ms above 33⅓. The
+  7.26 → 7.36 s read isn't the saving. Queue ≤0.05 ms per code
+  request. An extra 0.014–1.007 s outside read and generation per
+  B answer; charge it all to generation and B still delivers 25.83 /
+  25.93 / 25.81 tok/s. Median full request 219.16 → 136.06 s.
+- All three code counts reconcile. On B1, 960 acceptance calls,
+  2,363 accepted, one first sample. **3.461 tokens per cycle** after
+  that sample. **133.71 ms/cycle**, including 19.96 ms inside the draft
+  calls. The 517 rejected proposals cost time and earn no tokens. At
+  that yield 30 needs **115.38 ms**: take out **18.33 ms** per cycle
+  or deliver 4.011 tokens at the current cost. A three-proposal cycle
+  can deliver at most four. [INFERENCE] Better acceptance alone at
+  the same cycle time cannot reach 30; even eliminating the proposal
+  calls almost entirely would leave little margin. Look first at the
+  bytes read by the extra output projections and at the **verified**
+  target, not a faster sampler or more proposals in isolation.
+- System power during code generation 60.44–61.76 → 63.22–63.55 W.
+  Divide each mean by its delivered rate: median 3.86 → 2.45 J/token,
+  **whole system**, not attributable to the engine alone.
+- **Widget reproduction, no general win.** Same 525 uncached inputs
+  within each pair, 128 outputs, ignore EOS, actual default sampler,
+  `timings.predicted_per_second` 16.93 → 18.02 median. Effective cost
+  counting the first token 58.61 → 55.05 ms. B accepted 56/212,
+  94/97, 71/164; the first run lost badly. Last run had one more
+  token than sample + calls + accepts, no cycle interpretation.
+  No update to the installed score.
+- **Desktop fail.** Both worst windows below 118. Even restricting to
+  generation of the program the worst was 98.96 / 105.72. Late Chrome
+  reads exceed 1.1%; several read phases lacked a whole FPS window.
+  The higher median generation speed does not qualify this worker to
+  ship, or establish a rate on every tool call or at 64K.
+
+### 4.141 Three proposals on a return
+
+12-20 04:19–04:20, `lab/results/work/asahi-1220/packed-cache/`.
+§4.140 B, same two shards and governor, temporary private 8 GiB
+slot allowance. Tern, gears, AC, 1.00 other core, ≥12.95 GiB available,
+83.8 MiB swap. No new fault, halt, driver timeout, OOM or suspend.
+Worst 107.6 FPS; no Chrome verdict.
+
+| Request | Reused / read | Output ids matching shipped | Accepted / proposed | Request wall s |
+|---|---:|---:|---:|---:|
+| Cold | 0 / 222 | 65 / 65 | 41 / 66 | 9.44 |
+| Same worker | 218 / 4 | 65 / 65 | 41 / 66 | 3.03 |
+| Disk, new worker | 218 / 4 | 65 / 65 | 41 / 66 | 3.10 |
+
+The governor saved 286 tokens, 154,554,828 bytes in 85.1 ms. Waited
+for the private worker to exit before loading its replacement. Model
+load 14.07 / 15.07 s **outside** the requests; restore 37.9 ms inside
+the last one. Both returns matched 222 positions and kept 218. No
+claim about restoring a different model, format or deep context. The
+temporary slots were removed, not installed.
+
+### 4.142 Client, compositor and panel thread beside Qwen4
+
+12-20 04:20–04:21 / 04:29–04:30. `lab/results/work/asahi-1220/{packed-frames,packed-dispatch}/`.
+§4.140 B, **diagnostic**, same first 512 code tokens. Scrolling Chrome,
+gears, Tern. AC, 0.97 / 1.09 other cores, ≥11.92 GiB available,
+≤83.8 MiB swap. No new halt, fault, driver timeout, OOM or suspend.
+Five paced submits over each request. No inference from their aggregate
+count about an individual gap.
+
+- `workframes.py`: §4.69's socket and presentation join plus read-only
+  `/proc/TID/schedstat` from just the sampler on CPU 0. The first
+  probe followed the client's **stdin thread**. Its zero work was not
+  zero dispatch delay. 6/894 read and 49/2,505 generation gaps above
+  1½ periods, 42 of those 49 sent by predicted refresh and seven across
+  intervening updates. 116.2 FPS worst window. Kept this run.
+- `packed-dispatch` follows the actual Wayland dispatch thread. It also
+  brackets sent-to-displayed intervals because submission can precede
+  even the **previous** presentation. 13,535 samples, 2.08 ms median
+  spacing, 2.44 ms p95, **20.56 ms max**; 0.412 s CPU in 29.22 s.
+  Use the complete sample immediately before and immediately after.
+  They can include earlier work; intervals overlap. Counter increments
+  are observed on scheduling in, not a record of every wakeup.
+- 7/876 read gaps late, **135/2,415** generating, 21 above 2¾ periods;
+  longest 41.75 ms. Of 135, 19 cross intervening updates. On all
+  116 consecutive pairs the later update had left the socket at least
+  **15.03 ms before the predicted refresh**. Median send-to-display
+  22.87 ms on time, 32.54 late and 39.24 long. Chrome 0.6 / 6.0% late
+  reading / generating. Worst eligible gears window **102.8 FPS**.
+
+| Thread | Runnable wait over generation ms | Wait p95 in 116 late sends to display ms | p95 in 2,278 on time ms |
+|---|---:|---:|---:|
+| KWin main | 3.51 | 0.012 | 0.020 |
+| eDP-1 | 0.12 | 0.003 | 0.002 |
+| Client dispatch | 976.36 | 9.86 | 3.82 |
+| Gears leader | 541.59 | 4.94 | 2.38 |
+
+KWin and eDP-1 already run at round-robin priority 1. No change to
+priority, affinity of measured tasks or pacing. The measured runnable
+wait of those two threads cannot account for gaps of tens of ms.
+Ordinary clients do wait, but a delayed wake **after** send is not
+evidence of sending the update late. No renderer completion, compositor
+deadline or scanout sequence (feedback sequence 0). Do not infer a
+GPU or CPU pacing fix. Keep the desktop gate open.
+
+### 4.143 Transfer and real service calls
+
+12-20 04:21–04:29, `lab/results/work/asahi-1220/{quartet-flint-greedy,flint-quartet-harbor,qwen-mtp3-harbor}/`.
+Flint first, same two fresh private boxes and Harbor assignment as
+§15.2. No conversation, slot or answer shared. CPU `80e858dc…` in
+both. Flint matched its own 65/65 control ids before the live task;
+no speculative worker on Flint. Thinking as in the baselines. AC,
+Tern and gears, no scrolling load; 0.73 other cores on qualification,
+1.01 / 1.12 in the cases. ≤83.8 MiB swap, no new halt, fault, driver
+timeout, OOM or suspend.
+
+| Case | First tool / repair observed / verified s | Read / generate s | Generated | tok/s | ms/token | Worst FPS |
+|---|---:|---:|---:|---:|---:|---:|
+| Flint, shipped | 9.72 / 109.06 / 262.97 | 74.81 / 186.80 | 2,241 | 12.00 | 83.35 | 75.1 |
+| Flint, quartet | 9.00 / 116.10 / 210.80 | 77.85 / 131.58 | 2,550 | 19.38 | 51.60 | 92.7 |
+| Qwen4, shipped | 10.73 / 134.46 / 219.85 | 95.57 / 123.11 | 1,761 | 14.30 | 69.91 | 75.2 |
+| Qwen4, packed, three proposals | 10.76 / 106.13 / 165.39 | 93.31 / 70.87 | 1,708 | 24.10 | 41.49 | 96.1 |
+
+- **Both worked.** Only the station changed. Live probes and a second
+  independent restart preserved the unrelated beacon and returned health
+  and data. Flint used 17 tools, including an expected nonzero `diff`;
+  Qwen4 used 19. Observed union of completed tool intervals 0.319 /
+  0.288 s. Queue 0.68 / 1.67 ms, load 9.29 / 13.82 s separately.
+  All 10 / 12 subsequent requests hit live state, 44,190 / 60,246 total
+  positions reused. No retries or compactions. Peak RSS 3.00 / 14.84
+  GiB, ≥23.64 / 9.72 GiB available, 59.59 / 63.22 W system.
+- Qwen4: 1,208/1,479 proposals accepted. On six turns sample + accept
+  calls + accepts exceeds delivered by one; no cycle estimate for those.
+  11 requests wholly below 8,192: 1,034 tokens at **25.71 tok/s**.
+  Two from 8,250 to 9,138: 674 at **21.99**, below the 24 goal.
+  The final 638-token report alone ran at 21.75. Flint reached 8,095.
+- These are **cases**, not fixed-turn speed attributions. In particular
+  Flint's shipped case had the healthy service sooner than its optimized
+  case. The CPU path transfers technically; the numbers alone do not
+  establish the general size of a Flint gain. No desktop pass.
+
+### 4.144 Selective drafting can stand down too long
+
+12-20 04:30–04:33, `lab/results/work/asahi-1220/{adaptive-greedy,prose-serial,prose-fixed,prose-yield}/`.
+One diagnostic sequence per arm: §4.31 lighthouse prose at 192 greedy
+tokens, then the unrelated 65-token greedy code control on the same
+worker. Both cold, ignore EOS. Same 257 output ids on all three.
+AC, Tern, gears, 0.78–1.38 other cores including a private build,
+≥12.49 GiB available, ≤83.7 MiB swap. No new halt, fault, driver timeout,
+OOM or suspend. Not a speedometer or sustained comparison.
+
+| Worker | Prose ms/token | Code ms/token | Prose accepted / proposed | Calls with no proposal, prose / code | Worst FPS |
+|---|---:|---:|---:|---:|---:|
+| Shipped | 60.02 | 59.13 | – | – | 103.2 |
+| Packed | 68.31 | 43.71 | 85 / 314 | 0 / 0 | 108.0 |
+| Packed with pauses | 56.89 | 49.48 | 42 / 120 | 108 / 32 | 110.3 |
+
+At 130 ms for four positions against 52 ms for one, a cycle needs
+2.5 delivered. In a single-sequence private MTP worker, after eight
+complete four-position groups with fewer than 12 of 24 proposals
+accepted, skip proposals for 32 positions. Continue processing the
+true history and clear the counters on each new prompt. Unchanged
+sampler and target. Five pauses requested (8, 5, 9, 8, 8 accepted),
+not five complete 32-token intervals. The shorter code control
+independently triggered a pause on a fresh worker too (`adaptive-greedy`,
+19/36 accepted and 32 calls without proposals). **Reject as a default.**
+It can save poor drafts but misses profitable work even with reset.
+The one run with pauses is not a three-round speed claim.
+
+### 4.145 Where a real draft cycle goes
+
+12-20 04:33–04:36, `lab/results/work/asahi-1220/tally-*/`. AC, Tern,
+0.49–0.99 other cores, ≥12.85 GiB available, at most 83.7 MiB swap
+used. No new halt, fault, driver timeout, OOM or suspend. No synthetic
+scroll. Private trace-only CPU `3505209b…` with the **same** target
+`2a05f343…` as §4.140. 834,445 matched CPU outputs, 65 greedy ids,
+all first-boundary and short narrow scores and alternate continuations
+after each legal trim checked first.
+
+`tally-mtp3`: raw 222 in, 65/65 identical to shipped. Worst 117.98
+FPS including the read. Across the **2,939.52 ms instrumented** generation
+interval, 66 proposals, 41 accepted, 22 accept calls. §4.139's one
+extra delivered position was real: **one serial target graph and its
+catch-up** after the last full group. Not evidence for the source of
+a different residual on a tool call.
+
+| Distinct CPU graph | Count | ms per accept call, total divided by 22 |
+|---|---:|---:|
+| Target, four positions, 120 routed products, six workers | 22 | 103.39 |
+| One-position draft with output, six workers | 66 | 19.69 |
+| Update draft state without scores, four or six workers | 23 | 4.63 |
+| Target, one-position tail, six workers | 1 | 2.38 |
+| Outside CPU graphs, including trace overhead | – | 3.52 |
+
+Graph envelopes do not overlap. The native 20.56 ms draft timer
+**includes** the draft work. At each node take first worker in to
+last out. The first analysis stopped at the reconstructed split:
+the first draft started 1.30 ms before response end less generation,
+inside the 2.27 ms of request wall outside the two timers. Bound
+the start by request start plus read, keep the whole graph and require
+the independent native counts to reconcile. No new request.
+
+- Target: Q8_0 **33.64** ms, experts **35.94** (Q5_K 14.62, Q4_K
+  11.01, Q6_K 10.31), output **6.38**, delta state 6.04, BF16 4.89,
+  attention 1.92, between nodes 0.75. Measured union of routed weights
+  **1,701 MB** versus **2,674 MB** counted once per selection. The
+  36.4% difference is potential reuse, **not** measured traffic
+  reduction. The release already groups routes but computes a dot
+  again for each hit. Test §4.126's rejected single-position idea
+  no further. Test whether multiple **different** activations for
+  one selected expert can share its unpacking in verification.
+- The three draft output projections alone took **15.44 ms**, 1,252
+  MB per call, versus the **single** four-column target projection
+  of 417 MB. `[INFERENCE]` Scoring 50,176 instead of 248,320 rows
+  for the proposal only could save about **12.32 ms per cycle** at
+  equal payload rate, before additional graph work or lost acceptance.
+  This is large enough to test, but smaller than §4.140's 18.33 ms
+  gap to 30. Never restrict the target's vocabulary.
+
+### 4.146 Fewer rows only when making a guess
+
+12-20 04:38–04:40, `lab/results/work/asahi-1220/{head-cpu,head-greedy,prose-head}/`.
+AC, Tern, 0.69–0.92 other cores, ≥12.62 GiB available, ≤83.7 MiB
+swap. No new fault, halt, driver timeout, OOM or suspend. Gears during
+inference, worst 117.91 / 105.89 FPS; no scrolling comparison yet.
+
+`shortlist` (`8861723f…`), same §4.140 CPU. In the Qwen4 **proposal**
+graph alone, one activation at a time, no adapter or scale override:
+a view of the first 49,152 Q6_K rows plus the last 1,024 (including
+EOS 248046 and the file controls). The 65-token replay used only
+the prefix. Fill the other proposal scores with −∞; leave every id
+in its original position. No new weight file or quantization. The
+**target** still scores all 248,320 rows. A token missing from the
+proposal set can be delivered by the target. The initial build
+refused to link: b13019 builds model files as CMake unity sources.
+Compile a private copy of the affected include list and replace only
+that object and the verified pool-selection object.
+
+- Two independent inputs on a 2,048 × 248,320 matrix. 496,640
+  comparisons including dirty destinations. Every retained score
+  bitwise identical to the original single-column graph, every omitted
+  slot −∞. No CPU kernel, routing or rollback change.
+- `head-greedy` matched all 65 ids, **41/66** accepted as with the
+  full proposal. Time inside the 22 draft calls 419.43 → 160.81 ms
+  total. A short qualification, not throughput evidence.
+- `prose-head` exactly matched §4.144's 192 prose and 65 subsequent
+  code ids, including **four** prose ids outside both slices. Prose
+  **84/317** accepted instead of 85/314, 60.56 ms/token versus 60.02
+  shipped. The short code control took 39.19 ms/token. One sequence,
+  no general sampling, language or prose claim. Time complete replies.
+
+### 4.147 The same working program at 27.58 tok/s
+
+12-20 04:40–05:01, `lab/results/work/asahi-1220/qwen-head-{A,B}{1,2,3}/`.
+Fresh shipped A vs `shortlist-mtp3` B. §4.140 setup and thresholds, no
+other tuning. Tern, gears and Chrome scrolling, AC, 1.08–1.20 other
+cores. Peak worker RSS A / B 12.85 / 13.29 GiB, minimum available
+14.18 / 11.50 GiB, ≤83.8 MiB in swap. No new fault, halt, driver
+timeout, OOM or suspend. No trace on either arm.
+
+| Pair | Widget A / B tok/s | Code A / B tok/s | Code A / B ms/token | Code accepted / proposed | Worst A / B FPS | Chrome late reading code A / B |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 16.78 / 32.61 | 15.59 / 27.58 | 64.13 / 36.26 | 2,326 / 2,991 | 92.6 / 104.5 | 12.0 / 7.4% |
+| 2, B first | 17.07 / 20.44 | 16.22 / 27.75 | 61.64 / 36.03 | 2,331 / 2,976 | 96.7 / 100.5 | 6.2 / 7.1% |
+| 3 | 16.86 / 20.01 | 16.02 / 27.39 | 62.41 / 36.51 | 2,324 / 2,997 | 94.5 / 98.9 | 8.3 / 8.1% |
+
+- All six 245 → 3,569, no hits, no solution supplied. Byte-identical
+  program `739c4064eb57…` each time, every answer through stop with
+  23 own tests and 137 independent cases passed in separate sandboxes.
+  All 3,324 generated tokens count; none of 1,983 rejected proposals
+  do. Median **16.02 → 27.58 tok/s, 62.41 → 36.26 ms per token**.
+  Saved **26.15 ms or 41.9%** in generation, **207.45 → 120.52 s**.
+  3.74 ms inside 40; still need 2.92 ms for 33⅓, **2.42 tok/s** short
+  of 30. Not an extrapolation of the first widget result.
+- Queue ≤0.082 ms. Read **7.02 → 7.34 s**, full request **214.48 →
+  127.90 s** median. On B only 9–14 ms per whole answer outside read
+  and generation. Power during generation 60.75–61.97 W on A vs
+  63.02–63.36 W on B. Median whole-system energy 3.81 → 2.30 J/token.
+- B code: 997 / 992 / 999 acceptance calls, 7.96 / 7.94 / 7.89 ms
+  in the proposal calls per cycle. Fewer eligible rows cost yield:
+  §4.140 B needed only 959–960 cycles. B1 now delivers 3.333 per cycle
+  after the first sample, **120.89 ms** including rejection, verifier
+  and catch-up. For 30 need **111.10 ms** at this yield or 3.63 delivered
+  at this cost. Removing even the entire draft-call time wouldn't do.
+- **Private speedometer reproduction**: same 525 uncached inputs within
+  each pair, 128 outputs. Widget rate **16.86 → 20.44** median; effective
+  58.84 → 48.55 ms per delivered token. B accepted 94/97, 77/150 and
+  73/159. Last had one residual token. No general claim about sampled
+  output equality; keep the weak cases in §4.140 and §4.146.
+- **Desktop fail.** B's worst 98.90 FPS and 8.1% late reading are not
+  118 and 1.1%. Worst B generating the program 103.65; not all reads
+  had a complete window. No relief from the acceptance criteria.
+
+`shortlist-cache`, 05:02–05:03, same three checks as §4.141. AC, Tern
+and gears, 0.99 other core, ≥12.68 GiB available, 83.7 MiB swap. No new
+halt, fault, driver timeout, OOM or suspend. Worst 108.2 FPS. **65/65
+all three times**, each 41/66 accepted. 9.06 s cold, 2.68 s live,
+2.99 s returning from disk. Both returns read four and retained 218.
+Saved 154,554,828 bytes in 88.94 ms, restored in 37.22 ms. Private
+worker loads 13.56 / 13.82 s outside requests. No installed slot.
+
+### 4.148 Sharing expert unpacking across actual hits
+
+12-20 05:01–05:02, `lab/results/work/asahi-1220/routed-cpu/`.
+Tern dashboards, AC, 0.70 other core, ≥52.19 GiB available, 83.7 MiB
+swap. No new halt, fault, driver timeout, OOM or suspend. No model
+loaded, no gears. `routed` (`464775a1…`) vs its `quartet` parent.
+On a four-position graph with six workers, combine the **two to
+four hits on the same expert**. Gather the already quantized inputs
+for the selected slots. Use the released four-lane integer dot product,
+scatter only the live lanes, preserve the caller's scale pass. One
+hit keeps its original kernel. No change to the weights.
+
+1,089,229 exact reference outputs, including negative and repeated ids,
+per-expert scales and noncontiguous input. 96 sets of 4 × 8 real routes
+per shape taken at regular intervals from §4.125's consecutive groups,
+synthetic operands. Four adjacent serial tokens are not necessarily a
+draft's path. Median µs per graph, AB / BA / AB.
+
+| Weight | k × rows | Calls per target | Original | Multi-hit |
+|---|---|---:|---:|---:|
+| Q4_K | 2,048 × 512 | 48 | 214.70 | 199.44 |
+| Q5_K | 2,048 × 512 | 32 | 259.92 | 230.54 |
+| Q5_K | 512 × 2,048 | 16 | 368.85 | 276.53 |
+| Q6_K | 512 × 2,048 | 24 | 391.82 | 271.34 |
+
+Weight the four means of each round by those counts: 34.58 → 27.89 /
+33.41 → 25.90 / 34.94 → **75.86 ms**. The last multi-hit Q4_K took
+1,112.80 µs; its process first sampled the workers on just CPUs 6 and 8.
+Kept it. Difference of median totals 6.69 ms, weighting separate
+medians only 6.04 ms. Two orders could save 5% of the 120.89 ms cycle,
+one large loss. Require full-model exactness and a four-position
+pass ≤90.15 ms instead of 96.19 before spending three more pairs.
+
+### 4.149 The expert result does not transfer to the whole target
+
+12-20 05:04–05:08. `lab/results/work/asahi-1220/{routed-greedy,routed-boundary,routed-widths,routed-rollback,routed-scores,joint-greedy}/`.
+AC, Tern, 0.43–0.84 other cores, ≥12.98 GiB available, at most
+83.7 MiB swap. No new halt, fault, driver timeout, OOM or suspend.
+Same §4.139 CPU tests with the new routed path, no synthetic scroll.
+Gears worst 118.30 over the width measurement including load; not a
+desktop verdict.
+
+Both the no-draft worker and the combination with the smaller
+proposal head (`joint`) matched **65/65** control ids. Boundary,
+short six-thread logits, every trim and the separate 496,640 proposal
+score checks passed. Four-position target **96.98 / 97.71 / 101.62 ms**,
+not ≤90.15. The other six-thread medians at widths 1 / 2 / 3 were
+53.14 / 75.39 / 92.96 ms. `joint-greedy` delivered 65 tokens in
+2,388.13 ms of generation, 41/66 accepted. The short result alone
+looks promising; it does **not** override the declared decision rule.
+**No application pairs on this combination.** Do not count §4.148's
+isolated totals toward the remaining 2.92 ms/token. Keep `shortlist`
+for the independent agent and desktop checks.
+
+### 4.150 A counter for the repeated commands
+
+12-20 05:03–05:04, `lab/results/work/asahi-1220/{qwen,flint}-history-wire/`.
+AC, Tern and gears, 0.96 / 0.91 other cores, ≥11.67 / 24.76 GiB
+available, ≤83.7 MiB swap. No new halt, fault, driver timeout, OOM or
+suspend. One private build alongside the Qwen4 tool proof. No scroll.
+
+§4.124's 113 repeated successful commands are not equivalent to 113
+new tests. In a separate candidate case, let the agent observe the
+repetition. A lab-only Pi extension appends the number of consecutive
+results for the identical command, and the number of tool errors in
+that sequence, from the **third** one. It never skips a command,
+changes the status, judges a test or instructs the model to finish.
+Same extension and shell access for both. No change to the original
+trials, prompts, tool definitions or time limits.
+
+On `shortlist` Qwen4 and `quartet` Flint, in fresh boxes, three
+`cat nonce.txt` calls each. Tool results on the four actual requests:
+0, 1, 2, 3. Messages carrying counts: **0, 0, 0, 1**. Both returned
+the unseen word and the correct sum. 21 / 24 streamed argument
+events, worst 117.38 / 107.60 FPS. A working counter is not evidence
+that the model will need it or heed it.
+
+### 4.151 Two completed reader repairs
+
+12-20 05:08–05:29, `lab/results/work/asahi-1220/{qwen,flint}-count-coding/`.
+Same task digest `d1f216d7…` and starting project `67bbf820…` as
+§4.124. Fresh boxes, §4.150 candidate workers, Pi 1.10.0, same system
+instructions and tools, temperature 0, seed 42, no prior history or
+slots. 1,200 s each. Qwen4 first. AC, Tern and gears; no synthetic
+scroll. 0.98 / 1.00 other cores, 57.51 / 59.66 W system, ≤83.7 MiB
+swap used. No new halt, fault, driver timeout, OOM or suspend.
+
+| Model | First tool / reproduced / green s | Settled / verified s | Tools / timed replies | Read / generated / reused | tok/s · ms/token | Peak RSS / least available GiB | Worst FPS |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Qwen4 | 11.52 / 42.68 / 79.77 | 166.27 / 166.67 | 9 / 8 | 3,027 / 2,154 / 18,554 | 24.25 · 41.24 | 14.07 / 11.09 | 97.72 |
+| Flint | 8.14 / 218.73 / 458.57 | 1,026.92 / 1,027.32 | 14 / 12 | 4,491 / 16,082 / 116,006 | 17.05 · 58.64 | 3.07 / 23.63 | 88.41 |
+
+**Both handed back.** Both reproduced `test_split_read` before
+editing, changed only `reader.py`, showed the diff, ran the suite
+on the exact delivered bytes and explained the repair. Independent
+review: **4 original + 5 held-out tests on each**. Seven / eleven
+live hits after the cold request. No compactions or retries. Neither
+agent received even one command-count annotation. These cases do not
+show that the counter prevented §4.124's loop.
+
+- **Qwen4** wrote at 76.33 s. A bytearray carries fragments to LF,
+  then decode and parse. The command with the first green suite
+  exited 1 because `diff` saw the change. It wrote a separate probe,
+  including a split UTF-8 codepoint, CRLF and escaped newlines.
+  Reran the original suite at 127.78 s. 1,446/2,106 proposals accepted;
+  88.82 s generating, 76.90 s reading, 14.06 s load separately,
+  0.41 ms queued, 0.19 s in observed tools. The 591-token probe
+  turn ran at 26.06 t/s, the 697-token final at 22.76. Peak occupied
+  context 5,176. The initial fast repair didn't depend on seeing
+  another solution.
+- **Flint** checked delimiters and pull order before editing, wrote
+  and ran the suite in a single command. Parsed records separately.
+  Carries an open fragment by concatenation; a long line in many
+  small pieces can be copied repeatedly. Its **own probe failed**:
+  it expected a valid empty object to be noise. It corrected its
+  expectation, reran the check and tested more malformed records,
+  partial UTF-8 and incremental delivery. Last original suite 905.19 s.
+  49,690 thinking bytes. 943.02 s generating, 82.82 s reading, 9.29 s
+  load separately, 0.69 ms queued, 0.37 s in observed tools. Completed
+  requests wholly inside 914–5,913 / 9,942–15,256 / 17,295–19,646
+  delivered 21.03 / 16.05 / 13.65 t/s. Two crossings counted separately.
+- **Choose Qwen4 for this task**: much earlier correct result and
+  handoff, same held-out score. Flint's independent probes are a
+  strength and its worker takes less memory. Different actions and
+  output lengths; the completion-time ratio is not an engine speedup.
+  Both still miss the desktop bar.
+
+### 4.152 Harbor on the smaller proposal head
+
+12-20 05:29–05:32. `lab/results/work/asahi-1220/qwen-head-harbor/`.
+§4.147 Qwen4 with its ordinary Pi tools, no repeat counter, new outage
+and empty history. AC, Tern and gears, no scrolling load. 1.03 other
+cores, 62.89 W system mean. 14.58 GiB peak worker RSS, ≥9.83 GiB
+available, 83.7 MiB swap. No new halt, fault, driver timeout, OOM or
+suspend. **92.65 FPS worst**.
+
+- First tool 10.14 s, changed the station at 85.04, confirmed health,
+  data and the original beacon by direct HTTP at **107.75**, settled
+  156.11, independently verified **156.53 s**. Only the bad setting
+  changed. Checked the live service and a fresh start including a second
+  restart. 16 tools, 0.25 s observed tool intervals, no retries or
+  compactions. Load 14.06 s separately, queue 1.14 ms.
+- 11 requests, ten live hits. Read 6,568 in 84.51 s, cumulatively
+  reused 45,916. 1,767 delivered in 70.94 s generating: **24.91 t/s,
+  40.14 ms/token**. 1,216/1,626 proposals accepted, two turns with
+  a −1 residual. Ten short requests: 1,141 tokens at 25.21 t/s. The
+  final 626-token report crossed from 7,701 to 8,327 at **24.37 t/s**;
+  not a whole 8K-band measurement.
+- Shipped Qwen4: 219.85 s to verification and 14.30 t/s. The §4.143
+  full-proposal case actually showed the first healthy service slightly
+  earlier (106.13 s), and the smaller proposal worker spent about the
+  same time generating a different answer. Don't credit a faster
+  handback to its draft head alone. For this mode both models worked;
+  prefer Qwen4 for verified turnaround, not as an unattended host
+  administrator. Only the sandboxed service was tested.
+
+### 4.153 Lower CPU weight does not recover the desktop
+
+12-20 05:32–05:36, `lab/results/work/asahi-1220/dispatch-weight-{A,B}{1,2}/`.
+§4.142 observed scheduling delays on ordinary clients. Test the server
+side, not the user's applications. `shortlist`, same 512-token prefix
+as the tested answer (`ff0fa2573c8c…` for the prefix), gears, scrolling
+Chrome, Tern. **No preceding widget** and extra client instrumentation:
+not the performance arms. Nice 0 (A) vs +10 (B) at launch of only the
+private router, inherited by its worker. Not §4.3's idle class. Checked
+priorities before and after; one worker thread at +19 in both cases.
+Governor, controller, foreground and GPU settings unchanged. AC, 0.92–1.04
+other cores, ≥11.73 GiB available, 83.7 MiB swap used. No new halt,
+fault, driver timeout, OOM or suspend.
+
+| Order | Wall s | Worst FPS | Chrome late read / generate | Late presentations generating | Client / gears runnable wait ms |
+|---|---:|---:|---:|---:|---:|
+| A1 | 28.63 | 116.00 | 0.4 / 2.3% | 60 / 2,390 | 504 / 400 |
+| B1 | 28.19 | 116.61 | 0.5 / 1.5% | 41 / 2,349 | 358 / 294 |
+| B2 | 28.07 | 116.80 | 0.5 / 2.3% | 47 / 2,358 | 499 / 369 |
+| A2 | 27.46 | 116.61 | 0.3 / 2.1% | 52 / 2,349 | 334 / 331 |
+
+**Reject.** Comparable request time (within 5% both ways). The apparent
+runnable-wait improvement reverses; no arm holds 118. A2 also lacked
+a whole read window. Largest runnable delay on KWin main / panel in
+the comparable late send-to-display brackets 0.041 / 0.010 ms. The
+missing renderer and compositor deadlines remain unknown. No third
+pair to turn these two diagnostics into a speed claim. No setting
+to carry over to an installed server.
+
+### 4.154 The Flint transfer check ran out of output, not time
+
+12-20 05:36–05:44. `lab/results/work/asahi-1220/flint-code-{A,B}1/`.
+One pair only: shipped / `quartet` on the verified Flint 1.1 file.
+Identical input within the pair, no draft, no cache hits. Same widget
+and original-code task as §4.147, the Flint template, 65,536 capacity
+and the same 4,096 output limit **including reasoning**. AC, Tern,
+gears, scrolling Chrome, 1.21 / 1.17 other cores. 63.39 / 60.00 W
+system mean, peak RSS 2.37 / 2.33 GiB, ≥23.96 GiB available, ≤83.8
+MiB swap. No new halt, fault, driver timeout, OOM or suspend.
+
+- Private widget 517 in, 128 out, 23.07 / 26.38 t/s. On the other
+  request, 223 inputs and 4,096 generated through `length`. **Both
+  returned zero source bytes.** The two reasoning streams were
+  byte-identical: 17,332 bytes `0ed70a34a8ac…`. Generation 238.24 /
+  183.40 s, **17.19 / 22.33 t/s** or 58.16 / 44.78 ms per token.
+  These are rates on a capped thinking stream, **not code throughput**.
+  Both sandboxed checks failed on both submissions. No repeat, no
+  extension of the limit, no extraction of source from thinking.
+- Worst 82.67 / 93.45 FPS. Chrome late reading the task 4.8 / 0.4%,
+  generating 9.0 / 5.8%. Insufficient evidence for a shared application
+  speed claim. Contrast the successful live reader in §4.151. Count
+  this pair separately: there are no completed programs to take a
+  median of. The console's **Generation comparisons** links both
+  attempts without reporting a saving or equating two empty files.
+
+### 4.155 Private laboratory handback
+
+12-20 05:48 local. `lab/results/work/asahi-1220/handback.json` and
+`summary.json`. Last hardware trial drained 10:44:57 UTC, ahead of the
+11:21:38 cutoff. Admission **finished**, not paused. Both original
+installed PIDs (router 3341 and governor 3364) running. Same governor
+instance and completion counter (6) at all 127 hardware preflights and
+exit. No active request or loaded worker at entry or exit. **No unload
+or restore needed.** No private inference, bridge or scroll listener;
+the private pace file is gone. Installed dashboard and lab console
+open in persistent Tern tabs. The local preview receiver is listening,
+not rendering in the background.
+
+All 127 hardware records on AC, the same three pre-existing suspends,
+**zero** new GPU halts, fault or driver timeout lines, OOM kills or
+suspends. ≥9.65 GiB available where sampled, ≤85.5 MiB swap used.
+52.63 GiB available at exit. No new driver, installed runtime, service
+configuration, kernel, launcher, release, tag or push.
+
+128 retained records including the stop proof. Not a task success
+denominator. The raw records include §4.124's stream cutoff as blocked;
+the independent receipt and console classify it as a timeout. 221,557
+events, 82 captures. Database integrity clean. All 15 agent segments
+match their frozen digests and have the required loopback-only,
+read-only-runtime and model-denial receipts. The three nonempty creative
+archives match the corresponding frozen bytes; two creative cases
+delivered no file. No owner verdicts recorded. Text and assessment
+storage remain private to this machine.
 
 ## 5. Prior art
 
@@ -6994,6 +8345,40 @@ decode runs unpaced (§4.9).
 | B3 local graph | **32/32 correct; 9.5% shorter returns, desktop failed** (§4.115). | Check actual CPU splits, complete tool arguments, full task, pooled and individual Chrome reads | 117.694 FPS without paced work is not 118. Keep lab-only. |
 | B3 private cold | **18/18 lengths, all three missed desktop** (§4.116). | Clean and scroll on local graph candidate, no installed worker requests | Full release qualification not run. |
 | Qwen4 disk return | **Correct** (§4.117). | Eject and automatic load, 2,100 reused, 335 evaluated, correct arguments | Not a speed comparison. |
+| Private agent observation | **Two real tool witnesses; browser controls passed** (§4.122). | Cold catalog repaired in the lab. The same animation without input cannot pass the camera check. | Check the exact revision twice, retain negative evidence. |
+| Onboard DevOps | **Both restored Harbor; frames failed** (§4.123). | Flint healthy sooner, Qwen4 reported sooner. | Separate time to restoration from time through the report. |
+| Agentic coding | **Both patches passed, both handoffs timed out** (§4.124). | Qwen4 reached green first but repeated the same passing call 113 times. | Grade the delivered revision and the ability to finish separately. |
+| Hybrid generation profile | **64 complete graphs, exact greedy IDs** (§4.125). | 24.79 ms dense Q8_0, 11.59 routed, 5.70 BF16; client already sent the eight late decode updates. | Compare exact single-column ARM products; not a pacing or draft decision. |
+| ARM rows and routes | **Exact, mixed speed** (§4.126). | Eight BF16 rows helped; four Q8_0 streams hurt. Expert gains below the bar. | Keep only the measured wins in the candidate. |
+| Creative baseline | **Neither delivered** (§4.127). | No file from Qwen4; six tests but no camera or pagoda from Flint. | File tools and a direct browser tool on the candidate, no rescue edits. |
+| Ordered rows and 3+3 decode | **Qualified** (§4.128). | Exact CPU outputs and greedy IDs; 93.9 vs 72.4 GB/s on the scan. | Compare finished code with scrolling Chrome, in both orders. |
+| Qwen4 with 3+3 | **Reject** (§4.129). | Same 3,324 tokens six times. 0.68% more time per token, 95 → 103 FPS worst. | Keep normal placement. Neither desktop passes. |
+| Six-worker synchronization | **Exact CPU outputs** (§4.130). | 424 → 340 µs median on dependent operations. | Check greedy IDs and a real answer. |
+| Qwen4 verification | **Do not enable a draft** (§4.131). | Matching the checkpoint split restored serial winners. Widths 2–16 each changed four. | Locate the first different layer before attributing any gain. |
+| Unpinned team | **Speed yes, desktop no** (§4.132). | 15.92 → 17.55 sustained, 16.87 → 18.88 on the widget reproduction. 92.73 FPS worst candidate. | Lab only. Keep aiming at 40 ms and 118 FPS. |
+| Ordered verifier | **Fixed logit comparison passed** (§4.133). | Six workers, three positions 92.41 ms. Exact even after trimming and branching. | No speed claim without delivered output and all draft work. |
+| Direct scene tool | **Both identified the missing import** (§4.134). | Live result and answer after reload. Flint also matched 65 greedy IDs. | Keep the separate creative harness comparison distinct from engine attribution. |
+| Candidate creative | **Qwen4 technical pass** (§4.135). | Exceptions, drag and reset checked by the agent; final revision independently verified. Flint timed out without writing. | Owner judges craft and interaction separately. |
+| Grouped queries and padded KV | **Exact across the first growth** (§4.136). | The old verifier diverged at 257. F32 queries and serial reductions matched at all checked widths; 38/51 accepted with the head. | Require sustained code and tool evidence. |
+| Two proposals on original code | **Speed yes, desktop no** (§4.137). | 16.01 → 23.52 t/s, same answers and tests. One widget loss. Worst 102.91 FPS. | Another position must save actual cycles and preserve quality. |
+| Live Harbor with two proposals | **Repair passed** (§4.138). | 12 live hits, same repair independently verified at 187.46 s. 95.80 FPS. | One case, no shipping claim. |
+| Four positions | **Qualification passed** (§4.139). | 834,445 CPU outputs, exact scores including all four trims and 65 greedy ids. | Compare full replies, not an isolated pass. |
+| Qwen4 original program | **Speed pass, desktop fail** (§4.140). | 15.67 → 25.90 tok/s, 63.82 → 38.62 ms/token. Three byte-identical pairs. Worst 101.6 FPS on candidate, up to 8.8% late reading. | Keep private. Widget lost one pair; 30 needs 18.33 ms less per cycle at this acceptance. |
+| Return with three proposals | **Checked** (§4.141). | 65/65 cold, live and disk. Both returns kept 218 of 222 positions. | Not evidence at 60K. |
+| Desktop timing | **Miss** (§4.142). | 116 late consecutive generation updates already sent, little runnable delay on the two measured compositor threads. | Missing compositor deadlines. No pacing change. |
+| Harbor on both architectures | **Both repairs passed** (§4.143). | Qwen4 24.10 tok/s, Flint 19.38 in these cases; 96.1 / 92.7 FPS. | Different actions, not attribution. |
+| Selective drafting | **Rejected** (§4.144). | Better on one weak-acceptance case, worse on the next short code request. | Keep the timings and exact-id checks. |
+| Real verification cycle | **Accounted** (§4.145). | 66 draft graphs, 22 four-position targets, one serial tail. 15.44 ms per cycle in the three draft projections. | Profiling, not speed. |
+| Restricted proposals | **Qualified** (§4.146). | 496,640 scores checked; 257 exact delivered ids including four outside the proposal set. | Never mask the target. |
+| Shortlist Qwen4 | **Speed pass, desktop fail** (§4.147). | 16.02 → 27.58 t/s on six identical programs. Widget 16.86 → 20.44. Cold/live/disk exact. 98.9 FPS and 8.1% late reading. | 2.92 ms/token still needed for 30. Private only. |
+| Repeated expert hits | **Isolated only** (§4.148). | 1,089,229 exact. Two faster totals, one large loss. | Require the whole target. |
+| Full target with multi-hit panel | **Rejected** (§4.149). | All accuracy checks passed; 97.71 ms at four positions, not ≤90.15. | No expensive pairs. |
+| Command awareness | **Wire checked** (§4.150). | Three independent calls by each model. Only the third annotated. | Measure actual completion separately. |
+| Reader revisit | **Both complete** (§4.151). | 4 + 5 checks each; Qwen4 verified at 166.67 s, Flint 1,027.32 s. | No actual repeat annotation triggered. Earlier timeouts remain. |
+| Shortlist Harbor | **Repair passed** (§4.152). | Verified at 156.53 s, 24.91 tok/s including all draft costs and rejections. | 92.65 FPS worst. Not a general 25 t/s agent claim. |
+| Lower private worker CPU weight | **Rejected** (§4.153). | 116.61 / 116.80 worst FPS, still under 118. | No change to user or compositor processes. |
+| Fixed Flint transfer | **Incomplete** (§4.154). | Both arms reached 4,096 tokens in reasoning, no program. | No code-speed claim. The Pi reader result stands separately. |
+| §15 exit | **Drained** (§4.155). | Both installed services unchanged; no resident model or private inference. Review retained. | Approval spent. |
 
 Gate 1 was the kill condition and it failed on the model size that matters: without preemption,
 polite GPU prefill on the 17.6 GB model runs at 33–38 t/s against 27 on the CPU. Gate 3 reopened
@@ -7980,7 +9365,27 @@ only), and frame counting on an installation.
 
 ## 13. Roadmap after the dashboard: working with an agent
 
-2026-12-18. **B6 first.** The time from a tool result to the next useful
+**Direction, 2026-12-19.** Make local inference on Asahi competitive with
+macOS on the same Mac, while keeping the desktop usable. Qwen3.8 was
+chosen for a particular comparison (§11.6). Neither its availability on
+both boots nor Splash's tuning for it gives it priority.
+
+- **Which setup should someone use?** Hold the task and acceptance criteria
+  fixed. Each platform can use its best model and runtime. For an agent,
+  count time to the first usable result and to correct completion, including
+  reasoning, tools, retries and reloads. Record failures and desktop impact.
+  A faster wrong answer loses (§4.56). A model without a Metal row can win.
+- **What costs Asahi time?** Hold weights, quantisation, context and work
+  fixed where possible to isolate the platform gap (§11.1). Use these
+  comparisons to choose what to fix, not which models may compete. A win
+  from switching models is useful, but is not a backend speedup.
+
+Choose the next change by time or missed frames it could save on real work.
+Prefer a fix that helps several models when the benefit is comparable.
+A model-specific path earns its place by a better result on Asahi, not by
+matching the way another engine gets there. Keep the gates in §11.4 and §12.5.
+
+**Original order, 2026-12-18. B6 first.** The time from a tool result to the next useful
 answer, and the frames the desktop loses while waiting. The cold numbers
 stay cold: they measure the cost of a read, not how often an agent pays it.
 B7 and B8 start from the same model profile; neither is a prerequisite for
@@ -8092,6 +9497,12 @@ change (§13.4). Keep the same completed tasks, foreground work and
 cold regression. Track §4.88's two halts separately; no client was
 identified.
 
+Start with the misses across Gemma, Inkling and Qwen4 (§4.101) as well
+as Qwen3.8. Pick the workload that best isolates the delay. For example,
+a long read on GPU-resident Gemma and a hybrid turn with no paced submits
+exercise different paths. Check a proposed common fix on both before
+calling it general. The B7 work order below is historical.
+
 #### Original qualification decision
 
 **Handback, 2026-12-19. The one-session run approval is spent.**
@@ -8194,7 +9605,7 @@ native trace, and `lab/README.md` “B7 native compute timestamps”. The table 
 is an index, **not a list of runs to repeat**. Use the existing local
 builds.
 
-#### Why this is next
+#### Why the original B7 brief chose this path
 
 The owner wants a shorter turn **and** a usable desktop. Fedora Honeykrisp
 already runs GPU inference. The private driver adds native cooperative
@@ -8623,3 +10034,394 @@ Only a local C3 run, never a contribution, can qualify for C4.
 Project runs stay in `lab/results/`, indexed in `lab/README.md`. General
 findings go in §4, recommendations in §9. No telemetry or automatic push.
 Promotion to shipped defaults is a separate measured and reviewed change.
+## 15. Qwen4 at work on Asahi
+
+**Goal for one eight-hour persistent session.** Give the owner a local
+lab where they can watch Qwen4 diagnose a service, change a program and
+build a holiday scene, judge the work and stop it. Profile Qwen4 generation
+and implement and evaluate one acceleration toward **25 sustained tok/s
+(40 ms per delivered token), 30 tok/s stretch**, while keeping the desktop
+usable. Compare Flint on the same tasks. Leave a repeatable lab, inspectable
+artifacts and an evidence-based decision, not just a dashboard or a
+tokens/s result. The model under test does the work, not the supervising
+agent.
+
+Qwen4-35B-A3B UD-Q4_K_XL is the lead on the 64 GB M1 Max because of the
+actual repair in §4.56. Run **Recursive Flint 1.1 UD-Q4_K_XL** as the
+challenger on all three tasks. Decide by mode, not by average tokens/s.
+A win by either model is a model choice, not an engine improvement. The macOS
+holiday card (`lab/README.md`, “Voxel holiday card”) suggests useful
+milestones. Different tasks, harness settings and dependencies preclude
+a speed ratio. No macOS boot or Qwen3.8 comparison is needed.
+
+### 15.1 The owner sees the work
+
+Keep `http://127.0.0.1:8088/a3i/dashboard` open in Tern with the installed
+governor up. **It cannot see the private lab.** Start or reuse
+`lab/console.py` and open `http://127.0.0.1:18737/` in Tern, Reduce Motion
+on. Extend the shared dashboard's lab view, `lab/progress.py` and
+`lab/console.py`, not a second dashboard. Keep ordinary bench runs and
+the installed view working. Announce the link and controls before the
+first trial. Keep the lab page up through handback.
+
+- At a glance: mode, task, baseline or candidate, model, actual thinking
+  setting, current action, elapsed and remaining limit, last progress,
+  next decision. Show a three-row comparison with a column for each
+  model. Retain both timelines and artifacts for side-by-side review.
+  No invented percentage for an open-ended agent loop.
+- Follow the prompt, model-emitted reasoning when present, answer and
+  **streaming tool arguments**, then the actual command, stdout/stderr
+  as available, exit, file changes and validation result. Distinguish
+  drafting a write from creating a file, and creation from a working
+  artifact. Show a stalled stream, lost feed, retries and compaction.
+  Don't force scrolling while the owner is reading. Reconnect by run,
+  turn and event sequence; a fast turn must not disappear between polls.
+- Keep the speed, context, cache, power and frame readings beside that
+  timeline. Mark first stream, first executed tool, first usable artifact
+  and verified finish separately. Count reasoning and answer tokens only
+  where measured; otherwise label bytes. Show wall and awake time across
+  sleep. Give each mode its evidence: diagnosis and health checks, diff
+  and test results, or a still of the first working and final scene.
+- Provide run-scoped **pause before next trial**, **stop this trial** and
+  **stop session** controls with acknowledgement in the console and an
+  independent local CLI path. Stop session also cancels pending work.
+  Never signal by process name or accept stale run IDs. Keep control
+  local to the owner, outside the model's sandbox. Log the decision;
+  don't retry or overwrite a stopped trial. Let the owner record notes
+  and a verdict now or later. Unreviewed is not approval.
+- Before long work by each model, demonstrate the live path with a short,
+  real tool call and a correct response to its result under the run
+  approval. Check it in the browser during
+  generation, after refresh and after completion. Check cancellation
+  and recovery on a bounded lab-only action. If the witness path fails,
+  fix it before proceeding. Don't substitute a terminal summary afterward.
+
+### 15.2 Three tasks, one local harness
+
+Use Pi first, with fresh isolated state per trial. Freeze the brief,
+inputs, tool access, budgets and acceptance checks before comparison.
+The agent gets one brief and can take multiple turns without the owner.
+Start Qwen4 with explicit thinking off. Verify each model's template,
+cold discovery and outgoing request; don't copy Qwen3.8's effort map.
+For [Flint 1.1](https://huggingface.co/RecursiveSI/flint-v1.1), preserve
+returned reasoning and tool history across turns. Check whether thinking
+can actually be disabled. If not, count it inside the same time limit and
+label the difference. Verify Pi receives executable calls, not markup in
+reasoning. If a model fails this check, diagnose the integration first;
+report blocked trials, not invented performance. Keep any needed override
+private to the lab. Record the actual model, Pi version, sampler, context,
+compaction policy and effective limits.
+
+For each mode use the same starting files, brief, validation, offline
+dependencies and time limit. Both agents get text tools; the owner sees
+the images. Never feed one agent the other's work. Start each trial with
+an empty conversation and no saved slot, recording model load separately.
+Alternate which model goes first across modes. Preserve both outcomes
+even when one runs out of time. Compare correctness, time to first useful
+action and verified finish, retries, memory and desktop impact. Separate
+the owner's creative preference from technical acceptance.
+
+| Mode | Brief and observable progress | Independent acceptance |
+|---|---|---|
+| Onboard DevOps | Restore a broken local status service after a config change. Supply a real unprivileged process, logs, config and an unrelated healthy service in the box. Show diagnosis, edit, restart and probes. | Identify the cause, preserve unrelated settings, pass a fresh health and data check after a second restart, leave the other service working. No host changes or escalation. |
+| Agentic coding | Give Pi a small local project with a failing reproduction: fix a log reader that loses records split across reads. Show the failing case, diff, test runs and final explanation. | Run the original suite and held-out cases for split UTF-8, several records per read, an unterminated final record and malformed input per the stated contract. Reject disabled checks or unrelated changes. |
+| Creative | Build an original, interactive Christmas voxel pagoda that opens offline. Supply local dependencies up front, not a finished scene. The agent must [test and debug its own work](#creative-trial-the-agent-closes-the-loop). | Require the agent's passing browser check on the delivered revision and a separate clean-browser pass. Retain stills and the runnable bundle. The owner judges composition, craft and responsiveness separately. |
+
+Use real Pi JSON events (`--mode json`, `message_update`, `message_end`,
+tool events and `agent_settled`), not terminal scraping or exit code alone.
+Correlate with private governor request IDs, timings and server events;
+one agent and one inference request at a time. Pi's tool deltas matter:
+the governor's live text stream alone does not carry tool arguments.
+Retain bounded, private history across requests; today's progress files
+are replaced. Render text as text, never execute generated HTML on a
+dashboard origin. Use only lab fixtures. Keep raw text local and private;
+commit sanitized evidence, not credentials, personal transcripts or caches.
+
+#### Mandatory sandbox: pi-box and bubblewrap
+
+**Use `pi-box` (`~/.local/bin/pi-box`) and bubblewrap (`bwrap`) for
+both models in all six trials, tool checks and reruns.** Read the
+launcher first. Adapt it in `lab/` without modifying the owner's copy.
+Keep `--unshare-all`, `--die-with-parent`, the cleared environment,
+read-only Pi runtime and private loopback. Give each trial a new work
+directory and isolated `PI_CODING_AGENT_DIR` with lab-only settings and
+catalog, not the launcher's copies of personal Pi state. Never reuse
+the owner's pagoda directory. Give the agent writable task files, not
+the source fixtures, held-out checks, host home, user bus or GPU devices.
+
+Set `PI_BOX_MODEL` explicitly to `llama.cpp/Qwen4-35B-A3B-GGUF` or
+`llama.cpp/flint-v1.1-GGUF`. Inside the box `127.0.0.1:8088` is the
+launcher's private listener. Set `PI_BOX_PORT` on the host to a
+lab-only, model-restricted bridge in front of the private governor
+on 18735. Never accept the launcher's defaults (Qwen3.8 and the
+installed governor). Allow only required discovery and inference
+requests for the selected model. No management routes, Internet,
+personal credentials, package installs, CDN or sudo.
+
+Run generated code and tests under `bwrap` too. Use a separate offline
+`bwrap` sandbox for browser checks and previews, with a read-only
+artifact snapshot and no inference bridge. Return diagnostics to Pi
+and static captures to the console; keep independent validation and
+owner controls outside the agent's reach. Provide a separate isolated
+way for the owner to inspect the interactive result.
+
+Before timing, verify the sandbox boundaries, actual model and private
+request path. Show the sandbox and model in the console. If isolation
+or routing fails, stop and report the blocker. **Never fall back to
+running the agent or its output directly on the host.**
+
+#### Creative trial: the agent closes the loop
+
+The owner's Qwen3.8 pagoda reached file delivery without a browser check
+and failed to render. A successful write is a milestone, not a pass.
+Put the following requirement **in both agents' briefs** and give both
+the same documented, sandboxed browser command. Browser time, diagnosis
+and repairs count against each model's 30 minutes.
+
+> Open your pagoda in the provided offline browser as soon as you have
+> a first version. Inspect the render report and console. Exercise the
+> camera and reset. Diagnose failures, edit your files and rerun the
+> checks until they pass or time runs out. Test the exact version you
+> deliver. Report what you actually verified, how to open it and any
+> remaining faults. Do not claim success on an untested version.
+
+1. **Prove the tool works first.** Before timing either agent, exercise
+   the same browser path on a known working local scene, a blank canvas
+   and a broken module import. Require distinct, useful results. Keep
+   the browser isolated from the inference bridge, controller and host
+   profile. If rendering is unavailable, report a lab blocker rather
+   than a model failure. Don't replace a browser test with a syntax check.
+2. **Return evidence to the model.** On each invocation, open the actual
+   entry point using the documented offline launch method. Return concise
+   text through Pi: load and asset failures, console and uncaught errors
+   with source locations, canvas size and evidence of scene pixels,
+   camera movement and reset. Use real input and compare captures at
+   controlled animation times so snowfall alone cannot pass the camera
+   check. An HTTP 200 or a canvas element alone proves nothing. No
+   screenshot input is required of a text-only model.
+3. **Let the owner watch.** Show browser attempts, failures, file changes
+   and reruns as they happen. Retain the first attempt even if blank,
+   first successful render and final captures, with elapsed time and
+   bundle digest. Invalidate a pass on any subsequent bundle change.
+   The supervisor supplies diagnostics, never edits or repair hints.
+4. **Verify independently.** After handoff, reopen the frozen bundle in
+   a fresh isolated browser with an empty cache and no outside network.
+   Check a visible scene, required assets, no uncaught errors, camera
+   response and reset. Record agent self-check and independent verdict
+   separately. Missing or stale self-checks cannot pass even if the
+   reviewer renders the scene. Keep partial work at timeout; no rescue
+   edits or extra attempts by the supervisor.
+
+### 15.3 Eight hours, including handback
+
+Time boxes from launch, not a requirement to fill time with runs. The
+deadline includes sleep. Post the plan, live changes of stage, surprises
+and decisions to the console notes. Don't require hourly acknowledgements.
+
+| Elapsed | Deliverable and decision |
+|---|---|
+| 0:00–0:30 | Record deadline, approvals, live state and available inputs. Read §4.31, §4.56, §4.101, §4.106, §13.2 and §13.4. Freeze the three briefs, generation workload and frame checks. |
+| 0:30–2:30 | Adapt `pi-box` for the lab and prove isolation and routing. Build live observation and three fixtures. Get one real call visible early. Prove stop, reconnect, retention and browser feedback, including blank and broken scenes. |
+| 2:30–5:00 | Six live baselines on the shipped engine, paired by mode. Per model including tools: 15 min DevOps, 20 min coding, 30 min creative. Record sustained rates and occupied context. Reserve 20 min for transitions, validation and the Qwen4 speedometer control. |
+| 5:00–6:15 | Account for Qwen4's time per token on a short fixed replay. Implement one acceleration with the largest credible saving, preferring a shared path if comparable. Verify correctness. |
+| 6:15–7:30 | Compare Qwen4 control and candidate in both orders, including the speedometer and sustained workload below. Revisit the affected live task from a clean workspace. Check desktop and task regressions; test transfer to Flint before claiming a shared gain. |
+| 7:30–8:00 | No new runs. Drain private clients, restore authorized state, verify the owner's services, retain artifacts and console, write up results and commit locally. Report what worked, failed, remains untested and needs owner review. |
+
+#### Qwen4 generation target
+
+The owner's 17 tok/s is a reference, not the test control. At that rate
+each token costs 58.8 ms. Reaching 25 means saving 18.8 ms; 30 means
+saving 25.5 ms. **20–22 sustained tok/s is a useful first milestone, not
+the target.** Report the measured baseline, saving and remaining gap to
+40 ms. Don't claim a path to 25 without identifying where the remaining
+time could come from.
+
+Calculate effective ms/token as total generation ms divided by delivered
+output tokens, including draft, verification, rejection and replay time.
+Never count unaccepted proposals. Report both tok/s and ms/token on the
+live console and in the handback. Separate prompt, queue, load, cache
+and tool time. Faster reads, less reasoning or a different model may
+finish sooner but cannot count as faster Qwen4 generation.
+
+1. **Speedometer.** Mirror the widget's `runBenchmark()` in
+   `plasmoid/package/contents/ui/main.qml` through the private governor:
+   same `/completion` request, roughly 500 uncached input tokens, 128
+   out, ignore EOS, read `timings.predicted_per_second`. Keep the prompt
+   identical within a pair. Don't touch the installed widget or its
+   stored score. Label this a reproduction, not an installed measurement.
+2. **Sustained work.** Predeclare a short-context original-code task
+   with at least 512 generated tokens per measured reply, not copying a
+   file. Compare the median of three completed replies per arm on the
+   same input and sampler. Report shorter replies separately, not as a
+   pass or a reason to discard a failed task. Check the result against
+   live tool use, edits and creative generation. Show rate by actual
+   context depth where observed; don't extrapolate a short burst to 64K.
+   Keep the same GGUF, 65,536 capacity, tool correctness and cache reuse.
+   A speedometer-only win is not sustained throughput.
+
+Depth goals, not predictions or instructions to fill a context window.
+Use the live trials where they reach these depths; mark gaps unmeasured.
+
+| Occupied context | Target tok/s | Stretch tok/s |
+|---|---:|---:|
+| Short | 25 | 30 |
+| 8K | 24 | 28 |
+| 16K | 23 | 27 |
+| 32K | 21 | 25 |
+| 60K | 18 | 22 |
+
+**Choose from evidence.** Profile the shipped ARM hybrid decode, not
+the all-GPU op sum. §4.56 spent 74% of elapsed time generating. Separate
+routed expert and dense products, state/attention, memory traffic and
+thread waits. Estimate recoverable wall time before choosing a kernel;
+don't add overlapping thread times. The four-column panel does not
+accelerate a one-column product. If pursuing speculation, measure
+verification width, expert overlap, accepted output and total cycle
+time first (§4.31). At 2.5 delivered tokens per cycle the entire cycle
+must fit 100 ms for 25 tok/s or 83.3 ms for 30. No blanket MTP, GPU
+migration, narrower tiles or cache-format switch from isolated wins.
+
+**Desktop constraint.** §4.101's Qwen4 scrolling read had 8.8% late
+frames. Check frames from the baseline onward. Join client submission,
+presentation and available compositor deadlines before changing pacing.
+Missing timestamps are unknown; don't escalate for privileged tracing.
+If the agent never acts, check reasoning controls and tool delivery
+before backend changes. Distinguish these problems from slow decode.
+
+**Decision rule.** Name the primary outcome before changing anything.
+Compare correct work at equal quality, including tool time and retries.
+A first live run is a case study. Use fixed turns with identical inputs
+for attribution, not one model's answer as the next arm's input. Keep
+timed runs free of profiling overhead. Two orders for a first look,
+three rounds for quoted performance. Require ≥5% less time on the named
+workload for a speed claim; for a desktop fix show recovered frames at
+comparable task time. Keep ≥118 FPS worst eligible window and ≤1.1% late
+Chrome frames reading; missing windows are not passes. Verify proposed
+general fixes on a contrasting model path. §11.4 and §12.5 still apply,
+including cold regression before release. If evidence or approval is
+insufficient, keep the candidate isolated and say exactly why. A rejected
+change with a measured explanation beats a forced win.
+
+### 15.4 Run authority and safe exit
+
+This plan grants no runs. For the future session the owner's explicit
+go can cover all bounded private trials above; otherwise build and verify
+offline and ask before running. No permission carries over. Keep both
+dashboards open for every run. Reuse the checks in `lab/b7_profile.py`
+and private service lifecycle in `lab/b7_router.py` without inheriting
+B7's model assumptions. Verify the shipped `qwen4` shards and the pinned
+`flint` file with `lab/parity.py` (register the optional key first; see
+`lab/README.md`). Confirm the private router selects `Qwen4-35B-A3B-GGUF`
+or `flint-v1.1-GGUF`, never an alias for different weights. Only one model
+resident at a time. Start both controls with hybrid placement, no draft,
+65,536 context and private router/governor on 18733/18735, separate pace
+file, events and slots. Verify actual loaded libraries. Never aim a trial
+at host port 8088. No changes to installed services, driver, kernel, presets, Pi
+or the owner's launcher. No push, tag or release.
+
+Check installed active requests, model residency, lab ownership and
+memory before starting and between trials. **Never interrupt the owner's
+work, including the pagoda.** If busy, do offline work and show the
+blocker. Only with explicit permission may the session temporarily
+unload an idle installed model through the governor and restore it on
+exit, including failure. Don't race a new client or replace a model the
+owner selected. If the owner resumes inference, yield the lab.
+
+Record conditions as found: power, concurrent work, memory, swap, boot,
+suspends, halts and foreground workload. Don't repeat to clean them up.
+Bound tool and generation time and workspace growth. A trial limit is a
+reported incomplete outcome. A GPU halt, fault, driver timeout or OOM
+stops hardware work; save evidence and diagnose offline. Drain clients
+before teardown; for a runaway clear only the private pace budget before
+stopping the private server. Follow the CPU and greedy checks for new
+kernels and the repository's dispatch-cut checks before timing.
+
+Leave the owner a single summary by mode with both models' timelines,
+diffs, checks, captures and local artifact paths. For each pagoda show
+time to first file versus first working render, repairs, final self-check
+and independent verdict. Recommend Qwen4, Flint or no decision for each
+mode, separating technical verdicts from owner ratings. Record measurements
+and failures under fresh
+`lab/results/` labels, in `lab/README.md` and the next §4 entry. Update
+the handoff with the decision and mark the session approval spent.
+
+### 15.5 Handback, 2026-12-20
+
+**Session approval spent. Keep the candidate private.** This section
+records completed work, not authority for another run. Qwen4 on the
+M1 Max 64 GB, unchanged UD-Q4_K_XL and 65,536 capacity: the original
+program passed the speed and correctness criteria, **not the desktop
+criteria** (§4.147). No deployment or release. The earlier desktop
+exception for v2026.12.19 does not apply.
+
+| Measured on the private governor | Shipped | `shortlist` | Interpretation |
+|---|---:|---:|---|
+| Widget, tok/s | 16.86 | 20.44 | Median of three. Installed score untouched. |
+| Original code, tok/s | 16.02 | **27.58** | Same tested 3,324-token program, AB, BA, AB. |
+| Generation, ms/delivered token | 62.41 | **36.26** | 26.15 saved. 3.74 inside 40, still 2.92 above 33⅓. |
+| Worst eligible FPS | 92.60 | 98.90 | Need ≥118. |
+| Worst late Chrome read | 12.0% | 8.1% | Need ≤1.1%. |
+
+**Review by mode.** Open the task links in the local [laboratory](http://127.0.0.1:18737/).
+The second column keeps the six original outcomes. The third uses
+separate, fresh candidate assignments. Times are from the brief,
+excluding first load. In the lab select either run to record an opinion.
+Technical acceptance does not record an owner rating.
+
+| Mode | Shipped Qwen4 / Flint | Candidate Qwen4 / Flint | Decision for this workload |
+|---|---|---|---|
+| DevOps | [Both passed](http://127.0.0.1:18737/?run=qwen-devops&compare=flint-devops), verified 219.85 / 262.97 s. Flint first healthy. | [Both passed](http://127.0.0.1:18737/?run=qwen-head-harbor&compare=flint-quartet-harbor), healthy 107.75 / 116.10 s, verified 156.53 / 210.80 s. | Qwen4 for verified turnaround. Flint used less memory. No host administration tested. §§4.123, 4.143, 4.152. |
+| Coding | [Both timed out](http://127.0.0.1:18737/?run=qwen-coding&compare=flint-coding) after correct repairs. Neither gave the requested explanation in time. | [Both completed](http://127.0.0.1:18737/?run=qwen-count-coding&compare=flint-count-coding), first green 79.77 / 458.57 s, verified 166.67 / 1,027.32 s. | Qwen4. Same 4 + 5 passing checks. Flint investigated more edge cases and corrected a probe. §§4.124, 4.151. |
+| Creative | [Both timed out](http://127.0.0.1:18737/?run=qwen-creative&compare=flint-creative). No file / test pattern at 241 s, nonblank 365 s but no motion. | [Direct browser tool](http://127.0.0.1:18737/?run=qwen-studio-tail&compare=flint-studio). Qwen4 first file 1:02, usable 20:46, handoff 21:55, verified 22:00. Flint timed out without a file. | Qwen4 technically. No creative rating assigned. Both used `team`, no draft. §§4.127, 4.134–4.135. |
+
+**Inspection.** [First writes and failed checks](http://127.0.0.1:18737/?run=qwen-studio)
+and [continuation](http://127.0.0.1:18737/?run=qwen-studio-tail)
+are one timed assignment. Qwen4 repaired its own gradient error and
+camera reset, checked `850112a15594…` twice and passed the independent
+fresh browser. Drag 36.02%, R residual 0.00%. [Explore Qwen4](http://127.0.0.1:18739/?run=qwen-studio-tail)
+or [inspect Flint's failed pattern](http://127.0.0.1:18739/?run=flint-creative)
+with **Open in sandbox**. Don't open generated HTML on the host.
+
+- `lab/results/work/asahi-1220/` contains the sanitized [summary](lab/results/work/asahi-1220/summary.json),
+  `LABEL/result.json`, `receipts.json`, `submission.diff` for repairs
+  and `attempt-*/` and `final/` reports and PNGs for the browser.
+  [Qwen4 final](lab/results/work/asahi-1220/qwen-studio-tail/final/original.png)
+  and [Flint pattern](lab/results/work/asahi-1220/flint-creative/final/original.png)
+  have `scene.tar.gz` one directory above the stills. No invented
+  replacement for an empty workspace.
+- Raw timelines, private logs, snapshots and owner notes are in
+  `lab/results/.progress-work/asahi-1220/`, not in the repository.
+  To reopen review on this machine, if they aren't already running:
+  `python3 lab/console.py --work asahi-1220` and separately
+  `python3 lab/viewer.py asahi-1220`. No inference required. The lab
+  [runbook](lab/README.md#private-pi-work-14) records the build,
+  safety checks, task constraints and private replay commands.
+
+**Next decision.** No blanket draft or scheduling change. The best
+measured fixed program isn't a sustained 25 at every depth or on every
+task. The `shortlist` reader and Harbor delivered **24.25 / 24.91**
+including all submitted proposals and rejections in the time, counting
+only delivered output. Harbor's final answer crossed 8K. The other
+three-proposal worker delivered 21.99 in two wholly 8K-band requests.
+The no-draft scene's last 16K-band turns delivered 16.01. At 32K
+only the original failed exploratory task supplied Qwen4 data (§4.127);
+no 60K result. Don't fill a window just to report a number.
+
+1. **Desktop first.** Join ordinary client runnable delays, KWin
+   render start, completion, deadline and scanout on the same actual
+   foreground work before changing GPU pacing. §4.142 narrowed the
+   bracket. §4.153 did not fix it. Seek an existing unprivileged
+   compositor timing source or a separately approved diagnostic build.
+   No inference about deadline misses from an early socket send.
+2. **30 tok/s.** At the measured yield need another 9.79 ms per
+   verification cycle. The draft calls cost only 7.96 ms. Measure the
+   actual four-position target on this smaller head before another
+   kernel. Focus on the two large costs in §4.145: Q8_0 and repeated
+   expert weights, using a paired **whole-target** comparison before
+   application runs. The first expert panel did not transfer (§4.149).
+   Keep exact logits, trims, live/disk returns and full program tests.
+3. Keep the direct, isolated browser action. Test natural longer
+   tool sessions and non-English calls before generalizing the reduced
+   proposal set. Measure Flint's reasoning and actual handoffs, not
+   just the speed of a stream with no answer. Require the cold
+   regression and full desktop gates before considering a release.

@@ -75,7 +75,7 @@ def observe(data, row, floor, turns):
     path = run.RES / (row['name'] + '-router.log')
     row.update(floor=floor, cases={})
     try:
-        with svc.router(data, row, svc.SHIPPED, False, floor=floor, placement=True) as proc:
+        with svc.router(data, row, svc.SHIPPED, False, floor=floor, sched_debug=True) as proc:
             pid = svc.load(data, row, proc.pid, sysop.MODEL, floor)
             test = data['runs'][0]
             if any(row['workers'][0]['mapped'].get(k) != v for k, v in {**test['mapped'], **test['cpu']}.items()):

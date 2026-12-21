@@ -1,0 +1,25 @@
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1338,6 +1338,8 @@
+     }
+ }
+ 
++#include "work-quad.h"
++
+ void ggml_compute_forward_mul_mat(
+         const struct ggml_compute_params * params,
+               struct ggml_tensor * dst) {
+@@ -1351,6 +1353,13 @@
+         return;
+     }
+ 
++#ifdef A3I_MATVEC
++    if (a3i_quad(params, dst)) {
++        ggml_compute_forward_mul_mat_scale(params, dst);
++        return;
++    }
++#endif
++
+     // If tiled is supported, it will execute the full op here and we return
+     if (ggml_compute_forward_mul_mat_tiled(params, dst)) {
+         ggml_compute_forward_mul_mat_scale(params, dst);

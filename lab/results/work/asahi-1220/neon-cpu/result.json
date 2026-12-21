@@ -1,0 +1,614 @@
+{
+ "boot": {
+  "boot_s": 30467,
+  "suspended_s": 3853,
+  "suspends": 3,
+  "gpu_halts": 0,
+  "oom_kills": 0
+ },
+ "gpu_timeouts": 0,
+ "power": "AC",
+ "before": {
+  "available_gib": 53.15,
+  "swap_mib": 84.1
+ },
+ "installed": {
+  "instance": 1797715594742176,
+  "last": 6,
+  "loaded": 0,
+  "active": 0
+ },
+ "start": "2026-12-20T00:53:51-0500",
+ "session": "asahi-1220",
+ "run": "neon-cpu",
+ "meta": {
+  "mode": "qualify",
+  "arm": "neon",
+  "limit": 180
+ },
+ "requests": [],
+ "governor": "483531a76cb3c8ab0b2e13a0463da28b19f9c5a09877e901d233439b82a1f9e9",
+ "presets": "d0308f48e488f68c2cfd44f14f03bbe21d55b5c97007875d06b3ab51ca273efb",
+ "build": {
+  "shipped_cpu": "97b883f4c3ace3a6e15f0d34da18e55347bc497a970cc1aade32a466894e95bd",
+  "patch": {
+   "work-matvec.patch": "1632cb390942f6f72afa004f5e07573325cb26f98f92ba345c99bd63b58dcccb"
+  },
+  "commands": [
+   [
+    "/usr/lib64/ccache/clang",
+    "-DGGML_BACKEND_BUILD",
+    "-DGGML_BACKEND_DL",
+    "-DGGML_BACKEND_SHARED",
+    "-DGGML_SCHED_MAX_COPIES=4",
+    "-DGGML_SHARED",
+    "-DGGML_USE_CPU_REPACK",
+    "-DGGML_USE_DOTPROD",
+    "-DGGML_USE_FP16_VECTOR_ARITHMETIC",
+    "-DGGML_USE_LLAMAFILE",
+    "-DGGML_USE_OPENMP",
+    "-D_GNU_SOURCE",
+    "-D_XOPEN_SOURCE=600",
+    "-Dggml_cpu_armv8_2_2_EXPORTS",
+    "-I/home/dave/checkouts/a3i-arm-neon/ggml/src/..",
+    "-I/home/dave/checkouts/a3i-arm-neon/ggml/src/.",
+    "-I/home/dave/checkouts/a3i-arm-neon/ggml/src/ggml-cpu",
+    "-I/home/dave/checkouts/a3i-arm-neon/ggml/src/../include",
+    "-O3",
+    "-DNDEBUG",
+    "-std=gnu11",
+    "-fPIC",
+    "-Xclang",
+    "-fno-pch-timestamp",
+    "-Wshadow",
+    "-Wstrict-prototypes",
+    "-Wpointer-arith",
+    "-Wmissing-prototypes",
+    "-Werror=implicit-int",
+    "-Werror=implicit-function-declaration",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wcast-qual",
+    "-Wno-unused-function",
+    "-Wunreachable-code-break",
+    "-Wunreachable-code-return",
+    "-Wdouble-promotion",
+    "-march=armv8.2-a+dotprod+fp16",
+    "-fopenmp=libomp",
+    "-o",
+    "/home/dave/a3i/deps/work/neon/8.o",
+    "-c",
+    "/home/dave/checkouts/a3i-arm-neon/ggml/src/ggml-cpu/ggml-cpu.c",
+    "-I/home/dave/a3i/lab",
+    "-ffile-prefix-map=/home/dave/checkouts/a3i-arm-neon=/home/dave/a3i/build-src"
+   ]
+  ],
+  "sources": {
+   "ggml/src/ggml-cpu/ggml-cpu.c": [
+    "5e39049e8f0c104f274f0a85ca8d5eab04f0ebc5afebfff3f28ccb5b711de8ed",
+    "ffa0cd84327f026ae52bf9d36e506ea0b302e56577d2b0b57124a311b4bcb19d"
+   ]
+  },
+  "link": [
+   "/usr/lib64/ccache/clang++",
+   "-fPIC",
+   "-O3",
+   "-DNDEBUG",
+   "-shared",
+   "-o",
+   "/home/dave/a3i/deps/work/neon/bin/libggml-cpu-armv8.2_2.so",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2-feats.dir/ggml-cpu/arch/arm/cpu-feats.cpp.o",
+   "/home/dave/a3i/deps/work/neon/8.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/ggml-cpu.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/repack.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/hbm.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/quants.c.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/traits.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/amx/amx.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/amx/mmq.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/tiled/tiled.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/tiled/tiled-kernel.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/binary-ops.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/unary-ops.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/vec.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/ops.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/llamafile/sgemm.cpp.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/arch/arm/quants.c.o",
+   "ggml/src/CMakeFiles/ggml-cpu-armv8.2_2.dir/ggml-cpu/arch/arm/repack.cpp.o",
+   "-Wl,-rpath,/home/dave/a3i/build-a3i/bin:",
+   "bin/libggml-base.so.1.2.0",
+   "/usr/lib64/libomp.so",
+   "/usr/lib64/libpthread.a"
+  ],
+  "headers": {
+   "work-matvec.h": "5bf54244d85f84d55d316d7c5c4ca7b941f123b08b600dc9865e092fc3307326"
+  },
+  "cpu": "e69858eacbeb77ae0acccf2cd89b902c7df9fa8d0b5c39c7607525120ecf9923"
+ },
+ "command": [
+  "clang",
+  "-std=gnu11",
+  "-O3",
+  "-Wall",
+  "-Wextra",
+  "-Werror",
+  "-fopenmp=libomp",
+  "-march=armv8.2-a+dotprod+fp16",
+  "-I/home/dave/a3i/build-src/ggml/include",
+  "-I/home/dave/a3i/build-src/ggml/src",
+  "/home/dave/a3i/lab/workops.c",
+  "-o",
+  "/home/dave/a3i/lab/results/.progress-work/asahi-1220/neon-cpu/workops",
+  "-L/home/dave/a3i/lab/llama-paced/bin",
+  "-l:libggml-cpu-armv8.2_2.so",
+  "-lggml-base",
+  "-ldl"
+ ],
+ "source": "07fca71278e4019f56d21138d6a11ef634ce1990e997bed29ce64414c37f57b8",
+ "checker": "fe554f5d6e34fca5d8b9764ee4c201a482416168ea5870566630e38e7bf1d2fa",
+ "min_available_gib": 52.95,
+ "peak_swap_mib": 84.1,
+ "matches": 196151,
+ "reference": "87a4c7d2b792c02317c877b05083e947dabcc55c3ea7e09e9568670fbdefbeaa",
+ "rounds": [
+  {
+   "shipped": {
+    "read 0x0 top=0": {
+     "weight_bytes": 268435456,
+     "us": 3006.155,
+     "GBs": 89.295
+    },
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 421.8723,
+     "GBs": 63.381
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 109.0558,
+     "GBs": 81.728
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 38.5976,
+     "GBs": 58.632
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 46.7969,
+     "GBs": 47.615
+    },
+    "bf16 2048x8192 top=0": {
+     "weight_bytes": 33554432,
+     "us": 2776.6612,
+     "GBs": 12.084
+    },
+    "bf16 2048x512 top=0": {
+     "weight_bytes": 2097152,
+     "us": 177.7742,
+     "GBs": 11.797
+    },
+    "q6_K 2048x248320 top=0": {
+     "weight_bytes": 417177600,
+     "us": 5298.719,
+     "GBs": 78.732
+    },
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 4718592,
+     "us": 89.3251,
+     "GBs": 52.825
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 5767168,
+     "us": 100.182,
+     "GBs": 57.567
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 5767168,
+     "us": 113.3162,
+     "GBs": 50.894
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 6881280,
+     "us": 127.7838,
+     "GBs": 53.851
+    }
+   },
+   "neon": {
+    "read 0x0 top=0": {
+     "weight_bytes": 268435456,
+     "us": 3611.119,
+     "GBs": 74.336
+    },
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 358.2882,
+     "GBs": 74.629
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 139.7879,
+     "GBs": 63.76
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 39.2066,
+     "GBs": 57.721
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 44.8174,
+     "GBs": 49.718
+    },
+    "bf16 2048x8192 top=0": {
+     "weight_bytes": 33554432,
+     "us": 714.6488,
+     "GBs": 46.952
+    },
+    "bf16 2048x512 top=0": {
+     "weight_bytes": 2097152,
+     "us": 60.5769,
+     "GBs": 34.62
+    },
+    "q6_K 2048x248320 top=0": {
+     "weight_bytes": 417177600,
+     "us": 4807.382,
+     "GBs": 86.779
+    },
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 4718592,
+     "us": 67.6556,
+     "GBs": 69.744
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 5767168,
+     "us": 82.5021,
+     "GBs": 69.903
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 5767168,
+     "us": 102.031,
+     "GBs": 56.524
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 6881280,
+     "us": 118.9361,
+     "GBs": 57.857
+    }
+   }
+  },
+  {
+   "neon": {
+    "read 0x0 top=0": {
+     "weight_bytes": 268435456,
+     "us": 3625.745,
+     "GBs": 74.036
+    },
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 366.1703,
+     "GBs": 73.023
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 139.8634,
+     "GBs": 63.726
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 38.8303,
+     "GBs": 58.28
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 44.577,
+     "GBs": 49.986
+    },
+    "bf16 2048x8192 top=0": {
+     "weight_bytes": 33554432,
+     "us": 713.357,
+     "GBs": 47.037
+    },
+    "bf16 2048x512 top=0": {
+     "weight_bytes": 2097152,
+     "us": 60.7288,
+     "GBs": 34.533
+    },
+    "q6_K 2048x248320 top=0": {
+     "weight_bytes": 417177600,
+     "us": 4811.173,
+     "GBs": 86.71
+    },
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 4718592,
+     "us": 75.6362,
+     "GBs": 62.385
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 5767168,
+     "us": 83.2261,
+     "GBs": 69.295
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 5767168,
+     "us": 107.5792,
+     "GBs": 53.609
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 6881280,
+     "us": 124.4088,
+     "GBs": 55.312
+    }
+   },
+   "shipped": {
+    "read 0x0 top=0": {
+     "weight_bytes": 268435456,
+     "us": 3715.412,
+     "GBs": 72.249
+    },
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 311.3782,
+     "GBs": 85.872
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 104.5193,
+     "GBs": 85.275
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 39.1136,
+     "GBs": 57.858
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 45.2812,
+     "GBs": 49.209
+    },
+    "bf16 2048x8192 top=0": {
+     "weight_bytes": 33554432,
+     "us": 2730.669,
+     "GBs": 12.288
+    },
+    "bf16 2048x512 top=0": {
+     "weight_bytes": 2097152,
+     "us": 186.5884,
+     "GBs": 11.239
+    },
+    "q6_K 2048x248320 top=0": {
+     "weight_bytes": 417177600,
+     "us": 5098.592,
+     "GBs": 81.822
+    },
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 4718592,
+     "us": 85.4774,
+     "GBs": 55.203
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 5767168,
+     "us": 151.5927,
+     "GBs": 38.044
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 5767168,
+     "us": 114.5272,
+     "GBs": 50.356
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 6881280,
+     "us": 127.944,
+     "GBs": 53.784
+    }
+   }
+  },
+  {
+   "shipped": {
+    "read 0x0 top=0": {
+     "weight_bytes": 268435456,
+     "us": 3028.655,
+     "GBs": 88.632
+    },
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 298.4543,
+     "GBs": 89.591
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 109.0427,
+     "GBs": 81.738
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 35.2094,
+     "GBs": 64.274
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 44.4485,
+     "GBs": 50.13
+    },
+    "bf16 2048x8192 top=0": {
+     "weight_bytes": 33554432,
+     "us": 2730.0858,
+     "GBs": 12.291
+    },
+    "bf16 2048x512 top=0": {
+     "weight_bytes": 2097152,
+     "us": 174.8569,
+     "GBs": 11.994
+    },
+    "q6_K 2048x248320 top=0": {
+     "weight_bytes": 417177600,
+     "us": 4974.008,
+     "GBs": 83.872
+    },
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 4718592,
+     "us": 69.5775,
+     "GBs": 67.818
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 5767168,
+     "us": 80.4839,
+     "GBs": 71.656
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 5767168,
+     "us": 105.6703,
+     "GBs": 54.577
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 6881280,
+     "us": 124.6497,
+     "GBs": 55.205
+    }
+   },
+   "neon": {
+    "read 0x0 top=0": {
+     "weight_bytes": 268435456,
+     "us": 3633.536,
+     "GBs": 73.877
+    },
+    "q8_0 2048x12288 top=0": {
+     "weight_bytes": 26738688,
+     "us": 375.5315,
+     "GBs": 71.202
+    },
+    "q8_0 4096x2048 top=0": {
+     "weight_bytes": 8912896,
+     "us": 140.6446,
+     "GBs": 63.372
+    },
+    "q8_0 8192x260 top=0": {
+     "weight_bytes": 2263040,
+     "us": 39.5671,
+     "GBs": 57.195
+    },
+    "q8_0 256x8192 top=0": {
+     "weight_bytes": 2228224,
+     "us": 44.9765,
+     "GBs": 49.542
+    },
+    "bf16 2048x8192 top=0": {
+     "weight_bytes": 33554432,
+     "us": 713.1988,
+     "GBs": 47.048
+    },
+    "bf16 2048x512 top=0": {
+     "weight_bytes": 2097152,
+     "us": 64.1487,
+     "GBs": 32.692
+    },
+    "q6_K 2048x248320 top=0": {
+     "weight_bytes": 417177600,
+     "us": 4823.674,
+     "GBs": 86.485
+    },
+    "q4_K 2048x512 top=8": {
+     "weight_bytes": 4718592,
+     "us": 71.8041,
+     "GBs": 65.715
+    },
+    "q5_K 2048x512 top=8": {
+     "weight_bytes": 5767168,
+     "us": 82.5203,
+     "GBs": 69.888
+    },
+    "q5_K 512x2048 top=8": {
+     "weight_bytes": 5767168,
+     "us": 105.3956,
+     "GBs": 54.719
+    },
+    "q6_K 512x2048 top=8": {
+     "weight_bytes": 6881280,
+     "us": 118.0428,
+     "GBs": 58.295
+    }
+   }
+  }
+ ],
+ "medians": {
+  "read 0x0 top=0": [
+   3028.655,
+   3625.745
+  ],
+  "q8_0 2048x12288 top=0": [
+   311.3782,
+   366.1703
+  ],
+  "q8_0 4096x2048 top=0": [
+   109.0427,
+   139.8634
+  ],
+  "q8_0 8192x260 top=0": [
+   38.5976,
+   39.2066
+  ],
+  "q8_0 256x8192 top=0": [
+   45.2812,
+   44.8174
+  ],
+  "bf16 2048x8192 top=0": [
+   2730.669,
+   713.357
+  ],
+  "bf16 2048x512 top=0": [
+   177.7742,
+   60.7288
+  ],
+  "q6_K 2048x248320 top=0": [
+   5098.592,
+   4811.173
+  ],
+  "q4_K 2048x512 top=8": [
+   85.4774,
+   71.8041
+  ],
+  "q5_K 2048x512 top=8": [
+   100.182,
+   82.5203
+  ],
+  "q5_K 512x2048 top=8": [
+   113.3162,
+   105.3956
+  ],
+  "q6_K 512x2048 top=8": [
+   127.7838,
+   118.9361
+  ]
+ },
+ "after": {
+  "available_gib": 52.66,
+  "swap_mib": 84.1
+ },
+ "end_boot": {
+  "boot_s": 30470,
+  "suspended_s": 3853,
+  "suspends": 3,
+  "gpu_halts": 0,
+  "oom_kills": 0
+ },
+ "end_timeouts": 0,
+ "end": "2026-12-20T00:53:55-0500",
+ "power_mean": {
+  "Total System Power": 34.03,
+  "AC Input Power": 40.38,
+  "3.8 V Rail Power": 9.28,
+  "Heatpipe Power": 31.05,
+  "Fan 1 rpm": 4460.07,
+  "Fan 2 rpm": 4808.13,
+  "NAND Flash Temperature C": 36.55,
+  "Battery Hotspot C": 30.3,
+  "Charge Regulator Temp C": 50.9,
+  "WiFi/BT Module Temp C": 56.54,
+  "Backlight apple-panel-bl %": 35.2,
+  "samples": 15
+ },
+ "other_cpu_cores": 5.89,
+ "state": "passed",
+ "label": "neon-cpu"
+}
