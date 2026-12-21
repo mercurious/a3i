@@ -9277,6 +9277,95 @@ loads, 32 minutes.
   before Qwen3.5-4B: heat is in the later arms' seconds. One task of
   lookups. The ledger was fixed: no spine ran on its own findings.
 
+### 4.173 L6 on the Air, first sitting: Gemma finishes Harbor in 4.5 minutes as installed; arm B's witness answered in a sentence
+
+12-21 17:45–18:00, M1 Air, kernel, Mesa and backend as §4.168, AC, the
+Air resting on an ice pack for the sitting (the owner), 3 h 36 min into
+a boot whose one OOM kill and one suspend came before it; none new, no
+GPU halt, no stop rule met. The owner's go for the first sitting of
+§17.3's L6 (witness checks, Aside in both arms, Harbor A then B);
+**spent**. No browser: `progress.py dash` in a second Konsole window,
+the panel widget drawing the lab server, es2gears on top, 0.29–0.84
+other cores. The installed router held no model. Frozen before the
+first request and committed (`01e009f`):
+`lab/results/air/l6-frozen.md`, `workloads/aside/`. Results
+`lab/results/air/l6/air-l6/`; Pi's events, the wire and the server logs
+private. `atwork.py … gemma … --arm A|B` with `airwork.py` as the
+Air's guard; `airwork.py aside`.
+
+Gemma-4-E4B q4_0 at 32,768 with `lazy-mode = on`, a fresh private
+router and governor (slot cache off, as installed here) for each trial
+and each Aside arm. Pi 1.10.0 in the lab's box, greedy, the §15 system
+prompt. **A**: the installed setup, and Pi's catalog entry for Gemma as
+a new installation writes it (`reasoning: false`): Pi sends nothing
+about thinking and the server's default turns Gemma's on. **B**: A with
+the assistant head in the router's preset (`spec-draft-model`, three
+proposals; the worker got it as `--model-draft`), Pi's tools cut to
+read, bash and edit with reads capped at 120 lines and output at 80
+lines or 6 KiB (`lab/air-tools.ts`), and thinking off. Three changes at
+once: what B wins is a lead, not an attribution.
+
+| Trial | Verdict | Time to verified work | First tool / first edit, s | Requests | Tokens out (t/s) | Read / reused | Thinking, bytes | FPS reading, generating (windows) | Die, °C | GPU clock a request, MHz | Least `MemAvailable` / most `Unevictable`, MiB |
+|---|---|---:|---|---:|---|---|---:|---|---|---|---|
+| Witness A | **pass** | 32.7 s | 15.7 / – | 2 | 330 (13.4) | 883 / 935 | 905 | 59.3 (1), 60.0 (3) | 33→71 | 1,257–1,278 | 283 / 4,933 |
+| Harbor A | **pass** | **268 s** | 64.6 / 161.6 | 11 | 2,842 (11.7) | 2,264 / 29,029 | 7,456 | 60.0 (1), 59.4 (39) | 76→96 | 1,276 → 1,106 | 119 / 4,933 |
+| Witness B | **fail**: the answer in a sentence | – (settled 8.6 s) | 6.5 / – | 2 | 45 (20.6), 31 of 39 proposals | 759 / 750 | 0 | 59.2 (1), none whole | 87–90 | 1,247–1,278 | 209 / 5,094 |
+| Harbor B | **inconclusive: blocked** by the witness | – | – | – | – | – | – | – | – | – | – |
+
+| Aside, ten questions, each of an unloaded model | Passed | Correct | Within 30 s | Whole answer, s | The log question (1,683 tokens) | Proposals taken | FPS (windows) | Die, °C |
+|---|---:|---:|---:|---|---|---|---|---|
+| A | **9 of 10: reject** | 10 | 9 | 3.4–12.6, the log 44.3 | first token 14.4 s, 397 out, 1,057 characters of thinking | – | ≥59.8 (10) | 51–84 |
+| B | **10 of 10: pass** | 10 | 10 | 3.6–14.8 | first token 14.6 s, 4 out | 3 of 3 to 7 of 9 a question | ≥59.8 (4) | 64–86 |
+
+- **Gemma does Harbor's work as installed.** Diagnosis from the runbook
+  and the status log, a copy in `/tmp`, one edit of the one setting,
+  `diff -u`, the restart and live probes: the independent check passed
+  on a fresh start and restart with beacon untouched, verified 268 s
+  after the brief, 11 requests and a window of 4,731 tokens. On the
+  Max the same fixture was verified in 220 s (Qwen4) and 263 s (Flint)
+  at their first trials, 157–211 s in later arms
+  (`lab/results/work/asahi-1220/`). One run.
+- **Thinking is most of A's minute before the first tool.** The first
+  reply thought 3,094 bytes, 771 tokens with its call, 58 s of
+  generation; the eleven replies thought 7,456 bytes in all and wrote
+  1,453 bytes of answer. A thinks only when it chooses: eight Aside
+  questions had none.
+- **Arm B's witness: the tool path works, the reply's form failed.** One
+  real `cat nonce.txt`, its call streamed, the result and history sent
+  back, a normal stop; the reply was `The word from the file is
+  "quay-…" and the sum of the two numbers is 65.`: the right word and
+  sum, in a sentence where the brief asked for the two items alone. Arm
+  A, thinking, replied with the two items. The frozen rule (an exact
+  answer) fails it, so Harbor B did not run: a blocked trial, no
+  performance claimed. `[INFERENCE]` Not an integration fault: the
+  same bridge, box and template carried A's pass, and the failing check
+  is the answer's form. Whether to run Harbor B on that evidence is the
+  owner's.
+- **Aside is thinking's cost in plain sight.** Both arms answered all
+  ten correctly. A spent 44.3 s on the log question, 30 s of it writing
+  397 tokens that were mostly thought; B answered it in 14.8 s, 14.6 of
+  them the load and the read of 1,683 tokens at 139 t/s. Every other
+  answer arrived in 3.4–12.6 s from nothing: the load is about 3.2 s of
+  it, an unload 0.3–0.5 s.
+- **The head's memory.** With the head the loader reserved 6,480.7 MiB
+  against 6,209.4 (both with the 2,205 MiB table mapped by the row);
+  `Unevictable` 4,952 MiB after the load against 4,769–4,809, 5,094 at
+  most, 685 under where §4.169's load was killed. `MemAvailable` fell
+  to 119 MiB in Harbor A; free swap stayed over 5,150 MiB.
+- **Frames held wherever a window fit**: ≥59.2 FPS reading and ≥59.4
+  generating, 59 whole windows, none under the bars of 52.5 and 55.
+  Few whole reading windows: no read but Aside's log lasted 10 s.
+- **Heat, a condition: Harbor A ran hot on the ice pack.** The die went
+  from 33 °C at the first load to 92–96 during Harbor A's generation,
+  and the GPU's mean clock a request fell from 1,276 to 1,106 MHz;
+  generation fell from 13.2 to 10.4 t/s over its eleven requests, 74%
+  of its time at the top clock. The first sitting's other trials began
+  at 51–72 °C.
+- **Limits.** One sitting, one run a cell, a fixed order (A before B):
+  B's trials began hotter. Harbor's fixture is small: no read hit B's
+  caps and no compaction was needed in A. The second sitting (Relay B
+  then A, the interview) waits for the owner's word.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -11911,10 +12000,12 @@ with the installed router left as found.
 | L3 Return | What does coming back from nothing cost? | `b6_return.py`'s eject case set for the Air's models: warm; unloaded with the file's pages cached; unloaded with them dropped (`posix_fadvise`, no root). First useful delta and end with save, load and restore; `MemAvailable` given back | 4 loads, 8 requests, 15 min | **Closed 12-21 (§4.170).** `comeback.py` in `b6_return.py`'s place, Gemma alone. First token 3.7 s from nothing (0.13 warm, 48.5 cold), the warm reply; an unload gives back 4.1 GiB in 0.5 s. Bar met: an idle unload is worth designing in the governor, which must save first: the worker's own `--sleep-idle-seconds` would leave without one |
 | L4 Depth | How deep can this Air read, and does the model keep it? With L1's `--lazy-mode on`: as shipped 65,536 projects to 6.62 of 7.32 GiB (§4.46). The 768 MiB over 16,384 is of the kind that stays in RAM (§4.168): the desktop gives it up | `bench.py depth`'s ladder set for the Air: 8,000, 16,000, 32,000 and 60,000 tokens at a capacity of 65,536, 64 out. At 32,000 the planted facts, and the slot saved and restored (bytes, seconds). §12.5's long-context readings | 1 load, 116,000 tokens read: 30–45 min, most of it waiting | **Closed 12-21 (§4.171), no stop.** `deep.py`: each rung read on from the last, so 59,505 tokens were read once, in 25 minutes with the questions; fifteen facts, asked at every rung; a return at 32,574 and at 59,505. 36 of 36 exact. 21.6 minutes to 59,505 from cold, 4.8 s from a slot. Frames hold to about 50,000 tokens. `Unevictable` 5,452 MiB at most, `MemAvailable` 121 at least. Its stop rules stand for any repeat: `MemAvailable` plus free swap under 1,024 MiB (`calibration_guard.available_mib`), an OOM kill, a GPU fault or a timeout, budget 0 first (§4.29). For the under-12 GiB tier, which §4.46 left without a ladder: 32,768 is supported, the owner's to take |
 | L5 Frames | Can a long task stay in a short window? | Fixed messages, nothing generated fed back (`b7_agent.py`'s rule): a 12-step tool trace as one thread, then as a spine (system, task, ledger) where each step is read in a frame that is dropped once its ≤150-token finding joins the ledger. `b6_context.py` (Gate 4, §4.98–4.100) is the nearest instrument. Peak tokens, tokens read and reused a request, the checkpoint chosen at each drop, wall | 50 short requests, both models, 30 min | **Closed 12-21 (§4.172): disproved by its rule.** `spine.py`, twelve files of 23,000 tokens, 52 requests. The spine read 12% more tokens than the thread: each step returns to the checkpoint at the system message's end and reads the task and ledger again. It took 77% of the seconds on Gemma and 94% on Qwen3.5-4B in a sixth of the window. The model's own findings carried 4 and 8 of 12 facts; the thread listed 10 and 12. The rule was: disproved if frames read more than the thread |
-| L6 Work | Does any of it finish real work? | One MiLE cycle (§16.1). Pi in the lab's box (`lab/pi-box`, `workbox.py`, `atwork.py` taught the Air's models). A: the installed setup. B: what L1–L5 kept, with a small tool profile: capped reads, edits as hunks, a reasoning limit by §16.4's sampler path where the template has the markers, else thinking off. Harbor A then B, Relay B then A, Aside both. Then ask the model what got in its way | 4 trials of ≤30 min and Aside: two sittings | Pass, reject or inconclusive a task. A model that fails both arms on reasoning is a result about the model |
+| L6 Work | Does any of it finish real work? | One MiLE cycle (§16.1). Pi in the lab's box (`lab/pi-box`, `workbox.py`, `atwork.py` taught the Air's models). A: the installed setup. B: what L1–L5 kept, with a small tool profile: capped reads, edits as hunks, a reasoning limit by §16.4's sampler path where the template has the markers, else thinking off. Harbor A then B, Relay B then A, Aside both. Then ask the model what got in its way | 4 trials of ≤30 min and Aside: two sittings | Pass, reject or inconclusive a task. A model that fails both arms on reasoning is a result about the model. **First sitting 12-21 (§4.173):** Harbor A pass in 268 s; Aside A reject (9 of 10, the log question 44.3 s thinking), Aside B pass (10 of 10); witness B failed on the reply's form, so Harbor B is blocked. Relay and the interview wait for the owner |
 | L7 Builds | Only what L1–L6 point at | One copy of the tied embedding; idle unload and named slots in the governor; preset lines by RAM tier | Each its own permission | CPU reference first, then a short trace (§4.25) |
 
-L0–L5 are closed (§4.168–§4.172); L6 remains. It loads Gemma with
+L0–L5 are closed (§4.168–§4.172); L6 is half done (§4.173): its first
+sitting ran 12-21, the second (Relay B then A, the interview) and
+whether Harbor B runs after its witness are the owner's. It loads Gemma with
 `--lazy-mode on` at 32,768 and runs Pi as a thread: L5's spine was
 sooner but lost what the model did not note. L2 picked a route a
 model: Gemma's assistant head, Qwen3.5-4B plain. A sitting of L6 is
@@ -11950,7 +12041,8 @@ Max's thread counts (§4.27, §4.28) are not carried over.
 
 ### 17.5 Run authority
 
-- No approval stands: the goes for L0 to L5 (12-21) are spent. Each
+- No approval stands: the goes for L0 to L5 and for L6's first sitting
+  (12-21) are spent. Each
   lab is asked once and plainly, with its cost and stop rule, and
   started on the owner's go.
 - Private router, governor, slot directory and control file. On 8 GB

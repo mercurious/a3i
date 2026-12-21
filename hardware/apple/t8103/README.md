@@ -120,6 +120,17 @@ after half an hour of work. In seven of the last arm's twelve reads the
 GPU's mean clock was 954–1,137 MHz of 1,278; they read at 77% of the
 others' rate and es2gears fell to 48.8–53.1 FPS.
 
+**Verified** ([12-21 17:45](../../../lab/results/air/l6/air-l6/), §4.173,
+L6's first sitting, one run a cell, the Air on an ice pack). Gemma at
+32,768 as installed, in Pi 1.10.0, restored §15's Harbor service:
+verified 268 s after the brief, 11 requests, ≥59.4 FPS. Ten short
+questions each asked of an unloaded model: all correct in both arms;
+with thinking on one took 44.3 s, with thinking off and the assistant
+head all ten took 3.6–14.8 s. The assistant head raised `Unevictable`
+to 4,952 MiB after the load, 5,094 at most. Harbor's generation heated
+the die from 76 to 96 °C and took the GPU's mean clock from 1,276 to
+1,106 MHz on the ice pack.
+
 Another file, quantization, loader revision or desktop invalidates these.
 
 A different driver, refresh, context, model or foreground breaks the comparison.
