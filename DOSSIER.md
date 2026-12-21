@@ -6824,7 +6824,12 @@ no model was loaded for this.
 - **In the governor**: `GET /a3i/gpu` gives the same summary over the
   span between its last two readings, taken only when asked and at
   most twice a second; the dashboard's GPU card and the panel widget's
-  GPU line read it (`governor/README.md`).
+  GPU line read it (`governor/README.md`). A completion's record in
+  `/a3i/requests` carries the summary for its prompt and for its
+  answer, from readings the governor takes every 250 ms while one is
+  in flight. Checked against a stand-in server answering after 3.5 s
+  with `prompt_ms` 1,500 and `predicted_ms` 2,000: spans of 1.50 s and
+  2.00 s by the firmware's clock.
 - **Not done**: no prompt has been read with it yet, so §4.120's
   prompt figures are not reproduced from the file.
 

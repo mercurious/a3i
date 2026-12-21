@@ -71,7 +71,8 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 - The dashboard has a GPU card and the panel widget a GPU line: the GPU's clock, the share
   of the time it is powered on, its power and its die temperature, from `GET /a3i/gpu`
-  (`DOSSIER.md` §4.121). They appear only on a kernel whose `asahi` driver publishes
+  (`DOSSIER.md` §4.121). Each request in the dashboard and in `GET /a3i/requests` also says
+  what the GPU did while its prompt was read and its answer written. They appear only on a kernel whose `asahi` driver publishes
   `gpu_stats`, which no released kernel does yet; elsewhere nothing changes.
 
 - Other `asahi.debug_flags` bits can be set beside a3i's. `a3i-llama` starts whenever bit 48

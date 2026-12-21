@@ -114,6 +114,13 @@ const GPU_PATH: &str = "/a3i/gpu";
 /// The least time between two readings of `gpu_stats` that `/a3i/gpu` summarises. Clients share
 /// the readings: one that asks sooner gets the summary of the span before.
 const GPU_WINDOW: Duration = Duration::from_millis(500);
+/// While a completion is in flight `gpu_stats` is read this often, for the `gpu` of its record
+/// in `/a3i/requests`: the prompt's and the answer's share of the clocks, and their power.
+const GPU_SAMPLE: Duration = Duration::from_millis(250);
+/// How many of those readings are kept: ten minutes.
+const GPU_SAMPLES_KEPT: usize = 2400;
+/// A phase whose start or end has no reading this near gets no `gpu`.
+const GPU_SAMPLE_NEAR: Duration = Duration::from_secs(1);
 /// The most of a prompt `/a3i/live` sends; the length is sent whole.
 const LIVE_PROMPT_MAX: usize = 200_000;
 /// How many completions `/a3i/requests` keeps.
@@ -328,20 +335,33 @@ struct Governor {
 /// The asahi driver's `gpu_stats` file (`/sys/class/drm/card*/device/gpu_stats`, in the owner's
 /// kernel since 7.3.4-dpalt7; DOSSIER.md 4.121): `key value` lines of what the GPU's firmware
 /// reports, with running totals of the time in each performance state. Read only when
-/// `/a3i/gpu` is asked for.
+/// `/a3i/gpu` is asked for, and while a completion is in flight.
 struct Gpu {
     path: PathBuf,
     /// MHz of each performance state, by the devicetree; state 0 is powered off.
     mhz: Vec<f64>,
     /// The same kind of mutex.
     window: Mutex<GpuWindow>,
+    /// The readings taken while completions were in flight, oldest first. The same kind of mutex.
+    samples: Mutex<VecDeque<(Instant, GpuReading)>>,
+    /// The task that takes them is running.
+    sampling: AtomicBool,
 }
 
 #[derive(Default)]
 struct GpuWindow {
     /// The last reading and when it was taken.
-    last: Option<(Instant, HashMap<String, u64>)>,
+    last: Option<(Instant, GpuReading)>,
     summary: Value,
+}
+
+/// What a summary needs of one reading of `gpu_stats`.
+struct GpuReading {
+    /// `time_in_state_<n>_ns` by state.
+    ns: Vec<u64>,
+    messages: u64,
+    power_mw: u64,
+    temp_mc: u64,
 }
 
 impl Gpu {
@@ -359,49 +379,123 @@ impl Gpu {
             let bytes = std::fs::read(hz).ok()?;
             Some(u64::from_be_bytes(bytes.try_into().ok()?) as f64 / 1e6)
         }).collect::<Option<Vec<f64>>>()?;
-        Some(Self { path, mhz, window: Mutex::new(GpuWindow::default()) })
+        Some(Self { path, mhz, window: Mutex::new(GpuWindow::default()), samples: Mutex::new(VecDeque::new()),
+                    sampling: AtomicBool::new(false) })
     }
 
-    fn read(&self) -> io::Result<HashMap<String, u64>> {
-        Ok(std::fs::read_to_string(&self.path)?.lines().filter_map(|line| {
+    fn read(&self) -> io::Result<GpuReading> {
+        let values: HashMap<String, u64> = std::fs::read_to_string(&self.path)?.lines().filter_map(|line| {
             let (key, value) = line.split_once(' ')?;
             Some((key.to_owned(), value.parse().ok()?))
-        }).collect())
+        }).collect();
+        let value = |key: &str| values.get(key).copied().unwrap_or(0);
+        Ok(GpuReading {
+            ns: (0..self.mhz.len()).map(|state| value(&format!("time_in_state_{state}_ns"))).collect(),
+            messages: value("messages"),
+            power_mw: value("power_mw"),
+            temp_mc: value("temp_mc"),
+        })
+    }
+
+    /// What the GPU did over readings in order of time: the share of the time it was off, its
+    /// mean clock while on and the share at each clock, from the totals of the first and the
+    /// last; its power, the mean of the firmware's filtered value at each reading after the
+    /// first, and its hottest die sensor at the last. The firmware says nothing while the GPU
+    /// is off: a step without a message counts as 0 W, a span without one as off.
+    fn between<'a>(&self, readings: impl IntoIterator<Item = &'a GpuReading>) -> Option<Value> {
+        let readings: Vec<&GpuReading> = readings.into_iter().collect();
+        let (first, last) = (readings.first()?, readings.last()?);
+        if readings.len() < 2 {
+            return None;
+        }
+        let round = |x: f64, unit: f64| (x * unit).round() / unit;
+        let ns: Vec<f64> = last.ns.iter().zip(&first.ns).map(|(now, before)| now.saturating_sub(*before) as f64).collect();
+        let total: f64 = ns.iter().sum();
+        let on = total - ns[0];
+        let watts: f64 = readings.windows(2)
+            .map(|step| if step[1].messages != step[0].messages { step[1].power_mw as f64 / 1e3 } else { 0.0 })
+            .sum::<f64>() / (readings.len() - 1) as f64;
+        let mut summary = json!({"seconds": round(total / 1e9, 100.0), "die_c": round(last.temp_mc as f64 / 1e3, 10.0),
+                                 "off": if total > 0.0 { round(ns[0] / total, 1e4) } else { 1.0 },
+                                 "gpu_w": round(watts, 100.0), "mhz": null, "mhz_share": null});
+        if on > 0.0 {
+            summary["mhz"] = json!(round(self.mhz.iter().zip(&ns).map(|(mhz, ns)| mhz * ns).sum::<f64>() / on, 10.0));
+            summary["mhz_share"] = self.mhz.iter().zip(&ns).skip(1)
+                .map(|(mhz, ns)| (format!("{mhz}"), json!(round(ns / total, 1e4)))).collect();
+        }
+        Some(summary)
     }
 
     /// The summary of the span between the last two readings, with a new reading first if the
-    /// last is `GPU_WINDOW` old. The firmware says nothing while the GPU is off: a span without
-    /// a message counts as off, at 0 W.
+    /// last is `GPU_WINDOW` old.
     fn summary(&self) -> io::Result<Value> {
         let mut window = self.window.lock().unwrap_or_else(PoisonError::into_inner);
         if window.last.as_ref().is_some_and(|(at, _)| at.elapsed() < GPU_WINDOW) {
             return Ok(window.summary.clone());
         }
         let now = self.read()?;
-        let value = |reading: &HashMap<String, u64>, key: &str| reading.get(key).copied().unwrap_or(0);
-        let round = |x: f64, unit: f64| (x * unit).round() / unit;
-        let mut summary = json!({"top_mhz": self.mhz.last(), "die_c": round(value(&now, "temp_mc") as f64 / 1e3, 10.0),
-                                 "seconds": null, "off": null, "mhz": null, "gpu_w": null, "mhz_share": null});
-        if let Some((_, before)) = &window.last {
-            let ns: Vec<f64> = (0..self.mhz.len()).map(|state| {
-                let key = format!("time_in_state_{state}_ns");
-                value(&now, &key).saturating_sub(value(before, &key)) as f64
-            }).collect();
-            let total: f64 = ns.iter().sum();
-            let on = total - ns[0];
-            let reported = total > 0.0 && value(&now, "messages") != value(before, "messages");
-            summary["seconds"] = json!(round(total / 1e9, 100.0));
-            summary["off"] = json!(if total > 0.0 { round(ns[0] / total, 1e4) } else { 1.0 });
-            summary["gpu_w"] = json!(if reported { round(value(&now, "power_mw") as f64 / 1e3, 100.0) } else { 0.0 });
-            if on > 0.0 {
-                summary["mhz"] = json!(round(self.mhz.iter().zip(&ns).map(|(mhz, ns)| mhz * ns).sum::<f64>() / on, 10.0));
-                summary["mhz_share"] = self.mhz.iter().zip(&ns).skip(1)
-                    .map(|(mhz, ns)| (format!("{mhz}"), json!(round(ns / total, 1e4)))).collect();
-            }
-        }
+        let mut summary = window.last.as_ref().and_then(|(_, before)| self.between([before, &now])).unwrap_or_else(|| {
+            json!({"die_c": (now.temp_mc as f64 / 100.0).round() / 10.0,
+                   "seconds": null, "off": null, "mhz": null, "gpu_w": null, "mhz_share": null})
+        });
+        summary["top_mhz"] = json!(self.mhz.last());
         window.last = Some((Instant::now(), now));
         window.summary = summary.clone();
         Ok(summary)
+    }
+
+    /// A reading for the completions in flight. One that fails is left out.
+    fn sample(&self) {
+        if let Ok(reading) = self.read() {
+            let mut samples = self.samples.lock().unwrap_or_else(PoisonError::into_inner);
+            samples.push_back((Instant::now(), reading));
+            if samples.len() > GPU_SAMPLES_KEPT {
+                samples.pop_front();
+            }
+        }
+    }
+
+    /// A completion begins: a reading now, and one every `GPU_SAMPLE` until none is in flight.
+    fn watch(gov: &Arc<Governor>) {
+        let Some(gpu) = &gov.gpu else { return };
+        gpu.sample();
+        if gpu.sampling.swap(true, Ordering::Relaxed) {
+            return;
+        }
+        let gov = gov.clone();
+        tokio::spawn(async move {
+            let Some(gpu) = &gov.gpu else { return };
+            loop {
+                tokio::time::sleep(GPU_SAMPLE).await;
+                // No await from here to the store: on this one thread no completion begins between.
+                if gov.requests.lock().unwrap_or_else(PoisonError::into_inner).active.is_empty() {
+                    break;
+                }
+                gpu.sample();
+            }
+            gpu.sampling.store(false, Ordering::Relaxed);
+        });
+    }
+
+    /// A completion that ended now, by the server's `timings`: the GPU while its prompt was read
+    /// and while its answer was written, each between the readings nearest the phase's ends.
+    fn phases(&self, timings: &Value) -> Option<Value> {
+        let end = Instant::now();
+        let ms = |key: &str| Duration::try_from_secs_f64(timings[key].as_f64()? / 1e3).ok();
+        let split = end.checked_sub(ms("predicted_ms")?)?;
+        let start = split.checked_sub(ms("prompt_ms")?)?;
+        let samples = self.samples.lock().unwrap_or_else(PoisonError::into_inner);
+        let nearest = |at: Instant| {
+            let apart = |t: Instant| if t > at { t - at } else { at - t };
+            let (i, (t, _)) = samples.iter().enumerate().min_by_key(|(_, (t, _))| apart(*t))?;
+            (apart(*t) <= GPU_SAMPLE_NEAR).then_some(i)
+        };
+        let phase = |from: Instant, to: Instant| {
+            let (a, b) = (nearest(from)?, nearest(to)?);
+            (a < b).then(|| self.between(samples.range(a..=b).map(|(_, reading)| reading)))?
+        };
+        let (prompt, answer) = (phase(start, split), phase(split, end));
+        (prompt.is_some() || answer.is_some()).then(|| json!({"prompt": prompt, "answer": answer}))
     }
 }
 
@@ -611,6 +705,7 @@ impl Observation {
         }
         requests.active.insert(id, Flight { started, row });
         drop(requests);
+        Gpu::watch(&gov);
         gov.ctl_reassess();
         if gov.cfg.texts {
             gov.live_begin(id, path, prompt_text(body));
@@ -645,9 +740,15 @@ impl Observation {
         }
         // The final datagram precedes the final HTTP body, but the HTTP fd may wake first.
         gov.drain_events();
+        if let Some(gpu) = &gov.gpu {
+            gpu.sample();
+        }
         let mut requests = gov.requests.lock().unwrap_or_else(PoisonError::into_inner);
         let Some(Flight { started, mut row }) = requests.active.remove(&self.id) else { return };
         let Some((timings, model)) = self.found.take() else { return };
+        if let Some(gpu) = gov.gpu.as_ref().and_then(|gpu| gpu.phases(&timings)) {
+            row["gpu"] = gpu;
+        }
         if row["model"].is_null() {
             row["model"] = model;
         }

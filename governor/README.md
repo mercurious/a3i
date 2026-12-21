@@ -149,6 +149,14 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   `null`). 404 on a kernel whose driver has no such file, which is every kernel but the one built
   in `~/asahi-max-kbuild` (7.3.4-dpalt7). The dashboard's GPU card and the panel widget's GPU
   line read it, and neither shows without it.
+- With that file, a completion's record in `/a3i/requests` has `gpu`: the same summary for
+  `prompt` and for `answer`, the two spans the server's `timings` give (`prompt_ms`, then
+  `predicted_ms`, ending when the answer did). The governor reads the file every 250 ms while a
+  completion is in flight and not otherwise, keeps ten minutes of readings, and takes each span
+  between the readings nearest its ends; a span with no reading within a second of an end is
+  `null`. `gpu_w` is the mean of the firmware's filtered power (a second's time constant) at
+  those readings, so a prompt of under a second reads low. The dashboard shows both in the
+  request's row and in its insights.
 - `GET /a3i/live` is the completion in flight, or the last one, for the dashboard's texts: its id,
   path, start and whether it is done, its prompt as `[role] text` lines (the first 200,000 bytes),
   and its answer as it arrives, reasoning included. `?id=<id>&offset=<n>` gives the answer from

@@ -511,6 +511,7 @@ function drawRows(rows, reference) {
         line(waitTimes(r), "sub"),
         line(`${fmt(r.prompt_n)} read · ${fmt(r.predicted_n)} generated · ${contextUse(r)}`),
         line(reuseFacts(r), "sub"));
+      if (gpuFacts(r)) facts.append(line(gpuFacts(r), "sub"));
       if (r.checkpoints?.length) facts.append(line(checkpointList(r), "sub"));
     } else {
       facts.textContent = (warm ? "warm-up · " : "") + `${fmt(r.prompt_n)} tok in ${fmt(r.prompt_s, 1)} s` +
@@ -625,8 +626,16 @@ function reading(r) {
     ...r, occupied, prompt_n: read, cache_n: cached, predicted_n: out, prompt_ms: t.prompt_ms ?? r.read_ms,
     predicted_ms: t.predicted_ms, prompt_tps: t.prompt_per_second, predicted_tps: out > 1 ? t.predicted_per_second : null,
     replay: r.reason !== "disabled" && r.matched != null && cached != null ? Math.max(0, r.matched - cached) : null,
-    prefill: NO_PHASE, decode: NO_PHASE,
+    // The governor's readings of the GPU while the prompt was read and the answer written.
+    prefill: { ...NO_PHASE, ...gpuPhase(r.gpu?.prompt) }, decode: { ...NO_PHASE, ...gpuPhase(r.gpu?.answer) },
   };
+}
+function gpuPhase(g) {
+  return g ? { mhz: g.mhz, gpu_w: g.gpu_w, off: g.off } : {};
+}
+function gpuFacts(r) {
+  const part = (p) => p.off == null ? "–" : p.mhz == null ? "off" : `${fmt(p.mhz)} MHz on ${fmt(100 * (1 - p.off))}%, ${fmt(p.gpu_w, 1)} W`;
+  return r.prefill.off == null && r.decode.off == null ? "" : `GPU: ${part(r.prefill)} reading · ${part(r.decode)} writing`;
 }
 
 function drawInference(active, latest) {
