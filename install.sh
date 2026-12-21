@@ -496,21 +496,22 @@ fi
 
 # The unit's 65,536 tokens of context assume RAM to spare. The GPU's heap is half of RAM: 3.7
 # GiB on 8 GB, where Qwen3.5-4B Q4_K_M at 65,536 wants about 4.9 GiB. Under 28 GB a drop-in
-# lowers it (16,384 under 12 GB, else 32,768); 32 GB and more keep the unit as it is.
+# lowers it to 32,768; 32 GB and more keep the unit as it is. Under 12 GB it was 16,384 until
+# 12-21: the 8 GB Air then read 32,574 tokens with Gemma-4-E4B, the desktop's frames held, at a
+# capacity that reserves 512 MiB more than this one (DOSSIER.md 4.171).
 # Honeykrisp refuses one process's GPU allocations beyond that heap (ErrorOutOfDeviceMemory):
 # on 8 GB neither Qwen3.5-4B nor Gemma-4-E4B fits under 3.7 GiB even at 16,384, and both do at
 # 3/4 of RAM. So the drop-in also sets the heap to 3/4 of RAM, NVK's default (HK_SYSMEM, bytes).
 # Under 12 GB it also has llama.cpp read a model's lookup tables from its file by the row
 # (A3I_LAZY=1, --lazy-mode on). Gemma-4-E4B's per-layer table is 2.2 of its 5.2 GB: loaded whole
 # on the 8 GB Air it went to swap, 3 GB written at every load (DOSSIER.md 4.168).
+CTX=''
 LAZY=''
-if [ "$mem_kib" -lt $((12 * 1048576)) ]; then
-    CTX=16384
-    LAZY=1
-elif [ "$mem_kib" -lt $((28 * 1048576)) ]; then
+if [ "$mem_kib" -lt $((28 * 1048576)) ]; then
     CTX=32768
-else
-    CTX=''
+fi
+if [ "$mem_kib" -lt $((12 * 1048576)) ]; then
+    LAZY=1
 fi
 HEAP=$(( mem_kib * 1024 * 3 / 4 / 1048576 * 1048576 ))
 CONTEXT_CONF=$UNIT_DIR/a3i-llama.service.d/a3i-context.conf

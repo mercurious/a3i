@@ -156,7 +156,7 @@ Macs running Fedora Asahi Remix 45 and KDE Plasma on Wayland. The paths below as
 repository is at `~/a3i`; the units do too. a3i does not run on macOS.
 
 *Note*
-- On 8 GB, `install.sh` sizes the server to the RAM: 16,384 tokens of context, and a GPU heap of ¾
+- On 8 GB, `install.sh` sizes the server to the RAM: 32,768 tokens of context, and a GPU heap of ¾
 of RAM (5,623 MiB) instead of Honeykrisp's half (3.66 GiB), under which neither of the Air's
 models loads ([Configure](#configure)). 4B models at 4-bit fit. Gemma's per-layer lookup table,
 2.2 GB of its 5.2 GB file, is read from the file by the row instead of loaded whole (`A3I_LAZY`).
@@ -400,7 +400,7 @@ undoes it. Updates recheck the evidence. No profile is installed by default.
 | To change | Where |
 |---|---|
 | The models on offer | Files under `~/models`, then `systemctl --user restart a3i-llama` |
-| Context size per model (65,536; on a Mac with less than 28 GB of RAM, 32,768, and under 12 GB 16,384) | `A3I_CTX` in `systemd/a3i-llama.service` sets the `[*]` preset; `install.sh` writes the smaller sizes to `~/.config/systemd/user/a3i-llama.service.d/a3i-context.conf`, which overrides it |
+| Context size per model (65,536; on a Mac with less than 28 GB of RAM, 32,768) | `A3I_CTX` in `systemd/a3i-llama.service` sets the `[*]` preset; `install.sh` writes the smaller sizes to `~/.config/systemd/user/a3i-llama.service.d/a3i-context.conf`, which overrides it |
 | GPU memory one model may use (Honeykrisp's default, half of RAM; on a Mac with less than 28 GB of RAM, ¾) | `HK_SYSMEM` (bytes) in that same `a3i-context.conf` |
 | Lookup tables read from the model file by the row instead of loaded whole (off; on a Mac with less than 12 GB of RAM, on) | `A3I_LAZY` (0 or 1) in `systemd/a3i-llama.service` puts `lazy-mode = on` in the `[*]` preset; `install.sh` writes 1 to that same `a3i-context.conf` |
 | Which models keep their weights in RAM (12 GiB and more; 0 for none, 1 for all) | `A3I_HYBRID_MIN_GB` in `systemd/a3i-llama.service`; `systemd/a3i-presets` writes the router's preset file from it at every start |

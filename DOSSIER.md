@@ -3190,7 +3190,7 @@ Projected Vulkan + host buffers in GiB, f16 / `q8_0`, not peak system memory:
   that request. Qwen4 kept 98% of its 8,000-token generation speed at
   60,000; cutting off its long sessions to address Gemma would lose that use.
 - **Keep the 12 and 28 GiB visible-RAM boundaries, not a new fit claim.**
-  Below 12 the installer sets 16,384; at 12 to under 28 it sets 32,768.
+  Below 12 the installer sets 16,384 (to 12-21: §4.171); at 12 to under 28 it sets 32,768.
   The Air needed a larger heap even at 16,384 and the gates ran at 8,192
   (§4.14, §4.19). On Gemma, doubling 16,384 to 32,768 costs another 288 MiB
   of projected f16 buffers. No depth ladder on a smaller Mac supports
@@ -9162,11 +9162,19 @@ counted.
   cache, the rest read from the SSD. The unload gave back 4.9 GiB.
 - **The GPU drew less the deeper it read**: 8.8 W to 5.9 at the top
   clock, the server's own CPU 0.34 to 0.11 cores.
-- **Decision for the under-12 GiB tier, the owner's to take.** A window
-  of 32,768 is supported: to 32,574 tokens every frame bar and every
-  fact held, at a capacity that pins 512 MiB more than 32,768 would
-  (derived from the cells). 65,536 runs but misses the frame bar past
-  about 50,000 and leaves 121 MiB. 32,768 was not itself loaded.
+- **Decision for the under-12 GiB tier.** A window of 32,768 is
+  supported: to 32,574 tokens every frame bar and every fact held, at a
+  capacity that pins 512 MiB more than 32,768 would (derived from the
+  cells). 65,536 runs but misses the frame bar past about 50,000 and
+  leaves 121 MiB.
+- **Shipped 12-21 on the owner's word**: `install.sh` writes
+  `A3I_CTX=32768` under 28 GB, with no smaller tier under 12
+  (CHANGELOG). 16:32, through this Air's installed units after
+  `install.sh`, one short request a model: both workers carry
+  `--ctx-size 32768 --lazy-mode on`. Gemma loaded and answered in 4.2 s
+  with `Unevictable` 4,538 MiB and `MemAvailable` 438; Qwen3.5-4B in
+  5.0 s with 5,006 and 541. 441–447 MiB without a model; no kill.
+  Qwen3.5-4B keeps 32 KiB a token (§4.168) and was not read to depth.
 - **For L5.** Recall does not argue for frames in place of a long
   window; minutes do. The last 27,448 tokens took 13.4 of them.
 - **A risk read in the log, not tested.** The server's own prompt cache
@@ -11770,7 +11778,7 @@ installation.
 |---|---|---|
 | Memory | 5,921 MiB for Gemma at 16,384: 2,205 a lookup table, 525 a second copy of the embedding (§4.167). It stays reserved between requests. L1: the table sits in swap; the 3,716 MiB reserved through Vulkan is unevictable (§4.169) and holds the RAM: under 1 GiB is available beside it (§4.168). L4: 65,536 pins 4,581 MiB and read 59,505 tokens with 121 MiB available at the least (§4.171) | Read the table by the row: shipped 12-21 under 12 GB (L1: 2.1 GiB less committed, 3.0 GiB less written to swap a load). Keep one copy. Unload when idle and come back through the slot cache (§4.52) |
 | Time | L1: 53 s for 6,425 in, 82 ms a token out (§4.168). In §4.160's hour three minutes for 6,792 in and 512 out, 125–190 ms a token | L2 (§4.169): Gemma's proposals give the same answer in 74% of the time on code and 56% on an edit, `ngram-mod` an edit in 37–58%. The P-core route as `a3i-presets` writes it does not load. Qwen3.5-4B's own head gives nothing (§4.170). L3: a conversation comes back from disk in 3.7 s. L4: a token costs about 7.1 ms and 0.49 more for each 1,000 of window; 59,505 tokens are 21.6 minutes cold and 4.8 s from a slot (§4.171). Still open: a reasoning limit (§4.161) |
-| Harness | L0: omp's first request is 10,851 tokens of the 16,384, Pi's 1,345 (§4.168). An omp turn on the Max began at 24,128 (§16.2) | Pi. For omp a shorter tool list first: 6,639 of its tokens define 11 tools. Frames instead of one thread; a ledger on disk |
+| Harness | L0: omp's first request is 10,851 tokens of the 16,384, Pi's 1,345 (§4.168); of 32,768 since 12-21 (§4.171). An omp turn on the Max began at 24,128 (§16.2) | Pi. For omp a shorter tool list first: 6,639 of its tokens define 11 tools. Frames instead of one thread; a ledger on disk |
 | Model | 4B class. It has never been given tool work here | None in the engine. L6 finds where it ends |
 
 The window is the least of the four in memory: 16 KiB a token. What a
@@ -11829,9 +11837,7 @@ Max's thread counts (§4.27, §4.28) are not carried over.
 - **Candidates**, each a separate measured release change with the
   Air's row in the changelog: Gemma's proposals (L2, §4.169: the
   assistant file has to come with the model, and `air.py` has to hold
-  its bars with it first); a window of 32,768 for the under-12 GiB
-  tier in `install.sh` (L4, §4.171: frames and recall held to 32,574
-  tokens; not loaded at that capacity itself); an idle
+  its bars with it first); an idle
   unload (L3 met its bar, §4.170) and named slots in the governor; a small-context Pi profile
   under `harnesses/`; reading ahead while the desk is idle on AC, on
   the idle budget the governor already has. One Air's result is this
@@ -11840,7 +11846,8 @@ Max's thread counts (§4.27, §4.28) are not carried over.
   `lazy-mode = on` in the `[*]` preset (CHANGELOG; L1, §4.168). This
   Air's installation took it through `install.sh`: both models' workers
   carry `--lazy-mode on`, and `calibrate.py`'s check of the installation
-  accepts it.
+  accepts it. And a window of 32,768 under 12 GB in place of 16,384
+  (CHANGELOG; L4, §4.171), installed here the same way.
 - **Not proposed.** Another budget: 3 and 8 ms were compared twice
   (§4.19, §4.160). Pacing generation, an idle budget of 0, the GPU's
   clock (AGENTS.md, rejected). A kernel or driver change. Another

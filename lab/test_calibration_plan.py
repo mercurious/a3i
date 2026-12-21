@@ -25,7 +25,7 @@ class Planning(unittest.TestCase):
         corpus = (LAB / "macos/corpus.txt").read_bytes()
         parity = json.loads((LAB / "results/parity/asahi.json").read_bytes())
         for name, archive, context, loops, late in (("m1-max", "gate2.json", 65536, 1010000, 12.5),
-                                                    ("m1-air", "air/gate2.json", 16384, 994994, 25)):
+                                                    ("m1-air", "air/gate2.json", 32768, 994994, 25)):
             with self.subTest(name=name):
                 machine = saved(name)
                 plan = planning.plan(machine)
@@ -111,7 +111,7 @@ class Planning(unittest.TestCase):
 
     def test_installer_tiers_are_not_fit_proof(self):
         m = saved("m1-max")
-        for visible, context in ((11.99, 16384), (12, 32768), (27.99, 32768), (28, 65536)):
+        for visible, context in ((7.32, 32768), (11.99, 32768), (12, 32768), (27.99, 32768), (28, 65536)):
             m["compatibility"]["visible_gib"] = visible
             self.assertEqual(planning.plan(m)["baseline"]["context"], context)
             self.assertEqual(planning.plan(m)["baseline"]["lazy"], visible < 12)

@@ -64,6 +64,15 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Changed
 
+- On a Mac with less than 12 GB of RAM a model gets 32,768 tokens of context instead of 16,384,
+  as one with less than 28 GB already did (`A3I_CTX` in the drop-in `install.sh` writes). On the
+  8 GB MacBook Air Gemma-4-E4B read a document to 32,574 tokens with the desktop at 55 FPS or
+  more of 60 and found all eleven facts planted in it; that run was at 65,536, which holds 512
+  MiB more (`DOSSIER.md` §4.171). Reading slows with depth: 111 t/s over the first 7,600 tokens,
+  52 between 17,000 and 32,574, 8.2 minutes in all from cold, and 5.4 s when the slot cache had
+  saved the conversation. Loaded at 32,768, Gemma holds 4,097 MiB that cannot be swapped out and
+  Qwen3.5-4B 4,559, about 0.3 and 0.5 GiB more than at 16,384; Qwen3.5-4B was loaded and asked,
+  not read to depth. A conversation the slot cache saved before the update is read once more.
 - On a Mac with less than 12 GB of RAM a model's lookup tables are read from its file a row at
   a time instead of being loaded whole (`A3I_LAZY=1` in the drop-in `install.sh` writes;
   llama.cpp's `--lazy-mode on`). For Gemma-4-E4B that is a 2.2 GB table of its 5.2 GB. On the
