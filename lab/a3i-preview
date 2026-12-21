@@ -42,7 +42,7 @@ def main():
     # The server creates the slot files, including the temporary file before
     # rename. Protect the file itself as well as its containing directory.
     os.umask(0o077)
-    if parity.PREEMPTION not in Path('/proc/cmdline').read_text().split():
+    if not parity.preempts(Path('/proc/cmdline').read_text()):
         sys.exit('a3i-preview: needs Asahi compute preemption')
     if os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE') < 60 * 2**30:
         sys.exit('a3i-preview: the 65,536-token preview requires the 64 GB setup')
