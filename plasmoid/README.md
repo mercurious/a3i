@@ -67,8 +67,7 @@ which the widget already polls; nothing new is asked of the governor.
   slice length) and the share of time the GPU spent in paced submissions since the last poll.
 - **Open Wingsuit**: the microphone button below Activity appears only with Wingsuit installed.
   Load a vision model on the default governor and wait for it to be idle. The button opens
-  the consent strip; closing the popup does not end sharing. If Plasma still shows the
-  previous widget after an upgrade, reload Plasma Shell or log out and back in.
+  the consent strip; closing the popup does not end sharing.
 - Models: every model the router lists, with Load or Eject and its last benchmark. Loading one
   unloads the loaded one (`--models-max 1`). While a request runs, an action that would stop it
   needs a second click.

@@ -69,6 +69,9 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 - Pi started once before installing a3i now gets the local router: the installer replaces the
   empty `~/.pi/agent/auth.json` Pi writes on first start instead of leaving it alone.
+- An update of the panel widget, by hand or by auto-update, now restarts Plasma Shell so the
+  panel runs the new widget at once; before, the old one stayed until the next login. The panel
+  blinks for a second. A widget an earlier update left waiting is picked up the same way.
 
 ### Updating from before this entry
 
