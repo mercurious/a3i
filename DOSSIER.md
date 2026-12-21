@@ -6727,6 +6727,65 @@ meeting “Desktop accessibility is off” should check, in order: the
 socket inode against the live listener, then `IsEnabled`, then whether
 the drop-in survived.
 
+### 4.120 The GPU firmware's statistics under an a3i prompt
+
+12-20 22:01, M1 Max 64 GB, kernel 7.3.4-dpalt6 booted with
+`asahi.debug_flags=281474976972800`: bit 48 (compute preemption, §4.9)
+and bit 18, with which the `asahi` driver prints every message of the
+firmware's statistics channel to the kernel log. The driver decodes
+them already and otherwise throws them away. On battery, 102 s after
+boot, desktop as used. One request by the owner through the installed
+units: Qwen4-35B-A3B (hybrid, §4.16), 525 tokens read cold in 3.72 s
+(141.3 t/s), 128 written in 7.39 s (17.2 t/s). One request, no
+repeat; no frame count was taken beside it.
+
+`a3i-llama` started under that argument (`systemd/a3i-preempt`, the
+unit's `ExecCondition` since this day; until then the unit matched the
+argument's text and would not have).
+
+| Span | Messages/s | Top clock (state 6, 1,296 MHz) | Controller's target state | Powered on | Filtered power mean / max | Hottest die sensor |
+|---|---|---|---|---|---|---|
+| Desktop before, 25 s | 934 | 1% | 1.9 | 19% | 1.0 / 3.8 W | 63.5 °C |
+| Model load, 15.4 s | 464 | 0% | 1.6 | 9% | 0.2 / 0.4 W | 60.5 °C |
+| Prompt read on the GPU, 3.72 s | 1,872 | 75% | 5.5 | 96% | 19.3 / 26.7 W | 74.9 °C |
+| Answer on the CPU, 7.39 s | 250 | 0% | 2.0 | 5% | 3.2 / 22.0 W | 69.6 °C |
+| Desktop after, 15 s | 800 | 1% | 2.9 | 20% | 1.6 / 2.8 W | 67.7 °C |
+
+- **The clock is readable under Asahi.** §4.20 and §4.24 inferred it
+  from the machine's draw. `PowerState.pstate` is the state (0 off, 1–6
+  = 389, 486, 648, 778, 972, 1,296 MHz by the devicetree), `unk2` the
+  controller's target × 100, `PState` the two states it alternates
+  between. The prompt held the top state for three quarters of its
+  samples, as §4.24 concluded from power.
+- **The answer leaves the GPU off**: 5% powered on, as the hybrid
+  setup intends. Its 22.0 W maximum is the filter still falling from
+  the prompt.
+- **Temperature**: `TempSensor`, eight sensors (ids 4, 7, 12, 15, 20,
+  23, 28, 31), °C = `raw_value / scale / 64`. The hottest read 74.9 °C
+  in the prompt against 60.5 °C at most in the load before it, 3.7 s
+  earlier. The SMC has seven `Tg*` keys too (`Tg05`, `Tg0D`, `Tg0L`,
+  `Tg0T`, `Tg04`, `Tg0C`, `Tg0K`), in `macsmc_hwmon` once the
+  devicetree names them; `run.Power` takes them by label with no
+  change, about once a second.
+- **`Utilization` is of the powered-on time**, not of the wall clock:
+  52% on a desktop whose GPU was on 19% of the time. A load figure is
+  utilisation × on time (`PowerOn.off_time`, `PowerOff.on_time`, 24 MHz
+  ticks).
+- **Not decoded**: `Power` (295 million at the middle of the prompt
+  against 19 W filtered; unit not worked out).
+- **Cost**: the log itself. 110,000 lines in two minutes, 1,872 a
+  second during a prompt; `rsyslogd` began dropping kernel messages 30 s
+  into the boot. This is an instrument for one boot, not a setting: a
+  dashboard or a bench row needs the driver to publish the numbers
+  (sysfs or fdinfo) instead of printing them. Whether printing at that
+  rate costs prompt speed or frames was not measured.
+
+Raw: `lab/results/fwstats/qwen4-prompt-12-20.log.gz` (seconds since
+boot, then the message), `qwen4-prompt-12-20.request.json` (the
+governor's record of the request). The flag is set and cleared by
+`~/asahi-max-kbuild/gpu-telemetry/probe.sh stats-on|stats-off`, one
+boot entry, a reboot each.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research

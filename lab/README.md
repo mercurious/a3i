@@ -1287,6 +1287,7 @@ says where.
 
 | File | Taken | Notes |
 |---|---|---|
+| `results/fwstats/qwen4-prompt-12-20.log.gz`, `.request.json` | 12-20 22:00–22:02 | Battery, desktop in use, 102 s after boot with `asahi.debug_flags=281474976972800`. The firmware's statistics messages from the kernel log through one Qwen4 request of the owner's on the installed units (525 tokens read, 128 written): clock state, power, die temperatures, on time. `../DOSSIER.md` §4.120 |
 | `results/wingsuit/vision-20261220.log` | 12-20 | AC, desktop in use; Qwen4 pointed to Dashboard on the public fixture, ../DOSSIER.md §4.118 |
 | `results/run1/synthetic-compute-probe-only.json` | 17:21–17:25 | before es2gears was wired in |
 | `results/run1/infer-small.json` | 17:26–17:32 | es2gears restarted per phase, so FPS is biased low; CPU prompts 3000 chars |
