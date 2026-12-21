@@ -18,6 +18,7 @@ import struct
 import subprocess
 import time
 
+import activity
 import calibration_bundle as bundle
 import lab_config
 
@@ -477,6 +478,7 @@ class _Bundle:
             stack.enter_context(_watch(installed_governor, guard))
             bundle.verify(self.root, self.files)
             self.router = stack.enter_context(_service(args, {**self.env, **cfg}, log, ROUTER, guard))
+            stack.enter_context(activity.follow(log))
             self.server_config = config
             pending = self._models()
             first = self.models / next(iter(self.stamps))

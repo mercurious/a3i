@@ -1165,6 +1165,16 @@ No new live comparison approved.
 
 ### Private Pi work (§15)
 
+The panel must show private model work too. `activity.py` follows each new
+single-slot llama-server log, including the guarded router used by MiLE,
+the standalone gates and supervised calibration. The native B8 and width
+probes announce load and verification directly. On Plasma the lab holds the
+session bus name `io.github.mercurious.a3i.Lab.Loading`, `.Reading` or
+`.Writing` during that phase. No model traffic, texts or worker identity
+go to the widget. A release, cancellation or observer exit clears activity.
+Use a matching loaded widget before a desktop run. Record the animation as
+part of the desktop conditions; do not disable it to improve a score.
+
 12-20 handback: [results and decision](../DOSSIER.md#155-handback-2026-12-20).
 `asahi-1220` is **closed**. The [local comparison](http://127.0.0.1:18737/?run=qwen-studio-tail&compare=flint-studio)
 opens the two creative revisits. Earlier attempts, the six original tasks

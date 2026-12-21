@@ -52,6 +52,12 @@ The prototypes behind this design and the concepts they compare are in `concepts
 The map reads `/slots` (`n_ctx`, `n_prompt_tokens`, `n_prompt_tokens_cache`, `speculative`),
 which the widget already polls; nothing new is asked of the governor.
 
+Private lab work uses the same animations, labelled **Private lab** in the
+tooltip and popup. The session bus carries only the phase. The grid shows
+activity without borrowing the installed model's context. Installed work
+and errors take precedence. Nothing in the widget connects to a private
+server; all actions still address the configured governor.
+
 ## The popup and the menu
 
 - Header: the state, and six buttons. Chat opens the governor's chat page (`/a3i/chat`) for the

@@ -32,6 +32,7 @@ import sys
 import time
 import urllib.error
 
+import activity
 import gate0
 import lab_config
 import progress
@@ -109,19 +110,20 @@ def server(model_key, kind, extra_env=None, paced=None, extra_args=()):
     srv = subprocess.Popen(argv, stdout=log, stderr=subprocess.STDOUT, env=env)
     progress.server(log.name)
     try:
-        deadline = time.monotonic() + 600
-        while True:
-            try:
-                if run.http_json(f"{URL}/health", timeout=2).get("status") == "ok":
-                    break
-            except (urllib.error.URLError, OSError, ValueError):
-                pass
-            if srv.poll() is not None:
-                raise RuntimeError(f"llama-server exited {srv.returncode}; see {log.name}")
-            if time.monotonic() > deadline:
-                raise RuntimeError("llama-server load timeout")
-            time.sleep(0.25)
-        yield srv
+        with activity.follow(log.name):
+            deadline = time.monotonic() + 600
+            while True:
+                try:
+                    if run.http_json(f"{URL}/health", timeout=2).get("status") == "ok":
+                        break
+                except (urllib.error.URLError, OSError, ValueError):
+                    pass
+                if srv.poll() is not None:
+                    raise RuntimeError(f"llama-server exited {srv.returncode}; see {log.name}")
+                if time.monotonic() > deadline:
+                    raise RuntimeError("llama-server load timeout")
+                time.sleep(0.25)
+            yield srv
     finally:
         srv.terminate()
         try:

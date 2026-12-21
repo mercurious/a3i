@@ -29,6 +29,7 @@ import subprocess
 import sys
 import time
 
+import activity
 import b7_profile
 import b7_queue
 import b7_router
@@ -165,7 +166,7 @@ def measure(data, row, device, layout):
     errfile = run.RES / (row['name'] + '.stderr')
     rewind = data.get('rewind', False)
     cmd = [EXE, lib, run.MODELS[MODEL], device, 'rewind' if rewind else 'layout' if layout else 'time']
-    with errfile.open('x') as err, (run.RES / (row['name'] + '.log')).open('x') as raw, \
+    with errfile.open('x') as err, (run.RES / (row['name'] + '.log')).open('x') as raw, activity.native() as publish, \
             subprocess.Popen(cmd, env=dict(os.environ, **env), text=True, stdin=subprocess.PIPE,
                              stdout=subprocess.PIPE, stderr=err) as proc:
         try:
@@ -178,6 +179,7 @@ def measure(data, row, device, layout):
             raw.write(line)
             if not line.startswith('ready 248320 '):
                 raise RuntimeError(f'no Qwen3.8 checkpoint: {line!r}; see {errfile.name}')
+            publish('Writing')
             _, _, size, first = line.split()
             row.update(checkpoint_bytes=int(size), first=int(first), mapped=b7_profile.mapped(proc.pid, data['expected']),
                        cpu=run.mapped(proc.pid, ('libggml-cpu-', 'libllama.so', 'libomp')), mem_loaded=bench.mem_available_gb())
