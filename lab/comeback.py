@@ -67,6 +67,8 @@ def service(argv, env, log, url):
     """A server of the lab's, up when `url` answers and gone when the block ends."""
     with open(log, "w") as out:
         proc = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, env=env)
+        # with memory out the kernel takes the lab's server, and the model's under it, before the desktop's
+        pathlib.Path(f"/proc/{proc.pid}/oom_score_adj").write_text("1000")
         try:
             deadline = time.monotonic() + 60
             while True:
@@ -90,13 +92,13 @@ def service(argv, env, log, url):
 
 
 @contextlib.contextmanager
-def services(work):
+def services(work, ctx=lazy.CTX, save=SAVE):
     """The router and the governor as the units start them, on the lab's ports with nothing shared."""
     slots = work / "slots"
     slots.mkdir(mode=0o700)
     preset = work / "models.ini"
     models = run.MODELS["small"].parent
-    unit = {"A3I_CTX": str(lazy.CTX), "A3I_LAZY": "1", "A3I_HYBRID_MIN_GB": "12"}  # this machine's a3i-llama
+    unit = {"A3I_CTX": str(ctx), "A3I_LAZY": "1", "A3I_HYBRID_MIN_GB": "12"}  # this machine's a3i-llama
     subprocess.run([PRESETS, models, preset], env={**os.environ, **unit}, check=True)
     gate1.CTL.unlink(missing_ok=True)
     env = {**os.environ, **lazy.ENV, "GGML_VK_PACE_CTL": str(gate1.CTL), "GGML_VK_PACE_BUDGET_US": str(air.BUDGET_US),
@@ -108,10 +110,10 @@ def services(work):
     governor = [str(gate2.GOVERNOR), "--listen", f"127.0.0.1:{gate2.GOVERNOR_PORT}", "--upstream", gate1.URL,
                 "--ctl", str(gate1.CTL), "--slot-dir", str(slots), "--slot-cache-gb", "8",
                 "--budget-us", str(air.BUDGET_US), "--idle-s", "0"]
-    log = run.RES / f"{SAVE}-router.log"
+    log = run.RES / f"{save}-router.log"
     progress.server(log)
     with service(router, env, log, gate1.URL + "/health") as proc, activity.follow(str(log)), \
-            service(governor, {**os.environ, "A3I_EVENTS": env["A3I_EVENTS"]}, run.RES / f"{SAVE}-governor.log",
+            service(governor, {**os.environ, "A3I_EVENTS": env["A3I_EVENTS"]}, run.RES / f"{save}-governor.log",
                     GOV + "/a3i/status"):
         yield proc, slots, preset.read_text()
 
@@ -144,6 +146,15 @@ def drop(path):
         os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
     finally:
         os.close(fd)
+
+
+def installed_holds():
+    """The models the installed router has in memory. A lab does not start beside one."""
+    try:
+        return [m["id"] for m in run.http_json(f"{lazy.INSTALLED}/v1/models", timeout=5)["data"]
+                if m.get("status", {}).get("value") != "unloaded"]
+    except OSError:
+        return []
 
 
 def worker(router):
@@ -203,13 +214,8 @@ def unload(router, slots):
 def main():
     if sys.argv[1:]:
         sys.exit(__doc__)
-    try:
-        held = [m["id"] for m in run.http_json(f"{lazy.INSTALLED}/v1/models", timeout=5)["data"]
-                if m.get("status", {}).get("value") != "unloaded"]
-    except OSError:
-        held = []
-    if held:
-        sys.exit(f"comeback.py: the installed router holds {held}; not started")
+    if installed_holds():
+        sys.exit(f"comeback.py: the installed router holds {installed_holds()}; not started")
     progress.plan(len(QUESTIONS) + len(STATES))
     run.POWER = run.Power()
     run.GEARS = run.Gears()

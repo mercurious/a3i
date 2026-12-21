@@ -88,6 +88,16 @@ no model in memory and neither file in the page cache (0.13 s warm,
 48.5 s cold), the same reply. Unloading takes 0.5 s and returns 4.1 GiB:
 `Unevictable` 4,435 → 454 MiB.
 
+**Verified** ([12-21 15:58](../../../lab/results/air/deep.json), §4.171,
+one run of 25 minutes). At a capacity of 65,536 Gemma read one document
+to 59,505 tokens with no kill, halt or timeout: 4,581 MiB pinned at the
+load, `Unevictable` 5,452 MiB at most, `MemAvailable` 121 at the least.
+Fifteen planted strings recalled exactly at every depth asked, 36 of
+36. From cold 68 s to 7,609 tokens, 493 s to 32,574, 1,295 s to 59,505
+(derived as a sum); 11.5 to 6.7 t/s out. es2gears ≥55.4 FPS to 32,574
+tokens and under 52.5 from about 50,000. Back from an unloaded model in
+5.4 s at 32,574 and 4.8 s at 59,505, slots of 650 and 1,092 MiB.
+
 Another file, quantization, loader revision or desktop invalidates these.
 
 A different driver, refresh, context, model or foreground breaks the comparison.
