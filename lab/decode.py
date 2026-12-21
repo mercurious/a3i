@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 """L2 (DOSSIER.md section 17.3): which route delivers a token soonest on the MacBook Air?
 
-    decode.py        results/air/decode.json, decode-governor.log, gate1-<model>-decode-<route>.log
+    decode.py                results/air/decode.json, decode-governor.log, gate1-<model>-decode-<route>.log
+    decode.py small|qwen     that model's routes alone: decode-<model>.json and logs named the same way,
+                             so that a run that stopped keeps its files
 
 air.py's settings, one llama-server at a time at the service's 16,384 tokens with the LOW queue behind
-the lab governor, as lazy.py. Six loads, fourteen greedy completions, in this order:
+the lab governor, as lazy.py. Five loads, twelve greedy completions, in this order:
 
     Gemma   gpu    as shipped                                    code twice, edit
             mtp    --spec-type draft-mtp with its assistant file code twice, edit
             mod    --spec-type ngram-mod                         edit twice
-            cpu    -ngl 0 with a3i-presets' hybrid arguments     code twice
     Qwen    mtp    --spec-type draft-mtp, the head in the file   code twice
             gpu    as shipped                                    code twice
+
+The run of 12-21 had a sixth, Gemma with a3i-presets' hybrid arguments (-ngl 0 -b 4096 -ub 4096 -t 4
+-tb 2): the kernel killed that load at 5.8 GiB unevictable (DOSSIER.md section 4.169). It is not a route
+here until a batch that loads on 8 GB has been found.
 
 code and edit are spec.py's (importing it would bring bench.py's settings): 256 tokens of Python whatever
 the model would stop at, and a file to return whole with one number changed, to 192 tokens or its end.
@@ -70,19 +75,10 @@ CODE = "Write Python code to merge overlapping half-open intervals. Include exam
 CASES = {"code": (CODE, {"n_predict": 256, "ignore_eos": True}), "edit": (EDIT, {"n_predict": 192})}
 
 
-def hybrid():
-    """a3i-presets' arguments for a model that keeps its weights in RAM, on this machine's cores."""
-    capacities = [int(p.read_text()) for p in pathlib.Path("/sys/devices/system/cpu").glob("cpu[0-9]*/cpu_capacity")]
-    cores = capacities.count(max(capacities))
-    return ["-ngl", "0", "-b", "4096", "-ub", "4096", "-t", str(cores - 2 if cores >= 6 else cores),
-            "-tb", str(max(1, cores // 2))]
-
-
 MTP = ["--spec-type", "draft-mtp", "--spec-draft-n-max", "3"]
 ROUTES = [("small", "gpu", [], [("code", 2), ("edit", 1)]),
           ("small", "mtp", [*MTP, "-md", str(ASSISTANT)], [("code", 2), ("edit", 1)]),
           ("small", "mod", ["--spec-type", "ngram-mod"], [("edit", 2)]),
-          ("small", "cpu", hybrid(), [("code", 2)]),
           ("qwen", "mtp", MTP, [("code", 2)]),
           ("qwen", "gpu", [], [("code", 2)])]
 
@@ -160,7 +156,8 @@ def ask(srv, port, case, prompt, cores):
 
 def load(model_key, route, args, cases, out, start, cores):
     cell = out["models"].setdefault(model_key, {})[route] = {"args": args, "before": lazy.system(), "rows": []}
-    kind = f"{SAVE}-{route}"
+    label = out["label"]
+    kind = f"{label}-{route}"
     try:
         with gate1.server(model_key, kind, lazy.ENV, paced=True, extra_args=[*lazy.ARGS, *args]) as srv:
             cell.update(loader=lazy.loader(run.RES / f"gate1-{model_key}-{kind}.log"), libraries=run.mapped(srv.pid),
@@ -168,7 +165,7 @@ def load(model_key, route, args, cases, out, start, cores):
             prompts = {case: run.http_json(gate1.URL + "/apply-template", {
                 "messages": [{"role": "user", "content": CASES[case][0]}], "reasoning_effort": "none"})["prompt"]
                 for case, _ in cases}
-            with gate2.route(None, SAVE) as port:
+            with gate2.route(None, label) as port:
                 for case, times in cases:
                     for _ in range(times):
                         try:
@@ -185,7 +182,7 @@ def load(model_key, route, args, cases, out, start, cores):
                         cell["rows"].append(row)
                         progress.note(f"{model_key} {route} {case}: {line}")
                         print(model_key, route, case, line, flush=True)
-                        run.save(SAVE, out)
+                        run.save(label, out)
                         check(start)
     except Fault:
         raise
@@ -195,7 +192,7 @@ def load(model_key, route, args, cases, out, start, cores):
         for _ in range(sum(times for _, times in cases) - len(cell["rows"])):
             progress.step()
     cell["after"] = lazy.system()
-    run.save(SAVE, out)
+    run.save(label, out)
     check(start)  # a load the kernel killed is a cell's error and the run's end (12-21, DOSSIER.md 4.169)
 
 
@@ -234,8 +231,10 @@ def compare(models):
 
 
 def main():
-    if sys.argv[1:]:
+    only = sys.argv[1:]
+    if len(only) > 1 or only and only[0] not in {model_key for model_key, *_ in ROUTES}:
         sys.exit(__doc__)
+    routes = [r for r in ROUTES if not only or r[0] == only[0]]
     try:
         held = [m["id"] for m in run.http_json(f"{lazy.INSTALLED}/v1/models", timeout=5)["data"]
                 if m.get("status", {}).get("value") != "unloaded"]
@@ -243,22 +242,23 @@ def main():
         held = []
     if held:
         sys.exit(f"decode.py: the installed router holds {held}; not started")
-    progress.plan(sum(times for _, _, _, cases in ROUTES for _, times in cases))
+    progress.plan(sum(times for _, _, _, cases in routes for _, times in cases))
     run.POWER = run.Power()
     run.GEARS = run.Gears()
     cores = Cores()
     start = run.boot_state()
-    out = {"taken": time.strftime("%Y-%m-%d %H:%M"), "kernel": os.uname().release, "driver": run.driver(),
+    out = {"label": "-".join([SAVE, *only]), "taken": time.strftime("%Y-%m-%d %H:%M"),
+           "kernel": os.uname().release, "driver": run.driver(),
            "boot": start, "ac": pathlib.Path("/sys/class/power_supply/macsmc-ac/online").read_text().strip() == "1",
            "ctx": lazy.CTX, "budget_us": air.BUDGET_US, "env": lazy.ENV, "args": lazy.ARGS,
            "server_args": gate1.SERVER_ARGS, "bars": BARS, "models": {}}
     try:
-        for model_key, route, args, cases in ROUTES:
+        for model_key, route, args, cases in routes:
             load(model_key, route, args, cases, out, start, cores)
     finally:
         out["boot_after"] = run.boot_state()
         out["compare"] = compare(out["models"])
-        run.save(SAVE, out)
+        run.save(out["label"], out)
         run.stop_frames(run.GEARS.proc)
     for line in out["compare"]:
         print(line, flush=True)

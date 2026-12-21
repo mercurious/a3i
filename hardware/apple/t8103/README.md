@@ -74,8 +74,19 @@ unevictable with 5,371 MiB of swap free. Gemma on the GPU reserves
 3,716 MiB of that kind. With its assistant head and three proposals
 Gemma gave the same 256 greedy ids in 73.6% of the time (18.3 against
 13.5 t/s) and an edit in 56%; `--spec-type ngram-mod` the edit in 58%
-and 37%; es2gears ≥59.2 FPS. Qwen3.5-4B with its own head: 12.0 t/s,
-no control.
+and 37%; es2gears ≥59.2 FPS.
+
+**Rejected** ([12-21 15:39](../../../lab/results/air/decode-qwen.json),
+§4.170, two requests each way): that Qwen3.5-4B's own proposal head
+pays on this GPU. The same 256 ids in 101.6% of the time (11.7–11.8
+against 11.8–11.9 t/s), and 399 MiB more reserved.
+
+**Verified** ([12-21 15:41](../../../lab/results/air/comeback.json),
+§4.170, one conversation of 5,430 tokens). With the governor's slot
+cache Gemma answers a saved conversation 3.7 s after being asked with
+no model in memory and neither file in the page cache (0.13 s warm,
+48.5 s cold), the same reply. Unloading takes 0.5 s and returns 4.1 GiB:
+`Unevictable` 4,435 → 454 MiB.
 
 Another file, quantization, loader revision or desktop invalidates these.
 
