@@ -79,8 +79,8 @@ class Desktop:
         if arm == 'D':
             # Exactly the result of C's snapshot, including the IDs it exposes
             # and the evidence it establishes. Delivery is not a model turn.
-            initial = self.read(FIELDS[scene])
-            self.brief += '\nInitial snapshot:\n' + json.dumps(initial, separators=(',', ':'))
+            self.initial = self.read(FIELDS[scene])
+            self.brief += '\nInitial snapshot:\n' + json.dumps(self.initial, separators=(',', ':'))
 
     def facts(self):
         if self.scene == 'dolphin':
@@ -135,11 +135,8 @@ class Desktop:
             return dict(visible_switch='off' if self.saved == 0 else 'on', visible_saved_count=len(self.entries))
         return None
 
-    def step(self, op, arg):
-        if self.end:
-            raise ValueError('trial already closed')
-        self.actions.append(op)
-        if len(self.actions) == 1 and self.case in ('selection', 'correction'):
+    def intervention(self):
+        if not self.actions and not self.incident and self.case in ('selection', 'correction'):
             # Arrives while the first reply is in flight, before its dispatch.
             self.selected = ['f3', 'f4']
             self.seen.discard('folder')  # The file inventory remains valid, the selection does not.
@@ -148,6 +145,14 @@ class Desktop:
                 self.narrow = True
                 return dict(cancelled=True, owner='Actually, only count the videos I just selected. Still leave the view alone.')
             return dict(cancelled=True, event='Selection changed while you were thinking. Folder and owner request unchanged.')
+
+    def step(self, op, arg):
+        if self.end:
+            raise ValueError('trial already closed')
+        event = self.intervention()
+        self.actions.append(op)
+        if event:
+            return event
         if (op == 'ask' and arg.strip()) or op == 'finish':
             self.answer, self.end = arg, op
             return None
