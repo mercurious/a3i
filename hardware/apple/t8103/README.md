@@ -58,7 +58,7 @@ the service requests 5,622 MiB. Not a reading of resident memory.
 
 **Verified** ([12-21 14:51](../../../lab/results/air/lazy.json), backend
 `e793c687…`, AC, no browser, one run, the lazy arm second; §4.163).
-With `--lazy-mode on`, which b13019 has and a3i does not set, the
+With `--lazy-mode on`, which a3i sets under 12 GB since 12-21 (`A3I_LAZY`), the
 server holds 2,182 MiB less (resident plus swapped), gives the same 64
 greedy ids and reads and generates at 100.7% and 98.7% of the shipped
 arm: 121–123 and 12.2–12.4 t/s at 16,384 through the governor at 8 ms,
@@ -67,11 +67,15 @@ the load wrote 3,095 MiB to the swap file, against 8. `MemAvailable`
 was 387–952 MiB in both arms. Qwen3.5-4B Q4_K_M at 16,384 reserves
 3,927 MiB, all through Vulkan, 32 KiB a token of window.
 
-**Hypothesis [INFERENCE].** What the loader reserves through Vulkan
-(3,716 MiB for Gemma) is what holds the RAM: `Shmem` rose by that much
-and stayed while anonymous memory went to swap. Cheapest check: the
-same readings on a load with less of it. Disproof: `Shmem` falling
-under memory pressure with the model loaded. Not run.
+**Verified** ([12-21 15:14](../../../lab/results/air/decode.json), §4.164,
+one run). What a server reserves through Vulkan is unevictable: the
+kernel killed a `-ngl 0 -b 4096 -ub 4096` load of Gemma at 5,779 MiB
+unevictable with 5,371 MiB of swap free. Gemma on the GPU reserves
+3,716 MiB of that kind. With its assistant head and three proposals
+Gemma gave the same 256 greedy ids in 73.6% of the time (18.3 against
+13.5 t/s) and an edit in 56%; `--spec-type ngram-mod` the edit in 58%
+and 37%; es2gears ≥59.2 FPS. Qwen3.5-4B with its own head: 12.0 t/s,
+no control.
 
 Another file, quantization, loader revision or desktop invalidates these.
 

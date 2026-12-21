@@ -1,0 +1,32 @@
+small gpu code 256 tokens in 19.1 s, 13.38 t/s, 0/0 proposals taken, FPS 60.0
+small gpu code 256 tokens in 19.0 s, 13.49 t/s, 0/0 proposals taken, FPS 60.0
+small gpu edit 151 tokens in 11.2 s, 13.46 t/s, 0/0 proposals taken, FPS 59.8
+small mtp code 256 tokens in 14.1 s, 18.19 t/s, 167/262 proposals taken, FPS 60.0
+small mtp code 256 tokens in 14.0 s, 18.32 t/s, 167/262 proposals taken, FPS 60.0
+small mtp edit 151 tokens in 6.3 s, 24.03 t/s, 112/114 proposals taken, FPS 0.0
+small mod edit 151 tokens in 6.5 s, 23.17 t/s, 108/128 proposals taken, FPS 59.2
+small mod edit 151 tokens in 4.1 s, 36.46 t/s, 147/188 proposals taken, FPS 0.0
+small cpu RuntimeError: llama-server exited -9; see /home/dave/a3i/lab/results/air/gate1-small-decode-cpu.log
+qwen mtp code 256 tokens in 21.4 s, 11.99 t/s, 171/249 proposals taken, FPS 58.9
+frames: stop 4138.447756 exit 4138.513354 status 0
+Traceback (most recent call last):
+  File "/home/dave/a3i/lab/decode.py", line 182, in load
+    lazy.faults(start)
+    ~~~~~~~~~~~^^^^^^^
+  File "/home/dave/a3i/lab/lazy.py", line 111, in faults
+    raise RuntimeError(f"stopped: since the start {new}")
+RuntimeError: stopped: since the start {'oom_kills': 1}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/dave/a3i/lab/decode.py", line 262, in <module>
+    main()
+    ~~~~^^
+  File "/home/dave/a3i/lab/decode.py", line 251, in main
+    load(model_key, route, args, cases, out, start, cores)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dave/a3i/lab/decode.py", line 184, in load
+    raise Fault(str(e)) from e
+Fault: stopped: since the start {'oom_kills': 1}
+exit 1
