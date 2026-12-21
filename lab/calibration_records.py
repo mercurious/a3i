@@ -31,7 +31,10 @@ COMPATIBILITY = {
     "software": {"a3i_revision": str, "backend_revision": str, "backend_sha256": str,
                  "runtime_sha256": str, "instruments": dict},
 }
-CONDITIONS = {"available_gib": float, "power": str, "load_1m": float, "other_cpu_cores": float}
+# gpu_stats: the asahi driver publishes the GPU firmware's statistics (DOSSIER.md §4.121). A
+# reading that may exist on this visit's kernel, not a requirement, so not part of the identity.
+CONDITIONS = {"available_gib": float, "power": str, "load_1m": float, "other_cpu_cores": float,
+              "gpu_stats": bool}
 INPUTS = {"browser": str, "cpu_probe": {"soc": str, "loops_2ms": int, "source": str}}
 
 

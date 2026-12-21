@@ -39,10 +39,11 @@ the backend, instruments or a local CPU calibration. Say so.
   only. Don't transfer a CPU quantum, shader round or memory limit. No 90 Hz
   policy, no interpolation. `null` isn't zero or failure of the silicon.
 - **The GPU's own statistics** are a direct reading only where the kernel
-  publishes them. Check, read only: `ls /sys/class/drm/card*/device/gpu_stats`.
-  No released kernel has the file; the owner's private build for the M1 Max
-  does (`7.3.4-dpalt7` and later, DOSSIER.md §§4.120–4.121). Absent is
-  **unknown**, not an idle GPU: fall back to machine power, never to a guess.
+  publishes them: `conditions.gpu_stats` in the discovery (`true`, `false`,
+  or `null` in a snapshot that never looked). No released kernel has the
+  file; the owner's private build for the M1 Max
+  does (`7.3.4-dpalt7` and later, DOSSIER.md §§4.120–4.121). `false` leaves the
+  GPU's clock **unknown**, not idle: fall back to machine power, never to a guess.
   Present, `curl -s http://127.0.0.1:8088/a3i/gpu` and each record's `gpu` in
   `/a3i/requests` give share of the time powered on, clock, filtered watts and
   die temperature for requests **already made**. They describe that visit and

@@ -165,6 +165,14 @@ def power_source():
     return "AC" if "1" in supplies else "battery" if supplies and set(supplies) == {"0"} else None
 
 
+def gpu_stats():
+    """Whether this kernel's asahi driver publishes the firmware's statistics. Nothing is read from them."""
+    try:
+        return any(Path("/sys/class/drm").glob("card*/device/gpu_stats"))
+    except OSError:
+        return None
+
+
 def discover(loops):
     import calibration_bundle
     import calibration_sources
@@ -199,5 +207,6 @@ def discover(loops):
                                 sources=["Linux device tree, sysfs and procfs", "vulkaninfo", "kscreen-doctor",
                                          "RPM, checkout and on-disk backend (not a loaded worker)"],
                                 conditions=dict(available_gib=mem.get("MemAvailable"), power=power,
-                                                load_1m=float(load.split()[0]) if load else None),
+                                                load_1m=float(load.split()[0]) if load else None,
+                                                gpu_stats=gpu_stats()),
                                 inputs=dict(cpu_probe=probe, browser=browser)))
