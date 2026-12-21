@@ -22,7 +22,7 @@ GRAPH=struct.Struct('<4Q')
 NODE=struct.Struct('<3Q6i32s')
 
 
-def read(f):
+def read(f, shortlist):
     previous=0
     while head:=f.read(GRAPH.size):
         start,end,threads,n=GRAPH.unpack(head)
@@ -32,6 +32,7 @@ def read(f):
         cursor=start
         groups=defaultdict(Counter)
         heads=[]
+        panels=[]
         routes=Counter()
         block=f.read(n*NODE.size)
         if len(block)!=n*NODE.size:
@@ -46,12 +47,16 @@ def read(f):
             if name.startswith('dense ') and m==248320:
                 heads.append(width)
                 name='output '+name.split()[1]
+            elif shortlist and name=='dense q6_K' and k==2048 and width==1 and m in (49152,1024):
+                # work-head.h makes two views of the same proposal projection.
+                panels.append(m)
+                name='shortlist output q6_K'
             groups[name].update(ns=b-a,unique=size*distinct,selected=size*selected,nodes=1)
         groups['between nodes']['ns']=end-start-sum(c['ns'] for c in groups.values())
-        yield start,end,threads,heads,routes,groups
+        yield start,end,threads,heads,routes,groups,panels
 
 
-def summarize(f,request,account):
+def summarize(f,request,account,shortlist):
     a,b=[round(t*1e9) for t in request['generation']['span']]
     roles=defaultdict(Counter)
     shapes=Counter()
@@ -61,10 +66,14 @@ def summarize(f,request,account):
     # The governor observes the response *after* generation. The true
     # start is bounded by request start + read and response end − generation.
     earliest=a-round(account['outside_ms']*1e6)
-    for start,end,threads,heads,routes,groups in read(f):
+    for start,end,threads,heads,routes,groups,panels in read(f,shortlist):
         if start<earliest or end>b:
             omitted+=1
             continue
+        if panels:
+            if sorted(panels)!=[1024,49152] or heads or routes!={1:3}:
+                raise ValueError('incomplete or misplaced shortlist projection')
+            heads.append(1)
         if len(heads)>1 or len(routes)>1:
             raise ValueError('unexpected projection or route layout')
         width=next(iter(routes),0)
@@ -73,6 +82,8 @@ def summarize(f,request,account):
             role='target' if width>1 else 'serial tail'
         elif products==3 and heads==[1] and width==1:
             role='draft'
+            if shortlist and not panels:
+                raise ValueError('expected the two-range proposal graph')
         elif products==3 and heads==[0]:
             role='catch-up'
         else:
@@ -120,7 +131,7 @@ def main(session,label):
     workcycles.cycles(session,label)
     account,=json.loads((root/'cycles.json').read_text())
     with gzip.open(path,'rb') as f:
-        result=summarize(f,request,account)
+        result=summarize(f,request,account,'work-head.patch' in data['overlay']['verifier']['patch'])
     workguard.save(root/'breakdown.json',result)
     print(result['shapes'])
     print(result['roles'],'outside',result['outside_graph_ms_per_call'])

@@ -1086,6 +1086,15 @@ and write access to `/dev/uinput`.
 
 Wingsuit private image admission: [supervised procedure](../wingsuit/README.md#supervised-acceptance-only).
 Use the public screenshot, not a live desktop (../DOSSIER.md §4.118).
+### Review an omp export
+
+`python3 omp.py /path/to/export.html` from `lab/` reads the selected branch
+offline. Add `--timeline` for individual replies, context depth, first output
+and tool results. The report omits message and command text. Keep the export
+private. A repeated URL need not be the same investigation, and a tool result
+does not establish useful work or verification. Thinking visibility controls
+do not hide ordinary assistant text in a tool-calling reply.
+
 ### Private Pi work (§15)
 
 12-20 handback: [results and decision](../DOSSIER.md#155-handback-2026-12-20).
@@ -1258,6 +1267,13 @@ a throughput pair. Keep `frames.gz`, `cycles.gz` and `scheduler.tsv.gz`
 together: monotonic ns before the reads, then CPU ns, runnable wait ns,
 schedule count for each `schedule.names` entry in order, then ns after.
 Neither client send nor a scheduler sample supplies a compositor deadline.
+`gpu_stats.read` and `gpu_stats.generation` describe firmware coverage for
+each phase using the existing power sampler. Stale, partial or missing readings
+do not assign a clock or power to individual frames.
+`python3 workframes.py --replay RESULT_DIRECTORY [KWIN_PER_OUTPUT_CSV]`
+replays a capture offline. Supply the matching panel's KWin performance log
+from the same boot if available. The join needs exact presentation timestamps
+and fixed refresh. A render target is not a measured compositor deadline.
 §4.153 used `shortlist 3` instead of `packed 3` with its own complete
 matched answer. `--background` changes only the private server's CPU
 weight (nice +10) at launch. Retained for diagnosis, not a recommendation.
@@ -1289,6 +1305,13 @@ and the two-range proposal graph on the existing verified CPU. Require
 `workops.py SESSION LABEL quartet --head` before the `shortlist` greedy
 check with `--proposals 3`. Use `workpolicy.py` for the cold prose and
 request reset and `workbench.py` for complete pairs.
+
+To locate costs on the smaller proposal head (§15.5), use the **instrumented**
+`tally` CPU and its proofs above, including `workops.py SESSION LABEL tally --head`.
+Build `workbuild.py observed-head --head tally` and use `observed-head` for the
+same profile and `worktally.py` steps. The two projections count as one draft,
+not two proposals. Compare whole four-position targets separately from draft
+time; neither a trace nor an isolated product qualifies a speed change.
 
 §4.148: `workbuild.py routed team columns attention gqa quad routed`
 and `workops.py SESSION LABEL routed --routed quartet DECODE_PROFILE`.
