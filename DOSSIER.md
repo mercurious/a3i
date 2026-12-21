@@ -1,9 +1,8 @@
 # a3i feasibility dossier
 
-**[Fresh session: continue B7, full steam ahead](#132-b7-dense-products-and-the-driver).**
-The native timing trace is complete (§4.68). The owner has approved all
-runs for the next session through a product ready to ship. Start at the
-handoff, not by repeating the trace.
+**Fresh session:** [current handback](#135-qwen4-sysop-handoff) or
+[hardware calibration](skills/a3i-tune/SKILL.md). The earlier B7 run
+approvals are spent. The record below is evidence, not permission.
 
 2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536; §4.54–§4.57, agent sessions and Qwen3.8 on both boots; §13, B6–B9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
 Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14 and §4.19 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
@@ -8301,11 +8300,12 @@ are authorized by these instructions.
 
 ## 14. Hardware calibration and the a3i agent skill
 
-**C1–C4: [offline replay](lab/README.md#offline-gate-2-replay),
+**C1–C5: [offline replay](lab/README.md#offline-gate-2-replay),
 [discovery and planning](lab/README.md#offline-discovery-and-planning),
-[supervised comparison](lab/README.md#supervised-calibration) and
-[local profiles](lab/README.md#local-calibration-profiles).
-No live qualification. C5 remains a plan.** This is a separate track from §13.4, not a change
+[supervised comparison](lab/README.md#supervised-calibration),
+[local profiles](lab/README.md#local-calibration-profiles) and
+[evidence review](lab/README.md#sharing-calibration-evidence).
+No live qualification.** This is a separate track from §13.4, not a change
 to its bars or permission to run experiments. A person with a different
 compatible Mac should be able to clone a3i and ask an agent to tune it.
 They should get a reason to keep the defaults, a reversible local
@@ -8321,7 +8321,7 @@ and rollback. Reuse the lab; do not build a second benchmark suite.
 The same recorded inputs and policy version must give the same decision
 without an agent, network access or the original machine.
 
-Put the research procedure in `skills/a3i-tune/SKILL.md` (proposed).
+The [a3i-tune skill](skills/a3i-tune/SKILL.md) gives the research procedure.
 The agent explains the machine, finds relevant evidence, proposes which
 uncertainty to resolve next and writes up the result. It cannot waive a
 failed check, turn conjecture into a setting, or issue arbitrary shell
@@ -8477,30 +8477,25 @@ edits. Neither runs an experiment or restarts installed services.
 
 ### 14.6 C5. Teach the skill and return findings upstream
 
-Ship the three procedures in §14.1 with the commands that actually exist.
-Give a fresh agent a clone and the request “Tune a3i for this Mac.”
-It should explain the closest evidence, propose the smallest useful next
-step and stop at the right permission boundary without session history.
+“**Tune a3i for this Mac**” starts [the skill](skills/a3i-tune/SKILL.md)
+at read-only discovery. Match the closest evidence, explain counterexamples
+and propose the cheapest discriminating check. Stop for the owner's word
+before load. Applying a delta and publishing an export are separate decisions.
 
-For unfamiliar hardware, trace each opportunity through **silicon →
-kernel/Mesa exposure → llama.cpp/a3i implementation → observed benefit**.
-Record dated primary sources and revisions, local capability readings,
-what would disprove the hypothesis and the cheapest discriminating check.
-An unavailable driver feature is a useful finding, not a reason to enable it.
-Classify claims as verified, derived, hypothesis or rejected, with scope
-and invalidation conditions. Keep negative and inconclusive results.
+[Hardware notes](hardware/README.md) for `apple,t6001` and `apple,t8103`
+trace silicon → kernel/Mesa exposure → llama.cpp/a3i path → observed
+benefit. Classify a claim as verified, derived, hypothesis or rejected.
+Date the sources, pin revisions, name the scope, invalidation and what
+would disprove it. An unexposed driver feature and an inconclusive test
+are findings. Neither is a reason to change a setting.
 
-Propose `hardware/apple/<soc>/` for reviewed architecture notes and
-scoped profiles, indexed by `hardware/README.md`. Keep raw project runs
-in `lab/results/`, their index in `lab/README.md` and general conclusions
-in §4 and §9. Build a local, allowlisted export from the records, not a
-copy of logs or progress files. Include reproducible public workload IDs,
-versions, settings, conditions, measurements, failures and citations.
-Exclude prompts, answers, private model names, serials, hostnames, user
-paths and credentials. Show the owner the complete export. No telemetry,
-automatic push or promotion of a contributor's profile to a default.
+[`calibrate.py export`](lab/README.md#sharing-calibration-evidence) prints
+a complete, allowlisted `a3i.evidence.v1` record locally. `replay` checks
+it offline against the same policy. A negative trial can reproduce exactly.
+An unsupported claim can disagree with its own observations. Agreement does
+not verify provenance, a user's approval or a benefit outside the workload.
+Only a local C3 run, never a contribution, can qualify for C4.
 
-**Exit:** a reviewer can reproduce the verdict offline from the export,
-identify unsupported claims and inspect a failed trial without receiving
-private data. Promotion to shipped defaults is a separate reviewed change
-under the normal release and measurement rules.
+Project runs stay in `lab/results/`, indexed in `lab/README.md`. General
+findings go in §4, recommendations in §9. No telemetry or automatic push.
+Promotion to shipped defaults is a separate measured and reviewed change.

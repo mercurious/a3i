@@ -61,8 +61,6 @@ def check_sample(workload, step, row):
     n = step.get("generate", workload["generate"])
     if (t["cache_n"], t["prompt_n"], t["predicted_n"], row["token_count"]) != (0, workload["prompt_tokens"], n, n):
         raise Stop("incorrect_work", "cached, truncated or unequal token counts")
-    if not re.fullmatch("[0-9a-f]{64}", row["tokens_sha256"]):
-        raise Stop("lost_observation", "greedy token digest")
     wall = number(row["wall_ms"], "wall_ms", positive=True)
     start, end = row["start_ns"], row["end_ns"]
     if wall != (end - start) / 1e6:
@@ -193,6 +191,12 @@ class Review:
             self.failure = error
             raise
 
+    def _answer(self, row):
+        """Local evidence needs the token digest. C5 can disclose only equality within a group."""
+        if not re.fullmatch("[0-9a-f]{64}", row["tokens_sha256"]):
+            raise Stop("lost_observation", "greedy token digest")
+        return row["tokens_sha256"]
+
     def _watch(self, e):
         now = e["boot"]
         for key in (*FAULTS, "suspends", "boot_s"):
@@ -296,7 +300,8 @@ class Review:
             if row["wall_ms"] > (at - self.admitted) * 1000 + .001:
                 raise Stop("invalid_sequence", "request exceeds its observed interval")
             warm = self.pending["route"] == "warmup"
-            if self.answers.setdefault(warm, row["tokens_sha256"]) != row["tokens_sha256"]:
+            answer = self._answer(row)
+            if self.answers.setdefault(warm, answer) != answer:
                 raise Stop("incorrect_work", "greedy output differs")
             self.rows.append(row)
             self.pending = None

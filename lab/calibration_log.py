@@ -32,7 +32,7 @@ def _number(text):
     return value
 
 
-def _decode(data):
+def decode(data):
     try:
         return json.loads(data, object_pairs_hook=_object, parse_float=_number, parse_constant=_number)
     except RecursionError as error:
@@ -48,9 +48,13 @@ def _regular(name, flags):
     return fd
 
 
-def read_json(path):
+def read_bytes(path):
     with open(path, "rb", opener=_regular) as stream:
-        return _decode(stream.read())
+        return stream.read()
+
+
+def read_json(path):
+    return decode(read_bytes(path))
 
 
 class Journal:
@@ -102,8 +106,8 @@ def verify_feedback(directory, review):
                 raise Stop("lost_observation", "presentation summary disagrees with feedback")
 
 
-def replay_evidence(directory):
-    """Return the very inputs checked by Review, not a second read of the files."""
+def replay_evidence(directory, *, observe=None):
+    """Return the very inputs checked by Review. C5 projects this same pass, including a terminal event."""
     saved = read_json(directory / "machine.json")
     machine = records.machine(saved)
     plan = read_json(directory / "plan.json")
@@ -115,7 +119,12 @@ def replay_evidence(directory):
             for line in stream:
                 if not line.endswith(b"\n"):
                     raise Stop("interrupted", "partial journal entry")
-                review.feed(_decode(line))
+                event = decode(line)
+                try:
+                    review.feed(event)
+                finally:
+                    if observe is not None:
+                        observe(review, event)
         if review.complete:
             verify_feedback(directory, review)
     except Stop as error:

@@ -8,6 +8,12 @@ A GPU runs each job to its end before it draws a frame, so a3i throttles inferen
 - Use in a harness (`/model`), built-in local chat, or over local API
 - Includes lab for model benchmarking and dashboard analytics
 
+**“Tune a3i for this Mac.”** Point your agent at the
+[a3i-tune skill](skills/a3i-tune/SKILL.md). It compares read-only
+discovery with [hardware evidence](hardware/README.md) and proposes
+one next check. A run, applying a setting and sharing findings each
+need separate permission.
+
 ## Features 
 
 **Desktop-aware inference**

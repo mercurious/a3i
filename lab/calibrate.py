@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Hardware calibration (DOSSIER.md §14.2–14.5).
+"""Hardware calibration (DOSSIER.md §14.2–14.6).
 
-    python3 lab/calibrate.py replay <gate2.json or C3 run directory>
+    python3 lab/calibrate.py replay <gate2.json, C3 run directory or evidence.json>
+    python3 lab/calibrate.py export <gate2.json, C3 run directory or machine.json>
     python3 lab/calibrate.py discover [--from machine.json | --quantum-loops N]
     python3 lab/calibrate.py plan machine.json [--model small] [--change budget] [--not-run-result]
     python3 lab/calibrate.py run machine.json plan.json LABEL
@@ -12,20 +13,19 @@
 
 Only run can start a comparison. Applying or undoing a local profile is
 a separate terminal decision. --check previews it without making changes.
+Export prints the entire public record locally; nothing sends or applies it.
 """
 import argparse
-from collections import Counter
 import hashlib
 import json
 from pathlib import Path
 import subprocess
 
+import calibration_history as historical
+import calibration_log as journal
 import calibration_plan as planning
 import calibration_records as records
 import gate2_policy
-
-POLICY_VERSION = "gate2-v1"
-NOTES = Path(__file__).with_name("gate2-notes.json")
 
 
 def cross_check(cells, decision, verdict):
@@ -51,25 +51,19 @@ def cross_check(cells, decision, verdict):
 
 
 def replay(raw):
-    data = json.loads(raw)
+    data = journal.decode(raw)
+    if isinstance(data, dict) and "schema" in data:
+        import calibration_export
+        return calibration_export.review(data)
     if not isinstance(data, dict) or not isinstance(data.get("models"), dict):
-        raise ValueError("expected a Gate 2 result with a models object")
+        raise ValueError("expected a Gate 2 result or public calibration evidence")
     verdict = data.get("verdict") or {}
-    cells = dict(gate2_policy.cells(data["models"], verdict.get("bars") or {}))
-    counts = Counter(cell["decision"] for cell in cells.values())
-    if counts["fail"]:
-        decision = "fail"
-    elif counts["unknown"] or not cells:
-        decision = "unknown"
-    else:
-        decision = "pass"
-
+    summary, cells = historical.score(data["models"], verdict.get("bars") or {})
     digest = hashlib.sha256(raw).hexdigest()
-    notes = json.loads(NOTES.read_bytes()).get(digest)
-    historical = dict(decision=decision, total=len(cells), passed=counts["pass"],
-                      failed=counts["fail"], unknown=counts["unknown"])
-    return dict(input_sha256=digest, policy_version=POLICY_VERSION, pattern=data.get("pattern"),
-                run_notes=notes, historical=historical, cells=cells, cross_check=cross_check(cells, decision, verdict))
+    notes = json.loads(historical.NOTES.read_bytes()).get(digest)
+    return dict(input_sha256=digest, policy_version=historical.POLICY_VERSION, pattern=data.get("pattern"),
+                run_notes=notes, historical=summary, cells=cells,
+                cross_check=cross_check(cells, summary["decision"], verdict))
 
 
 def snapshot(path):
@@ -79,8 +73,12 @@ def snapshot(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    history = commands.add_parser("replay", help="recompute Gate 2 or C3 evidence offline")
+    history = commands.add_parser("replay", help="recompute Gate 2, C3 or public evidence offline")
     history.add_argument("archive", type=Path, metavar="FILE_OR_DIRECTORY")
+    export = commands.add_parser("export", help="print the complete public projection locally; no upload")
+    export.add_argument("source", type=Path, metavar="FILE_OR_DIRECTORY")
+    export.add_argument("--model", choices=planning.FILES, help="machine input only: plan this model")
+    export.add_argument("--change", choices=planning.CHANGES, action="append", help="machine input only: one contrast")
     discover = commands.add_parser("discover", help="report local capabilities or describe a saved machine")
     source = discover.add_mutually_exclusive_group()
     source.add_argument("--from", dest="source", type=Path, metavar="machine.json", help="no local queries")
@@ -104,7 +102,12 @@ def main():
     commands.add_parser("revalidate", help="check activated evidence and current compatibility without a restart")
     args = parser.parse_args()
     try:
-        if args.command in ("profile", "apply", "rollback", "revalidate"):
+        if args.command in ("plan", "export") and args.change and len(args.change) != 1:
+            parser.error("one change per plan")
+        if args.command == "export":
+            import calibration_export
+            report = calibration_export.export(args.source, args.model, args.change[0] if args.change else None)
+        elif args.command in ("profile", "apply", "rollback", "revalidate"):
             import calibration_install
             report = calibration_install.command(args)
         elif args.command == "run":
@@ -112,10 +115,9 @@ def main():
             report = run_comparison(snapshot(args.machine), json.loads(args.plan.read_bytes()), args.label)
         elif args.command == "replay":
             if args.archive.is_dir():
-                import calibration_log
-                report = calibration_log.replay(args.archive)
+                report = journal.replay(args.archive)
             else:
-                report = replay(args.archive.read_bytes())
+                report = replay(journal.read_bytes(args.archive))
         elif args.command == "discover":
             if args.source:
                 machine = snapshot(args.source)
@@ -126,13 +128,11 @@ def main():
                 machine = calibration_discover.discover(args.quantum_loops)
             report = planning.describe(machine)
         else:
-            if args.change and len(args.change) != 1:
-                parser.error("one change per plan")
             report = planning.plan(snapshot(args.machine), args.model, (args.change or ["budget"])[0])
             if args.not_run_result:
                 report = records.not_run(report)
         print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
-        if args.command == "run" and report["outcome"] != "complete":
+        if (args.command == "run" and report["outcome"] != "complete") or report.get("matches") is False:
             raise SystemExit(1)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         parser.error(str(error))
