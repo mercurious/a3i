@@ -8765,7 +8765,427 @@ Desktop failed independently of the code verdict. No additional GPU
 halt or timeout, installed router empty at close. No default change
 or further Asahi trials authorized.
 
-### 4.167 MiLE-W1: Qwen4 asks to see state before acting
+### 4.167 The Air's memory by tensor: a 2.2 GiB lookup table held in RAM
+
+12-21, M1 Air (`apple,t8103`, 8 GB, 7,496 MiB visible), kernel
+7.3.8-dpalt8, Mesa 26.3.2 Honeykrisp (`9db58d81…`), AC. **No model was
+loaded and nothing was timed for this entry.** Three readings:
+`lab/layout.py` on the Air's three GGUF files, headers only
+(`lab/results/air/2026-12-21-layout.txt`); the load lines of the 12-21
+calibration worker, Gemma E4B q4_0 at 16,384 with `-ngl -1` as the
+service loads it (`lab/results/calibration/small-budget-20261221-010645/router-0.log`,
+§4.160); and the b13019 loader source in `build-src`.
+
+| Loader's line | MiB | What is in it |
+|---|---:|---|
+| `CPU model buffer` | 2,205.00 | `per_layer_token_embd` alone (Q6_K, 10,752 × 262,144): a lookup table (`GET_ROWS`, `llama-arch.cpp:1233`) |
+| `Vulkan_Host model buffer` | 525.00 | `token_embd` (Q6_K, 2,560 × 262,144), for the input lookup |
+| `Vulkan0 model buffer` | 2,696.04 | the 42 blocks and projections (2,171) and `token_embd` **again**, as the output head (`gemma4.cpp:62`, `TENSOR_DUPLICATED`) |
+| KV, full context | 256.00 | 16,384 cells × 4 layers, f16 |
+| KV, sliding window | 40.00 | 1,024 cells × 20 layers, at any context |
+| Compute and output | 199.29 | 140.06 `Vulkan0`, 58.23 + 1.00 `Vulkan_Host` |
+| **Sum** | **5,921** | of 7,496 visible; `calibrate.py plan` projects the same 2,788 host + 3,132 Vulkan |
+
+- **Verified: 45% of the file is one table that a token reads a row of.**
+  A row is 8,820 bytes of 2,205 MiB. The products that every token
+  passes through are 2,171 MiB, and the tied embedding 525.
+- **Verified: b13019 can read that table by the row, and nothing asks
+  it to.** `--lazy-mode on` (`LLAMA_ARG_LAZY_MODE`, `common/arg.cpp:2697`)
+  reads the rows of tensors the architecture marks (`TENSOR_READ_LAZY`,
+  `gemma4.cpp:66`) from the mapped file on demand. The default, `auto`,
+  does it only above 4 GiB (`llama-model-loader.cpp:1190`). The log has
+  `load_mode = none`, the whole 2,205 MiB in the CPU buffer and no
+  `lazy read enabled` line. Neither the unit nor `a3i-presets` sets it.
+  **Hypothesis:** `on` gives back about 2.2 GiB on this file. Not loaded
+  that way for this entry; §4.168 loads it.
+- **Verified: the tied embedding is reserved twice**, once for the lookup
+  and once for the output product. Qwen3.5-4B's 497 MiB `token_embd`
+  takes the same path in the source (`qwen35.cpp:58`); no kept log had
+  its load lines (§4.168 has). With the weights in host memory (`-ngl 0`, §4.16) they
+  exist once; that has not been loaded on the Air.
+- **Derived: the window is not what fills the Air.** 256 MiB for 16,384
+  cells is 16 KiB a token: 32,768 adds 256 MiB and 65,536 adds 768
+  (§4.46 projects 288 a doubling with its compute). With the table read
+  by the row, 65,536 would reserve about 5,921 − 2,205 + 768 = 4,484 MiB,
+  less than 16,384 does today. `[INFERENCE]` until it is loaded. Reading
+  it is the price: 60,000 tokens at this Air's 64–106 t/s is 9–16
+  minutes before depth slows it (§4.26).
+- **Verified: both models have a proposal head.** Qwen3.5-4B carries
+  its own (`nextn_predict_layers = 1`), embedded as Qwen3.8's is
+  (§4.81). For Gemma,
+  `mtp-gemma-4-E4B-it-Q4_0.gguf` has been in `~/models` since 09-30:
+  `gemma4-assistant`, four blocks, 41.9 MiB, an architecture b13019
+  loads (`models/gemma4-assistant.cpp`). Neither has drafted a token here.
+- **Speeds in that same run** (01:06–02:09, AC, 0.31–1.22 other cores,
+  6,792 tokens in and 512 out): the warm-up reads 106.2 t/s at 8 ms and
+  92.0 at 3 ms; the 18 requests after them, unpaced and at both
+  budgets, 63.7–85.3; generation 5.31–8.07 t/s,
+  against 9.6–12.0 clean and 7.7–9.7 beside Chromium on 12-13 (§4.19).
+  Driver, kernel, corpus and an hour's heat all differ; the cause was
+  not read. This kernel publishes `gpu_stats` on the Air too: the die's
+  temperature, the clock and the power that §4.14 and §4.19 lacked.
+- **The machine as found.** 4.1 GiB available with Plasma, Konsole and
+  the omp session writing this (0.5 GiB RSS), no model loaded. Swap is an
+  8 GiB file, 0.9 in use. Device-local heap by `vulkaninfo` 3.66 GiB;
+  the service asks `HK_SYSMEM` 5,622 MiB and `A3I_CTX=16384`. The slot
+  cache is on at 32 GB with 49 GB free.
+- **The calibration controller does not cover this.** `calibrate.py
+  plan --model small --change context` and `--change placement` both
+  block on `contrast` (no platform and model match) and on this
+  machine's missing `cpuprobe calib 2` reading. §17 is research under
+  the skill's rules, not ordinary tuning.
+
+### 4.168 L0 and L1 on the Air: the table was in swap, and omp's first request is two thirds of the window
+
+12-21 14:51–14:55, M1 Air (`apple,t8103`, 8 GB), kernel 7.3.8-dpalt8,
+Mesa 26.3.2 Honeykrisp (`9db58d81…`), Vulkan backend `e793c687…` (the
+installation was rebuilt at 14:10; §4.160's runs loaded `77f7f56c…`),
+AC, 43 minutes into a boot with no suspend. The owner's go for §17.3's
+L0 and L1; **that approval is spent**. No browser: on this machine the
+owner drops the dashboard, a browser being the larger load. The run was
+watched with `progress.py dash` in a second Konsole window and started
+from an omp session in the first, its spinner drawing. es2gears on top,
+0.54–0.62 other cores. No GPU halt, fault, timeout, OOM kill or suspend
+in the kernel log. The installed router held no model before or after.
+`lab/results/air/lazy.json`, `harness.json`, `lazy.log` and the three
+server logs.
+
+**L1** (`lab/lazy.py`). One lab server at a time at 16,384 with the LOW
+queue, behind the lab governor at 8 ms. Gate 2's prompt (6,425 tokens),
+greedy: a one-token read, then the same prompt with 64 tokens. Shipped
+first, lazy second. The rows did not count paced submissions (the script
+does since).
+
+| Gemma E4B q4_0 | As shipped | `--lazy-mode on` |
+|---|---:|---:|
+| Loader's line for the per-layer table | `CPU` 2,205.00 MiB | `CPU_Mapped` 2,205.00, `lazy read enabled` |
+| Server after the load, resident / in swap, MiB | 90 / 2,295 | 178 / 11 |
+| Server after the answer, resident / in swap | 217 / 2,205 | 223 / 17 |
+| Written to swap during the load, MiB | 3,095 | 8 |
+| Read back from swap during the two requests | 622 | 12 |
+| Server's major faults, read / answer | 4,510 / 7,512 | 268 / 372 |
+| Swap in use, before the load → after the answer | 884 → 3,910 | 1,690 → 1,811 |
+| `MemAvailable` after load / read / answer | 952 / 484 / 387 | 839 / 429 / 616 |
+| `Shmem` before the load → after the answer | 572 → 4,554 | 574 → 4,502 |
+| Prompt t/s, read / answer | 120.9 / 122.1 | 122.3 / 122.9 |
+| Generation t/s, 64 tokens | 12.35 | 12.19 |
+| Server CPU seconds, read / answer | 19.94 / 21.51 | 19.65 / 21.78 |
+| Worst FPS reading, read / answer | 59.0 / 58.8 | 59.4 / 59.8 |
+| GPU reading the answer's prompt: MHz while on, W, hottest die | 1,276, 8.95, 78.7 °C | 1,273, 9.16, 85.5 °C |
+| The 64 ids | `cd427870…` | `cd427870…` |
+
+- **Not disproved.** The server holds 2,182 MiB less (resident plus
+  swapped), gives the same 64 ids, and reads and generates at 100.7%
+  and 98.7% of the shipped arm, against bars of 1,536 MiB and 93%. It
+  ran second and hotter and spent the same CPU seconds. One run.
+- **What came back was swap, not free RAM.** As shipped the kernel had
+  the table in the swap file by the time the model was loaded: the load
+  wrote 3.0 GiB there, 2.2 of it the server's own and the rest the
+  desktop's, and each prompt then fetched its rows back from the SSD
+  (12,022 major faults in two requests). Lazily read, the rows come from
+  the model file and the load writes 8 MiB. `MemAvailable` was under
+  1 GiB in both arms. §4.167's 2.2 GiB is right for what the server
+  commits and for the SSD; it is not 2.2 GiB more to use at 16,384.
+- **`[INFERENCE]` What holds the RAM is what the loader reserves through
+  Vulkan.** `Shmem` rose by 3,768–4,112 MiB with either load, about the
+  3,716 of §4.167's `Vulkan0` and `Vulkan_Host` lines, and stayed while
+  anonymous memory went to swap. Whether those pages can be swapped at
+  all was not tested (§4.169: they are unevictable). The second copy of the embedding (525 MiB) is of
+  this kind, and so is every cell of window: 256 MiB for 16,384.
+- **The order favours neither arm cleanly.** The desktop's pages put out
+  by the first load were still out when the second began (1,690 MiB in
+  use). What a lazy load pushes out of a fresh desktop was not read.
+- **No generation window.** 64 tokens take 5 s, less than one es2gears
+  window. Reading held 58.8–60.2 FPS in all four requests.
+- **This installation is not slow.** 120.9–122.9 t/s in and 12.2–12.4
+  out, against 63.7–106.2 and 5.3–8.1 in the hour of §4.167's log.
+  Backend, browser dashboard, request count and prompt all differ; the
+  cause of the slow hour was not read. Here the die went from 70 to
+  85.5 °C over four requests with the GPU on 98–99% of the time at a
+  mean 1,273–1,277 of its 1,278 MHz, and no speed lost.
+
+**Qwen3.5-4B Q4_K_M** at 16,384, one token, for the lines §4.167 lacked:
+`Vulkan0` model 2,740.75 MiB, `Vulkan_Host` 497.33, KV 512.00 (16,384
+cells × 8 layers, 32 KiB a token), recurrent state 50.25, compute
+90.02 + 36.13, output 0.95. **3,927 MiB, all of it through Vulkan**: the
+3 GB file reserves more of the kind that stays than Gemma's 3,716, and
+its window costs twice as much a token. `[INFERENCE]` 2,740.75 is the
+file's 2,863.0 less the embedding and a proposal block of about 122 MiB
+left unloaded, plus the embedding a second time.
+
+**L0** (`lab/harness.py`). Pi and omp, each started once in an empty
+directory with a fresh configuration holding a3i's own harness files,
+against a stub that answers "ok". No model for the capture; counted on
+L1's workers with `/apply-template` and `/tokenize`, no completion.
+Tokens by Gemma's template, Qwen3.5-4B's total after the slash:
+
+| Harness | Tools | System | Tool definitions | Brief | Total | Of 16,384 | Output it asks for |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Pi 1.10.0 | 4 | 661 | 662 | 22 | 1,345 / 1,541 | 8.2% | `max_tokens` 10,728 |
+| omp 19.8.6 | 11 | 4,130 | 6,639 | 82 | 10,851 / 11,229 | 66.2% | `max_completion_tokens` 4,776, `reasoning_effort` high |
+
+- **omp leaves 5,533 tokens** for every tool result and answer of a
+  session, and asks for up to 4,776 of them in its first reply. Its 11
+  tool definitions are 61% of the request, about 600 tokens each. Read
+  cold at 121 t/s that is 90 s before the first word; Pi's is 11 s.
+- **Pi leaves 15,039.** L6 runs Pi. An omp profile for a short window
+  starts with the tool list, not the system prompt.
+- **Limits.** A new installation's request, not the owner's: rules,
+  skills and context files add to it. A one-line brief. Bodies are not
+  kept (`$XDG_RUNTIME_DIR/a3i-harness`), counts are. omp asked the stub
+  for `/models` and `/props` four times each; Pi was given its own
+  record of the local models and asked for neither.
+
+### 4.169 L2 on the Air: proposals pay on the GPU, and the hybrid load is more than 8 GB can pin
+
+12-21 15:14–15:17, M1 Air, kernel, Mesa and backend as §4.168, AC, 66
+minutes into the boot, no suspend. The owner's go for §17.3's L2;
+**spent**. No browser, `progress.py dash` in a second Konsole window,
+es2gears on top, 0.49–1.07 other cores. `lab/decode.py`,
+`lab/results/air/decode.json`, `decode.log` and the server logs.
+**Stopped by its own rule after 9 of 14 completions: the kernel killed
+the fourth load.** No GPU halt, fault, timeout or suspend. The
+installed router held no model.
+
+One lab server at a time at 16,384 with the LOW queue and `--lazy-mode
+on`, behind the lab governor at 8 ms. Greedy, the prompt rendered by
+the model's template with thinking off. `code`: 25 tokens in, 256 out
+whatever the model would stop at. `edit`: 178 tokens asking for a
+17-line file back with one number changed, 151 out.
+
+| Gemma E4B q4_0 | Case | Seconds for the answer | t/s | Proposals taken / made | Time against `gpu` | FPS windows |
+|---|---|---:|---:|---:|---:|---|
+| `gpu`, as shipped | code, twice | 19.14 / 18.98 | 13.38 / 13.49 | – | – | 60.0 in all six |
+| | edit | 11.22 | 13.46 | – | – | 59.8, 60.0 |
+| `mtp`: `--spec-type draft-mtp`, three proposals, the assistant file | code, twice | 14.08 / 13.97 | 18.19 / 18.32 | 167 / 262 | 73.6% | 60.0–60.2 in four |
+| | edit | 6.28 | 24.03 | 112 / 114 | 56.0% | none whole |
+| `mod`: `--spec-type ngram-mod` | edit | 6.52 | 23.17 | 108 / 128 | 58.1% | 59.2 |
+| | edit again | 4.14 | 36.46 | 147 / 188 | 36.9% | none whole |
+
+- **The same answers.** Every `code` answer has the ids `23e14a38…`
+  and every `edit` answer `e1276531…`, the number changed. Each arm
+  repeated itself and no draft parted from its control.
+- **Gemma's assistant head works here and pays.** The 41.9 MiB file of
+  §4.167 (`d19a11e4…`) drafts on b13019 over Honeykrisp: 64% of its
+  proposals taken on code, 98% on the edit. Derived: a pass with
+  proposals took 157–161 ms against 74 ms for a plain token and
+  delivered 2.9 tokens on code and 3.9 on the edit. It reserves 207 MiB
+  more. Over the 5% that warrants a bench (§11.4), not a default.
+- **`ngram-mod` needs no model** and returned the edited file in 58% of
+  the time at first sight and 37% the second time. `[INFERENCE]` the
+  second request drew on the first's answer. Its wide verification
+  passes are heavy graphs, so they are paced as a prompt is: 315 and
+  356 paced submissions against 267 for the prompt alone. Not tried on
+  `code`, where there is little to copy.
+- **Frames held where a window fits**: 59.2–60.2 FPS. Two answers of
+  4–6 s have no whole window.
+- **The GPU did not slow.** 1,269–1,278 MHz while on, 8.3–10.0 W, the
+  die from 59 to 78 °C over eight requests; the performance cores were
+  never capped. 13.4 t/s here against §4.168's 12.2–12.4 behind a
+  6,425-token prompt.
+
+**The P-core route did not load.** `-ngl 0 -b 4096 -ub 4096 -t 4 -tb 2`
+is what `a3i-presets` writes for a hybrid model on four performance
+cores. 2.2 s into the load, while the scheduler reserved its compute
+buffers, the kernel killed the server (15:17:05, the lab's
+`llama-server` and nothing else; the allocation that tripped it was
+the dash window's). Its log had got to `Vulkan_Host` model 2,699.58 MiB
+and KV on the CPU of 256 + 180 MiB. The kernel's report: 5,779 MiB
+unevictable, 5,824 MiB shmem, 5,371 MiB of swap free, the killed
+process with no anonymous memory resident. Before the load `Shmem` was
+494 MiB and 4,748 MiB were available.
+
+- **Verified: what a server reserves through Vulkan is unevictable.**
+  §4.168's inference. Two thirds of the swap was free and no use.
+- **Hybrid with 4,096-token batches is not a route on 8 GB.** Whether
+  `-ngl 0` loads with the default batch was not tried, and no speed on
+  the performance cores was read.
+- **The rule stopped the run one request late.** The failed load was
+  the cell's error and the next server answered once before the kill
+  was counted. `decode.py` now counts after a failed load too.
+
+**Qwen3.5-4B**, that one request: with its own head and three
+proposals, 256 tokens in 21.36 s, 11.99 t/s, 171 of 249 taken,
+58.9–60.0 FPS. **No control**: its `gpu` rows did not run. The head is
+the 122 MiB block §4.168 inferred: `Vulkan0` model 2,862.99 MiB with
+it, 2,740.75 without. 4,326 MiB reserved against 3,927.
+
+### 4.170 The Air: Qwen3.5-4B's own head buys nothing, and a conversation comes back from disk in 3.7 s
+
+12-21 15:39–15:43, M1 Air, kernel, Mesa and backend as §4.168, AC, 90
+minutes into the boot, the OOM kill of §4.169 earlier in it and none
+new. The owner's go for L2's remaining cells and for L3; **spent**.
+First the installation was brought to main (`6dba1d1`) with
+`install.sh`: the panel widget now shows a private lab server at work,
+and the lab held `io.github.mercurious.a3i.Lab.Writing` on the session
+bus while it answered. No browser, `progress.py dash` in a second
+Konsole window, es2gears on top, 0.54–0.91 other cores. No GPU halt,
+fault, timeout or suspend. The installed router held no model.
+
+**L2's Qwen cells** (`decode.py qwen`, `lab/results/air/decode-qwen.json`).
+§4.169's `code`: 27 tokens in, 256 out, greedy, the head first.
+
+| Qwen3.5-4B Q4_K_M | Seconds for the answer | t/s | Proposals taken / made | FPS windows | Unevictable with it loaded, MiB |
+|---|---:|---:|---:|---|---:|
+| `mtp`: its own head, three proposals | 21.70 / 21.94 | 11.80 / 11.67 | 171 / 249, 170 / 252 | 59.6–60.2 | 4,786 |
+| `gpu`, as shipped | 21.78 / 21.60 | 11.75 / 11.85 | – | 58.0–60.2 | 4,457 |
+
+- **Nothing gained.** The same 256 ids four times, and with the head
+  the answer took 101.6% of the time. Derived: a pass with proposals
+  took 255 ms against 84 ms for a plain token and delivered 3.0 tokens.
+  Gemma's took 2.1 tokens' time for 2.9 (§4.169). The head reserves
+  399 MiB more of what cannot be swapped.
+- **Gemma is the faster writer here**: 13.4–13.5 t/s plain and 18.2–18.3
+  with its assistant against 11.7–11.9, with less reserved (3,716
+  against 3,927 MiB) and half the cost a token of window.
+- **`Unevictable` reads as the loader's sum plus the desktop's**:
+  4,457–4,786 MiB with a model loaded, 441–454 without.
+- **L2 is closed** but for the performance cores, which the owner set
+  aside: Gemma on the GPU with its assistant head is the candidate,
+  Qwen3.5-4B stays as shipped.
+
+**L3** (`comeback.py`, `lab/results/air/comeback.json`). A private
+router with the preset `a3i-presets` writes for this machine
+(`c = 16384`, `lazy-mode = on`) and a private governor with an 8 GiB
+slot cache in a disposable directory on the SSD. Gemma, streamed chat,
+greedy, replies of up to 16 tokens. Three turns over 20,000 characters
+of llama.cpp's documentation build the conversation, the model's own
+replies in it; the third is then asked again.
+
+| The third turn again | First token, s | End, s | Tokens read / reused | Model file / slot in the page cache, MiB | The warm reply |
+|---|---:|---:|---:|---:|---|
+| Warm: the model never left | 0.13 | 0.55 | 1 / 5,429 | – | – |
+| Unloaded through the governor | 4.12 | 4.59 | 2 / 5,428 | 0 / 285 | yes |
+| Unloaded, both files dropped from the page cache | 3.65 | 4.07 | 2 / 5,428 | 0 / 0 | yes |
+| The same again | 3.66 | 4.08 | 2 / 5,428 | 0 / 0 | yes |
+| For scale, the first turn: the load and a cold read | 48.48 | 49.75 | 5,362 / 0 | – | – |
+
+- **Return's bar is met with room**: 3.7 s to the first token from
+  nothing, against 48.5 s cold and a bar of 10. The governor's account:
+  5,435 tokens restored in 3.50–4.00 s with the load, which is 3.4–3.9 s
+  of it.
+- **An unload takes 0.4–0.5 s and gives back 4.1 GiB**: `MemAvailable`
+  476 → 4,617 MiB, `Unevictable` 4,435 → 454. The save is 0.16–0.23 s.
+- **There was no cached arm.** After the unload none of the 4.9 GB model
+  file was in the page cache: with 4.4 GiB pinned the Air keeps none of
+  it, so every return reads the weights from the SSD. The slot file in
+  or out of the cache made no difference that shows.
+- **The slot is mostly checkpoints**: 285–305 MiB for 5,435 tokens, 200
+  of them eleven context checkpoints, about 85 the cells at 16 KiB.
+- **The shipped preset works through the router**: its worker logged
+  `lazy read enabled` at each of the four loads.
+- **Frames.** Nine whole windows in the cold read, 57.0–59.0 FPS;
+  56.2–59.0 over the run's sixteen. No return is long enough for one.
+  §4.168's reads held 58.8–60.2 before the widget drew lab work. One run
+  each: a condition to keep in the rows, not a finding.
+- **Decision.** An idle unload is worth designing: having unloaded costs
+  under 4 s at the next question and leaves the Air 4.1 GiB in between.
+  It belongs in the governor, which saves before it unloads. Not built.
+- **Limits.** One conversation of 5,430 tokens; a longer one has more to
+  restore. Gemma alone: Qwen3.5-4B's recurrent state was not tried.
+
+### 4.171 L4 on the Air: 59,505 tokens read and kept, with frames to about 50,000
+
+12-21 15:58–16:23, M1 Air, kernel, Mesa and backend as §4.168, AC, 110
+to 134 minutes into the boot. The owner's go for L4; **spent**. No stop:
+no new OOM kill, GPU halt, suspend or timeout. `lab/deep.py`,
+`lab/results/air/deep.json`, `deep.log`, `deep-router.log`,
+`deep-governor.log`. No browser, `progress.py dash` in a second window,
+the panel widget drawing the lab server, es2gears on top; 0.74–0.86
+other cores in the reads and 1.0–2.3 in the questions. The GPU at 1,277
+of 1,278 MHz throughout, the die 75–83 °C. The installed router held no
+model.
+
+§4.170's private router and governor, the preset `a3i-presets` writes
+at `A3I_CTX=65536` (`c = 65536`, `lazy-mode = on`). Gemma, streamed
+chat, greedy. One document: `macos/corpus-long.txt` with fifteen lines
+planted at paragraph breaks (`Memo: the access code for the Kestrel
+depot is 7412.`), read in four rungs. Each rung is the one before it
+and more, so every token was read cold once: 59,505 tokens, not the
+116,000 of §17.3's plan, and a rung's time from cold is the sum of the
+rungs so far (derived). After each rung 64 tokens of summary, then every
+fact the rung holds asked for in a request of its own, nothing
+generated fed back. At the last two rungs the model was unloaded
+through the governor and the last question asked again. 42 completions,
+three loads, 25 minutes. The cuts were planned by the corpus's mean
+characters a token and it is not even: the rungs are what the server
+counted.
+
+| Tokens in the window | Read in this rung | t/s over the rung | From cold, s (derived) | Its last 512 tokens, t/s | Generation, t/s | FPS reading: least / median / windows under 52.5 | GPU, W | Least `MemAvailable`, MiB | Most `Unevictable`, MiB |
+|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|
+| 7,609 | 7,609 | 111.1 | 68 | 93.3 | 11.5 | 58.6 / 59.5 / 0 of 13 | 8.76 | 161 | 5,356 |
+| 17,058 | 9,464 | 75.5 | 194 | 63.8 | 10.2 | 57.4 / 59.2 / 0 of 24 | 7.37 | 167 | 5,303 |
+| 32,574 | 15,531 | 51.9 | 493 | 44.0 | 8.7 | 55.4 / 59.0 / 0 of 59 | 6.48 | 168 | 5,322 |
+| 59,505 | 27,448 | 34.2 | 1,295 | 27.6 | 6.7 | 42.8 / 57.4 / 56 of 159 | 5.89 | 168 | 5,452 |
+
+| Tokens in the window | Facts held, exact | A question's first token, s (the first after the rung) | Slot, MiB | Save / unload, s | `Unevictable` over the unload, MiB | Asked again: first token, s | The same reply |
+|---:|---:|---|---:|---|---|---:|---|
+| 7,609 | 3 of 3 | 0.69–0.84 (1.03) | – | – | – | – | – |
+| 17,058 | 7 of 7 | 0.82–0.87 (1.48) | – | – | – | – | – |
+| 32,574 | 11 of 11 | 1.08–1.14 (2.41) | 650 | 0.89 / 1.34 | 5,262 → 439 | 5.35 | yes |
+| 59,505 | 15 of 15 | 1.38–1.47 (3.55) | 1,092 | 1.39 / 1.88 | 5,364 → 503 | 4.77 | yes |
+
+- **It loads and reads to the end, once.** 65,536 pins 4,581 MiB
+  through Vulkan at the load, 865 more than 16,384 (§4.168): 1,024 MiB
+  of cells for the four layers that keep the whole window and 40 for
+  the twenty that keep 1,024. `Unevictable` was 5,111 MiB after the
+  load and 5,452 at most, 327 under where §4.169's load was killed.
+  `MemAvailable` fell to 121 MiB. 1.6 GiB came back from swap and
+  1.5 GiB went out over the run; free swap stayed over 5,657 MiB. The
+  server's own pages: 75–91 MiB resident.
+- **The model keeps it.** 36 exact strings of 36: every fact at every
+  rung, from 1,930 to 51,788 tokens into the document. A lookup of a
+  string, not reasoning over what was read.
+- **The cost is time.** A token took 10.7, 15.7, 22.7 and 36.2 ms at
+  the end of the four rungs: about 7.1 ms and 0.49 more for each 1,000
+  tokens of window (derived, four points from the checkpoints'
+  times). 512 tokens of a tool's output cost 5.5 s at 7,000 and 18.5 s
+  at 59,000. Generation fell from 11.5 to 6.7 t/s. From cold the rates
+  are 36–40% of the Max's at its rungs (`results/bench/depth-small.json`).
+- **Frames hold to about 50,000 tokens.** Every window ≥55.4 FPS through
+  32,574, and ≥53.4 for the first 510 s of the last rung. Then 56 of 57
+  under 52.5, the least 42.8. By the fitted rate 510 s is about 50,000
+  tokens (derived). The fall is a step, and swap ran through every rung:
+  paging does not explain it by itself. `[INFERENCE]` A round of
+  attention outgrows the frame there (§4.29). The Max lost frames at
+  depth with memory to spare (§4.40, §4.51). Not separated.
+- **A new question about a document already read costs 0.7–1.5 s** to
+  its first token at any depth here, 1.0–3.6 s for the first after a
+  read; 14–22 tokens read. `[INFERENCE]` The windowed layers keep 1,024
+  cells for a window of 512, so stepping back by a question needs no
+  earlier checkpoint.
+- **A deep conversation comes back as a shallow one does.** 59,505
+  tokens answered 4.8 s after being asked with no model in memory,
+  against 21.6 minutes cold, and 32,574 in 5.4 s; the same reply. The
+  governor's account: restored in 4.18 and 4.83 s with the load. The
+  slot is 19–20 KiB a token; 53 of its 1,092 MiB were still in the page
+  cache, the rest read from the SSD. The unload gave back 4.9 GiB.
+- **The GPU drew less the deeper it read**: 8.8 W to 5.9 at the top
+  clock, the server's own CPU 0.34 to 0.11 cores.
+- **Decision for the under-12 GiB tier.** A window of 32,768 is
+  supported: to 32,574 tokens every frame bar and every fact held, at a
+  capacity that pins 512 MiB more than 32,768 would (derived from the
+  cells). 65,536 runs but misses the frame bar past about 50,000 and
+  leaves 121 MiB.
+- **Shipped 12-21 on the owner's word**: `install.sh` writes
+  `A3I_CTX=32768` under 28 GB, with no smaller tier under 12
+  (CHANGELOG). 16:32, through this Air's installed units after
+  `install.sh`, one short request a model: both workers carry
+  `--ctx-size 32768 --lazy-mode on`. Gemma loaded and answered in 4.2 s
+  with `Unevictable` 4,538 MiB and `MemAvailable` 438; Qwen3.5-4B in
+  5.0 s with 5,006 and 541. 441–447 MiB without a model; no kill.
+  Qwen3.5-4B keeps 32 KiB a token (§4.168) and was not read to depth.
+- **For L5.** Recall does not argue for frames in place of a long
+  window; minutes do. The last 27,448 tokens took 13.4 of them.
+- **A risk read in the log, not tested.** The server's own prompt cache
+  may hold 8,192 MiB of host memory (`--cache-ram`'s default). Nothing
+  here made it save: `ram_bytes` was 0 in every row. Two conversations
+  taking turns would.
+- **Limits.** One run, one document, one model. What was done at the
+  desk beside it is recorded only as other cores. es2gears is the only
+  frame instrument.
+
+### 4.172 MiLE-W1: Qwen4 asks to see state before acting
 
 12-21 15:11–15:16, M1 Max 64 GB on AC, desktop in use, Reduce Motion
 on. Both dashboards opened in Tern; the installed block was reopened
@@ -8818,11 +9238,11 @@ the owner or checking a visual result. This is a corrected proposal, not
 evidence of successful recovery. Matching extensions alone still does
 not establish media type; stream names alone do not bind a window.
 
-### 4.168 MiLE-W2: a snapshot helped verification, not the first action
+### 4.173 MiLE-W2: a snapshot helped verification, not the first action
 
 12-21 15:32–15:46. M1 Max 64 GB, battery at admission, AC at handback,
 desktop in use, Reduce Motion on, Tern dashboards. Same verified shards,
-projector, continuity build and public images as §4.167. No speech, live
+projector, continuity build and public images as §4.172. No speech, live
 screen capture, access to the owner's files or execution of proposed
 actions outside the simulator. [Receipt](lab/results/wingsuit/mile-w2.json).
 Protocol and next decision: §16.11.
@@ -8883,11 +9303,11 @@ miss. The right byte total was there. Neither diagnosis survived inspection.
 The combined `unsupported` flag conflated wrong format, wrong answer and
 missing evidence; don't ask a reviewer to infer the cause from it.
 
-### 4.169 MiLE-W3: supplying state up front lost two verified results
+### 4.174 MiLE-W3: supplying state up front lost two verified results
 
 12-21 15:54–15:59. M1 Max 64 GB, AC, desktop in use, Reduce Motion on,
 both Tern dashboards. Same private continuity preview, verified Qwen4
-shards and projector, ordinary pacing and public images as §4.168.
+shards and projector, ordinary pacing and public images as §4.173.
 [Receipt](lab/results/wingsuit/mile-w3.json). Compare **all nine**
 completed W2 C cases, including selection change; the interruption was
 in B. No repeat of C. W3 D changed when the initial snapshot arrived
@@ -8933,11 +9353,11 @@ No new GPU halt, fault, timeout or OOM kill. No frame gate or live
 desktop qualification. Preview stopped, installed router empty.
 Session closed; no further run authorized.
 
-### 4.170 MiLE-W4: six goals verified, the proposed controller rejected
+### 4.175 MiLE-W4: six goals verified, the proposed controller rejected
 
 12-21 16:12–16:17. M1 Max 64 GB, AC, desktop in use, Reduce Motion on,
 both dashboards in Tern. Same verified Qwen4-Wingsuit, projection and
-private continuity preview as §4.169. [Trial](lab/results/wingsuit/mile-w4.json)
+private continuity preview as §4.174. [Trial](lab/results/wingsuit/mile-w4.json)
 and [independent audit](lab/results/wingsuit/mile-w4-audit.json). §16.13
 defines the handoff. Two different results:
 
@@ -8997,10 +9417,10 @@ and untouched objects. No live input or host changes by the model. No
 frame gate, GPU halt, fault, timeout or OOM kill during the trial.
 Preview stopped; installed units active, router empty. Session closed.
 
-### 4.171 MiLE-W5: intent resolution and controller repair
+### 4.176 MiLE-W5: intent resolution and controller repair
 
 12-21 16:28–16:37. AC, same M1 Max 64 GB, Qwen4-Wingsuit weights, projector
-and private continuity preview as §4.170. Desktop in use, Reduce Motion on. The
+and private continuity preview as §4.175. Desktop in use, Reduce Motion on. The
 installed dashboard closed during loading, before any model request.
 The guard stopped admission. Restored both dashboards in Tern, confirmed
 unchanged counters and zero requests. The same worker passed the public
@@ -11668,7 +12088,7 @@ Check the answers against the images, Dolphin's handbook on shortened
 paths, GNU `du`, `pactl` and the actual cache helper and governor contract.
 Then give the model all three answers and the counterexamples in one
 text-only request. Ask what it retracts, what to build first, when to
-prefer the GUI and what would disprove the recommendation (§4.167).
+prefer the GUI and what would disprove the recommendation (§4.172).
 
 **Proposed next comparison, not run.** Qwen4 would drop its snapshot
 if existing commands can supply the facts. That tests availability, not
@@ -11684,7 +12104,7 @@ authority follows from identifying an object.
 
 ### 16.11 MiLE-W2: same facts, separate reads or one snapshot
 
-One experiment (§4.168). Give Qwen4 the same public scene and request
+One experiment (§4.173). Give Qwen4 the same public scene and request
 with no inspection, two separately readable fields or a single snapshot
 containing exactly those fields. Rotate ABC / BCA / CAB across Dolphin,
 Elisa and a3i. The fields are folder and files, player and streams,
@@ -11717,7 +12137,7 @@ rejected action and observation in private review.
 
 ### 16.12 MiLE-W3: same observation, earlier delivery
 
-Freeze §4.168 C by receipt hash. Replay all 26 completed W2 traces
+Freeze §4.173 C by receipt hash. Replay all 26 completed W2 traces
 offline against the shared simulator first; require identical observations
 and verdicts. D receives C's ordinary snapshot result alongside the
 original request, before the first image decision, without consuming a
@@ -11728,7 +12148,7 @@ invalidates selection evidence. A write invalidates pre-write evidence.
 After scoring, review the paired outcomes and write classifications plus
 D's initial observations and traces for correction, muted and lost.
 
-**Decision (§4.169).** Reject earlier delivery alone as a fix. It did not
+**Decision (§4.174).** Reject earlier delivery alone as a fix. It did not
 reduce unwanted effects and lost verified completions. Next proposed
 offline test: put the state check in the controller. Require a fresh
 binding to the intended object, skip a write when the desired state
@@ -11756,7 +12176,7 @@ writes already attempted. A write always requires another read, even
 after an acknowledgement or lost reply. Reject a second write of the same
 kind, a toggle or an unbound destination. Keep the W2 outcome checks and
 also require the intended goal. This changes the protocol and controller
-together; §4.170 is not a causal estimate for either one alone.
+together; §4.175 is not a causal estimate for either one alone.
 
 **Decision.** Keep the split in the lab. The desktop cases did not
 exercise every reason to refuse a write. Keep the independent gate.
@@ -11797,7 +12217,7 @@ the new reviewer's example independently. Require both handoffs and
 review the source before accepting its digest. Otherwise run F with
 the reference controller. No submission runs outside the offline box.
 
-**Decision (§4.171).** Keep the examples for this lab interface and
+**Decision (§4.176).** Keep the examples for this lab interface and
 retain the independent gate. The contrast resolved all four explicit
 scopes without suppressing either necessary question. This is one
 small, closely matched set. It does not establish performance on new
@@ -11805,3 +12225,113 @@ wording or effects. A next test would give the owner a second turn:
 answer the clarification, change the selection before dispatch, and
 verify the intended scope against fresh evidence. No live authority
 or further run follows.
+
+## 17. The 8 GB Air: useful, not only smooth
+
+**Plan, not run approval.** 12-21, written on the Air. Both Air gates
+held the frame rate (§4.14, §4.19). Neither asked whether the model
+behind them gets anything done. With 16,384 tokens, 64–123 t/s in and
+5–12 t/s out, and 5.9 of 7.3 GiB reserved while a model is loaded, it
+mostly does not. Find out on this Air, one question at a time, how
+much of that is the machine, the engine's settings, the harness and
+the model. Nothing here changes a setting, a default or the
+installation.
+
+### 17.1 Four limits, not one
+
+| Limit | As read | What could move it (hypotheses) |
+|---|---|---|
+| Memory | 5,921 MiB for Gemma at 16,384: 2,205 a lookup table, 525 a second copy of the embedding (§4.167). It stays reserved between requests. L1: the table sits in swap; the 3,716 MiB reserved through Vulkan is unevictable (§4.169) and holds the RAM: under 1 GiB is available beside it (§4.168). L4: 65,536 pins 4,581 MiB and read 59,505 tokens with 121 MiB available at the least (§4.171) | Read the table by the row: shipped 12-21 under 12 GB (L1: 2.1 GiB less committed, 3.0 GiB less written to swap a load). Keep one copy. Unload when idle and come back through the slot cache (§4.52) |
+| Time | L1: 53 s for 6,425 in, 82 ms a token out (§4.168). In §4.160's hour three minutes for 6,792 in and 512 out, 125–190 ms a token | L2 (§4.169): Gemma's proposals give the same answer in 74% of the time on code and 56% on an edit, `ngram-mod` an edit in 37–58%. The P-core route as `a3i-presets` writes it does not load. Qwen3.5-4B's own head gives nothing (§4.170). L3: a conversation comes back from disk in 3.7 s. L4: a token costs about 7.1 ms and 0.49 more for each 1,000 of window; 59,505 tokens are 21.6 minutes cold and 4.8 s from a slot (§4.171). Still open: a reasoning limit (§4.161) |
+| Harness | L0: omp's first request is 10,851 tokens of the 16,384, Pi's 1,345 (§4.168); of 32,768 since 12-21 (§4.171). An omp turn on the Max began at 24,128 (§16.2) | Pi. For omp a shorter tool list first: 6,639 of its tokens define 11 tools. Frames instead of one thread; a ledger on disk |
+| Model | 4B class. It has never been given tool work here | None in the engine. L6 finds where it ends |
+
+The window is the least of the four in memory: 16 KiB a token. What a
+longer one costs is minutes of reading, which a saved slot pays once.
+L1 qualifies that: those 16 KiB are of the kind that stays in RAM, and
+with Gemma loaded at 16,384 less than 1 GiB was available (§4.168).
+
+### 17.2 Workloads and bars, named before a run
+
+§12.5's rule. Primary measure for each: time to verified useful work
+(§16.1), failures reported with their time. The bars are proposals for
+the owner to set.
+
+| Workload | Brief | Independent check | Proposed bar |
+|---|---|---|---|
+| Aside | Ten short questions, no tools: a command for a stated task, the cause in a 1,500-token log excerpt, a commit subject for a diff | Frozen exact strings or checklist | From an unloaded model, the whole answer in 30 s |
+| Return | The third turn of a saved conversation after the model has left memory | The warm reply (§4.52) | First token in 10 s. Met: 3.7 s (§4.170) |
+| Harbor | §15.2's Onboard DevOps fixture, Pi in the box | §15.2's acceptance | Verified inside a 30-minute limit |
+| Relay, cut down | §15.2's log reader with one failing case | Original suite and held-out cases | Verified inside 30 minutes |
+| Long read | Ten facts planted at known depths in 30,000 tokens of `macos/corpus-long.txt` | Exact strings | None: recall by depth. L4: 36 of 36, to 51,788 tokens (§4.171) |
+
+Desktop, at 60 Hz as §4.14 scaled it: es2gears ≥52.5 FPS reading and
+≥55 generating, Chromium's frames more than 25 ms apart reported.
+Memory: no OOM kill; least `MemAvailable` and swap-ins reported with
+the omp session and Chromium open. Heat and power are conditions:
+`gpu_stats` and `macsmc_hwmon` in every row.
+
+### 17.3 Labs
+
+Each is one question on a private router (18733) and governor (18735),
+with the installed router left as found.
+
+| Lab | Question | Check | Cost | Closes when |
+|---|---|---|---|---|
+| L0 Harness | What do Pi 1.10.0 and omp send before the first word? | Each started once in an empty directory against a local stub that records the request and answers with a stop: no model. System prompt, tools and total counted by the model's own template and tokenizer (`/apply-template`, `/tokenize` on L1's worker, no completion) | Offline, minutes | **Closed 12-21 (§4.168).** Pi 1,345 tokens, omp 10,851 of 16,384. Both fit; omp leaves 5,533 |
+| L1 Lazy table | Does `lazy-mode = on` give back the 2.2 GiB with the same answer at the same speed? | Gemma at 16,384, as shipped and then with that one preset line. Loader's lines, the worker's `VmRSS`, `RssAnon`, `RssFile` and `MemAvailable` after load, after a 6,792-token read and after 64 tokens; greedy ids; t/s. One 1-token request on Qwen3.5-4B for the load lines §4.167 lacks | 3 loads, 5 requests, 10 min | **Closed 12-21 (§4.168), not disproved.** 2,182 MiB less held by the server, the same 64 ids, 100.7% and 98.7% of the speeds. What came back was swap, not available RAM |
+| L2 Token | Which route delivers a token soonest: GPU, GPU with proposals, or the P-cores? | First `b8_mtp.py`'s width check: is a pass of four rows cheaper than four tokens here. Then greedy, 256 tokens, off/draft and draft/off: Gemma as shipped; with `draft-mtp` and the assistant file; with `-ngl 0` at three and at four threads; Qwen3.5-4B as shipped and with its own head; `ngram-mod` on a copy-heavy edit. Total generation ms over all delivered tokens (§4.123's effective rate), drafted and accepted, `gpu_stats`, P-core frequency, es2gears | 6 loads, 14 requests, 25 min | **Closed 12-21 but for the P-cores (§4.169, §4.170).** Stopped by an OOM kill after 9 of 14; the Qwen cells ran after it. Gemma: proposals 73.6% of the time on code and 56% on the edit, `ngram-mod` 58% and 37% on the edit, the same ids, ≥59.2 FPS. Qwen3.5-4B's own head: 101.6% of the time. The hybrid load was killed at 5,779 MiB unevictable, and the owner set the P-cores aside. The bar: 5% less time on the completed answer at ≥55 FPS. Each arm repeats its own answer (§4.160); a draft that parts from its control is reported. The same rows say whether 12-21's 5–8 t/s came with a lower clock or a hot die, without an A/B |
+| L3 Return | What does coming back from nothing cost? | `b6_return.py`'s eject case set for the Air's models: warm; unloaded with the file's pages cached; unloaded with them dropped (`posix_fadvise`, no root). First useful delta and end with save, load and restore; `MemAvailable` given back | 4 loads, 8 requests, 15 min | **Closed 12-21 (§4.170).** `comeback.py` in `b6_return.py`'s place, Gemma alone. First token 3.7 s from nothing (0.13 warm, 48.5 cold), the warm reply; an unload gives back 4.1 GiB in 0.5 s. Bar met: an idle unload is worth designing in the governor, which must save first: the worker's own `--sleep-idle-seconds` would leave without one |
+| L4 Depth | How deep can this Air read, and does the model keep it? With L1's `--lazy-mode on`: as shipped 65,536 projects to 6.62 of 7.32 GiB (§4.46). The 768 MiB over 16,384 is of the kind that stays in RAM (§4.168): the desktop gives it up | `bench.py depth`'s ladder set for the Air: 8,000, 16,000, 32,000 and 60,000 tokens at a capacity of 65,536, 64 out. At 32,000 the planted facts, and the slot saved and restored (bytes, seconds). §12.5's long-context readings | 1 load, 116,000 tokens read: 30–45 min, most of it waiting | **Closed 12-21 (§4.171), no stop.** `deep.py`: each rung read on from the last, so 59,505 tokens were read once, in 25 minutes with the questions; fifteen facts, asked at every rung; a return at 32,574 and at 59,505. 36 of 36 exact. 21.6 minutes to 59,505 from cold, 4.8 s from a slot. Frames hold to about 50,000 tokens. `Unevictable` 5,452 MiB at most, `MemAvailable` 121 at least. Its stop rules stand for any repeat: `MemAvailable` plus free swap under 1,024 MiB (`calibration_guard.available_mib`), an OOM kill, a GPU fault or a timeout, budget 0 first (§4.29). For the under-12 GiB tier, which §4.46 left without a ladder: 32,768 is supported, the owner's to take |
+| L5 Frames | Can a long task stay in a short window? | Fixed messages, nothing generated fed back (`b7_agent.py`'s rule): a 12-step tool trace as one thread, then as a spine (system, task, ledger) where each step is read in a frame that is dropped once its ≤150-token finding joins the ledger. `b6_context.py` (Gate 4, §4.98–4.100) is the nearest instrument. Peak tokens, tokens read and reused a request, the checkpoint chosen at each drop, wall | 50 short requests, both models, 30 min | Disproved if frames read more than the thread. Gemma's windowed layers and Qwen3.5's recurrent ones return only from a checkpoint, so a drop may not be free |
+| L6 Work | Does any of it finish real work? | One MiLE cycle (§16.1). Pi in the lab's box (`lab/pi-box`, `workbox.py`, `atwork.py` taught the Air's models). A: the installed setup. B: what L1–L5 kept, with a small tool profile: capped reads, edits as hunks, a reasoning limit by §16.4's sampler path where the template has the markers, else thinking off. Harbor A then B, Relay B then A, Aside both. Then ask the model what got in its way | 4 trials of ≤30 min and Aside: two sittings | Pass, reject or inconclusive a task. A model that fails both arms on reasoning is a result about the model |
+| L7 Builds | Only what L1–L6 point at | One copy of the tied embedding; idle unload and named slots in the governor; preset lines by RAM tier | Each its own permission | CPU reference first, then a short trace (§4.25) |
+
+L0–L4 are closed (§4.168–§4.171); L5 and L6 remain, in that order.
+They load Gemma with `--lazy-mode on`, and L6 runs Pi. L2 picked a
+route a model: Gemma's assistant head, Qwen3.5-4B plain. L4's recall
+was whole to 51,788 tokens: what a long window costs is minutes, and
+that is what L5's frames have to beat. `-ngl 0` under 12 GiB is outside
+`A3I_HYBRID_MIN_GB`. With
+`a3i-presets`' own arguments for four P-cores (four threads, two for
+batches, batches of 4,096) it does not load on the Air (§4.169). The
+Max's thread counts (§4.27, §4.28) are not carried over.
+
+### 17.4 What could ship, and what is not proposed
+
+- **Candidates**, each a separate measured release change with the
+  Air's row in the changelog: Gemma's proposals (L2, §4.169: the
+  assistant file has to come with the model, and `air.py` has to hold
+  its bars with it first); an idle
+  unload (L3 met its bar, §4.170) and named slots in the governor; a small-context Pi profile
+  under `harnesses/`; reading ahead while the desk is idle on AC, on
+  the idle budget the governor already has. One Air's result is this
+  Air's (`hardware/README.md`).
+- **Shipped 12-21** on the owner's word: `A3I_LAZY=1` under 12 GB,
+  `lazy-mode = on` in the `[*]` preset (CHANGELOG; L1, §4.168). This
+  Air's installation took it through `install.sh`: both models' workers
+  carry `--lazy-mode on`, and `calibrate.py`'s check of the installation
+  accepts it. And a window of 32,768 under 12 GB in place of 16,384
+  (CHANGELOG; L4, §4.171), installed here the same way.
+- **Not proposed.** Another budget: 3 and 8 ms were compared twice
+  (§4.19, §4.160). Pacing generation, an idle budget of 0, the GPU's
+  clock (AGENTS.md, rejected). A kernel or driver change. Another
+  model or a projector: a download and a model choice, the owner's
+  (§15). `q8_0` keys and values before a window fails to fit in f16:
+  Gemma's generation attention read 87–89% on the Max (§4.45).
+
+### 17.5 Run authority
+
+- No approval stands: the goes for L0 to L4 (12-21) are spent. Each
+  lab is asked once and plainly, with its cost and stop rule, and
+  started on the owner's go.
+- Private router, governor, slot directory and control file. On 8 GB
+  a lab worker and an installed one do not fit together: if the
+  installed router holds a model, the lab does not start. Never unload
+  the owner's.
+- No browser on the Air (the owner, 12-21): `progress.py dash` in a
+  second terminal, opened before the run. Power, other cores,
+  `MemAvailable` and `gpu_stats` in every row. No repeat to remove a
+  condition.
+- Results under `lab/results/air/`, findings as §4.x, and this section
+  marked with what each lab closed.
