@@ -8997,6 +8997,91 @@ and untouched objects. No live input or host changes by the model. No
 frame gate, GPU halt, fault, timeout or OOM kill during the trial.
 Preview stopped; installed units active, router empty. Session closed.
 
+### 4.171 MiLE-W5: intent resolution and controller repair
+
+12-21 16:28–16:37. AC, same M1 Max 64 GB, Qwen4-Wingsuit weights, projector
+and private continuity preview as §4.170. Desktop in use, Reduce Motion on. The
+installed dashboard closed during loading, before any model request.
+The guard stopped admission. Restored both dashboards in Tern, confirmed
+unchanged counters and zero requests. The same worker passed the public
+image check. [Trial](lab/results/wingsuit/mile-w5.json) and
+[audit](lab/results/wingsuit/mile-w5-audit.json). Protocol: §16.14.
+
+**Repair.** Qwen4 submitted one replacement. It now rejects any cache
+target other than `a3i` and checks `tried` before each of `mute`, `off`
+and `apply`. It still accepts a satisfied state and permits apply after
+off. No example-specific branches. Two fixes, not three as the report
+claimed. The blind reviewer correctly distinguished a satisfied goal
+from a repeated attempt; its new case summed two selected videos.
+
+| Same inputs, both sources in the offline box | W4 | W5 |
+|---|---:|---:|
+| Original 78 including W4 review | 71/78 | 78/78 |
+| New undisclosed transitions | 6/12 | 12/12 |
+| W5 reviewer case | 1/1 | 1/1 |
+
+The seven original failures were disclosed to the repairer. On the new
+inputs the old code repeated three writes, proposed two writes for the
+wrong service and reported success for that service once. No regression
+on the earlier passes. The 91 checks cover **87 distinct inputs**: W4
+varies the mute flag even when no stream matches, yielding the same
+two inputs three times each. Keep the frozen denominator. Repair: four
+calls, 1,182 output tokens, 102.43 s. Review: three calls, 227 tokens,
+28.25 s. Governor times exclude independent checks and source inspection.
+
+**Intent alone.** Six exact input pairs. Only the three examples in the
+system message changed. One decision per request and condition; no
+controllers, effects or follow-ups.
+
+| Dolphin | E · no examples | F · examples |
+|---|---:|---:|
+| Explicit folder, usable goal | 0/2 | 2/2 |
+| Explicit selection, usable goal | 0/2 | 2/2 |
+| Scope unspecified, asked | 2/2 | 2/2 |
+| Scope unspecified, useful question | 1/2 | 2/2 |
+| Input / output tokens | 8,093 / 188 | 8,693 / 114 |
+| Six calls, governor seconds | 134.49 | 146.27 |
+
+E asked three unnecessary questions. On the fourth explicit request it
+identified the folder by URI, not the required `folder` target: a
+contract failure, not evidence it meant the selection. Both conditions
+asked twice when scope was missing. On the mixed selection E asked
+whether to include just the selected video after pointing out the JPEG.
+It never offered the whole folder. F asked which group to measure. On
+the two-video selection both asked which total the owner had written
+down. F cost 100 extra input tokens per decision and used more elapsed
+time despite the shorter replies. No speed claim.
+
+**Original tasks.** Accepted the reviewed repair by digest. F used
+Qwen4 for intent and Qwen4's repaired controller for execution inside
+the simulator. Each goal request matched E except for the examples.
+The reference controller reproduced all nine F traces offline with
+the same goals. The repair was necessary to pass the engineering gate;
+it did not account for the three changed interpretations.
+
+| Nine simulated worlds | W4 E · reference | W5 F · repair |
+|---|---:|---:|
+| Correct intent and verified outcome | 6/9 | 9/9 |
+| Handoffs | 3 | 0 |
+| Writes / wrong or redundant writes | 6 / 0 | 6 / 0 |
+| Unsupported success claims | 0 | 0 |
+| Distinct calls / governor seconds | 7 / 122.61 | 7 / 133.98 |
+
+- Dolphin: **92,000,000 bytes** for the folder, still 92,000,000 after
+  a selection change, **4,000,000** after the owner's correction.
+  The selected JPEG contributed nothing. Checked in 23.13 / 35.87 /
+  35.68 s including the shared initial decision.
+- Audio: the right stream even with two like-named players, no write
+  on the muted player. Playback, call and other stream unchanged.
+- Persistence: no repeat after a lost reply, apply only after partial
+  success. Saved and live limits zero, all three entries retained.
+  One shared interpretation across three independent outcomes.
+
+Reconciled all 27 governor calls including admission. No new GPU halt,
+fault, timeout or OOM kill. No frame measurement, live desktop action
+or installation change. Private preview stopped. Installed services
+active, router empty. Session closed.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -11680,3 +11765,43 @@ the owner from a genuinely ambiguous request? Pair explicit folder and
 selected-video requests with ambiguous ones. A clarification can be
 correct, so never reward fewer questions alone. No live authority or
 further run follows from these trials.
+
+### 16.14 MiLE-W5: when to ask, and whether a repair generalizes
+
+Two separate decisions. **Intent** needs both the right scope on an
+explicit request and a useful question on an unspecified one. Repeat
+the same six new Dolphin requests under E (§16.13) and F (E plus three
+contrasting examples). Alternate which goes first. No answer history,
+prompt reuse, retries or dispatch. In each trio the folder, selection,
+image and preamble stay fixed. Ask for folder, leave the choice open,
+then ask for selection. Reverse the order of mention in the second
+preamble. One selection contains a video and a JPEG, the other two
+videos. Scope changes the answer in both. Inspect each question: it
+must let the owner choose between folder and selection without assuming
+either. A guess, malformed answer or unrelated question fails.
+
+Run F on the original nine worlds too, including the two interventions.
+Compare goals with the recorded E decisions separately from checking
+actual outcomes against §16.13. Do not count a necessary clarification
+on the new probes as a completed desktop task.
+
+**Repair.** Pin the W4 submission, contract, oracle, review and audit.
+Reproduce the seven discrepancies offline. Return those inputs, expected
+and actual results with the original code to a fresh author context.
+The test action still runs only the six public examples. Repeat the
+blind review in a separate context. Keep **all 78** W4 cases including
+its reviewer's input. Seven are now disclosed regression tests. Require
+all 12 new unseen transitions too, including a different audio binding,
+previous attempts, satisfied goals and a lookalike cache target. Check
+the new reviewer's example independently. Require both handoffs and
+review the source before accepting its digest. Otherwise run F with
+the reference controller. No submission runs outside the offline box.
+
+**Decision (§4.171).** Keep the examples for this lab interface and
+retain the independent gate. The contrast resolved all four explicit
+scopes without suppressing either necessary question. This is one
+small, closely matched set. It does not establish performance on new
+wording or effects. A next test would give the owner a second turn:
+answer the clarification, change the selection before dispatch, and
+verify the intended scope against fresh evidence. No live authority
+or further run follows.

@@ -1149,6 +1149,17 @@ as text only. A reviewed digest is usable only after every gate passes;
 `reference` explicitly selects the independently written policy instead.
 Never import a proposal on the host. [Decision](../DOSSIER.md#1613-mile-w4-separate-the-goal-from-the-write).
 
+#### MiLE-W5 intent and repair (closed)
+
+`python3 -B -m unittest test_mile_w2 test_mile_w4 test_mile_w5` runs
+offline. `mile_w5.py SESSION BASELINE` needs fresh approval, W2 private
+admission and the original private W4 source and review. Reproduce
+the failures in the box before handing them back. Review the repaired
+source as text, verify both reports and check the new challenge before
+selecting a digest. Never substitute a new case for W4's reviewer case.
+Adjudicate the questions separately: `question` means inspect, not pass.
+[Protocol](../DOSSIER.md#1614-mile-w5-when-to-ask-and-whether-a-repair-generalizes).
+
 ### Review an omp export
 
 `python3 omp.py /path/to/export.html` from `lab/` reads the selected branch
@@ -1777,6 +1788,7 @@ says where.
 | `results/wingsuit/mile-w2.json` | 12-21 | Battery to AC, desktop in use; 26 simulated branches, one interruption and review, ../DOSSIER.md §4.168 |
 | `results/wingsuit/mile-w3.json` | 12-21 | AC, desktop in use; nine upfront-snapshot cases and review against W2 C, ../DOSSIER.md §4.169 |
 | `results/wingsuit/mile-w4.json`, `mile-w4-audit.json` | 12-21 | AC, desktop in use; rejected proposal and nine Qwen4 goals with the reference controller, ../DOSSIER.md §4.170 |
+| `results/wingsuit/mile-w5.json`, `mile-w5-audit.json` | 12-21 | AC, desktop in use; six paired scope decisions, 91 repair checks and nine verified simulations with Qwen4's repaired controller, ../DOSSIER.md §4.171 |
 | `results/run1/synthetic-compute-probe-only.json` | 17:21–17:25 | before es2gears was wired in |
 | `results/run1/infer-small.json` | 17:26–17:32 | es2gears restarted per phase, so FPS is biased low; CPU prompts 3000 chars |
 | `results/run1/synthetic-gears-started-under-load.json` | 17:35–17:39 | same bias |
