@@ -224,22 +224,77 @@ Item {
             var side = glyph.size - bw;
             var r = glyph.size * 0.18;
             var per = 4 * (side - 2 * r) + 2 * Math.PI * r;
+            // Qt Quick's Canvas 2D context has no roundRect (the browser prototypes do):
+            // the same path through arcTo.
+            function framePath() {
+                var x = bw / 2, y = bw / 2, w = side, h = side;
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.lineTo(x + w - r, y);
+                ctx.arcTo(x + w, y, x + w, y + h, r);
+                ctx.lineTo(x + w, y + h - r);
+                ctx.arcTo(x + w, y + h, x, y + h, r);
+                ctx.lineTo(x + r, y + h);
+                ctx.arcTo(x, y + h, x, y, r);
+                ctx.lineTo(x, y + r);
+                ctx.arcTo(x, y, x + w, y, r);
+                ctx.closePath();
+            }
+            // The frame as eight pieces: a straight run of side - 2r, then a quarter
+            // arc of r·π/2, around. pointAt walks them by distance, which is how the
+            // comet places its arc: this Canvas drops strokes that set lineDashOffset,
+            // so the position is computed rather than offset in the dash pattern.
+            var L = side - 2 * r;
+            var A = Math.PI * r / 2;
+            function pointAt(s) {
+                var x = bw / 2, y = bw / 2;
+                while (s >= per) {
+                    s -= per;
+                }
+                // Each pair is the straight run then the quarter arc: t < L is on the
+                // run, past it on the arc.
+                var pair = Math.floor(s / (L + A));
+                var t = s - pair * (L + A);
+                var straight = t < L;
+                var q = t - (straight ? 0 : L);
+                if (pair === 0) {
+                    return straight ? { x: x + r + t, y: y }
+                        : { x: x + side - r + r * Math.sin(q / r), y: y + r - r * Math.cos(q / r) };
+                }
+                if (pair === 1) {
+                    return straight ? { x: x + side, y: y + r + t }
+                        : { x: x + side - r + r * Math.cos(q / r), y: y + side - r + r * Math.sin(q / r) };
+                }
+                if (pair === 2) {
+                    return straight ? { x: x + side - r - t, y: y + side }
+                        : { x: x + r + r * Math.sin(q / r), y: y + side - r + r * Math.cos(q / r) };
+                }
+                return straight ? { x: x, y: y + side - r - t }
+                    : { x: x + r - r * Math.cos(q / r), y: y + r - r * Math.sin(q / r) };
+            }
             ctx.lineWidth = bw;
             ctx.lineCap = "round";
-            ctx.strokeStyle = String(Kirigami.Theme.highlightColor);
+            ctx.lineJoin = "round";
+            ctx.strokeStyle = Kirigami.Theme.highlightColor;
             var u = glyph.rimStep;
             if (glyph.rimAnim === "comet") {
                 // A third of the perimeter, one circle a second, while it loads.
-                ctx.setLineDash([0.3 * per, 0.7 * per]);
-                ctx.lineDashOffset = -((u / glyph.cometSteps) % 1) * per;
+                var from = ((u / glyph.cometSteps) % 1) * per;
+                var len = 0.3 * per;
                 ctx.globalAlpha = 0.95;
                 ctx.beginPath();
-                ctx.roundRect(bw / 2, bw / 2, side, side, r);
+                for (var k = 0; k <= 48; k++) {
+                    var pt = pointAt(from + len * k / 48);
+                    if (k === 0) {
+                        ctx.moveTo(pt.x, pt.y);
+                    } else {
+                        ctx.lineTo(pt.x, pt.y);
+                    }
+                }
                 ctx.stroke();
             } else if (glyph.rimAnim === "pulse") {
                 ctx.globalAlpha = 0.9 * Math.sin(Math.PI * Math.min(1, u / glyph.pulseSteps));
-                ctx.beginPath();
-                ctx.roundRect(bw / 2, bw / 2, side, side, r);
+                framePath();
                 ctx.stroke();
             } else {
                 // The frame drawn around from the top left, then faded back.
@@ -247,8 +302,7 @@ Item {
                 ctx.setLineDash([(1 - (1 - p) * (1 - p)) * per, per]);
                 ctx.globalAlpha = u > glyph.traceSteps
                     ? 0.9 * (1 - (u - glyph.traceSteps) / glyph.traceFade) : 0.9;
-                ctx.beginPath();
-                ctx.roundRect(bw / 2, bw / 2, side, side, r);
+                framePath();
                 ctx.stroke();
             }
         }
