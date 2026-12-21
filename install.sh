@@ -1288,9 +1288,19 @@ if [ "$DO_WIDGET" = 1 ]; then
         if kpackagetool6 --type Plasma/Applet --show "$WIDGET_ID" >/dev/null 2>&1; then
             act=--upgrade
         fi
+        # A running Plasma keeps the widget it loaded: a changed one shows after the shell restarts.
+        changed=0
+        if [ "$act" = --upgrade ] && ! diff -rq "$DIR/plasmoid/package" \
+            "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids/$WIDGET_ID" >/dev/null 2>&1; then
+            changed=1
+        fi
         if kpackagetool6 --type Plasma/Applet "$act" "$DIR/plasmoid/package" >/dev/null; then
             widget=installed
             say "widget installed: right-click the panel, Add Widgets…, search for a3i"
+            if [ "$changed" = 1 ] && pgrep -u "$USER" -x plasmashell >/dev/null; then
+                say "the panel shows the updated widget after the next login, or now with:"
+                say "  systemctl --user restart plasma-plasmashell"
+            fi
         else
             warn "kpackagetool6 $act failed: widget not installed"
         fi
