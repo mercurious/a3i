@@ -36,10 +36,10 @@ The prototypes behind this design and the concepts they compare are in `concepts
 | State | Grid |
 |---|---|
 | No model loaded | empty |
-| Loading a model | filling from the lower left |
+| Loading a model | filling from the lower left, a band of accent light circling the frame |
 | Ready | the model's context: bottom row resident, the rest the map — accent for tokens the last request took from the cache, text colour for the ones read or written |
-| Reading the prompt | the map under a band of light crossing the grid one diagonal a frame |
-| Writing | the filled cells shimmer as one moving field, brightest toward the newest token, which pulses in the theme's positive colour — brighter and a size larger, three together when the slot decodes speculatively (`A3I_MTP`) |
+| Reading the prompt | the map under a band of light crossing the grid one diagonal a frame; the frame pulses once as the request arrives |
+| Writing | the filled cells shimmer as one moving field, brightest toward the newest token, which pulses in the theme's positive colour — brighter and a size larger, three together when the slot decodes speculatively (`A3I_MTP`); when the turn completes the frame redraws itself around in the accent colour and fades (see `concepts/` F1–F5) |
 | Stopped, or not reachable | empty, dimmed |
 | Error (a unit failed, the kernel argument is missing, a load failed, an update failed) | empty, red frame |
 | Updating, or an update waits for your password | as the state underneath, orange frame, not dimmed |

@@ -20,12 +20,20 @@ import org.kde.kirigami as Kirigami
 // prompt or writes; with animations off each state is one still frame.
 // The grid is 6×6 when the icon is large enough and 4×4 when it is not.
 // The frame turns red for an error and orange for an update under way or
-// waiting for a password.
+// waiting for a password, and carries two turn animations in the theme's
+// accent colour: while a model loads a comet of light circles the frame,
+// when a request arrives the whole frame pulses once (the reading that
+// follows may be mostly cache), and when a turn completes the frame redraws
+// itself around and fades (a sign-off).
 Item {
     id: glyph
 
     property string phase: "empty"
     property string rim: phase === "error" ? "error" : ""
+    // An error or update frame is the whole message: a turn animation does not overlay it.
+    onRimChanged: if (rim !== "") {
+        rimAnim = "";
+    }
     property int size: 22
     property int frame: 0
     // The loaded slot's context: tokens it holds, of those the ones the
@@ -138,13 +146,59 @@ Item {
         return { state: state, shine: shine, pulse: pulse };
     }
 
-    onPhaseChanged: frame = 0
+    // The frame's turn animation: "" none, "comet" a model is loading (kept
+    // running while it is), "pulse" a request arrived, "trace" a turn
+    // completed. Edged off phaseChanged; trace only follows a real turn, not
+    // a finished model load.
+    property string rimAnim: ""
+    property int rimStep: 0
+    property string lastPhase: phase
+    readonly property int pulseSteps: 24   // 1.2 s at 50 ms
+    readonly property int traceSteps: 40   // 2.0 s
+    readonly property int traceFade: 16    // 0.8 s
+    readonly property int cometSteps: 20   // one circle a second
+
+    onPhaseChanged: {
+        frame = 0;
+        if (motion && rim !== "error" && rim !== "update") {
+            if (phase === "loading" && glyph.lastPhase !== "loading") {
+                glyph.rimAnim = "comet";
+                glyph.rimStep = 0;
+            } else if (phase === "reading" && glyph.lastPhase !== "reading") {
+                glyph.rimAnim = "pulse";
+                glyph.rimStep = 0;
+            } else if (phase === "ready"
+                && (glyph.lastPhase === "reading" || glyph.lastPhase === "writing")) {
+                glyph.rimAnim = "trace";
+                glyph.rimStep = 0;
+            }
+        }
+        if (phase !== "loading" && glyph.rimAnim === "comet") {
+            glyph.rimAnim = "";
+        }
+        glyph.lastPhase = phase;
+    }
 
     Timer {
         interval: 100
         repeat: true
         running: glyph.animated
         onTriggered: glyph.frame++
+    }
+
+    Timer {
+        interval: 50
+        repeat: true
+        running: glyph.rimAnim !== ""
+        onTriggered: {
+            glyph.rimStep++;
+            if (glyph.rimAnim === "trace" && glyph.rimStep >= glyph.traceSteps + glyph.traceFade) {
+                glyph.rimAnim = "";
+            } else if (glyph.rimAnim === "pulse" && glyph.rimStep >= glyph.pulseSteps) {
+                glyph.rimAnim = "";
+            }
+            rimCanvas.requestPaint();
+        }
     }
 
     Rectangle {
@@ -155,6 +209,49 @@ Item {
         border.color: glyph.rim === "error" ? Kirigami.Theme.negativeTextColor
             : glyph.rim === "update" ? Kirigami.Theme.neutralTextColor
             : Kirigami.Theme.textColor
+    }
+
+    Canvas {
+        id: rimCanvas
+        anchors.fill: parent
+        onPaint: {
+            var ctx = getContext("2d");
+            ctx.reset();
+            if (glyph.rimAnim === "") {
+                return;
+            }
+            var bw = glyph.border;
+            var side = glyph.size - bw;
+            var r = glyph.size * 0.18;
+            var per = 4 * (side - 2 * r) + 2 * Math.PI * r;
+            ctx.lineWidth = bw;
+            ctx.lineCap = "round";
+            ctx.strokeStyle = String(Kirigami.Theme.highlightColor);
+            var u = glyph.rimStep;
+            if (glyph.rimAnim === "comet") {
+                // A third of the perimeter, one circle a second, while it loads.
+                ctx.setLineDash([0.3 * per, 0.7 * per]);
+                ctx.lineDashOffset = -((u / glyph.cometSteps) % 1) * per;
+                ctx.globalAlpha = 0.95;
+                ctx.beginPath();
+                ctx.roundRect(bw / 2, bw / 2, side, side, r);
+                ctx.stroke();
+            } else if (glyph.rimAnim === "pulse") {
+                ctx.globalAlpha = 0.9 * Math.sin(Math.PI * Math.min(1, u / glyph.pulseSteps));
+                ctx.beginPath();
+                ctx.roundRect(bw / 2, bw / 2, side, side, r);
+                ctx.stroke();
+            } else {
+                // The frame drawn around from the top left, then faded back.
+                var p = Math.min(1, u / glyph.traceSteps);
+                ctx.setLineDash([(1 - (1 - p) * (1 - p)) * per, per]);
+                ctx.globalAlpha = u > glyph.traceSteps
+                    ? 0.9 * (1 - (u - glyph.traceSteps) / glyph.traceFade) : 0.9;
+                ctx.beginPath();
+                ctx.roundRect(bw / 2, bw / 2, side, side, r);
+                ctx.stroke();
+            }
+        }
     }
 
     Repeater {
