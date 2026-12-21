@@ -191,11 +191,12 @@ def plan(machine, model="small", change="budget"):
                     qualification="Screen only. Not a substitute for DOSSIER.md §11.4, §12.5 or §13.4.")
     refs = evidence(machine)
     field, value, question = CHANGES[change]
+    # Same SoC is enough: a new driver is what a calibration run measures, not a reason to refuse it.
+    # One contrast a plan, cited to the closest reference: one on this driver first.
     candidates = [dict(id="candidate", delta={field: value}, evidence=key, question=question)
-                  for key, ref in refs.items()
-                  # Same SoC is enough: a new driver is what a calibration run measures, not a reason to refuse it.
+                  for key, ref in sorted(refs.items(), key=lambda kv: kv[1]["scope"] != "historical")
                   if pinned and ref["same_soc"] and machine["origin"] != "hypothetical" and model in REFERENCES[key]["models"]
-                  and applicable(change, model, base, key)]
+                  and applicable(change, model, base, key)][:1]
     checks, blockers = {}, {}
 
     def require(key, condition, reason):

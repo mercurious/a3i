@@ -64,7 +64,7 @@ class Planning(unittest.TestCase):
         report = planning.describe(m)
         self.assertIn("compatibility.preemption_arg_present", report["assessment"]["unknowns"])
         p = planning.plan(m)
-        self.assertTrue({"preemption", "model_floor", "headroom", "display", "probe"} <= p["blockers"].keys())
+        self.assertTrue({"preemption", "model_floor", "ram", "display", "probe"} <= p["blockers"].keys())
         self.assertIsNone(p["workload"]["gate2_bars"])
         self.assertEqual(p["run_order"], [])
         self.assertTrue(all(x["scope"] == "hypothesis_only" for x in p["evidence"].values()))
@@ -77,13 +77,15 @@ class Planning(unittest.TestCase):
         self.assertIn("probe", p["blockers"])
 
     def test_driver_invalidates_even_with_an_old_assessment(self):
+        # A new driver invalidates the evidence, not the run that would measure it (DOSSIER.md §4.160).
         for key, value in (("mesa", "Mesa 26.3.2"), ("icd_sha256", "0" * 64)):
             report = planning.describe(saved("m1-max"))
             report["compatibility"]["driver"][key] = value
             p = planning.plan(records.machine(report))
             self.assertEqual(p["evidence"]["m1-max"]["scope"], "driver_invalidated")
             self.assertNotEqual(p["compatibility_sha256"], report["assessment"]["compatibility_sha256"])
-            self.assertEqual(p["candidates"], [])
+            arm, = p["candidates"]
+            self.assertTrue(p["evidence"][arm["evidence"]]["same_soc"])
 
     def test_transient_headroom_blocks_without_reclassifying_hardware(self):
         m = saved("m1-max")
@@ -92,7 +94,7 @@ class Planning(unittest.TestCase):
         m["compatibility"]["gpu"]["limits"]["maxStorageBufferRange"] = (1 << 31) - 1
         first = planning.plan(m)
         self.assertEqual(first["status"], "review_only")
-        m["conditions"].update(available_gib=1, power="battery", other_cpu_cores=3)
+        m["conditions"].update(available_gib=0.5, power="battery", other_cpu_cores=3)
         second = planning.plan(m)
         self.assertEqual(first["compatibility_sha256"], second["compatibility_sha256"])
         self.assertEqual(first["policy_sha256"], second["policy_sha256"])
