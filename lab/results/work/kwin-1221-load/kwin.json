@@ -1,0 +1,390 @@
+{
+ "profile": "perf record -t KWIN_MAIN -i -e cpu-clock:u -F 997 --call-graph fp -k mono -T -B -N -o -",
+ "decode": "perf script -i - --ns -F tid,time,ip,sym,dso",
+ "window": "[earlier presentation, min(next presentation, earlier + period)); full pairs in span; late >1.5 periods; near 2.5 periods \u00b1250 us. Inclusive counts once per sample, overlapping.",
+ "foreground": {
+  "start_ns": 6197439520123,
+  "end_ns": 6239439520123,
+  "samples_in_span": 1138,
+  "ok": {
+   "before_refresh": {
+    "intervals": 4016,
+    "intervening": 407,
+    "sent_by_refresh": 4016,
+    "callback_by_refresh": 4016,
+    "callback_by_previous_flip": 437,
+    "missing_callback": 0,
+    "previous_feedback_after_refresh": 0,
+    "sampled": 4016,
+    "span_ms": {
+     "median": 6.2231,
+     "p95": 6.3433,
+     "maximum": 8.329,
+     "over_ms": 4016
+    },
+    "compositor_cpu_ms": {
+     "median": 0.4635,
+     "p95": 0.7574,
+     "maximum": 1.7213,
+     "over_ms": 110
+    },
+    "dispatch_wait_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "maximum": 0.3012,
+     "over_ms": 0
+    },
+    "over_half_period": 0,
+    "over_half_no_switch": 0,
+    "over_half_callback_by_refresh": 0
+   },
+   "samples": 897,
+   "sampled_intervals": 894,
+   "near_2_5_periods": 0,
+   "inclusive": {
+    "KWin::Compositor::composite": 692,
+    "KWin::renderLayer": 557,
+    "KWin::ItemRendererOpenGL::renderItem": 257,
+    "KWin::WorkspaceScene::finalDrawWindow": 250,
+    "KWin::BlurEffect::blur": 226,
+    "KWin::Display::dispatchEvents": 91,
+    "KWin::DrmGpu::dispatchEvents": 29,
+    "KWin::SurfaceItem::preprocess": 47,
+    "KWin::GLTexture::update": 27,
+    "KWin::GLVertexBuffer::draw": 151,
+    "agx_draw_vbo": 152,
+    "agx_batch_submit": 86,
+    "_mesa_TexSubImage2D": 25,
+    "u_default_texture_subdata": 18,
+    "__memcpy_generic": 9
+   },
+   "leaf_libraries": {
+    "libkwin.so.6.8.4": 295,
+    "libgallium-26.3.2.so": 286,
+    "libc.so.6": 125,
+    "libQt6Core.so.6.11.2": 46
+   },
+   "copy_leaf": 9,
+   "copy_in_texture_subdata": 6
+  },
+  "late": {
+   "before_refresh": {
+    "intervals": 409,
+    "intervening": 16,
+    "sent_by_refresh": 409,
+    "callback_by_refresh": 393,
+    "callback_by_previous_flip": 0,
+    "missing_callback": 0,
+    "previous_feedback_after_refresh": 0,
+    "sampled": 409,
+    "span_ms": {
+     "median": 6.2239,
+     "p95": 6.3826,
+     "maximum": 8.3149,
+     "over_ms": 409
+    },
+    "compositor_cpu_ms": {
+     "median": 0.7023,
+     "p95": 1.0859,
+     "maximum": 1.6219,
+     "over_ms": 29
+    },
+    "dispatch_wait_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "maximum": 0.0861,
+     "over_ms": 0
+    },
+    "over_half_period": 0,
+    "over_half_no_switch": 0,
+    "over_half_callback_by_refresh": 0
+   },
+   "samples": 127,
+   "sampled_intervals": 122,
+   "near_2_5_periods": 404,
+   "inclusive": {
+    "KWin::Compositor::composite": 102,
+    "KWin::renderLayer": 89,
+    "KWin::ItemRendererOpenGL::renderItem": 34,
+    "KWin::WorkspaceScene::finalDrawWindow": 33,
+    "KWin::BlurEffect::blur": 37,
+    "KWin::Display::dispatchEvents": 8,
+    "KWin::DrmGpu::dispatchEvents": 1,
+    "KWin::SurfaceItem::preprocess": 8,
+    "KWin::GLTexture::update": 4,
+    "KWin::GLVertexBuffer::draw": 25,
+    "agx_draw_vbo": 24,
+    "agx_batch_submit": 6,
+    "_mesa_TexSubImage2D": 3,
+    "u_default_texture_subdata": 3,
+    "__memcpy_generic": 3
+   },
+   "leaf_libraries": {
+    "libkwin.so.6.8.4": 41,
+    "libgallium-26.3.2.so": 46,
+    "libc.so.6": 12,
+    "libQt6Core.so.6.11.2": 6
+   },
+   "copy_leaf": 3,
+   "copy_in_texture_subdata": 3
+  }
+ },
+ "generation": {
+  "start_ns": 6423248969716,
+  "end_ns": 6454631609716,
+  "samples_in_span": 3255,
+  "ok": {
+   "before_refresh": {
+    "intervals": 3140,
+    "intervening": 227,
+    "sent_by_refresh": 3140,
+    "callback_by_refresh": 3139,
+    "callback_by_previous_flip": 278,
+    "missing_callback": 0,
+    "previous_feedback_after_refresh": 1,
+    "sampled": 3134,
+    "span_ms": {
+     "median": 6.2527,
+     "p95": 6.6694,
+     "maximum": 8.3216,
+     "over_ms": 3134
+    },
+    "compositor_cpu_ms": {
+     "median": 1.2663,
+     "p95": 1.9362,
+     "maximum": 3.3329,
+     "over_ms": 2779
+    },
+    "dispatch_wait_ms": {
+     "median": 0.0371,
+     "p95": 0.3696,
+     "maximum": 8.4575,
+     "over_ms": 32
+    },
+    "over_half_period": 0,
+    "over_half_no_switch": 0,
+    "over_half_callback_by_refresh": 0
+   },
+   "samples": 2664,
+   "sampled_intervals": 2086,
+   "near_2_5_periods": 0,
+   "inclusive": {
+    "KWin::Compositor::composite": 1853,
+    "KWin::renderLayer": 1410,
+    "KWin::ItemRendererOpenGL::renderItem": 783,
+    "KWin::WorkspaceScene::finalDrawWindow": 758,
+    "KWin::BlurEffect::blur": 407,
+    "KWin::Display::dispatchEvents": 276,
+    "KWin::DrmGpu::dispatchEvents": 103,
+    "KWin::SurfaceItem::preprocess": 253,
+    "KWin::GLTexture::update": 189,
+    "KWin::GLVertexBuffer::draw": 237,
+    "agx_draw_vbo": 257,
+    "agx_batch_submit": 127,
+    "_mesa_TexSubImage2D": 180,
+    "u_default_texture_subdata": 157,
+    "__memcpy_generic": 122
+   },
+   "leaf_libraries": {
+    "libkwin.so.6.8.4": 920,
+    "libgallium-26.3.2.so": 671,
+    "libc.so.6": 306,
+    "libQt6Core.so.6.11.2": 203
+   },
+   "copy_leaf": 122,
+   "copy_in_texture_subdata": 111
+  },
+  "late": {
+   "before_refresh": {
+    "intervals": 248,
+    "intervening": 41,
+    "sent_by_refresh": 248,
+    "callback_by_refresh": 209,
+    "callback_by_previous_flip": 2,
+    "missing_callback": 0,
+    "previous_feedback_after_refresh": 0,
+    "sampled": 245,
+    "span_ms": {
+     "median": 6.2513,
+     "p95": 6.761,
+     "maximum": 8.3074,
+     "over_ms": 245
+    },
+    "compositor_cpu_ms": {
+     "median": 1.6652,
+     "p95": 2.5056,
+     "maximum": 3.7449,
+     "over_ms": 237
+    },
+    "dispatch_wait_ms": {
+     "median": 0.0401,
+     "p95": 0.485,
+     "maximum": 1.8692,
+     "over_ms": 5
+    },
+    "over_half_period": 0,
+    "over_half_no_switch": 0,
+    "over_half_callback_by_refresh": 0
+   },
+   "samples": 250,
+   "sampled_intervals": 185,
+   "near_2_5_periods": 209,
+   "inclusive": {
+    "KWin::Compositor::composite": 188,
+    "KWin::renderLayer": 152,
+    "KWin::ItemRendererOpenGL::renderItem": 85,
+    "KWin::WorkspaceScene::finalDrawWindow": 81,
+    "KWin::BlurEffect::blur": 43,
+    "KWin::Display::dispatchEvents": 19,
+    "KWin::DrmGpu::dispatchEvents": 4,
+    "KWin::SurfaceItem::preprocess": 29,
+    "KWin::GLTexture::update": 24,
+    "KWin::GLVertexBuffer::draw": 34,
+    "agx_draw_vbo": 25,
+    "agx_batch_submit": 13,
+    "_mesa_TexSubImage2D": 22,
+    "u_default_texture_subdata": 20,
+    "__memcpy_generic": 19
+   },
+   "leaf_libraries": {
+    "libkwin.so.6.8.4": 80,
+    "libgallium-26.3.2.so": 72,
+    "libc.so.6": 36,
+    "libQt6Core.so.6.11.2": 19
+   },
+   "copy_leaf": 19,
+   "copy_in_texture_subdata": 19
+  }
+ },
+ "foreground_conditions": {
+  "power": {
+   "Total System Power": 28.85,
+   "AC Input Power": 0.0,
+   "3.8 V Rail Power": 9.82,
+   "Heatpipe Power": 18.63,
+   "Fan 1 rpm": 2317.11,
+   "Fan 2 rpm": 2502.27,
+   "GPU Temp Tg0C C": 56.59,
+   "GPU Temp Tg0K C": 55.2,
+   "NAND Flash Temperature C": 36.54,
+   "Battery Hotspot C": 33.3,
+   "Charge Regulator Temp C": 43.66,
+   "WiFi/BT Module Temp C": 51.21,
+   "GPU Temp Tg05 C": 66.54,
+   "GPU Temp Tg0D C": 65.79,
+   "GPU Temp Tg0L C": 64.4,
+   "GPU Temp Tg0T C": 65.18,
+   "GPU Temp Tg04 C": 57.34,
+   "Backlight apple-panel-bl %": 50.0,
+   "gpu": {
+    "off": 0.3677,
+    "mhz_share": {
+     "388.8": 0.4508,
+     "486": 0.0436,
+     "648": 0.0448,
+     "777.6": 0.0654,
+     "972": 0.0275,
+     "1296": 0.0002
+    },
+    "mean_mhz_on": 479.7,
+    "gpu_w": 2.01,
+    "die_c": 61.666,
+    "seconds": 41.72
+   },
+   "samples": 166
+  },
+  "chrome": {
+   "cpufreq_mhz": [
+    2064,
+    3036,
+    3036
+   ],
+   "chrome_cpu_cores": 0.08,
+   "chrome": {
+    "fps": 115.4,
+    "late_pct": 4.2,
+    "late25_pct": 0.0,
+    "max_frame_gap_ms": 31.3,
+    "video_fps": 0.0,
+    "video_dropped": 0,
+    "renderer": "ANGLE (Mesa, AGX G13/G14, OpenGL ES 3.2)"
+   }
+  },
+  "gears": [
+   [
+    6185.906247208,
+    5.0,
+    115.638
+   ],
+   [
+    6190.910864028,
+    5.0,
+    118.305
+   ],
+   [
+    6195.922996455,
+    5.0,
+    119.713
+   ],
+   [
+    6200.928709367,
+    5.0,
+    117.459
+   ],
+   [
+    6205.929331401,
+    5.0,
+    114.777
+   ],
+   [
+    6210.933923178,
+    5.0,
+    115.108
+   ],
+   [
+    6215.942123196,
+    5.0,
+    114.993
+   ],
+   [
+    6220.946425137,
+    5.0,
+    115.108
+   ],
+   [
+    6225.946446916,
+    5.0,
+    115.6
+   ],
+   [
+    6230.958871679,
+    5.0,
+    114.924
+   ],
+   [
+    6235.963034161,
+    5.0,
+    115.108
+   ]
+  ],
+  "probe": "c996036b92c012242a905b52e9195f433b8d74b99477a57809109722207144ab",
+  "boot": {
+   "boot_s": 6176,
+   "suspended_s": 0,
+   "suspends": 0,
+   "gpu_halts": 3,
+   "oom_kills": 0
+  },
+  "end_boot": {
+   "boot_s": 6240,
+   "suspended_s": 0,
+   "suspends": 0,
+   "gpu_halts": 3,
+   "oom_kills": 0
+  }
+ },
+ "private_profile_sha256": {
+  "kwin-1221-main": "b9b17ac08f709fff3e23ebb84823fed86b02f18f470528ca3cb9e5b7902855f6",
+  "kwin-1221-load": "6fcf09239c725b2b8765737de6d6ee5768e7b396f5632f51c61a6da041345286"
+ }
+}

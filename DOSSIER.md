@@ -8298,6 +8298,65 @@ No restart, tracing changes or priority changes. Next discriminant:
 a bounded main-thread CPU profile aligned with render spans and flips,
 not another inference-only comparison. Requires separate access.
 
+### 4.158 KWin main-thread profiles: late presentations without the CPU spike
+
+12-21 01:17–01:22 local. `lab/results/work/kwin-1221-load/kwin.json`
+and `profile/`. Same M1 Max boot, battery, 3024×1890 eDP-1 at 120 Hz,
+VRR incapable. Tern dashboard, scrolling Chrome, gears and the 96×96
+shared-memory feedback client. The first launch could not authenticate
+from Python and collected no samples. Two authenticated `perf` recordings
+of **only** KWin's main TID (1901), user CPU clock, frame pointers,
+997 Hz requested, monotonic timestamps. No inheritance, no kernel
+stacks. `perf-7.3.9-400.asahi.fc45` installed; no compositor restart,
+effect, priority, kernel setting or installed service change.
+
+1. No inference, 45 s, 1,235 samples. Use the last 42 s ending at
+   recorder exit (1,138 samples). Chrome 4.2% late, Chrome CPU 0.08
+   cores, GPU 479.7 MHz while on, 2.01 W. Installed counter unchanged.
+2. 60 s, 4,066 samples. Fresh private **shipped** worker, no draft,
+   512 floor. Both Tern dashboards. Matched the first 512 tokens of
+   §4.156's tested program. Generation 31.38 s (3,255 samples), 0.94
+   other cores, Chrome 3.2% late, GPU 466.4 MHz while on, 2.12 W.
+   Neither recording reported lost events. Neither is a speed arm.
+
+Only presentation pairs wholly within the stated spans. Assign samples
+from the first presentation up to the earlier of the next presentation
+and one period, excluding the right endpoint. No double counting between
+windows. For §4.157's scheduler comparison retain the original fixed
+window. Missing `perf` samples are not zero cost.
+
+| Probe intervals and user-mode samples | Foreground on time | Foreground late | Generating on time | Generating late |
+|---|---:|---:|---:|---:|
+| Intervals | 4,016 | 409 | 3,140 | 248 |
+| Within 0.25 ms of 2½ periods | 0 | 404 | 0 | 209 |
+| Samples in windows | 897 | 127 | 2,664 | 250 |
+| `Compositor::composite` | 692 | 102 | 1,853 | 188 |
+| `BlurEffect::blur` | 226 | 37 | 407 | 43 |
+| `ItemRendererOpenGL::renderItem` | 257 | 34 | 783 | 85 |
+| `__memcpy_generic` leaf under `u_default_texture_subdata` | 6 | 3 | 111 | 19 |
+
+Inclusive stack counts overlap. The upload path accounts for 130 of
+141 `__memcpy_generic` leaf samples during generation in these windows.
+No surface identity. The probe itself also submits shared memory.
+Blur appears in 17.2% of late vs 15.3% of on-time generation samples.
+No basis here to disable effects, blame one application or attribute
+a GPU stall to a CPU stack.
+
+**Different from §4.157.** No KWin main CPU delta above half a period
+in 409 sampled late foreground or 245 sampled late generation windows.
+During generation all 248 later updates were sent by predicted refresh;
+209 callbacks already received. 20.8 ms gaps occur even without a model.
+These captures do not explain the earlier high-CPU windows on the
+private candidate. No matched compositor targets or DRM deadlines.
+Investigate the display cadence against actual pageflip and render
+timestamps before treating a 2½-period client gap as a scheduling miss.
+
+`kwin.json` keeps the sample definitions and private capture hashes.
+Raw maps and call chains stay private. Both workers absent at handback
+(installed router empty, private worker drained); governor completion
+counter unchanged. No new GPU halt, timeout, suspend or OOM on the
+private trial. Session closed.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
