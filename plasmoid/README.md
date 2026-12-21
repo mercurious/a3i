@@ -24,7 +24,10 @@ the model is resident, and the tokens it holds fill the map upward, the ones the
 already keeps in the theme's accent colour and the rest in the text colour. So at rest the icon
 shows how much context the model is holding and how much of the last request was taken from the
 cache rather than read; across turns the accent stretch grows as the conversation settles into
-the cache, and the map grows with the conversation. Motion is stepped, ten frames a second, with short fades between
+the cache, and the map grows with the conversation. While the engine works the whole grid
+shimmers, whatever the map holds: reading a prompt sends a band of light across the grid
+diagonally, writing twinkles every cell at its own step, the cached cells quietly and the rest
+harder. Motion is stepped, ten frames a second, with short fades between
 frames, and only while something happens; with animations off each state is one still frame.
 The prototypes behind this design and the concepts they compare are in `concepts/`
 (`index.html` loops a scripted turn through all of them).
@@ -34,8 +37,8 @@ The prototypes behind this design and the concepts they compare are in `concepts
 | No model loaded | empty |
 | Loading a model | filling from the lower left |
 | Ready | the model's context: bottom row resident, the rest the map — accent for tokens the last request took from the cache, text colour for the ones read or written |
-| Reading the prompt | as ready |
-| Writing | as ready; the newest token blinks in the theme's positive colour, three together when the slot decodes speculatively (`A3I_MTP`) |
+| Reading the prompt | the map under a band of light crossing the grid one diagonal a frame |
+| Writing | the whole map twinkling at its own step (cached cells within a narrow range); the newest token blinks in the theme's positive colour, three together when the slot decodes speculatively (`A3I_MTP`) |
 | Stopped, or not reachable | empty, dimmed |
 | Error (a unit failed, the kernel argument is missing, a load failed, an update failed) | empty, red frame |
 | Updating, or an update waits for your password | as the state underneath, orange frame, not dimmed |
