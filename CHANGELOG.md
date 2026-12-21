@@ -43,6 +43,9 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Added
 
+- The panel icon and popup now animate while a private lab server loads a model,
+  reads a prompt or generates an answer. The popup identifies private work;
+  model controls still address only the configured governor.
 - `GET /a3i/requests` distinguishes active from final records and reports the worker's
   offload threshold, GPU layers, generation threads and speculative decoding mode when known.
 - The panel widget's icon is now the loaded model's context: the grid fills from its resident

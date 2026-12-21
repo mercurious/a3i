@@ -210,6 +210,14 @@ PlasmoidItem {
         return { phase: "empty", headline: i18n("No model loaded") };
     }
     readonly property string phase: root.stateInfo.phase
+    LabActivity {
+        id: lab
+        installedPhase: root.phase
+    }
+    readonly property string labLine: !lab.active ? ""
+        : lab.phase === "loading" ? i18n("Private lab · loading a model")
+        : lab.phase === "reading" ? i18n("Private lab · reading the prompt")
+        : i18n("Private lab · generating")
     readonly property string headline: root.updating ? root.updateLine : root.stateInfo.headline
     readonly property bool busy: root.phase === "reading" || root.phase === "writing"
 
@@ -238,10 +246,10 @@ PlasmoidItem {
 
     Plasmoid.icon: "cpu"
     Plasmoid.status: root.rim !== "" ? PlasmaCore.Types.NeedsAttentionStatus
-        : ["loading", "reading", "writing"].indexOf(root.phase) !== -1 ? PlasmaCore.Types.ActiveStatus
+        : ["loading", "reading", "writing"].indexOf(lab.phase) !== -1 ? PlasmaCore.Types.ActiveStatus
         : PlasmaCore.Types.PassiveStatus
     toolTipMainText: "a3i"
-    toolTipSubText: [root.headline, root.updating ? "" : root.updateLine, root.activityLine(), root.paceLine(), root.gpuLine()].filter(function (line) {
+    toolTipSubText: [root.labLine, root.headline, root.updating ? "" : root.updateLine, root.activityLine(), root.paceLine(), root.gpuLine()].filter(function (line) {
         return line.length > 0;
     }).join("\n")
 
@@ -914,6 +922,16 @@ PlasmoidItem {
         onTriggered: root.actionMessage = ""
     }
 
+    // The private worker reports activity, never context or model identity.
+    component StatusGlyph: Glyph {
+        phase: lab.phase
+        rim: root.rim
+        ctxUsed: lab.active ? 0 : root.ctxUsed
+        ctxCached: lab.active ? 0 : root.ctxCached
+        ctxCap: lab.active ? 0 : root.ctxCap
+        speculative: !lab.active && root.slotSpeculative
+    }
+
     compactRepresentation: Item {
         id: compact
 
@@ -923,7 +941,7 @@ PlasmoidItem {
         Layout.minimumHeight: root.horizontalPanel ? 0 : width
         Layout.preferredHeight: root.horizontalPanel ? -1 : width
         Layout.maximumHeight: root.horizontalPanel ? Infinity : width
-        Accessible.name: "a3i: " + root.headline
+        Accessible.name: "a3i: " + (root.labLine || root.headline)
 
         Rectangle {
             anchors.fill: parent
@@ -932,14 +950,8 @@ PlasmoidItem {
             opacity: compactMouse.containsMouse ? 0.12 : 0.06
         }
 
-        Glyph {
+        StatusGlyph {
             anchors.centerIn: parent
-            phase: root.phase
-            rim: root.rim
-            ctxUsed: root.ctxUsed
-            ctxCached: root.ctxCached
-            ctxCap: root.ctxCap
-            speculative: root.slotSpeculative
             size: Math.max(8, 2 * Math.floor((Math.min(compact.width, compact.height) - 2 * Kirigami.Units.smallSpacing) / 2))
         }
 
@@ -974,14 +986,8 @@ PlasmoidItem {
                 Layout.fillWidth: true
                 spacing: 10
 
-                Glyph {
+                StatusGlyph {
                     size: 28
-                    phase: root.phase
-                    rim: root.rim
-                    ctxUsed: root.ctxUsed
-                    ctxCached: root.ctxCached
-                    ctxCap: root.ctxCap
-                    speculative: root.slotSpeculative
                 }
 
                 ColumnLayout {
@@ -994,7 +1000,7 @@ PlasmoidItem {
                     }
                     QQC2.Label {
                         Layout.fillWidth: true
-                        text: root.headline
+                        text: root.labLine || root.headline
                         color: Kirigami.Theme.disabledTextColor
                         font.pixelSize: 11
                         elide: Text.ElideRight
@@ -1046,17 +1052,11 @@ PlasmoidItem {
             // (Glyph) over the whole width — the resident row, the context upward,
             // the cached stretch in accent, the same reading sweep and writing
             // field — with as many cells of about 15 px as the width holds.
-            Glyph {
-                visible: root.phase !== "empty"
+            StatusGlyph {
+                visible: lab.phase !== "empty"
                 Layout.fillWidth: true
                 Layout.preferredHeight: 128
                 field: 15
-                phase: root.phase
-                rim: root.rim
-                ctxUsed: root.ctxUsed
-                ctxCached: root.ctxCached
-                ctxCap: root.ctxCap
-                speculative: root.slotSpeculative
             }
 
             ColumnLayout {

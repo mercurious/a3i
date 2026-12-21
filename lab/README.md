@@ -1151,7 +1151,7 @@ the exact docstrings separately. The model saw only the brief and public
 inputs. The original and held-out suites ran outside the model's control.
 Private answers and test logs stay under `results/.progress-work/`.
 
-#### MiLE-2 offline checker
+#### MiLE-2 checker and live comparison (§4.162, closed)
 
 From `lab/`, `python3 -B -m unittest test_mile` uses disposable offline
 boxes (`bwrap`), not a model or the installed services. The repair
@@ -1162,9 +1162,88 @@ executing it, then runs the two repair suites as before. The private
 `verification.json` records the suite verdict, observations and explanation
 checks separately. Review the prose for correctness even if all checks
 pass. [Decision rules](../DOSSIER.md#165-mile-2-checking-the-explanation).
-No new live comparison approved.
+The [live comparison](../DOSSIER.md#4162-mile-2-predictions-before-explanation)
+used the MiLE-1 cell order in a fresh session with the animated panel.
+Both repairs predicted the counts correctly; manual review found a
+transcription error in A. No further comparison approved.
+
+#### MiLE-3 engineering sessions (§16.6)
+
+With a fresh guarded session, dashboards and isolated governor, use
+`python3 mile.py SESSION baseline` then `probe`. Require both passes.
+`python3 mile3.py SESSION LABEL` admits one cell in the frozen order
+`investigation-b`, `investigation-c`, `investigation-a`, `repair-c`,
+`repair-a`, `repair-b`, `feature-a`, `feature-b`, `feature-c`. Separate
+Strata track: `investigation-d12`, `repair-d12`, `feature-d12`. No
+automatic retry. See [decision rules](../DOSSIER.md#166-mile-3-does-a-smaller-allowance-just-buy-more-calls).
+
+The controller accepts JSON read, test, write and finish actions, not
+shell commands. Only a task's target file is writable. Candidate code
+runs only in offline boxes. Strata uses the configured omp `d12` extension
+with native tools disabled. Private sources, reports and test logs stay
+under `results/.progress-work/`. Public results contain action names,
+checks and counts, not the conversation.
+[Closed comparison and manual review](../DOSSIER.md#4163-mile-3-two-local-models-in-a-tool-loop).
+
+#### MiLE-4 constrained actions (§16.7)
+
+Same guarded setup as MiLE-3. Use `python3 mile4.py SESSION TASK-ARM`
+once per label. For each of `d12` and `b` take `investigation`, `repair`,
+`feature`, `review` in order. Qwen4 still needs `mile.py` baseline and
+probe. Review requires the original private `mile3-live` submissions
+on this machine. Keep them private. The automated verdict checks the
+presence of the finding, not whether it is true. Inspect the report and
+source separately. [Decision rules](../DOSSIER.md#167-mile-4-one-action-at-a-time).
+[Closed comparison and counterexample replay](../DOSSIER.md#4164-mile-4-each-local-model-repairs-the-others-code).
+
+#### MiLE-5 production handoff (§16.8)
+
+Use the same fresh session, dashboards, isolated governor, `mile.py`
+baseline and marker as MiLE-4. `python3 mile5.py SESSION LABEL` takes
+`implement-b`, `review-d12`, `revise-b` in order. The review has no
+write access. Verify its proposed input and expected result separately
+before supplying `--regression '{"row":...,"expected":...}'` and
+`--feedback '...'` to `revise-b`. Never pass through unverified review
+text. Keep the source and transcripts private. See [decision rules](../DOSSIER.md#168-mile-5-a-production-handoff).
+[Closed handoff and integration](../DOSSIER.md#4165-mile-5-the-first-implementation-passed-the-revision-did-not).
+
+`python3 mile_report.py mile5-live` reads only public `result.json`
+files. Substitute any MiLE-3 through MiLE-6 session. One JSON line per
+tool trial, including failures: `label`, `state`, `calls`, `invalid`,
+`incomplete`, `output` (delivered tokens, null if not fully observed) and
+`desktop` (pass, fail, unknown or null for Strata). A known desktop miss
+wins over missing evidence. State reports the frozen automated verdict,
+not later manual review. `python3 -B -m unittest test_mile_report` runs
+the regression and frozen suites offline.
+
+#### MiLE-6 acceptance gate (§16.9)
+
+`python3 mile_report.py mile6-live --evidence` adds the worst FPS and
+1-based lists of late, missing and extra reads. A request beyond the
+call count is extra even if also late or missing. Strata evidence is null.
+Without the flag the fields are unchanged.
+[Closed comparison and integration](../DOSSIER.md#4166-mile-6-an-improvement-survived-the-gate).
+
+The frozen proposal required the MiLE-5 report at `b18d1f251e`; it will
+not start against the accepted successor. With a fresh session, both
+dashboards, isolated governor and passing `mile.py` baseline and probe,
+the order was `python3 mile6.py SESSION propose-b` then `review-d12`.
+`python3 mile6.py SESSION decide` compares both private artifacts offline
+and writes `results/work/SESSION/decision.json`. It does not install or
+execute a submission on the host. `selected_sha256` identifies the retained
+source. See [decision rules](../DOSSIER.md#169-mile-6-retain-the-verified-incumbent).
 
 ### Private Pi work (§15)
+
+The panel must show private model work too. `activity.py` follows each new
+single-slot llama-server log, including the guarded router used by MiLE,
+the standalone gates and supervised calibration. The native B8 and width
+probes announce load and verification directly. On Plasma the lab holds the
+session bus name `io.github.mercurious.a3i.Lab.Loading`, `.Reading` or
+`.Writing` during that phase. No model traffic, texts or worker identity
+go to the widget. A release, cancellation or observer exit clears activity.
+Use a matching loaded widget before a desktop run. Record the animation as
+part of the desktop conditions; do not disable it to improve a score.
 
 12-20 handback: [results and decision](../DOSSIER.md#155-handback-2026-12-20).
 `asahi-1220` is **closed**. The [local comparison](http://127.0.0.1:18737/?run=qwen-studio-tail&compare=flint-studio)
@@ -1840,6 +1919,11 @@ says where.
 | `results/work/kwin-1221-load/` | 12-21 01:17–01:22 | §4.158. Battery, KWin main thread only. Foreground alone and shipped Qwen4 generation (0.94 other cores); 20.8 ms gaps in both without the earlier CPU spike. `kwin.json` contains aggregate stack counts, not raw profiles. |
 | `results/work/dcp-1221/` | 12-21 01:29–01:32 | §4.159. Battery, no inference, Chrome 0.08 cores. `swap.csv.gz` then `commit.csv.gz`: one row per consecutive DCP completion pair, monotonic ns; semicolons preserve multiple wakes and polls. First panel poll returned zero before every 20.8 ms gap. Raw perf traces stay private. |
 | `results/work/mile-1221/`, `results/work/mile-live/`, `results/work/mile-pilot/` | 12-21 04:09–04:44 | §4.161. Two stops for installed activity; fresh approved baseline, marker and four Qwen4 cells on AC, 0.77–1.23 other cores. Budgeted diagnosis completed; both repairs passed nine checks but overstated the original EOF bug. All four missed desktop. |
+| `results/work/mile2-live/` | 12-21 12:29–12:47 | §4.162. Fresh session after `mile2-pair` stopped. AC, 1.27–1.65 other cores. Only B finished diagnosis. Both repairs passed both suites and EOF predictions. All four missed desktop. |
+| `results/work/mile3-live/` | 12-21 12:56–13:41 | §4.163. Strata then Qwen4, AC, 1.17–1.28 other cores on the nine Qwen4 tasks. Four identical meter fixes, one strict pass. No allocation passed both suites. All nine missed desktop. |
+| `results/work/mile4-live/` | 12-21 13:54–14:08 | §4.164. Strata then Qwen4, AC, 1.33–1.58 other cores on the four Asahi tasks. All eight passed automatic checks. Both peer fixes verified, one secondary claim wrong. All four missed desktop. |
+| `results/work/mile5-live/` | 12-21 14:24–14:33 | §4.165. Qwen4, Strata, Qwen4. AC, 1.26–1.27 other cores on Asahi. Initial implementation passed, review skipped the test, revision introduced a false desktop pass. Both Asahi stages missed desktop. |
+| `results/work/mile6-live/` | 12-21 14:47–14:51 | §4.166. Qwen4 proposal on AC, 1.35 other cores, then Strata review. Preserved all summaries, new evidence correct on 71/71. Asahi missed desktop. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

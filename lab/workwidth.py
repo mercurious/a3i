@@ -25,6 +25,7 @@ import subprocess
 import sys
 import time
 
+import activity
 import b7_profile
 import b7_router as svc
 import b8
@@ -91,7 +92,7 @@ def target(g, lib, exe, inputs, n, expected, phase):
     detail=g.data[phase]=dict(args=args,rounds=[])
     t.update(action='Loading pinned host weights · '+phase)
     progress.server(log)
-    with log.open('x') as err,raw.open('x') as out,subprocess.Popen(args,env=env,stdin=subprocess.PIPE,
+    with log.open('x') as err,raw.open('x') as out,activity.native() as publish,subprocess.Popen(args,env=env,stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,stderr=err,text=True) as proc:
         try:
             with g.blocking():
@@ -101,6 +102,7 @@ def target(g, lib, exe, inputs, n, expected, phase):
                 out.write(line)
                 if not line.startswith('ready 248320 '):
                     raise RuntimeError('no Qwen4 checkpoint; see '+log.name)
+                publish('Writing')
                 _,_,size,first=line.split()
                 detail.update(first=int(first),checkpoint_bytes=int(size),libs=run.mapped(proc.pid,svc.LIBS))
                 if int(first)!=expected[0] or detail['libs'].get(str(lib/workbuild.CPU))!=g.data['build']['cpu']:

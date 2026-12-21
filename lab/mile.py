@@ -118,12 +118,12 @@ def stream(g, body):
     finish = None
     size = 0
     t = g.t
-    t.turn = 1
+    t.turn += 1
     progress.plan(1)
     progress.asked(body)
     payload = json.dumps(body, separators=(',', ':'))
     path = '/v1/chat/completions'
-    t.emit('prompt', body['messages'][0]['content'])
+    t.emit('prompt', body['messages'][-1]['content'])
     with contextlib.closing(http.client.HTTPConnection('127.0.0.1', gate2.GOVERNOR_PORT, timeout=120)) as conn, g.blocking():
         begin = time.monotonic()
         conn.request('POST', path, payload.encode(), {'Content-Type': 'application/json', 'X-A3i-Session': t.id})
@@ -158,7 +158,7 @@ def stream(g, body):
                         t.mark('firstVisible')
                         t.update(action='Writing the answer')
                     answer.append(part)
-                    t.emit('answer', part, block='answer')
+                    t.emit('answer', part, block=f'answer-{t.turn}')
         resp.read()
         end = time.monotonic()
     if not done or not finish:
@@ -167,7 +167,7 @@ def stream(g, body):
     row = g.record(begin, end, 'qwen4', t.id, path=path, request_sha256=workbench.sha(payload),
                    answer_sha256=workbench.sha(text), thinking_bytes=size, visible_bytes=len(text.encode()),
                    finish=finish, first_visible_s=t.metrics.get('firstVisible'))
-    if row['observed']['timings']['cache_n']:
+    if row['observed']['timings']['cache_n'] and (t.turn == 1 or not body['cache_prompt']):
         raise RuntimeError('unexpected reuse')
     return text, forced, finish
 

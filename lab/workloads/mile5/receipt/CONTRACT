@@ -1,0 +1,9 @@
+Implement summarize(row) in receipt.py, pure Python 3 stdlib. No I/O, imports of project code or mutation of inputs. One MiLE trial dict, unrelated fields ignored. Keys calls and requests if present are lists of dicts. Nested measurements may be absent or null. Return exactly these five fields:
+
+calls: length of calls (missing list means empty).
+invalid: count calls with action 'invalid'.
+incomplete: count calls with action 'incomplete', missing action or null action. Other actions are complete, even invalid ones. Do not infer an action from stop reason.
+output: total delivered tokens, including invalid and incomplete calls. If row.meta.key == 'd12', use each call.usage.output; otherwise use each requests[i].observed.timings.predicted_n, requiring exactly one request per call. Return None for zero calls, count mismatch or ANY missing or invalid count (valid: nonnegative int, not bool; zero is valid). Never mix sources.
+desktop: None on d12. Otherwise compare aggregate.worst (minimum FPS) and every requests[i].read.chrome.late_pct. Measurements are nonnegative numbers or missing/null. Return 'fail' if ANY observed FPS <118 or late_pct >1.1, even with incomplete data. Else 'pass' only if calls nonempty, request count equals calls, FPS present and every read has a late_pct; otherwise 'unknown'. No rounding or baseline subtraction. Token and desktop verdicts are independent.
+
+Public test.py can also read a regression.json object with row and expected fields supplied by the controller. Only receipt.py may be changed.

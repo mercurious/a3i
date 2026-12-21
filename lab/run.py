@@ -36,6 +36,7 @@ import time
 import urllib.error
 import urllib.request
 
+import activity
 import progress
 
 LAB = pathlib.Path(__file__).resolve().parent
@@ -579,35 +580,36 @@ def infer(model_key, names):
         # A wrapper (chrt) exec()s llama-server, so srv.pid is the server either way.
         srv = subprocess.Popen(argv, stdout=log, stderr=subprocess.STDOUT, env=env)
         try:
-            deadline = time.monotonic() + 600
-            while True:
-                try:
-                    if http_json(f"http://127.0.0.1:{PORT}/health", timeout=2).get("status") == "ok":
-                        break
-                except (urllib.error.URLError, OSError, ValueError):
-                    pass
-                if srv.poll() is not None:
-                    raise RuntimeError(f"llama-server exited {srv.returncode}; see {log.name}")
-                if time.monotonic() > deadline:
-                    raise RuntimeError("llama-server load timeout")
-                time.sleep(0.25)
-            r["load"] = settle(probes.stop())
+            with activity.follow(log.name):
+                deadline = time.monotonic() + 600
+                while True:
+                    try:
+                        if http_json(f"http://127.0.0.1:{PORT}/health", timeout=2).get("status") == "ok":
+                            break
+                    except (urllib.error.URLError, OSError, ValueError):
+                        pass
+                    if srv.poll() is not None:
+                        raise RuntimeError(f"llama-server exited {srv.returncode}; see {log.name}")
+                    if time.monotonic() > deadline:
+                        raise RuntimeError("llama-server load timeout")
+                    time.sleep(0.25)
+                r["load"] = settle(probes.stop())
 
-            phases = {
-                "prefill": {"prompt": prompt_text(chars), "n_predict": 1},
-                "decode": {"prompt": "Write a long story about a lighthouse keeper.\n\n",
-                           "n_predict": DECODE_TOKENS[model_key], "ignore_eos": True},
-            }
-            for phase, body in phases.items():
-                probes = Probes()
-                c0, t0 = cpu_seconds(srv.pid), time.monotonic()
-                resp = http_json(f"http://127.0.0.1:{PORT}/completion", {**body, "cache_prompt": False})
-                wall = time.monotonic() - t0
-                r[phase] = probes.stop()
-                r[phase]["timings"] = resp["timings"]
-                r[phase]["server_cpu_cores"] = round((cpu_seconds(srv.pid) - c0) / wall, 2)
-                r[phase]["server_rss_gb"] = rss_gb(srv.pid)
-                settle(r[phase])
+                phases = {
+                    "prefill": {"prompt": prompt_text(chars), "n_predict": 1},
+                    "decode": {"prompt": "Write a long story about a lighthouse keeper.\n\n",
+                               "n_predict": DECODE_TOKENS[model_key], "ignore_eos": True},
+                }
+                for phase, body in phases.items():
+                    probes = Probes()
+                    c0, t0 = cpu_seconds(srv.pid), time.monotonic()
+                    resp = http_json(f"http://127.0.0.1:{PORT}/completion", {**body, "cache_prompt": False})
+                    wall = time.monotonic() - t0
+                    r[phase] = probes.stop()
+                    r[phase]["timings"] = resp["timings"]
+                    r[phase]["server_cpu_cores"] = round((cpu_seconds(srv.pid) - c0) / wall, 2)
+                    r[phase]["server_rss_gb"] = rss_gb(srv.pid)
+                    settle(r[phase])
         except Exception as e:  # keep the matrix going; the failure is the result
             r["error"] = repr(e)
             if probes.vk.poll() is None:

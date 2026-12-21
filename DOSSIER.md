@@ -8514,6 +8514,257 @@ includes reasoning. Count bytes in each stream, not tokens by channel.
   governor instance and request counter throughout the completed pilot.
   No new GPU halt or timeout. No further run authorized.
 
+### 4.162 MiLE-2: predictions before explanation
+
+12-21 12:29–12:47, `lab/results/work/mile2-live/`, closed. The earlier
+`mile2-pair` stopped during diagnosis A; no rows carried forward.
+M1 Max 64 GB on AC, Tern dashboards with Reduce Motion, scrolling Chrome,
+gears and the animated Plasma widget. Foreground alone over 12 s:
+116.53 / 118.91 FPS, 0.8% late, 1.65 other cores. Already below 118 FPS.
+
+**Owner observation during repair A:** the new widget animations were
+“working great” and “much improved”. The owner delegated that animation
+work to Qwen 3.8 Flash Next running locally on Strata on an RTX 5080.
+A contribution to a3i alongside work by frontier models, not the Qwen4
+worker measured here. The panel verdict is separate from frame timing.
+
+Both shards verified. The marker and arithmetic passed. Same private
+setup and timing boundaries as §4.161, new repair brief (§16.5). A omitted
+the numerical limit; B set 256 reasoning tokens. Matching prompt hashes
+within each pair (324 diagnosis, 468 repair tokens), no reuse. Checked
+seconds exclude load and manual review. Output tokens include reasoning.
+
+| In order | Other cores | Output tokens | Reasoning / visible bytes | First visible s | Checked s | Worst FPS | Chrome late read / generate |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Diagnosis A | 1.55 | 8,192 | 35,134 / 0 | — | 569.90 failed | 114.04 | 1.7 / 3.5% |
+| Diagnosis B | 1.34 | 322 | 1,081 / 237 | 25.37 | 29.45 | 117.74 | 1.5 / 2.9% |
+| Repair B | 1.38 | 718 | 1,051 / 1,787 | 29.36 | 59.56 | 116.70 | 1.3 / 2.8% |
+| Repair A | 1.50 | 2,648 | 7,661 / 3,101 | 138.21 | 192.73 | 114.40 | 1.5 / 2.9% |
+
+- **Diagnosis:** A exhausted output without an answer. B returned the
+  exact schema and eight correct fields. No speed ratio for a failure.
+- **Repair:** both passed the original and held-out suites and predicted
+  the observed counts: one whole, zero split. Both explained independent
+  parsing, broken UTF-8 sequences, buffering to LF and flushing at EOF.
+  B's account matches the code. A correctly listed the split input but
+  dropped the colon when describing the first fragment a second time.
+  Both fragments still fail to parse; the cause and counts stand, but
+  A's account is not exact. B reached automatic checks 133.17 s earlier.
+  No comparison across repair briefs.
+- **Desktop:** all four missed both ≥118 FPS and ≤1.1% late reading.
+  No baseline subtraction, pacing ranking or default change. Installed
+  governor instance and request counter unchanged, router empty at close.
+  No additional GPU halt or timeout. No further trials authorized.
+
+### 4.163 MiLE-3: two local models in a tool loop
+
+12-21 12:56–13:41, `lab/results/work/mile3-live/`, closed. One frozen
+plan (§16.6), matching initial message hashes per task before transport.
+**No Qwen4 arm passed the complete frozen checks.** No matched successes
+for a cost-per-solve comparison. All three arms took the same number of
+calls on each task. The feature hit the eight-call ceiling; this cannot
+rule out a difference in calls to finish. Preserve the automatic scores
+and distinguish a report layout mismatch from wrong work.
+
+M1 Max 64 GB on AC, Tern dashboards, animated panel, Chrome scroll and
+gears. Foreground only: 117.39 / 120.00 FPS, 0.6% late, 1.01 other
+cores. Shards verified, forced marker and arithmetic passed. Qwen4
+hybrid, 512 floor, LOW. A omitted the limit, B 256, C 1,024. Totals
+include rejected actions. Input is new / reused, output includes reasoning,
+reasoning measured in bytes. Seconds from brief through automatic checks
+excluding load and manual review, W mean system power during work.
+Late is the highest observed Chrome late percentage on a read; * one
+read missing. No missing window counted as zero.
+
+| Task, in order | Other cores | Calls | Input | Output | Reasoning B | Checked s | W | Worst FPS | Late % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Gallery B | 1.28 | 2 | 1445 / 247 | 1783 | 733 | 130.40 | 67.76 | 110.38 | 8.9 |
+| Gallery C | 1.27 | 2 | 1445 / 247 | 2578 | 3548 | 178.78 | 67.96 | 108.69 | 6.8 |
+| Gallery A | 1.22 | 2 | 1445 / 247 | 5258 | 13164 | 351.86 | 67.95 | 111.00 | 7.7 |
+| Repair C | 1.21 | 5 | 1145 / 2779 | 1817 | 3757 | 147.22 | 64.48 | 117.08 | 3.3 |
+| Repair A | 1.17 | 5 | 1145 / 2779 | 1817 | 3757 | 146.58 | 64.65 | 116.98 | 3.6* |
+| Repair B | 1.20 | 5 | 1145 / 2779 | 1244 | 1968 | 111.00 | 61.19 | 117.76 | 1.3* |
+| Feature A | 1.17 | 8 | 2296 / 6683 | 7494 | 23299 | 543.85 | 66.48 | 113.84 | 5.0* |
+| Feature B | 1.23 | 8 | 2450 / 7875 | 2902 | 4118 | 254.10 | 61.66 | 118.16 | 1.5* |
+| Feature C | 1.20 | 8 | 2296 / 6683 | 4429 | 12117 | 336.43 | 63.60 | 117.13 | 3.7* |
+
+**Separate Strata contribution.** Qwen 3.8 Flash Next on Parsons D12,
+RTX 5080, through omp before the Asahi measurements. Provider-reported
+counts, not interchangeable with governor timings. No native model tools.
+The same controller performed the actions on both tracks.
+
+| Task | Calls | Input | Output | Frozen verdict |
+|---|---:|---:|---:|---|
+| Gallery | 3 | 3410 | 3944 | Failed report layout |
+| Repair | 5 | 6193 | 6786 | Passed |
+| Feature | 6 | 10184 | 4218 | Failed independent tests |
+
+- **Gallery:** Qwen4's first visible reply was identical across arms.
+  It requested a read and invented the returned files in the same turn.
+  The controller rejected it. No real traces reached Qwen4. B and C
+  reported invented frames; A hit the per-call limit. Strata read the
+  real files, recovered from a fenced reply and got all seven facts
+  right. It grouped five under `first_miss`; the checker required flat
+  keys without explicitly specifying that layout.
+- **Repair:** all four reproduced the failure, wrote byte-identical
+  source, retested and passed both suites. They advanced the baseline
+  only on accepted samples and correctly explained the west total,
+  24 instead of 14. All Qwen4 reports used `affected_id` instead of
+  `meter`. That was their only failed check. Strata used `meter`.
+- **Feature:** Qwen4 again invented a tool result on the first turn.
+  A/C had six invalid actions each, B five. A ended on length, C on
+  reproduction. B wrote on turn eight, unpacking a remainder as an ID
+  (`KeyError: 4`). None submitted a report. Strata recovered from a
+  premature write, passed public tests and explained the allocation
+  correctly, but a float weight raised `TypeError` instead of `ValueError`.
+- **Desktop:** all nine exceeded 1.1% late on at least one measured read;
+  only feature B reached 118 worst FPS. Installed router empty at close,
+  same governor instance and request counter, no additional halt or
+  timeout. No defaults changed.
+
+**Next question:** can enforcing one action at the generation boundary
+prevent invented tool results? Specify the report schema explicitly and
+score execution, factual content and format separately. No retrospective
+rescoring or further Asahi runs authorized.
+
+### 4.164 MiLE-4: each local model repairs the other's code
+
+12-21 13:54–14:08, `lab/results/work/mile4-live/`, closed. §16.7,
+one observation per cell. All eight passed automatic checks. All 36
+visible replies parsed as one action with exactly the expected fields.
+No invented tool result appended. The controller still had to reject two
+premature writes. Both reviews found and fixed a real bug; one review
+also made an incorrect claim about a second input.
+
+**Original three tasks.** Initial message hashes matched §4.163 before
+transport. First-turn reads: Qwen4 B 1/3 → 3/3, Strata 3/3 → 3/3.
+Rejected turns: Qwen4 B 6 → 0, Strata 2 → 2. Both now returned all
+seven gallery facts, fixed the stale baseline and implemented integer
+allocation, with correct flat reports. Both coding tasks passed the
+public and held-out suites on both systems. The grammar left the next
+action open. The read added field instructions and rejected replies
+were not replayed verbatim. Do not attribute later gains to grammar alone.
+
+**Strata** (Qwen 3.8 Flash Next, RTX 5080, omp low), before Asahi.
+Provider output counts; no cross-machine speed comparison.
+
+| Task | Calls | Output | Checked s | Rejected actions |
+|---|---:|---:|---:|---|
+| Gallery | 2 | 1746 | 15.54 | None |
+| Repair | 6 | 8949 | 84.34 | Write before test |
+| Feature | 6 | 9086 | 88.24 | Write before test |
+| Review | 5 | 6012 | 58.97 | None |
+
+**Qwen4 B**, verified shards and marker, 256 per call, same hybrid
+setup and units as §4.163. M1 Max 64 GB on AC, Tern dashboards, animated
+panel, Chrome scroll and gears. Foreground alone 117.11 / 118.49 FPS,
+1.4% late, 1.27 other cores. Late is the highest observed read; * one
+read missing. No rejected actions.
+
+| Task | Other cores | Calls | Input new / reused | Output | Reasoning bytes | Checked s | W | Worst FPS | Late % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Gallery | 1.33 | 2 | 920 / 247 | 322 | 583 | 33.25 | 64.77 | 113.37 | 5.6 |
+| Repair | 1.47 | 5 | 1174 / 2866 | 1340 | 2633 | 120.87 | 62.04 | 117.81 | 1.0 |
+| Feature | 1.48 | 5 | 1457 / 3173 | 927 | 1020 | 91.89 | 64.89 | 112.77 | 5.5* |
+| Review | 1.58 | 5 | 1534 / 3671 | 1747 | 2999 | 135.74 | 69.25 | 112.33 | 6.3* |
+
+**Blind exchange.** Each received only the other's §4.163 allocation
+source and the public test. Both retested and passed both suites. Replayed
+the reported inputs against the original and revised files in fresh
+offline boxes:
+
+- Strata changed one line in Qwen4's loop. The public example raised
+  `KeyError: 4` because the remainder was used as the ID. Unpacking the
+  ID second gave the correct allocation. The report was accurate.
+- Qwen4 found a defect despite a green public test. With seven units
+  and two weights of 1.5, Strata's code used a float slice index.
+  The repair raised the required `ValueError` instead of `TypeError`.
+  The additional claim that a boolean total returned `True` was wrong:
+  the old value was integer `1`. The contract specifies invalid-weight
+  and ID handling, not an exception for that total. Credit the fix and
+  the float counterexample, not a fully accurate report.
+
+All four missed 118 worst FPS. No baseline subtraction. Installed router
+empty at close, no additional GPU halt or timeout. No change to defaults
+or approval for further Asahi trials.
+
+### 4.165 MiLE-5: the first implementation passed, the revision did not
+
+12-21 14:24–14:33, `lab/results/work/mile5-live/`, closed. One frozen
+handoff (§16.8), three fresh contexts. Both recipients got the same
+first source by hash. Qwen4 B on the M1 Max 64 GB, AC, verified shards
+and marker, §4.164 setup. Tern dashboards, animated panel, scrolling
+Chrome and gears. Foreground alone 119.34 / 119.76 FPS, 0.2% late,
+1.28 other cores. Strata (RTX 5080) between Asahi workers, no desktop
+measurement. Counts from the respective services. Checked seconds after
+load include automatic checks, not subsequent review or integration.
+
+| Stage | Other cores | Calls | Output | Checked s | W | Worst FPS | Worst late read | Frozen verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| Qwen4 implementation | 1.27 | 6 | 1819 | 152.88 | 65.72 | 111.49 | 6.1% | Passed |
+| Strata review | — | 2 | 8475 | 76.38 | — | — | — | Skipped test |
+| Qwen4 revision | 1.26 | 5 | 1500 | 126.45 | 65.48 | 108.85 | 9.7% | Failed independent suite |
+
+- **Implementation:** both suites passed. The blind reviewer read the
+  contract and code, then finished without running the required public
+  test. Its proposed regression was correct: two calls, one request
+  and 60 FPS mean unknown output but a definite desktop miss. Replayed
+  independently; the first source already passed. Coverage, not a bug.
+- **Revision:** the author received that case and a separate request to
+  share token summation and check lateness without retaining a list.
+  It passed the expanded public suite but replaced “every read observed”
+  with “some read observed”. At 119 FPS, one missing read and one 0% late
+  incorrectly passed. Reject the revision. No retry.
+- **Integration:** `lab/mile_report.py` adapts the reviewed logic with
+  a single completeness flag: any missing read rules out pass; any
+  observed miss still wins. The two frozen suites and Strata regression
+  passed. Reconciled all 23 saved tool trials from MiLE-3 through MiLE-5,
+  including 13 failures. This is a separately checked integration, not
+  a successful autonomous revision.
+
+Both Asahi stages missed desktop. No additional GPU halt or timeout,
+installed router empty at close. No defaults changed or further runs
+authorized.
+
+### 4.166 MiLE-6: an improvement survived the gate
+
+12-21 14:47–14:51, `lab/results/work/mile6-live/`, closed. §16.9.
+The unchanged submission tied and the §4.165 revision broke parity.
+Both retained the incumbent. The same gate retained it for a crash,
+missing trial evidence and an absent or incorrect reviewer result.
+A positive control passed before the live proposal.
+
+**Selected Qwen4's addition.** The candidate preserved all five existing
+summary fields and produced the expected desktop evidence on 71/71 rows:
+23 public trials, 47 boundary cases, one reviewer case. The incumbent
+had no such function. In the 15 historical Asahi trials there were 31
+late reads and seven missing readings. Extra requests can also be late
+or missing. The blind reviewer, Strata on the RTX 5080, read, ran
+the public test and finished. Its proposed zero-lateness case was right:
+zero is neither late nor missing. It said it tested that input, but the
+public test did not exercise it for the new function. The gate did.
+No credit for the unsupported execution claim.
+
+Manual review found only the new function in the proposal. Integrated it
+with an opt-in `--evidence` switch in `lab/mile_report.py`. The selection
+hash in `decision.json` is the model artifact, not the CLI integration.
+The integration independently passed the same 71 cases. Both CLI modes
+agreed on the existing fields for all 25 tool trials through MiLE-6.
+
+M1 Max 64 GB on AC, verified shards and marker, Qwen4 B, Tern dashboards,
+animated panel, Chrome scroll and gears. Foreground alone 116.19 / 117.01
+FPS, 2.3% late, 1.11 other cores. Checked seconds exclude load, subsequent
+gate and manual review. Counts from each service, not a speed comparison.
+
+| Trial | Calls | Output | Checked s | Other cores | W | Worst FPS | Late reads |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Qwen4 proposal | 5 | 1289 | 120.83 | 1.35 | 68.14 | 108.92 | 2.7 / 11.0 / 2.0 / 7.9% / missing |
+| Strata review | 3 | 3658 | 36.48 | — | — | — | — |
+
+Desktop failed independently of the code verdict. No additional GPU
+halt or timeout, installed router empty at close. No default change
+or further Asahi trials authorized.
+
 ### 4.167 The Air's memory by tensor: a 2.2 GiB lookup table held in RAM
 
 12-21, M1 Air (`apple,t8103`, 8 GB, 7,496 MiB visible), kernel
@@ -11245,7 +11496,95 @@ across briefs. For a separately approved pair, require matching prompts
 for a numerical comparison only. A failed marker probe changes B's prompt
 instead; report that separately. Keep the desktop bars (§15.6) independent
 of answer quality. The four misses in §4.161 do not rank pacing policies.
-No new model calls or default changes authorized.
+The separately approved comparison is closed (§4.162). No further model
+calls or default changes authorized.
+
+### 16.6 MiLE-3: does a smaller allowance just buy more calls?
+
+12-21. One fixed arm per fresh engineering session. Count the whole
+trajectory, not just the final answer. Same shipped Qwen4 setup as
+§4.162, low, greedy, seed 42. A omits the numerical reasoning limit,
+B requests 256, C requests 1,024 per call. Fixed rotation: investigate
+gallery playback B/C/A, repair stale meter readings C/A/B, implement
+integer allocation A/B/C. Each arm occupies each position once. One
+observation per cell, not a statistical estimate. Fresh worker and
+workspace, reuse allowed only within the cell. No continuation on length.
+Eight replies including submission, 4,096 output tokens a call, 8,192
+total, 900 s after load. Invalid actions cost a turn. No automatic retry.
+
+Require a workspace read and correct structured evidence. For code also
+require a failing public reproduction before replacement, successful
+retest after the last change and both suites in fresh offline boxes.
+Review the actual solutions. Compare checked wall time and total output
+only for matched successes. Include failures and incomplete calls in
+attempt counts; distinguish input read, reuse, delivered tokens and
+reasoning bytes. Count repeated tools. Keep the §15.6 desktop bars;
+missing read windows cannot qualify a change. No release decision.
+
+Separately give each task once to Qwen 3.8 Flash Next on Strata (RTX
+5080) through omp. Same actions, briefs, eight-turn bound and checks.
+Serialized history, provider settings and token accounting differ. Compare
+engineering outcomes, not the machines' speed or the meaning of `low`.
+
+### 16.7 MiLE-4: one action at a time
+
+12-21. Repeat the three §16.6 tasks once on each local system, Qwen4 B
+(256) and Strata low. Same initial messages before transport. Request
+one JSON action through `response_format` at every generation. All four
+actions remain available; do not choose the right one for the model.
+No acceptance of a valid prefix plus a fabricated observation. A rejected
+reply costs a turn but is not replayed. Only the controller supplies files
+and test results. Count first reads, invented results, invalid actions
+and complete trajectories against §4.163. The read now also specifies
+flat report fields. Later differences cannot isolate the grammar alone.
+
+Score code and execution order independently of facts and exact format.
+Count `affected_id` for `meter` or disjoint `first_miss` fields for facts
+only. Do not infer a finding from a nonempty review. Inspect each report.
+
+Then exchange the two failing §4.163 feature submissions, pinned by hash.
+No authors, prior reports or hidden test results in the brief. Require
+a public run before editing even if green, a real defect with a concrete
+counterexample, corrected source, public retest and both independent
+runner checks. Different defects; not a race. Do not install submitted
+code. Keep §16.6 limits and desktop bars. One session, no retries.
+
+### 16.8 MiLE-5: a production handoff
+
+12-21. One change for the lab: summarize a public MiLE tool-loop receipt
+without opening private trial data. Qwen4 B implements the pure function,
+Strata reviews that source against the same contract without the author's
+report or hidden checks, Qwen4 B revises in a fresh workspace. Pin the
+first submission by hash for both handoffs. Keep the §16.7 action boundary
+and §16.6 limits. One trial per stage. This is not a speed comparison.
+
+Require the reviewer to supply a concrete row and expected result. Check
+it independently against the contract and run it against the first source
+in an offline box. A passing edge is coverage, not evidence of a bug.
+Only verified feedback and a regression go back to the author. Keep
+automated checks separate from source review. Before adopting any code,
+inspect the changes, check both suites and reconcile the report with
+recorded trials, including failures. Do not run a submission on the host.
+No installed service changes.
+
+### 16.9 MiLE-6: retain the verified incumbent
+
+12-21. Freeze `lab/mile_report.py` from `b18d1f251e` as incumbent.
+Qwen4 B proposes a function identifying late, missing and surplus reads.
+Strata reviews the candidate against the contract without the author's
+account or hidden checks. One trial each, §16.7 limits. No rewrite after
+review. Require both trials to pass, including a public run by the reviewer.
+Source and report digests bind the evidence to the actual handoff.
+
+Decide outside the models. Run each source in an offline box. Require
+the old public and independent suites and exact five-field parity with
+the incumbent on all 23 tool trials of §4.163–§4.165, 47 boundary cases
+and a verified reviewer input. Score the new evidence separately against
+independent expected values. Require every case correct and a strict
+gain over the incumbent. Missing evidence, a tie, failed checks or a
+changed source retain the incumbent. Replay the §4.165 regression and
+an unchanged candidate first. A selection authorizes no automatic write:
+inspect source and check integration separately. No speed comparison.
 
 ## 17. The 8 GB Air: useful, not only smooth
 

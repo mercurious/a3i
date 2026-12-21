@@ -21,6 +21,7 @@ import tempfile
 import time
 import urllib.error
 
+import activity
 import b7_profile
 import b7_queue
 import bench
@@ -226,6 +227,7 @@ def services(row, root, enabled, floor=512, budget=bench.BUDGET_US, *, preview=F
         if not preview:
             progress.server(path)
         with service(cmd, {**shared, **cfg}, path, gate1.URL + '/health', preview) as proc, \
+                activity.follow(path), \
                 service(proxy, shared, run.RES / (row['name'] + '-governor.log'), GOV + '/a3i/status', preview) as governor:
             yield proc, governor
 
