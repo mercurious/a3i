@@ -1,4 +1,4 @@
-"""Work at 65,536 (§14). Freeze before the first request, not from an answer.
+"""Work at 65,536 (§15). Freeze before the first request, not from an answer.
 
 Primary: median effective generation ms per delivered token on three completed
 original-code answers per arm (>=512 each). Require >=5% saved, same correct

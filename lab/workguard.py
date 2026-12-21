@@ -1,4 +1,4 @@
-"""Session admission, bounded cancellation, live evidence and hardware stop for §14.
+"""Session admission, bounded cancellation, live evidence and hardware stop for §15.
 
 No access to installed model text or management. The approved session started
 empty: if that changes, yield, don't try to unload or restore someone else's

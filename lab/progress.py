@@ -9,7 +9,7 @@
     python3 progress.py text full   the same with the whole prompt
     python3 progress.py note <text> a line for the console's notes (an agent's or yours), kept until the next run
     python3 console.py           all of it in a browser: see console.py
-    python3 progress.py work SESSION status   retained §14 trials and CLI controls (see witness.py)
+    python3 progress.py work SESSION status   retained §15 trials and CLI controls (see witness.py)
 
 Nothing to switch on. gate1.server tells this module which log its llama-server writes, and a script that
 knows how many requests it will send says so (`plan`, then `step` after each: bench.py and metal.py do).

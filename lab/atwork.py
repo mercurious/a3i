@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One private case. python3 atwork.py SESSION LABEL qwen4|flint witness|devops|coding|creative [--build NAME]
 
-Read DOSSIER §14 first. Require the observed check for each model, and the
+Read DOSSIER §15 first. Require the observed check for each model, and the
 browser controls for creative. A timed-out or stopped label is not reusable.
 Pi emits JSONL; never scrape terminal text, run submitted files on the host,
 feed one model another's work or let the model decide the independent verdict.

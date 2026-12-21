@@ -1,4 +1,4 @@
-"""Read-only userspace for the §14 creative revisit. No installed GUI packages.
+"""Read-only userspace for the §15 creative revisit. No installed GUI packages.
 
 Resolve shared libraries only for the trusted system executables below and
 Python's own extension modules. No trial path or generated file enters ldd.
