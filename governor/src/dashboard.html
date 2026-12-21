@@ -447,6 +447,7 @@ function drawGpu(v) {
     $("mhz-unit").textContent = mhz == null ? "" : "MHz";
     $("watts").textContent = fmt(w, 1);
     $("mhz-bar").style.width = pct(mhz ?? 0, TOP_MHZ);
+    $("mhz-scale").textContent = `of ${fmt(TOP_MHZ)} MHz`;  // the power branch may have drawn first
     $("w-bar").style.width = pct(w, wTop);
     $("w-scale").textContent = `of ${fmt(wTop)} W`;
     spark($("gpu-spark"), gpu.map(([t, m]) => [t, m ?? 0]), TOP_MHZ * 1.05, "var(--c4)");
