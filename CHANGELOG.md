@@ -91,6 +91,8 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Fixed
 
+- Updating an existing installation offers Wingsuit again; the previous installer's handover
+  had read as `--no-models` and skipped the question. Macs under 64 GB say why it is not offered.
 - Pi can turn Qwen3.8 thinking off or select low, medium or xhigh even on the
   first request after a cold start. [Existing Pi configs and sandboxes](README.md#harness-configurations)
   need the model override in their own `models.json`.

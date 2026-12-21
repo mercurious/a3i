@@ -34,6 +34,11 @@ LLAMA_REF=${A3I_LLAMA_REF:-b13019}   # the tag patch/ applies to
 LLAMA_SRC=${A3I_LLAMA_SRC:-}         # build from this llama.cpp tree instead of fetching one
 TOKEN=${A3I_TOKEN:-}
 MODELS=${A3I_MODELS:-}
+# Downloads refused by the user. A handover's A3I_MODELS=none is only "do not ask again".
+NO_MODELS=0
+if [ "$MODELS" = none ] && [ -z "${A3I_REEXEC:-}" ]; then
+    NO_MODELS=1
+fi
 WINGSUIT=${A3I_WINGSUIT:-}
 LOCAL=${A3I_LOCAL:-0}
 SLOT_CACHE=${A3I_SLOT_CACHE_GB:-}    # empty: leave the setting as it is
@@ -191,7 +196,7 @@ while [ $# -gt 0 ]; do
         --llama-src)   LLAMA_SRC=$2; shift 2 ;;
         --models)      [ -n "${2:-}" ] || die "--models needs a comma-separated list"
                        MODELS=$2; shift 2 ;;
-        --no-models)   MODELS=none; shift ;;
+        --no-models)   MODELS=none NO_MODELS=1; shift ;;
         --local)       LOCAL=1; shift ;;
         --wingsuit)    WINGSUIT=1; shift ;;
         --no-wingsuit) WINGSUIT=0; shift ;;
@@ -307,6 +312,8 @@ stays() {
     fi
 }
 
+banner
+
 # Decided before anything changes: move the checkout forward (MOVE=1, to RELEASE), or install
 # it as it is (LOCAL=1). Under --auto, a checkout that stays is no update at all.
 MOVE=0
@@ -354,7 +361,6 @@ fi
 
 # ---- the machine ----------------------------------------------------------
 
-banner
 mem_kib=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
 if [ "$AUTO" = 1 ]; then
     WINGSUIT=0
@@ -362,11 +368,13 @@ if [ "$AUTO" = 1 ]; then
         WINGSUIT=update
     fi
 elif [ "$WINGSUIT" = 1 ]; then
-    [ "$DO_BUILD" = 1 ] && [ "$MODELS" != none ] || die "--wingsuit needs builds and model downloads"
+    [ "$DO_BUILD" = 1 ] && [ "$NO_MODELS" = 0 ] || die "--wingsuit needs builds and model downloads"
 elif [ -z "$WINGSUIT" ]; then
     WINGSUIT=0
-    if [ "$YES" = 0 ] && [ "$CHECK" = 0 ] && [ "$DO_BUILD" = 1 ] && [ "$MODELS" != none ] \
-        && (( mem_kib >= 56 * 1048576 )) && { : </dev/tty; } 2>/dev/null; then
+    if (( mem_kib < 56 * 1048576 )); then
+        say "Wingsuit (experimental) needs a 64 GB Mac for Qwen4: not offered on this one"
+    elif [ "$YES" = 0 ] && [ "$CHECK" = 0 ] && [ "$DO_BUILD" = 1 ] && [ "$NO_MODELS" = 0 ] \
+        && { : </dev/tty; } 2>/dev/null; then
         printf '\n  ▦  a3i\n\n'
         say "Wingsuit · Experimental — push-to-talk guidance and confirmed desktop actions."
         say "Downloads missing speech and vision files (2.2 GB) and Qwen4 (36.2 GB if absent)."
