@@ -168,6 +168,15 @@ class Comparison(unittest.TestCase):
         row["tokens_sha256"] = "1" * 64
         self.assertEqual(self.result()["reason"], "incorrect_work")
 
+    def test_answers_compared_within_an_arm_not_across(self):
+        rows = list(zip(self.p["run_order"], (e["row"] for e in self.events if e["kind"] == "reading")))
+        for step, row in rows:  # split inner dimensions sum differently from the control
+            if step["arm"] != "baseline":
+                row["tokens_sha256"] = records.digest([step["arm"] or "off"] * row["token_count"])
+        self.assertEqual(self.result()["reason"], self.result(list(trace(self.m, self.p)))["reason"])
+        next(r for s, r in rows if s["arm"] is None and s["round"] == 2)["tokens_sha256"] = "2" * 64
+        self.assertEqual(self.result()["reason"], "incorrect_work")
+
     def test_no_average_can_hide_a_failed_cell(self):
         rows = [e["row"] for e in self.events if e["kind"] == "reading"]
         for step, row in zip(self.p["run_order"], rows):

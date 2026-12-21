@@ -194,7 +194,12 @@ python3 lab/calibrate.py run [--model small] [--change budget] [--label LABEL]
    No timings are release numbers.
 
 Cold completions require zero cache reuse, exact counts and matching
-greedy token IDs. The governor must actually see each proxy request.
+greedy token IDs within each arm (paced and governor routes, both rounds
+and desktops) and among the unpaced controls. The control and the arms are
+not compared with each other: a paced heavy node splits its inner dimension
+and the budget decides which nodes are heavy, so their sums differ in order
+(the 12-20 run's control and 8 ms answers differed). The governor must
+actually see each proxy request.
 Every phase needs power, frame windows and timestamped `wp_presentation`
 feedback covering the phase; browser reports are required throughout
 scrolling. On a kernel with `gpu_stats` (../DOSSIER.md §4.121) the power

@@ -318,9 +318,13 @@ class Review:
             check_sample(self.plan["workload"], self.pending, row)
             if row["wall_ms"] > (at - self.admitted) * 1000 + .001:
                 raise Stop("invalid_sequence", "request exceeds its observed interval")
+            # Same arithmetic, same tokens: only repeats of one arm are compared. A
+            # paced heavy node splits its inner dimension (vk_pace_max_ksplit), and the
+            # budget decides which nodes are heavy, so the unpaced control and each
+            # arm sum in a different order and may part ways late in a greedy answer.
             warm = self.pending["route"] == "warmup"
             answer = self._answer(row)
-            if self.answers.setdefault(warm, answer) != answer:
+            if self.answers.setdefault((warm, self.pending["arm"]), answer) != answer:
                 raise Stop("incorrect_work", "greedy output differs")
             self.rows.append(row)
             self.pending = None
