@@ -7,7 +7,6 @@ import contextlib
 import fcntl
 import hashlib
 from itertools import groupby
-import json
 import os
 from pathlib import Path
 import struct
@@ -154,14 +153,18 @@ def run_comparison(machine, plan, label):
         raise Stop("approval_required", "owner terminal required; no file or redirected approval")
     if progress.watched() is not None:
         raise Stop("installation_busy", "lab work already in flight")
-    print(json.dumps(plan, indent=2, sort_keys=True), file=sys.stderr)
-    print(f"Plan SHA-256: {review.sha}\nIncludes direct unpaced work which can stall the desktop. "
-          "No automatic retries, application or installation changes.", file=sys.stderr, flush=True)
     os.umask(0o077)
     with destination(label) as output, contextlib.redirect_stdout(sys.stderr):
         journal.save(output, "machine.json", machine)
         journal.save(output, "plan.json", plan)
-        print(f"Evidence: {output}", file=sys.stderr, flush=True)
+        (candidate,), limits = plan["candidates"], plan["limits"]
+        delta = ", ".join(f"{k} {plan['baseline'][k]} -> {v}" for k, v in candidate["delta"].items())
+        print(f"Plan: {output / 'plan.json'} (SHA-256 {review.sha})\n"
+              f"Compare: {delta} on {', '.join(f['name'] for f in plan['workload']['files'])}\n"
+              f"Limits: {limits['max_requests']} requests, {limits['max_model_loads']} model load(s), "
+              f"{limits['max_elapsed_s'] // 60} min\n"
+              "Includes direct unpaced work which can stall the desktop. "
+              "No automatic retries, application or installation changes.", file=sys.stderr, flush=True)
         with calibration_console.dashboard(plan, output) as dashboard:
             try:
                 approval = calibration_console.approve(dashboard, review.sha, plan["screen"]["approval_s"])
