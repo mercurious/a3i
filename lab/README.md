@@ -7,6 +7,33 @@ See [`../DOSSIER.md` §13.5](../DOSSIER.md#135-qwen4-sysop-handoff)
 for the Qwen4 handoff and remaining desktop work. The commands below
 record the method, not permission to start another run.
 
+## Offline Gate 2 replay
+
+From the repository root, Python 3 standard library only. No build, services,
+models, probes or desktop needed.
+
+```sh
+python3 lab/calibrate.py replay lab/results/gate2.json
+python3 lab/calibrate.py replay lab/results/air/2026-12-10/gate2.json
+python3 lab/calibrate.py replay lab/results/air/gate2.json
+```
+
+Each command prints one JSON report. `historical` counts the cells that met
+both bars. `cells` compares prompt speed with `paced` and generation with
+`off` in the same model and desktop block. The unrounded ratio and the
+worst es2gears window must each be at least the corresponding archived bar.
+A missing reference, window or bar gives `unknown`, not zero. `cross_check`
+compares the overall flag and each saved case (including the three-decimal
+share); neither flag decides the replay.
+
+`run_notes` comes from [the cited records](gate2-notes.json) by SHA-256 of
+the exact input bytes, or is `null` for an unknown digest. Safety is separate:
+the Max passed 16/16 but logged two GPU timeouts after the last request.
+Both Air runs passed 12/16. Generation speed missed beside Chromium on
+12-10 and on Gemma on 12-13; neither missed on frames. These are historical
+results, not settings to apply (../DOSSIER.md §14.2).
+`python3 lab/test_calibrate.py` checks the archives and changes evidence in memory only.
+
 ## Build
 
 ```sh

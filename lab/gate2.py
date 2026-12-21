@@ -52,6 +52,7 @@ import time
 
 import gate0
 import gate1
+import gate2_policy
 import progress
 import run
 
@@ -232,20 +233,15 @@ def run_model(model_key, rows, out, save_as):
 
 def verdict(out):
     print("\n== gate 2, phase switching", flush=True)
-    ok_all, table = True, {}
-    for model_key, m in out["models"].items():
-        for block, b in m.items():
-            for name in [n for n in b if n not in ("off", "paced")]:
-                for phase, (match, share_bar, fps_bar) in BARS.items():
-                    p = b[name][phase]
-                    share = p["tok_s"] / b[match][phase]["tok_s"]
-                    fps = min(p["gears_fps_windows"], default=0.0)
-                    ok = share >= share_bar and fps >= fps_bar
-                    ok_all &= ok
-                    table[f"{model_key}/{block}/{name}/{phase}"] = {"pass": ok, "share": round(share, 3), "of": match,
-                                                                    "min_fps": fps}
-                    print(f"{model_key:6s} {block:7s} {name:16s} {phase:8s} {'PASS' if ok else 'FAIL'} "
-                          f"{share:.0%} of {match}, min FPS {fps:.0f}", flush=True)
+    table = {}
+    for key, cell in gate2_policy.cells(out["models"], BARS):
+        case = table[key] = gate2_policy.gate_case(cell)
+        if case["min_fps"] is None:  # Only the live gate's legacy output uses zero for an empty window.
+            case["min_fps"] = 0.0
+        share = f"{cell['share']:.0%}" if cell["share"] is not None else "unknown"
+        print(f"{cell['model']:6s} {cell['desktop']:7s} {cell['route']:16s} {cell['phase']:8s} "
+              f"{'PASS' if case['pass'] else 'FAIL'} {share} of {case['of']}, min FPS {case['min_fps']:.0f}", flush=True)
+    ok_all = bool(table) and all(case["pass"] for case in table.values())
     out["verdict"] = {"pass": ok_all, "bars": BARS, "cases": table}
     print(f"GATE 2 PHASE SWITCHING: {'PASS' if ok_all else 'FAIL'}", flush=True)
 

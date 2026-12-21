@@ -8258,17 +8258,17 @@ are authorized by these instructions.
 
 ## 14. Hardware calibration and the a3i agent skill
 
-**Plan, 2026-12-20. Not implemented. Start with C1 only.** This is a
-separate track from §13.4, not a change to its bars or permission to run
-experiments. A person with a different compatible Mac should be able to
-clone a3i and ask an agent to tune it. They should get a reason to keep
+**C1 only: [offline replay](lab/README.md#offline-gate-2-replay). C2–C5
+remain a plan.** This is a separate track from §13.4, not a change to its
+bars or permission to run experiments. A person with a different compatible
+Mac should be able to clone a3i and ask an agent to tune it. They should get a reason to keep
 the defaults, a reversible local improvement, or a precise account of
 what remains untested. The project should be able to learn from all three.
 
 ### 14.1 Division of work
 
 Put the repeatable decisions in a Python 3 standard-library controller
-(`lab/calibrate.py`, proposed). It owns discovery, compatibility checks,
+(`lab/calibrate.py`). The plan gives it discovery, compatibility checks,
 allowed experiments, resource limits, measurements, verdicts, application
 and rollback. Reuse the lab; do not build a second benchmark suite.
 The same recorded inputs and policy version must give the same decision
@@ -8288,20 +8288,19 @@ commands through a profile. Three entry points:
 
 ### 14.2 C1. Replay two machines without touching either
 
-First commit: implement `python3 lab/calibrate.py replay <gate2.json>`
-from the repository root. Read `lab/gate2.py` for the verdict arithmetic,
-`lab/air.py` for the 60 Hz adaptation and §4.12, §4.14 and §4.19 for
-conditions. Extract pure comparison code shared with the gate. Keep the
-old commands, output formats and archived files intact. Do not import
-machine setup on the replay path. No models, server, Wayland, GPU, systemd
-or live hardware queries required.
+`python3 lab/calibrate.py replay <gate2.json>` from the repository root.
+`lab/gate2_policy.py` compares the phases for both `lab/gate2.py` and
+replay. `lab/air.py` scaled the FPS bars to 60 Hz before saving them;
+replay reads them as recorded. The old commands, output formats and
+archives stay intact. Replay imports no machine setup and needs no
+models, server, Wayland, GPU, systemd or live hardware queries.
 
-Recompute each cell from observations and the historical bars, **not**
-the stored pass flags. Emit stable JSON with input digest, policy version,
-model, desktop workload, route, phase, reference, measured speed share,
-worst FPS, applicable thresholds, decision and reasons. Compare with the
-stored verdict as a cross-check. Keep safety observations separate from
-the historical throughput/frame result.
+Replay recomputes each cell from observations and the historical bars,
+**not** the stored pass flags. The JSON reports the input digest, policy
+version, model, desktop workload, route, phase, reference, measured speed
+share, worst FPS, thresholds, decision and reasons. The stored verdict is
+a cross-check. Safety observations are separate from the historical
+throughput and frame result.
 
 | Input under `lab/results/` | Required historical result |
 |---|---|
@@ -8309,14 +8308,13 @@ the historical throughput/frame result.
 | `air/2026-12-10/gate2.json` | M1 Air, 60 Hz: 12/16; generation speed beside Chromium, not frames |
 | `air/gate2.json` | M1 Air, 60 Hz: 12/16; Gemma generation speed, not frames |
 
-Keep facts available only in the run notes in a cited companion record
-keyed by input digest, not a filename exception in the evaluator. Missing
-evidence is unknown, never zero or pass. Check a missing reference, an
-absent frame window, a changed stored verdict and a value exactly at a bar
-in memory. A historical pass is not a present-day recommendation. These
-runs do not establish optimal budgets, thread counts or offload boundaries.
-Stop here until replay agrees cell by cell. Document the command in
-`lab/README.md` when it exists.
+[`lab/gate2-notes.json`](lab/gate2-notes.json) ties the cited conditions
+and safety observations to the input digest, not the filename. Missing
+evidence is unknown, never zero or pass. `python3 lab/test_calibrate.py`
+checks agreement cell by cell and changes a reference, a frame window,
+a stored verdict and values at the bars in memory. A historical pass is
+not a present-day recommendation. These runs do not establish optimal
+budgets, thread counts or offload boundaries.
 
 ### 14.3 C2. Discover and plan offline
 
