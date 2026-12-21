@@ -1161,6 +1161,22 @@ selecting a digest. Never substitute a new case for W4's reviewer case.
 Adjudicate the questions separately: `question` means inspect, not pass.
 [Protocol](../DOSSIER.md#1614-mile-w5-when-to-ask-and-whether-a-repair-generalizes).
 
+#### MiLE-W6 conversational recovery and generalization (closed)
+
+`python3 -B -m unittest test_mile_w2 test_mile_w4 test_mile_w5 test_mile_w6`
+runs offline. `mile_w6_run.py SESSION BASELINE` requires fresh approval,
+W2 private admission and the original private W4 and W5 handoffs. Never
+import submitted code on the host. The W5 digest runs only in the box
+for Dolphin. Ark and KWin are new, in-memory simulations.
+
+Before revealing an owner reply, read the question and record the two
+choices in the order **Qwen4** spoke them, not the brief's order. Reject
+a guess or a question that cannot distinguish both alternatives. Keep the
+failed branches. Compare the direct requests separately. The histories
+under `results/.progress-work/SESSION/` retain the exact dialogue and
+evidence. Count model use by distinct call ID, not by summing fork times.
+[Protocol](../DOSSIER.md#1615-mile-w6-answer-the-question-the-model-actually-asked).
+
 ### Review an omp export
 
 `python3 omp.py /path/to/export.html` from `lab/` reads the selected branch
@@ -1805,6 +1821,7 @@ says where.
 | `results/wingsuit/mile-w3.json` | 12-21 | AC, desktop in use; nine upfront-snapshot cases and review against W2 C, ../DOSSIER.md §4.174 |
 | `results/wingsuit/mile-w4.json`, `mile-w4-audit.json` | 12-21 | AC, desktop in use; rejected proposal and nine Qwen4 goals with the reference controller, ../DOSSIER.md §4.175 |
 | `results/wingsuit/mile-w5.json`, `mile-w5-audit.json` | 12-21 | AC, desktop in use; six paired scope decisions, 91 repair checks and nine verified simulations with Qwen4's repaired controller, ../DOSSIER.md §4.176 |
+| `results/wingsuit/mile-w6.json`, `mile-w6-audit.json` | 12-21 | AC, desktop in use; 5/6 direct and 5/9 conversational outcomes verified. One premature window goal blocked all three dependent branches, ../DOSSIER.md §4.177 |
 | `results/run1/synthetic-compute-probe-only.json` | 17:21–17:25 | before es2gears was wired in |
 | `results/run1/infer-small.json` | 17:26–17:32 | es2gears restarted per phase, so FPS is biased low; CPU prompts 3000 chars |
 | `results/run1/synthetic-gears-started-under-load.json` | 17:35–17:39 | same bias |

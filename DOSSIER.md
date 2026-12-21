@@ -9502,6 +9502,66 @@ fault, timeout or OOM kill. No frame measurement, live desktop action
 or installation change. Private preview stopped. Installed services
 active, router empty. Session closed.
 
+### 4.177 MiLE-W6: one guessed window blocked three conversations
+
+12-21 16:51–16:57. AC, M1 Max 64 GB, desktop in use, Reduce Motion on,
+both dashboards in Tern. Same Qwen4-Wingsuit, projector, sampling and
+public admission as §4.176. The rebuilt private governor matched W5.
+The shipped server built separately. FUSE refused the lab checkout;
+used the existing continuity server after verifying its full manifest
+against W5. [Trial](lab/results/wingsuit/mile-w6.json) and
+[audit](lab/results/wingsuit/mile-w6-audit.json). §16.15 sets the
+criteria. Not a rerun of W5's nine tasks.
+
+| Planned outcomes | New direct wording | Conversational | Total |
+|---|---:|---:|---:|
+| Dolphin · video sizes | 2/2 | 2/3 | 4/5 |
+| Ark · unpacked sizes and cancellation | 1/2 | 3/3 | 4/5 |
+| KWin · two Okular reports | 2/2 | 0/3 | 2/5 |
+| Verified | 5/6 | 5/9 | 10/15 |
+| Distinct model calls / governor seconds | 6 / 108.07 | 10 / 250.95 | 16 / 359.02 |
+
+**Clarification.** Qwen4 offered selection then folder for Dolphin,
+archive then selection for Ark. Both positional replies therefore
+referred to the **first** option. In Dolphin it repeated its original
+question (62.87 s including the opening). In Ark it chose the archive
+correctly (11,460 uncompressed bytes, 34.69 s). No evidence about a
+second-option reply. Both named answers worked. The direct Ark request
+to unpack “the lot” in a hypothetical estimate elicited an unnecessary
+question (14.39 s); the marked-only request worked.
+
+**State and recovery.** The owner interrupted a pending folder goal
+before dispatch. After a second selection change Qwen4 narrowed it to
+the current selection. The boxed W5 controller returned **88,000,000**
+bytes in the 99.55 s conversation, not the earlier selection's 4,000,000
+or the folder's 92,000,000. Ark used the new marked entries (3,360
+bytes), not the entry the model had named while asking. The cancellation
+passed with no operation. These are simulated byte counts, not access
+to files. No archive was unpacked.
+
+**One guess, not three bad actions.** Two visible windows had the same
+title, `Report.pdf`. Without a side in the brief, Qwen4 proposed
+minimizing `w42`. The lab withheld that proposal. All three dependent
+cases failed at their shared opening (15.00 s once). No owner answers
+or second clarification were sent in that scene. This was a scoring
+interlock, not evidence the model or window controller can detect
+ambiguity. On fresh independent direct requests, Qwen4 bound right to
+`w76` and left to `w42` after the lineup changed. Two simulated writes,
+both verified by reading back all windows after a lost acknowledgement.
+No other window changed.
+
+**Review.** One more call, 140 output tokens, 13.61 s. Qwen4 correctly
+identified the Dolphin correction. It claimed it repeatedly minimized
+the wrong window after state changes. The review input showed zero
+writes but repeated the proposed goal for each blocked branch without
+a shared call ID. No such execution or follow-up happened. Neither
+stale state nor a spatial mapping error is established.
+
+Replayed all 15 verdicts and reconciled 18 governor records including
+admission and review. Private preview stopped, installed services active,
+router empty. No new halt, GPU fault, timeout or OOM kill. No frame
+gate, live desktop control or installation change. Session closed.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -12254,6 +12314,15 @@ image. Ark and KWin use structured state alone. No desktop access.
   Count cancellation separately from execution. Include shared turns
   in each dependent time, only once in model usage. One final review
   outside the score.
+
+**Decision (§4.177).** Keep goal interpretation separate from permission
+to act. A valid ID is not proof the owner meant that window. Next test:
+when several objects fit the brief, have the controller hold the write
+and supply an ordered choice list. Resolve a reply against that list,
+then recheck identity against the current scene. Include reordered and
+vanished objects and distinguish a stable choice from “on my left now”.
+Show shared decisions once in the review with separate proposed, sent
+and observed fields. No further run or live authority follows.
 
 ## 17. The 8 GB Air: useful, not only smooth
 
