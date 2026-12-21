@@ -8357,6 +8357,67 @@ Raw maps and call chains stay private. Both workers absent at handback
 counter unchanged. No new GPU halt, timeout, suspend or OOM on the
 private trial. Session closed.
 
+### 4.159 The 20.8 ms gap starts at the first KWin readiness check
+12-21 01:29 / 01:32 local. `lab/results/work/dcp-1221/`. M1 Max,
+7.3.4-dpalt8, KWin 6.8.4, eDP-1 3024×1890 at 120 Hz, VRR unavailable
+to KWin. Battery, Tern dashboard, gears, scrolling Chrome and the same
+Wayland client as §4.158. **No inference**; installed governor unchanged
+and empty. Last 42 / 27 s of the foreground condition: Chrome 0.08 / 0.08
+cores, 5.3 / 5.4% late, GPU 509.5 / 456.2 MHz while on, 2.15 / 1.93 W.
+No new GPU halt, OOM or suspend. No restart or change to KWin or the kernel.
+
+**What is timestamped.** In the local kernel tree, `drivers/gpu/drm/apple/`:
+`parser.c:525` marks the internal 120 Hz mode before subtracting the
+notch; `iomfb_template.c:1249,1400` uses nonzero swap timestamps to drive
+that mode. This is not KWin enabling adaptive sync. `iomfb_swap_submit`
+is just before the firmware call (1183); `swap_start` is set later in
+its response (1162). The completion handler samples `ktime_get()` just
+before `iomfb_swap_complete` (122–126). `dcp.c:106–128` reports that
+time less 0–1 ms depending on elapsed time from `swap_start`, truncated
+to µs, sequence zero. Not an independent scanout sensor.
+[KWin's DRM event](https://github.com/KDE/kwin/blob/v6.8.4/src/backends/drm/drm_gpu.cpp#L608-L619)
+passes through [the commit](https://github.com/KDE/kwin/blob/v6.8.4/src/backends/drm/drm_commit.cpp#L225-L245)
+to [Wayland feedback](https://github.com/KDE/kwin/blob/v6.8.4/src/wayland/presentationtime.cpp#L67-L98).
+
+**Cross-check.** 45 s of monotonic DCP events, then 30 s adding only
+the eDP-1 thread's atomic ioctl entry, clock sleep and poll returns.
+In each capture one DCP, consecutive swap IDs. For each completion
+require a unique hardware feedback stamp in the preceding 1.1 ms
+(1 ms correction plus trace allowance), received after the tracepoint,
+and consecutive presentations. All 4,762 / 3,148 matched. Across
+complete pairs, both clocks agree on every gap above 12.5 ms:
+425/4,761 and 301/3,147. First capture median DCP gap 20.836 ms late,
+8.333 otherwise. No missing completion or fabricated extra period.
+
+| Second capture, medians in ms | Other (2,846) | Late (301) |
+|---|---:|---:|
+| Previous DCP completion to first panel sleep return | 5.276 | 5.278 |
+| Previous completion to atomic ioctl entry | 5.280 | 13.620 |
+| Ioctl entry to DCP submit | 0.172 | 0.170 |
+| DCP submit to completion callback | 2.882 | 7.044 |
+| Completion gap | 8.333 | 20.834 |
+| Wayland presentation gap | 8.333 | 20.834 |
+
+**301/301** late: first `ppoll` returned zero, another sleep ended
+8.333 ms later, then a positive poll and the commit. **2,846/2,846**
+others: first poll positive, no second sleep before commit. Subsequent
+polls can return zero even on time. All 301 client updates had left the
+socket by the first wake, 296 had their callback already. The gap
+includes **one extra refresh before submission and another ~4.16 ms
+after submission**. The latter is callback timing, not a measured
+firmware execution cost or proof the physical panel switched to 48 Hz.
+
+[INFERENCE] Consistent with KWin's [fixed-refresh deferral](https://github.com/KDE/kwin/blob/v6.8.4/src/backends/drm/drm_commit_thread.cpp#L80-L100)
+when a [commit isn't ready](https://github.com/KDE/kwin/blob/v6.8.4/src/backends/drm/drm_commit.cpp#L330-L334).
+[Framebuffer readability](https://github.com/KDE/kwin/blob/v6.8.4/src/backends/drm/drm_buffer.cpp#L93-L105)
+checks a sync file or DMA-BUF via a [nonblocking poll](https://github.com/KDE/kwin/blob/v6.8.4/src/utils/filedescriptor.cpp#L117-L125).
+Poll returns alone don't identify the FD, buffer, producer or time it
+became ready. No KWin performance CSV or actual target deadline here.
+Next distinguish a just-late render fence from an intentionally later
+target by observing the first failed check, fence signal and target
+on one commit. Don't tune inference pacing or reduce the commit margin
+from these data. The separate high-CPU windows of §4.157 remain open.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
