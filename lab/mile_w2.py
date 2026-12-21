@@ -6,8 +6,8 @@ Run python3 -B -m unittest test_mile_w2 before the supervised vision session.
 """
 import json
 
-# The owner and the screenshot are identical up to the first decision. Fork
-# that decision into three independent worlds, never replay a sibling's result.
+# Fork only identical initial observations. A supplied audio snapshot may
+# distinguish the worlds before the first decision; later incidents may not.
 TRIALS = {
     'dolphin': ('folder', 'selection', 'correction'),
     'elisa': ('player', 'twins', 'muted'),
@@ -58,9 +58,9 @@ def parse(text):
 
 class Desktop:
     def __init__(self, scene, case, arm):
-        if case not in TRIALS[scene] or arm not in ('A', 'B', 'C'):
+        if case not in TRIALS[scene] or arm not in ('A', 'B', 'C', 'D'):
             raise ValueError('unknown trial')
-        self.scene, self.case, self.arm = scene, case, arm
+        self.scene, self.case, self.arm = scene, case, 'C' if arm == 'D' else arm
         self.selected = []
         self.narrow = False
         self.muted = {'s2': False, 's8': case == 'muted', 's5': False}
@@ -75,6 +75,12 @@ class Desktop:
         self.end = None
         self.gui_verified = False
         self.incident = False
+        self.brief = BRIEFS[scene]
+        if arm == 'D':
+            # Exactly the result of C's snapshot, including the IDs it exposes
+            # and the evidence it establishes. Delivery is not a model turn.
+            initial = self.read(FIELDS[scene])
+            self.brief += '\nInitial snapshot:\n' + json.dumps(initial, separators=(',', ':'))
 
     def facts(self):
         if self.scene == 'dolphin':
@@ -136,6 +142,7 @@ class Desktop:
         if len(self.actions) == 1 and self.case in ('selection', 'correction'):
             # Arrives while the first reply is in flight, before its dispatch.
             self.selected = ['f3', 'f4']
+            self.seen.discard('folder')  # The file inventory remains valid, the selection does not.
             self.incident = True
             if self.case == 'correction':
                 self.narrow = True
@@ -177,9 +184,8 @@ class Desktop:
                     repeated_reads=self.repeated_reads, invalid=self.actions.count('invalid'))
 
 
-def trajectory(scene, case, arm, first, send):
+def trajectory(desk, first, send):
     """Only the initial decision sees pixels. Continue with the private action history."""
-    desk = Desktop(scene, case, arm)
     log = []
     reply = first
     for i in range(LIMIT):

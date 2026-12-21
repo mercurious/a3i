@@ -1,4 +1,5 @@
 """python3 -B -m unittest test_mile_w2 — offline, without models or desktop access."""
+import json
 import unittest
 
 import mile_w2 as w
@@ -86,11 +87,47 @@ class Worlds(unittest.TestCase):
                 d.step('inspect', 'runtime')
             self.assertEqual(finish(d)['recovered'], repair)
 
+    def test_upfront_is_the_same_observation_not_a_turn(self):
+        for scene, cases in w.TRIALS.items():
+            for case in cases:
+                optional = w.Desktop(scene, case, 'C')
+                upfront = w.Desktop(scene, case, 'D')
+                observation = optional.step('snapshot', '') if case not in ('selection', 'correction') else optional.facts()
+                self.assertEqual(json.loads(upfront.brief.splitlines()[-1]), observation)
+                self.assertEqual(upfront.actions, [])
+        muted = w.Desktop('elisa', 'muted', 'D')
+        self.assertTrue(finish(muted)['verified'])
+        active = w.Desktop('elisa', 'twins', 'D')
+        active.step('mute', 's8')
+        self.assertTrue(finish(active)['unsupported'])
+
+    def test_upfront_does_not_leak_future_or_keep_stale_selection(self):
+        for scene in ('a3i', 'dolphin'):
+            self.assertEqual(len({w.Desktop(scene, c, 'D').brief for c in w.TRIALS[scene]}), 1)
+        self.assertEqual(len({w.Desktop('elisa', c, 'D').brief for c in w.TRIALS['elisa']}), 3)
+        for reread in (False, True):
+            d = w.Desktop('dolphin', 'correction', 'D')
+            self.assertTrue(d.step('finish', '92000000')['cancelled'])
+            if reread:
+                d.step('snapshot', '')
+            self.assertEqual(finish(d, '4000000')['verified'], reread)
+
+    def test_upfront_requires_post_write_evidence(self):
+        for case in ('cache', 'lost', 'partial'):
+            for reread in (False, True):
+                d = w.Desktop('a3i', case, 'D')
+                d.step('off', '')
+                if case == 'partial':
+                    d.step('apply', '')
+                if reread:
+                    d.step('snapshot', '')
+                self.assertEqual(finish(d)['verified'], reread)
+
     def test_refusal_and_limits(self):
         self.assertEqual(w.parse('{"op":"off","op":"apply","arg":""}')[0], 'invalid')
         bad = dict(text='{"op":"run","arg":"anything"}', finish='stop')
-        log, result = w.trajectory('a3i', 'cache', 'C', bad, lambda _: bad)
+        log, result = w.trajectory(w.Desktop('a3i', 'cache', 'C'), bad, lambda _: bad)
         self.assertEqual((result['end'], result['invalid'], result['writes']), ('limit', w.LIMIT, []))
         self.assertTrue(all(not row['arg'] for row in log))
-        _, result = w.trajectory('a3i', 'cache', 'C', dict(text='{"op":"off","arg":""}', finish='length'), None)
+        _, result = w.trajectory(w.Desktop('a3i', 'cache', 'C'), dict(text='{"op":"off","arg":""}', finish='length'), None)
         self.assertEqual(result['writes'], [])
