@@ -12624,6 +12624,39 @@ to compute its index. Keep the original owner phrasing, check both
 cold and with history and count false cancellations separately. No
 further run or live authority follows.
 
+### 16.18 MiLE-W9: asking for a relationship instead of an index
+
+Pin §4.180 by receipt, message and source hashes. Keep all 30 planned
+decisions, including all seven misses. Replay W8 offline, not as a new
+inference arm. Keep the same owner messages, observations, forks,
+sampling, turn cap, controller and independent checks. Alternate which
+new format goes first. Each has its own real reply history: exact
+matching of the owner messages does not mean identical earlier answers.
+
+- **INDEX**: select a list and an integer position. **REL**: select a
+  list, an anchor and a relation (at, immediately before or immediately
+  after). Both can ask or cancel. Both can name a frozen list, the latest
+  offer or a current screen position. No worked examples. The added
+  `latest` alias and response grammar mean INDEX versus W8 changes more
+  than punctuation.
+- REL can use an ordinal, last, the unique middle, either of two middle
+  choices or the most recent resolved preview on that list. The last
+  of these is actual controller state, never the expected choice. Check
+  that the anchor exists before applying an offset. No rounding,
+  wrapping, current substitute or conversion of malformed output to a
+  model question.
+- Reduce both to W8's list and index before judging the reference and
+  dispatching. Keep intent, outcomes and full paths separate. Unreached
+  fresh-list replies fail, not extra calls. Count false cancellations,
+  missed operations and wrong effects independently. Review once.
+- Main contrast: eight predecessor requests (fourth preview, cold and
+  long predecessor of the middle, predecessor of an earlier choice,
+  each at two widths). Count actual use of `before` as well as correct
+  results. Prefer REL in the lab only if it beats INDEX on these,
+  preserves at least as many total outcomes and incurs no wrong writes
+  or additional false cancellations. One observation per condition;
+  report losses and time separately.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates
