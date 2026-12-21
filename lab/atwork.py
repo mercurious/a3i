@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """One private case. python3 atwork.py SESSION LABEL qwen4|flint witness|devops|coding|creative [--build NAME]
+                    python3 atwork.py SESSION LABEL gemma witness|devops|coding --arm A|B   (the 8 GB Air, §17.3 L6)
 
 Read DOSSIER §15 first. Require the observed check for each model, and the
 browser controls for creative. A timed-out or stopped label is not reusable.
@@ -34,6 +35,13 @@ import workspace
 LAB = workbox.LAB
 PI = Path.home() / '.pi/agent'
 THINKING = {'qwen4':'Thinking off', 'flint':'Template controlled · no off switch'}
+AIR_THINKING = {'A':'Server default · template thinking on', 'B':'Thinking off'}
+
+
+def thinking(key, arm=None):
+    return AIR_THINKING[arm] if key in workplan.AIR else THINKING[key]
+
+
 SCENE_SYSTEM = (' The workspace starts empty. You have 30 minutes including browser checks. '
                 'Use write to create your scene, then scene-check directly after the files are written. '
                 'It handles serving, opening and exercising the page outside your box. You have no shell '
@@ -44,21 +52,26 @@ SCENE_WITNESS = ('Call scene-check exactly once on the current files. Do not rea
 
 def setup(g, key, mode, brief, work, sockets):
     """Adapt pi-box without copying a host catalog, history, settings or login."""
-    model = 'llama.cpp/' + workplan.MODELS[key]
+    model = 'llama.cpp/' + workplan.NAMES[key]
+    air = workplan.AIR_ARMS[g.t.meta['arm']] if key in workplan.AIR else None
     setup = g.t.root / 'setup'
     setup.mkdir()
     version = (PI/'install/current-version').read_text().strip()
     if not re.fullmatch(r'\d+\.\d+\.\d+',version):
         raise ValueError('invalid managed Pi version')
     release = PI / 'install/releases' / version
-    config = dict(enabledModels=[model], compaction=workplan.COMPACTION, shellPath='/opt/lab/pi-bash',
-                  retry=dict(enabled=False,provider=dict(maxRetries=0)), httpIdleTimeoutMs=300000)
+    config = dict(enabledModels=[model], compaction=workplan.AIR_COMPACTION if air else workplan.COMPACTION,
+                  shellPath='/opt/lab/pi-bash', retry=dict(enabled=False,provider=dict(maxRetries=0)), httpIdleTimeoutMs=300000)
     compat = dict(supportsReasoningEffort=False, requiresThinkingAsText=False, supportsStore=False,
                   maxTokensField='max_tokens', supportsUsageInStreaming=True)
-    if key=='qwen4':
+    # Arm A as a new Pi installation registers Gemma (reasoning false: Pi sends nothing about
+    # thinking); arm B lets --thinking off reach the template.
+    reasoning = key=='qwen4' or bool(air) and air['thinking'] is False
+    if reasoning:
         compat.update(thinkingFormat='qwen-chat-template')
-    entry = dict(id=workplan.MODELS[key], reasoning=key=='qwen4', compat=compat, contextWindow=65536,
-                 maxTokens=16384, input=['text'], samplingParams=workplan.SAMPLER)
+    entry = dict(id=workplan.NAMES[key], reasoning=reasoning, compat=compat,
+                 contextWindow=workplan.AIR_CTX if air else 65536, maxTokens=workplan.AIR_MAX_TOKENS if air else 16384,
+                 input=['text'], samplingParams=workplan.SAMPLER)
     # A literal local marker, never a credential. No headers cross the filter.
     provider = dict(baseUrl=workbridge.IN_BOX+'/v1', api='openai-completions', apiKey='local', models=[entry])
     workguard.save(setup/'settings.json',config)
@@ -67,11 +80,14 @@ def setup(g, key, mode, brief, work, sockets):
     system = workplan.SYSTEM + (SCENE_SYSTEM if focused and mode=='creative' else '')
     (setup/'system').write_text(system)
     (setup/'brief').write_text(brief)
-    g.data.update(pi=version, agent=config, compatibility=entry, provider=model, thinking=THINKING[key],
+    g.data.update(pi=version, agent=config, compatibility=entry, provider=model, thinking=thinking(key, g.t.meta.get('arm')),
                   sampler=workplan.SAMPLER, shell_timeout_s=90, workspace_limit=workspace.MAX_BUNDLE,
                   system_sha256=workbridge.digest(system), brief_sha256=workbridge.digest(brief), launcher=run.sha256(LAB/'pi-box'))
-    allowed = workplan.TOOLS.split(',')
+    allowed = (air['tools'] if air else workplan.TOOLS).split(',')
     argv = workbox.base('a3i-pi', runtime=workruntime.mounts() if focused else None)
+    if air and air['profile']:
+        argv += ['--ro-bind',str(LAB/air['profile']),'/opt/lab/'+air['profile']]
+        g.data['tool_profile']=run.sha256(LAB/air['profile'])
     if focused:
         allowed = ['read','edit','write','scene-check']
         argv += ['--ro-bind',str(LAB/'scene-check.ts'),'/opt/lab/scene-check.ts']
@@ -120,7 +136,7 @@ class Events:
         t = self.t
         if line.startswith(b'ISOLATED '):
             report = json.loads(line[9:])
-            if (report['model']!=workplan.MODELS[self.key] or report['network']==os.readlink('/proc/self/ns/net')
+            if (report['model']!=workplan.NAMES[self.key] or report['network']==os.readlink('/proc/self/ns/net')
                     or report['pids']==os.readlink('/proc/self/ns/pid')):
                 raise RuntimeError('box identity mismatch')
             self.g.data['isolation'] = report
@@ -169,7 +185,7 @@ class Events:
                 t.emit(channel,part['delta'],block=block)
         elif kind=='message_end' and e['message']['role']=='assistant':
             msg=e['message']
-            if msg.get('model')!=workplan.MODELS[self.key] or msg.get('provider')!='llama.cpp':
+            if msg.get('model')!=workplan.NAMES[self.key] or msg.get('provider')!='llama.cpp':
                 raise RuntimeError('Pi reported an unexpected provider or model')
             self.answer=text_of(msg['content'])
             record=dict(turn=t.turn,at=t.elapsed(),stop=msg['stopReason'],usage=msg.get('usage'),
@@ -398,6 +414,7 @@ def restore_browser(g,work,brief):
 def trial(g,key,mode,root):
     t=g.t
     nonce=''
+    proof=key+('-'+t.meta['arm'] if key in workplan.AIR else '')  # the Air proves tools per arm
     work=t.root/'work'
     if not t.meta.get('previous'):
         work.mkdir(mode=0o700)
@@ -417,7 +434,7 @@ def trial(g,key,mode,root):
                    'After all three real calls, reply with the word in that file followed by the sum '
                    'of the two numbers in the file. Return only those two items.')
     else:
-        ready=json.loads((t.root.parent/(key+'-witness.json')).read_text())
+        ready=json.loads((t.root.parent/(proof+'-witness.json')).read_text())
         if not ready['pass']:
             raise RuntimeError('prove executable tools before timing')
         if mode=='creative':
@@ -445,7 +462,7 @@ def trial(g,key,mode,root):
     g.data['mode']=mode
     with g.worker(key,root) as pid:
         if not t.meta.get('previous'):
-            t.note(f"{t.id}: {key}, {mode}, {THINKING[key]}. Fresh box, no prior conversation or saved slot. Time starts when Pi gets its brief.")
+            t.note(f"{t.id}: {key}, {mode}, {thinking(key, t.meta.get('arm'))}. Fresh box, no prior conversation or saved slot. Time starts when Pi gets its brief.")
         with tempfile.TemporaryDirectory(dir=os.environ['XDG_RUNTIME_DIR'],prefix='a3i-pi-') as tmp:
             sockets=Path(tmp)
             argv=setup(g,key,mode,brief,work,sockets)
@@ -480,7 +497,7 @@ def trial(g,key,mode,root):
                     workguard.save(t.root.parent/(key+'-history-wire.json'),
                                    dict(label=t.id,extension=g.data['history_extension'],arm=t.meta['arm']))
                 else:
-                    workguard.save(t.root.parent/(key+'-witness.json'),dict(result,label=t.id))
+                    workguard.save(t.root.parent/(proof+'-witness.json'),dict(result,label=t.id))
             t.update(action='Draining private clients')
 
 
@@ -488,8 +505,9 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('session')
     parser.add_argument('label')
-    parser.add_argument('key',choices=workplan.MODELS)
+    parser.add_argument('key',choices=workplan.NAMES)
     parser.add_argument('mode',choices=workplan.LIMIT)
+    parser.add_argument('--arm',choices=workplan.AIR_ARMS,help='the Air (gemma): A as installed, B with head, tool profile, thinking off')
     parser.add_argument('--build')
     parser.add_argument('--balanced',action='store_true')
     parser.add_argument('--proposals',type=int,choices=(2,3),default=0,help='checked Qwen4 verification pool')
@@ -507,6 +525,18 @@ def main():
         parser.error('the shipped control must be unmodified')
     if args.focused and (args.mode not in ('creative','witness') or not args.build):
         parser.error('focused is only for the candidate creative revisit and its tool check')
+    if (args.key in workplan.AIR) != bool(args.arm):
+        parser.error('--arm is for the Air model, and the Air model needs one')
+    if args.key in workplan.AIR:
+        if (args.mode not in workplan.AIR_LIMIT or args.build or args.balanced or args.proposals or args.focused
+                or args.continue_browser or args.command_history):
+            parser.error('the Air runs witness, devops and coding on its installed build only')
+        import airwork  # sets run, gate1 and gate2 for the Air: never on the Max's path
+        with airwork.action(args.session,args.label,mode=args.mode,key=args.key,model=workplan.NAMES[args.key],
+                            arm=args.arm,thinking=thinking(args.key,args.arm),focused=False,
+                            limit=workplan.AIR_LIMIT[args.mode]) as g:
+            trial(g,args.key,args.mode,None)
+        sys.exit(0 if g.data['state']=='passed' else 1)
     root=LAB.parent/'deps/work'/witness.identifier(args.build) if args.build else svc.SHIPPED
     with workguard.action(args.session,args.label,mode=args.mode,key=args.key,model=workplan.MODELS[args.key],
                           focused=args.focused,balanced=args.balanced,thinking=THINKING[args.key],build=args.build,

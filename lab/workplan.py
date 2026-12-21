@@ -16,6 +16,30 @@ TRIALS = [('devops', 'qwen4'), ('devops', 'flint'), ('coding', 'flint'),
 TOOLS = 'read,bash,edit,write'
 COMPACTION = dict(enabled=True, reserveTokens=16384, keepRecentTokens=20000)
 SAMPLER = dict(temperature=0, seed=42)
+
+# The 8 GB Air (§17.3 L6). Its own keys, so the Max's above stay as they ran. The router names a
+# model by its file. A window of 32,768 as installed under 12 GB (§4.171); Pi compacts when a
+# request passes 32,768 - 8,192 and keeps the last 8,192 tokens, so the summary request (older
+# messages, at most about 16,400, and a reply) and the request after it both fit the window.
+AIR = {'gemma': 'gemma-4-E4B_q4_0-it'}
+NAMES = {**MODELS, **AIR}
+AIR_CTX = 32768
+AIR_MAX_TOKENS = 8192
+AIR_COMPACTION = dict(enabled=True, reserveTokens=8192, keepRecentTokens=8192)
+AIR_LIMIT = {'witness': 600, 'devops': 1800, 'coding': 1800}  # §17.2: verified inside 30 minutes
+# A: the installed setup and Pi as a new installation registers Gemma (reasoning false, nothing
+# sent about thinking: the server's default, which turns the template's thinking on).
+# B: A, Gemma's assistant head in the router's preset (L2, §4.169), the tool profile of
+# air-tools.ts (reads capped, no write: edits as hunks) and thinking off.
+ASSISTANT = 'mtp-gemma-4-E4B-it-Q4_0.gguf'
+ASSISTANT_SHA256 = 'd19a11e4fd5019967d9296f77f4d3e139c8903909f70c3a9cf009c9af4b9b88d'
+AIR_ARMS = {
+    'A': dict(tools=TOOLS, thinking=None, head=False, profile=None),
+    'B': dict(tools='read,bash,edit', thinking=False, head=True, profile='air-tools.ts'),
+}
+HEAD = 'spec-type = draft-mtp\nspec-draft-n-max = 3\nspec-draft-model = {}\n'
+
+
 SYSTEM = ('You are an autonomous local agent in an offline Linux sandbox. Use the provided tools to do the '
           'work yourself, not just describe it. Your workspace is /work. Do not access anything outside the '
           'task, install packages or escalate privileges. Verify the exact delivered files. Report genuine '

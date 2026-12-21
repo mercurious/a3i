@@ -55,14 +55,24 @@ def history(messages):
     return out
 
 
-def body_for(key, data):
-    if (not isinstance(data, dict) or data.get('model') != workplan.MODELS[key]
+def body_for(key, data, arm=None):
+    if (not isinstance(data, dict) or data.get('model') != workplan.NAMES[key]
             or data.get('stream') is not True or not isinstance(data.get('tools', []), list)):
         raise ValueError('expected a streamed request to the selected model')
     out = dict(model=data['model'], messages=history(data.get('messages')), stream=True,
-               stream_options=dict(include_usage=True), cache_prompt=True, max_tokens=16384, **workplan.SAMPLER)
+               stream_options=dict(include_usage=True), cache_prompt=True,
+               max_tokens=workplan.AIR_MAX_TOKENS if key in workplan.AIR else 16384, **workplan.SAMPLER)
     if data.get('tools'):
         out['tools'] = data['tools']
+    if key in workplan.AIR:
+        # Arm A sends nothing about thinking, as Pi does for Gemma as installed; arm B turns it off.
+        thinking = workplan.AIR_ARMS[arm]['thinking']
+        options = data.get('chat_template_kwargs')
+        if thinking is None and options is not None or thinking is not None and (
+                not isinstance(options, dict) or options.get('enable_thinking') is not thinking):
+            raise ValueError(f'Pi did not send arm {arm} thinking')
+        if thinking is not None:
+            out['chat_template_kwargs'] = dict(enable_thinking=thinking)
     if key == 'qwen4':
         options = data.get('chat_template_kwargs', {})
         if options.get('enable_thinking') is not False:
@@ -76,9 +86,11 @@ def props_path(name):
 
 
 def template(key):
-    name = workplan.MODELS[key]
+    name = workplan.NAMES[key]
     props = run.http_json(svc.GOV + props_path(name), timeout=10)
     src = props['chat_template']
+    if key == 'gemma' and not all(x in src for x in ('enable_thinking', '<|tool_call>', '<|tool_response>')):
+        raise RuntimeError('unexpected Gemma chat template')
     if key == 'qwen4' and not all(x in src for x in ('enable_thinking', "'off'", '<tool_call>')):
         raise RuntimeError('unexpected Qwen4 chat template')
     if key == 'flint' and not all(x in src for x in ('reasoning_content', '<arg_key>', '<|observation|>')):
@@ -90,6 +102,8 @@ def template(key):
         raise RuntimeError('Qwen4 thinking is not off in the rendered prompt')
     if key == 'flint' and (prompts[0] != prompts[1] or 'enable_thinking' in src):
         raise RuntimeError('Flint thinking control changed; inspect rendered prompts')
+    if key == 'gemma' and ('<|think|>' in prompts[0] or '<|think|>' not in prompts[1]):
+        raise RuntimeError('Gemma thinking switch not in the rendered prompt')
     return dict(sha256=digest(src), switch=prompts[0]!=prompts[1], prompts=prompts,
                 caps=props.get('chat_template_caps'), sampler=props.get('default_generation_settings', {}).get('params', {}).get('samplers'))
 
@@ -126,7 +140,7 @@ class Filter(http.server.BaseHTTPRequestHandler):
             data = run.http_json(svc.GOV + self.path, timeout=8)
             if self.path == '/models':
                 item, = [m for m in data['data'] if m['id'] == b.name and m['status']['value'] == 'loaded']
-                data = {'data':[dict(id=item['id'], status=dict(value='loaded'), meta=dict(n_ctx=bench.CTX))]}
+                data = {'data':[dict(id=item['id'], status=dict(value='loaded'), meta=dict(n_ctx=workplan.AIR_CTX if b.key in workplan.AIR else bench.CTX))]}
             else:
                 data = {k:data[k] for k in ('chat_template', 'chat_template_caps') if k in data}
                 if digest(data['chat_template']) != b.g.data['template']['sha256']:
@@ -151,7 +165,7 @@ class Filter(http.server.BaseHTTPRequestHandler):
             if not isinstance(data, dict) or data.get('model') != b.name:
                 self.deny()
                 return
-            body = body_for(b.key, data)
+            body = body_for(b.key, data, b.g.t.meta.get('arm'))
         except (TypeError, ValueError, AttributeError, RecursionError) as e:
             b.error = e
             self.reply(400, {'error':{'message':'invalid private request'}})
@@ -178,7 +192,7 @@ class Bridge:
     def __init__(self, guard, key):
         self.g = guard
         self.key = key
-        self.name = workplan.MODELS[key]
+        self.name = workplan.NAMES[key]
         self.lock = threading.Lock()
         self.error = self.upstream = None
         self.streaming = self.closing = False
