@@ -8556,6 +8556,77 @@ seconds exclude load and manual review. Output tokens include reasoning.
   governor instance and request counter unchanged, router empty at close.
   No additional GPU halt or timeout. No further trials authorized.
 
+### 4.163 MiLE-3: two local models in a tool loop
+
+12-21 12:56–13:41, `lab/results/work/mile3-live/`, closed. One frozen
+plan (§16.6), matching initial message hashes per task before transport.
+**No Qwen4 arm passed the complete frozen checks.** No matched successes
+for a cost-per-solve comparison. All three arms took the same number of
+calls on each task. The feature hit the eight-call ceiling; this cannot
+rule out a difference in calls to finish. Preserve the automatic scores
+and distinguish a report layout mismatch from wrong work.
+
+M1 Max 64 GB on AC, Tern dashboards, animated panel, Chrome scroll and
+gears. Foreground only: 117.39 / 120.00 FPS, 0.6% late, 1.01 other
+cores. Shards verified, forced marker and arithmetic passed. Qwen4
+hybrid, 512 floor, LOW. A omitted the limit, B 256, C 1,024. Totals
+include rejected actions. Input is new / reused, output includes reasoning,
+reasoning measured in bytes. Seconds from brief through automatic checks
+excluding load and manual review, W mean system power during work.
+Late is the highest observed Chrome late percentage on a read; * one
+read missing. No missing window counted as zero.
+
+| Task, in order | Other cores | Calls | Input | Output | Reasoning B | Checked s | W | Worst FPS | Late % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Gallery B | 1.28 | 2 | 1445 / 247 | 1783 | 733 | 130.40 | 67.76 | 110.38 | 8.9 |
+| Gallery C | 1.27 | 2 | 1445 / 247 | 2578 | 3548 | 178.78 | 67.96 | 108.69 | 6.8 |
+| Gallery A | 1.22 | 2 | 1445 / 247 | 5258 | 13164 | 351.86 | 67.95 | 111.00 | 7.7 |
+| Repair C | 1.21 | 5 | 1145 / 2779 | 1817 | 3757 | 147.22 | 64.48 | 117.08 | 3.3 |
+| Repair A | 1.17 | 5 | 1145 / 2779 | 1817 | 3757 | 146.58 | 64.65 | 116.98 | 3.6* |
+| Repair B | 1.20 | 5 | 1145 / 2779 | 1244 | 1968 | 111.00 | 61.19 | 117.76 | 1.3* |
+| Feature A | 1.17 | 8 | 2296 / 6683 | 7494 | 23299 | 543.85 | 66.48 | 113.84 | 5.0* |
+| Feature B | 1.23 | 8 | 2450 / 7875 | 2902 | 4118 | 254.10 | 61.66 | 118.16 | 1.5* |
+| Feature C | 1.20 | 8 | 2296 / 6683 | 4429 | 12117 | 336.43 | 63.60 | 117.13 | 3.7* |
+
+**Separate Strata contribution.** Qwen 3.8 Flash Next on Parsons D12,
+RTX 5080, through omp before the Asahi measurements. Provider-reported
+counts, not interchangeable with governor timings. No native model tools.
+The same controller performed the actions on both tracks.
+
+| Task | Calls | Input | Output | Frozen verdict |
+|---|---:|---:|---:|---|
+| Gallery | 3 | 3410 | 3944 | Failed report layout |
+| Repair | 5 | 6193 | 6786 | Passed |
+| Feature | 6 | 10184 | 4218 | Failed independent tests |
+
+- **Gallery:** Qwen4's first visible reply was identical across arms.
+  It requested a read and invented the returned files in the same turn.
+  The controller rejected it. No real traces reached Qwen4. B and C
+  reported invented frames; A hit the per-call limit. Strata read the
+  real files, recovered from a fenced reply and got all seven facts
+  right. It grouped five under `first_miss`; the checker required flat
+  keys without explicitly specifying that layout.
+- **Repair:** all four reproduced the failure, wrote byte-identical
+  source, retested and passed both suites. They advanced the baseline
+  only on accepted samples and correctly explained the west total,
+  24 instead of 14. All Qwen4 reports used `affected_id` instead of
+  `meter`. That was their only failed check. Strata used `meter`.
+- **Feature:** Qwen4 again invented a tool result on the first turn.
+  A/C had six invalid actions each, B five. A ended on length, C on
+  reproduction. B wrote on turn eight, unpacking a remainder as an ID
+  (`KeyError: 4`). None submitted a report. Strata recovered from a
+  premature write, passed public tests and explained the allocation
+  correctly, but a float weight raised `TypeError` instead of `ValueError`.
+- **Desktop:** all nine exceeded 1.1% late on at least one measured read;
+  only feature B reached 118 worst FPS. Installed router empty at close,
+  same governor instance and request counter, no additional halt or
+  timeout. No defaults changed.
+
+**Next question:** can enforcing one action at the generation boundary
+prevent invented tool results? Specify the report schema explicitly and
+score execution, factual content and format separately. No retrospective
+rescoring or further Asahi runs authorized.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
