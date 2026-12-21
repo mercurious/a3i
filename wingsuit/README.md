@@ -46,7 +46,7 @@ XDG_CONFIG_HOME="$T/test-config" "$T/app/llamatalk/models.sh" fetch --dir "$LLAM
 
 **“Open the selected folder”** in Dolphin is a separate confirmed double-click on a double-click desktop. Select one ordinary folder in the file list. Wingsuit checks its accessible name and English folder type, rejects links and multiple selections, and shows the double-click explicitly. Check the outline before confirming: the click goes to its centre. A changed caption and the matching destination in the same file list are required for a verified result. No automatic retry.
 
-Delegation needs the target application to expose its active window through desktop accessibility (AT-SPI). If it is off, enable accessibility in Plasma before trying **Hold to act**. This is a desktop-wide setting that lets other local accessibility clients inspect controls too. Wingsuit never turns it on automatically. Focus the target window first; a global hold shortcut lets you keep focus there.
+Delegation needs the target application to expose its active window through desktop accessibility (AT-SPI). Plasma has no switch for it: at-spi2-core 2.62 starts its bus with `IsEnabled` false. The installer asks whether to turn it on; `wingsuit/accessibility.sh on` does it later, now and at each login (a drop-in for `at-spi-dbus-bus.service`), `off` undoes it and `status` shows it. This is a desktop-wide setting that lets other local accessibility clients inspect controls too. Wingsuit itself never turns it on, and the installer does so only on an answer at the terminal, never with `-y` or `--auto`. Apps started before it was turned on may need a restart. Focus the target window first; a global hold shortcut lets you keep focus there.
 
 ## Supervised acceptance only
 

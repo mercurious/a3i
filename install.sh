@@ -841,6 +841,7 @@ if [ "$CHECK" = 1 ]; then
     if [ "$WINGSUIT" = 1 ]; then
         say "verify the Qwen4 shards, projector and four speech assets; build $DIR/deps/wingsuit"
         say "register Wingsuit with Plasma for global shortcuts"
+        say "ask whether to turn desktop accessibility on for Hold to act (wingsuit/accessibility.sh)"
     fi
     if [ "$AUTO_UPDATE" = 0 ]; then
         say "auto-update off: disable a3i-update.timer"
@@ -957,6 +958,16 @@ if [ "$WINGSUIT" != 0 ]; then
     model_info qwen4
     "$DIR/wingsuit/setup.sh" "$WINGSUIT" "${model_files[@]}"
     python3 -B "$DIR/wingsuit/register.py"
+    # Desktop-wide, so only on an answer given at the terminal: never with -y or --auto.
+    if [ "$WINGSUIT" = 1 ] && [ ! -f "$UNIT_DIR/at-spi-dbus-bus.service.d/a3i-wingsuit.conf" ]; then
+        say "Hold to act needs desktop accessibility (AT-SPI), which Plasma leaves off."
+        say "While it is on, any local accessibility client can read the controls of your windows."
+        if [ "$YES" = 0 ] && ask "Turn desktop accessibility on, now and at each login?"; then
+            "$DIR/wingsuit/accessibility.sh" on
+        else
+            say "accessibility left off; $DIR/wingsuit/accessibility.sh on turns it on later"
+        fi
+    fi
 fi
 
 # ---- the kernel argument --------------------------------------------------

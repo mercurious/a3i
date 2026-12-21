@@ -253,6 +253,25 @@ else
     say "no a3i panel widget installed"
 fi
 
+# ---- desktop accessibility (Wingsuit) -------------------------------------
+
+# Only the drop-in wingsuit/accessibility.sh writes; the running bus keeps its state
+# until it next starts.
+a11y_conf=$UNIT_DIR/at-spi-dbus-bus.service.d/a3i-wingsuit.conf
+if [ -f "$a11y_conf" ]; then
+    if ask "remove $a11y_conf (desktop accessibility on at each login, for Wingsuit)?"; then
+        rm -f "$a11y_conf"
+        rmdir "${a11y_conf%/*}" 2>/dev/null || true
+        systemctl --user daemon-reload 2>/dev/null || true
+        say "removed $a11y_conf"
+    elif [ "$CHECK" = 1 ]; then
+        say "would remove $a11y_conf"
+    else
+        say "desktop accessibility drop-in left in place"
+        left=1
+    fi
+fi
+
 # ---- harnesses ------------------------------------------------------------
 
 # A later login can add credentials to Pi's auth.json. Only remove a regular

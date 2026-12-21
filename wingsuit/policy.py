@@ -171,7 +171,8 @@ def _missing_window():
     except GLib.Error:
         return 'Desktop accessibility is unavailable'
     if not enabled:
-        return 'Desktop accessibility is off. Enable it in Plasma to use Hold to act.'
+        return ('Desktop accessibility is off. Run wingsuit/accessibility.sh on '
+                'in the a3i folder to use Hold to act.')
     return 'Focus the window you want to control, then hold to act again'
 
 

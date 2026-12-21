@@ -50,6 +50,7 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - Plasma can identify Wingsuit for the global Stop shortcut. **Share and control** keeps the consent panel visible and explains a refused request.
 - Wingsuit recognizes the default MacBook microphone on PipeWire while rejecting speaker monitors.
 - Wingsuit explains when desktop accessibility is off and can verify a tab selection that changes the same window’s title.
+- The installer asks whether to turn on desktop accessibility for Wingsuit’s Hold to act, which Plasma leaves off. `wingsuit/accessibility.sh on|off|status` changes it later; it lasts across logins.
 - Hold to act can identify Dolphin when a hidden application still reports itself as active.
 - “Switch to the Downloads tab” now distinguishes the tab from other controls named Downloads. Two matching tabs still stop the action.
 - Wingsuit reports a verified tab switch immediately instead of asking the model for another step.
