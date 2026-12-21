@@ -1215,6 +1215,16 @@ wins over missing evidence. State reports the frozen automated verdict,
 not later manual review. `python3 -B -m unittest test_mile_report` runs
 the regression and frozen suites offline.
 
+#### MiLE-6 acceptance gate (§16.9)
+
+The proposal starts from the MiLE-5 report at `b18d1f251e`. With a fresh
+session, both dashboards, isolated governor and passing `mile.py` baseline
+and probe, use `python3 mile6.py SESSION propose-b` then `review-d12`.
+`python3 mile6.py SESSION decide` compares both private artifacts offline
+and writes `results/work/SESSION/decision.json`. It does not install or
+execute a submission on the host. `selected_sha256` identifies the retained
+source. See [decision rules](../DOSSIER.md#169-mile-6-retain-the-verified-incumbent).
+
 ### Private Pi work (§15)
 
 The panel must show private model work too. `activity.py` follows each new

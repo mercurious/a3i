@@ -49,9 +49,11 @@ def fingerprint():
 
 # The harness prints the completion marker only after the suite returns.
 # A candidate exiting at import or an interrupted test is not a pass.
-REVIEW = '''import resource, runpy, sys
+LIMITS = '''import resource, runpy, sys
 for key, value in [('AS', 256<<20), ('NPROC', 1), ('CPU', 4), ('FSIZE', 65536), ('CORE', 0)]:
     resource.setrlimit(getattr(resource, 'RLIMIT_' + key), (value, value))
+'''
+REVIEW = LIMITS + '''
 runpy.run_path(sys.argv[1], run_name='__main__')
 print('suite complete')
 '''

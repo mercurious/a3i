@@ -11282,3 +11282,22 @@ automated checks separate from source review. Before adopting any code,
 inspect the changes, check both suites and reconcile the report with
 recorded trials, including failures. Do not run a submission on the host.
 No installed service changes.
+
+### 16.9 MiLE-6: retain the verified incumbent
+
+12-21. Freeze `lab/mile_report.py` from `b18d1f251e` as incumbent.
+Qwen4 B proposes a function identifying late, missing and surplus reads.
+Strata reviews the candidate against the contract without the author's
+account or hidden checks. One trial each, §16.7 limits. No rewrite after
+review. Require both trials to pass, including a public run by the reviewer.
+Source and report digests bind the evidence to the actual handoff.
+
+Decide outside the models. Run each source in an offline box. Require
+the old public and independent suites and exact five-field parity with
+the incumbent on all 23 tool trials of §4.163–§4.165, 47 boundary cases
+and a verified reviewer input. Score the new evidence separately against
+independent expected values. Require every case correct and a strict
+gain over the incumbent. Missing evidence, a tie, failed checks or a
+changed source retain the incumbent. Replay the §4.165 regression and
+an unchanged candidate first. A selection authorizes no automatic write:
+inspect source and check integration separately. No speed comparison.
