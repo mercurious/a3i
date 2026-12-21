@@ -138,6 +138,12 @@ brief, with the die at 89–98 °C and the GPU near 1,140 MHz.
 off and a capped tool profile for tool work. Harbor looped on an invalid
 command to the request limit; Relay handed off a syntax error.
 
+**Verified, one run each** (18:41–18:51, §4.175): the assistant head
+added to the installed setup, thinking on, writes 1.3–1.5 times as
+fast in Pi with no frame cost and 200–340 MiB more pinned, but its
+greedy answers part from the plain setup's: Relay passed in 267 s,
+Harbor set the wrong value. Not a recommended setting yet.
+
 Another file, quantization, loader revision or desktop invalidates these.
 
 A different driver, refresh, context, model or foreground breaks the comparison.
