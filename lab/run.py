@@ -233,13 +233,18 @@ class Power:
                 if time.monotonic() - shown >= 1:  # the SMC renews them about once a second
                     shown = time.monotonic()
                     progress.event("power", **watts)
-                    if len(self.gpu_samples) - told > 1:
-                        g = GpuStats.between([g for _, g in self.gpu_samples[told:]])
-                        told = len(self.gpu_samples) - 1
-                        progress.event("gpu", seconds=g["seconds"], gpu_w=g["gpu_w"], off=g["off"], mhz=g["mean_mhz_on"])
+                    told = self.tell_gpu(told)
             except (OSError, ValueError):  # a read the SMC did not answer
                 pass
             time.sleep(period)
+
+    def tell_gpu(self, told):
+        """The console's `gpu` event over the readings since index `told`; the index it ended on."""
+        if len(self.gpu_samples) - told <= 1:
+            return told
+        g = GpuStats.between([g for _, g in self.gpu_samples[told:]])
+        progress.event("gpu", seconds=g["seconds"], gpu_w=g["gpu_w"], off=g["off"], mhz=g["mean_mhz_on"])
+        return len(self.gpu_samples) - 1
 
     def within(self, t0, t1):
         """Mean watts of each reading over the samples taken inside the span."""

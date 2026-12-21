@@ -114,7 +114,7 @@ class _Power(run.Power):
         super().__init__()
 
     def _read(self, period):
-        shown = 0
+        shown = told = 0
         try:
             while not self.stop.is_set():
                 if self.gpu:
@@ -127,6 +127,7 @@ class _Power(run.Power):
                 self.samples.append((now, watts))
                 if now - shown >= 1:
                     progress.event("power", **watts)
+                    told = self.tell_gpu(told)  # the dashboard's GPU card and per-request MHz and W
                     shown = now
                 self.stop.wait(period)
         except (OSError, ValueError) as exc:
