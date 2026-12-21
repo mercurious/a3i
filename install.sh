@@ -10,10 +10,11 @@
 # panel widget and the router configuration for omp and Pi. uninstall.sh takes it out again.
 #
 # Run it again to update an installation: it moves the checkout to the newest release (the
-# newest tag vYYYY.MM.DD, or main while there is none; a clean checkout newer than that release
-# is installed as it is) and hands over to that revision's
+# newest tag vYYYY.MM.DD, or main while there is none) and hands over to that revision's
 # installer, which moves llama.cpp if the pin moved, applies patches that changed, builds
 # afresh if the build recipe changed, and restarts the services on the new binaries and units.
+# It moves only a checkout it put there: clean and detached at a release tag. A branch, commits
+# past a release or local changes are someone's own work, which is built as it is, never moved.
 #
 # a3i-update.timer runs it as `install.sh --auto` after login and daily: the same update,
 # only when a newer release is out, without a question or a password, and with the restart
@@ -84,8 +85,8 @@ usage: install.sh [--ref REF] [--dir DIR] [--token TOKEN] [--llama-ref TAG]
                   [--auto-update | --no-auto-update] [--check] [-y] [--auto]
 
   --ref REF        repository branch or tag to install (default the newest
-                   release, vYYYY.MM.DD; main while there is none; a clean
-                   checkout newer than that release stays as it is)
+                   release, vYYYY.MM.DD; main while there is none). A checkout
+                   on a branch, past a release or with changes is never moved.
   --dir DIR        where the repository goes          (default ~/a3i)
   --token TOKEN    GitHub token, for a private repository, or $A3I_TOKEN
   --llama-ref TAG  llama.cpp to patch                    (default b13019)
@@ -303,9 +304,25 @@ needs_permission() {
     exit 0
 }
 
+# The installer moves only what it put there: a clean clone of $REPO detached at a release tag.
+# Anything else is someone's own work and stays where it is. Prints why, or nothing.
+own_checkout() {
+    local origin branch
+    git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1 || { echo "is not a git checkout"; return; }
+    origin=$(git -C "$DIR" remote get-url origin 2>/dev/null || echo)
+    if [ "${origin%.git}" != "${REPO%.git}" ]; then
+        echo "comes from $origin, not $REPO"
+    elif [ -n "$(git -C "$DIR" status --porcelain --untracked-files=no)" ]; then
+        echo "has local changes"
+    elif branch=$(git -C "$DIR" symbolic-ref -q --short HEAD); then
+        echo "is on branch $branch"
+    elif ! git -C "$DIR" describe --tags --exact-match HEAD >/dev/null 2>&1; then
+        echo "has commits past a release"
+    fi
+}
+
 # --auto, before anything else: is there a newer release, and is this a checkout it may move?
-# A checkout with local changes, from another repository, or ahead of the newest release is
-# someone's own, and stays. No answer from GitHub is no news: the next run asks again.
+# No answer from GitHub is no news: the next run asks again.
 if [ "$LOCAL" = 1 ]; then
     [ -f "$DIR/install.sh" ] || die "--local needs an a3i checkout in $DIR"
     REF=$(git -C "$DIR" rev-parse --short HEAD) || die "not a git checkout: $DIR"
@@ -315,18 +332,11 @@ elif [ "$AUTO" = 1 ] && [ -z "${A3I_REEXEC:-}" ]; then
         update_state skipped "$1"
         exit 0
     }
-    if ! git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
-        auto_skip "$DIR is not a git checkout"
+    own=$(own_checkout)
+    if [ -n "$own" ]; then
+        auto_skip "$DIR $own"
     fi
-    origin=$(git -C "$DIR" remote get-url origin 2>/dev/null || echo)
-    if [ "${origin%.git}" != "${REPO%.git}" ]; then
-        auto_skip "$DIR comes from $origin, not $REPO"
-    fi
-    if [ -n "$(git -C "$DIR" status --porcelain --untracked-files=no)" ]; then
-        auto_skip "$DIR has local changes"
-    fi
-    UPDATE_FROM=$(git -C "$DIR" describe --tags --exact-match HEAD 2>/dev/null \
-        || git -C "$DIR" rev-parse --short HEAD)
+    UPDATE_FROM=$(git -C "$DIR" describe --tags --exact-match HEAD)
     if ! tags=$(release_tags); then
         say "no answer from $REPO: asking again at the next run"
         exit 0
@@ -347,11 +357,6 @@ elif [ "$AUTO" = 1 ] && [ -z "${A3I_REEXEC:-}" ]; then
         UPDATE_FROM=$installed
         say "$REF is checked out but $installed is installed: installing $REF"
     else
-        # A clone that is shallow knows no history to compare against: the newer commit wins.
-        fetch_a3i "+refs/tags/$REF:refs/tags/$REF"
-        if [ "$(git -C "$DIR" log -1 --format=%ct "refs/tags/$REF")" -le "$(git -C "$DIR" log -1 --format=%ct HEAD)" ]; then
-            auto_skip "$UPDATE_FROM is newer than the newest release $REF"
-        fi
         say "updating from $UPDATE_FROM to $REF"
     fi
     REF_IS_TAG=1
@@ -361,26 +366,22 @@ elif [ -z "$REF" ]; then
     REF=$(release_tags 2>/dev/null | tail -n 1 || true)
     if [ -n "$REF" ]; then
         REF_IS_TAG=1
-        # As with --auto: a clean checkout of this repository newer than the newest release is
-        # someone's own (main, unreleased work), and is installed as it is, not moved back.
-        if git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1 \
-            && [ "$(git -C "$DIR" remote get-url origin 2>/dev/null | sed 's/\.git$//')" = "${REPO%.git}" ] \
-            && [ -z "$(git -C "$DIR" status --porcelain --untracked-files=no)" ] \
-            && [ "$(git -C "$DIR" rev-parse HEAD)" != "$(git -C "$DIR" rev-parse -q --verify "refs/tags/$REF^{commit}" || echo)" ]; then
-            fetch_a3i "+refs/tags/$REF:refs/tags/$REF"
-            if [ "$(git -C "$DIR" log -1 --format=%ct "refs/tags/$REF")" -lt "$(git -C "$DIR" log -1 --format=%ct HEAD)" ]; then
-                say "$DIR is newer than the newest release $REF: installing it as it is (--ref $REF goes back)"
-                LOCAL=1
-                REF=$(git -C "$DIR" rev-parse --short HEAD)
-                REF_IS_TAG=0
-            fi
-        fi
     else
         REF=main
     fi
 elif [[ "$REF" =~ ^v[0-9]+(\.[0-9]+)*$ ]] \
     || [ -n "$(git ${git_auth[@]+"${git_auth[@]}"} ls-remote --tags --refs "$REPO" "refs/tags/$REF" 2>/dev/null)" ]; then
     REF_IS_TAG=1
+fi
+# Someone's own checkout is installed as it is, whatever --ref says (--auto skipped it above).
+if [ "$LOCAL" = 0 ] && git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
+    own=$(own_checkout)
+    if [ -n "$own" ]; then
+        say "$DIR $own: installing it as it is, not moving it to $REF"
+        LOCAL=1
+        REF=$(git -C "$DIR" rev-parse --short HEAD)
+        REF_IS_TAG=0
+    fi
 fi
 
 # ---- the machine ----------------------------------------------------------
@@ -972,41 +973,30 @@ step "Repository at $DIR"
 if [ "$LOCAL" = 1 ]; then
     say "using local revision $REF"
 elif git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
-    origin=$(git -C "$DIR" remote get-url origin 2>/dev/null || echo)
-    if [ "${origin%.git}" != "${REPO%.git}" ]; then
-        warn "$DIR comes from $origin, not $REPO: building what is there"
-    elif [ -n "$(git -C "$DIR" status --porcelain --untracked-files=no)" ]; then
-        warn "$DIR has local changes: building what is there instead of $REF"
-    elif [ -z "$(git -C "$DIR" for-each-ref --count=1 --contains HEAD refs/heads refs/tags refs/remotes)" ]; then
-        # Commits made on a detached release are on no branch: moving away would orphan them.
-        warn "$DIR has commits on no branch: building what is there instead of $REF"
-        warn "  keep them with: git -C $DIR branch <name>"
+    say "updating to $REF"
+    old_head=$(git -C "$DIR" rev-parse HEAD)
+    if [ -z "$UPDATE_FROM" ]; then
+        UPDATE_FROM=$(git -C "$DIR" describe --tags --exact-match HEAD 2>/dev/null \
+            || git -C "$DIR" rev-parse --short HEAD)
+    fi
+    if [ "$REF_IS_TAG" = 1 ]; then
+        # A release is checked out detached at its tag, which the next --auto reads back.
+        fetch_a3i "+refs/tags/$REF:refs/tags/$REF"
+        git -C "$DIR" checkout -q --detach "refs/tags/$REF"
     else
-        say "updating to $REF"
-        old_head=$(git -C "$DIR" rev-parse HEAD)
-        if [ -z "$UPDATE_FROM" ]; then
-            UPDATE_FROM=$(git -C "$DIR" describe --tags --exact-match HEAD 2>/dev/null \
-                || git -C "$DIR" rev-parse --short HEAD)
-        fi
-        if [ "$REF_IS_TAG" = 1 ]; then
-            # A release is checked out detached at its tag, which the next --auto reads back.
-            fetch_a3i "+refs/tags/$REF:refs/tags/$REF"
-            git -C "$DIR" checkout -q --detach "refs/tags/$REF"
-        else
-            fetch_a3i "$REF"
-            git -C "$DIR" checkout -q -B "$REF" FETCH_HEAD
-        fi
-        # Nothing but the package step has changed the machine so far. The rest belongs to the
-        # revision now checked out: its installer knows what its units and its build need.
-        # A3I_REEXEC names the revision handed over to, so an installer from before releases,
-        # which moved to main, hands over once more when this one moves to the release.
-        new_head=$(git -C "$DIR" rev-parse HEAD)
-        if [ "$new_head" != "$old_head" ] && [ "${A3I_REEXEC:-}" != "$new_head" ]; then
-            say "a3i changed: going on with the installer of $(git -C "$DIR" rev-parse --short HEAD)"
-            A3I_REEXEC=$new_head A3I_OLD_HEAD=${A3I_OLD_HEAD:-$old_head} A3I_UPDATE_FROM=$UPDATE_FROM \
-                A3I_REF=$REF A3I_PKGS_INSTALLED="${A3I_PKGS_INSTALLED:-} ${NEEDPKG[*]-}" \
-                exec bash "$DIR/install.sh" ${ARGS[@]+"${ARGS[@]}"}
-        fi
+        fetch_a3i "$REF"
+        git -C "$DIR" checkout -q -B "$REF" FETCH_HEAD
+    fi
+    # Nothing but the package step has changed the machine so far. The rest belongs to the
+    # revision now checked out: its installer knows what its units and its build need.
+    # A3I_REEXEC names the revision handed over to, so an installer from before releases,
+    # which moved to main, hands over once more when this one moves to the release.
+    new_head=$(git -C "$DIR" rev-parse HEAD)
+    if [ "$new_head" != "$old_head" ] && [ "${A3I_REEXEC:-}" != "$new_head" ]; then
+        say "a3i changed: going on with the installer of $(git -C "$DIR" rev-parse --short HEAD)"
+        A3I_REEXEC=$new_head A3I_OLD_HEAD=${A3I_OLD_HEAD:-$old_head} A3I_UPDATE_FROM=$UPDATE_FROM \
+            A3I_REF=$REF A3I_PKGS_INSTALLED="${A3I_PKGS_INSTALLED:-} ${NEEDPKG[*]-}" \
+            exec bash "$DIR/install.sh" ${ARGS[@]+"${ARGS[@]}"}
     fi
 elif [ -e "$DIR" ] && [ -n "$(ls -A "$DIR" 2>/dev/null)" ]; then
     say "using the $DIR already there (not a git clone)"

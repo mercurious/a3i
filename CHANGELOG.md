@@ -46,8 +46,9 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - The installer offers [Wingsuit](wingsuit/README.md) on 64 GB Macs. Opt in for local
   speech, a separate Qwen4 vision entry and experimental Plasma guidance and confirmed actions.
 - `install.sh --local` uses the current a3i checkout without switching releases.
-  Without `--ref`, a clean checkout newer than the newest release is installed as it is
-  instead of being moved back to that release, which dropped Wingsuit.
+- The installer and the daily update move only a checkout they put there: clean and detached
+  at a release tag. A checkout on a branch, with commits past a release or with local changes is
+  installed as it is and never moved, so work in it can no longer be left on no branch.
 - [Local calibration profiles](lab/README.md#local-calibration-profiles) can apply one
   qualifying model setting after review and undo it later. Updates recheck the profile.
   No new default or live qualification.
@@ -93,8 +94,6 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - Pi can turn Qwen3.8 thinking off or select low, medium or xhigh even on the
   first request after a cold start. [Existing Pi configs and sandboxes](README.md#harness-configurations)
   need the model override in their own `models.json`.
-- The installer no longer moves a checkout away from commits made on top of a release
-  checked out without a branch; it builds what is there and says how to keep them.
 - Clearing the slot directory no longer prevents a model loading. With persistence
   enabled, a3i recreates the private directory and leaves a cleanup warning. Deleted
   conversations are not recovered. Failed saves are reported, not counted as saved.

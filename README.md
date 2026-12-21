@@ -199,6 +199,9 @@ moves `~/a3i` to it applies that release's installer
 - The build runs at the lowest priority while the old services keep serving
 - the restart, which unloads the model, waits until no model is loaded or nobody has been at the desktop for ten
 minutes.
+- It moves only a checkout the installer put there: clean and detached at a release tag. A checkout
+  on a branch (a clone you work in), with commits past a release or with local changes is never
+  moved; `install.sh` builds it as it is.
 
 ### Harness Configurations
 If `omp` or `pi` is on `PATH` or its agent directory exists, the installer copies the matching
