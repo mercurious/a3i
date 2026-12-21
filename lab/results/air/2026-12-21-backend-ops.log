@@ -1,0 +1,14 @@
+M1 Air (apple,t8103), 7.3.8-dpalt8, Mesa 26.3.2 Honeykrisp (ICD 9db58d81...), on AC.
+build-a3i/bin/test-backend-ops test -b Vulkan0 against CPU; libggml-vulkan.so 77f7f56c... (the backend the
+calibration runs small-budget-20261221-000034 and -000749 loaded). Pace env as listed; no control file.
+
+MUL_MAT          unpaced                                                    2909/2909 passed
+MUL_MAT          BUDGET_US=50 ALL=1                                         2909/2909 passed
+FLASH_ATTN_EXT   unpaced                                                    6034/6034 passed
+FLASH_ATTN_EXT   BUDGET_US=50 ALL=1                                         6034/6034 passed
+FLASH_ATTN_EXT   BUDGET_US=50 ALL=1 PROBE_MIN_US=0                          6034/6034 passed
+FLASH_ATTN_EXT   BUDGET_US=50 ALL=1 PROBE_MIN_US=0 ROUND_WGS=6              6034/6034 passed
+FLASH_ATTN_EXT   BUDGET_US=50 ALL=1 PROBE_MIN_US=0 ROUND_WGS=100            6034/6034 passed
+
+test-backend-ops compares by NMSE tolerance, not bit for bit: a paced result inside tolerance can still part
+a greedy answer from the unpaced one, as at token 25 in both calibration runs.
