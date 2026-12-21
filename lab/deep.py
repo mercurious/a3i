@@ -79,8 +79,8 @@ def messages(text, ask):
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": f"{text}\n\n{ask}"}]
 
 
-def count(text):
-    return len(run.http_json(GOV + "/tokenize", {"model": comeback.MODEL, "content": text}, timeout=120)["tokens"])
+def count(text, model=comeback.MODEL):
+    return len(run.http_json(GOV + "/tokenize", {"model": model, "content": text}, timeout=120)["tokens"])
 
 
 def document():
@@ -154,16 +154,16 @@ class Watch(threading.Thread):
         return seen
 
 
-def ask(router, watch, body_messages, n):
+def ask(router, watch, body_messages, n, model=comeback.MODEL):
     """One streamed chat completion through the governor, and what the server and the machine spent on it."""
-    body = {"model": comeback.MODEL, "messages": body_messages, "temperature": 0, "seed": 42, "max_tokens": n,
+    body = {"model": model, "messages": body_messages, "temperature": 0, "seed": 42, "max_tokens": n,
             "reasoning_effort": "none", "stream": True, "timings_per_token": True}
     last = run.http_json(GOV + "/a3i/requests", timeout=5)["last"]
     pid = comeback.worker(router)  # none after an unload: the request loads it, and all its CPU time is the request's
     cpu, busy, swap = run.cpu_seconds(pid) if pid else 0.0, lazy.busy_seconds(), lazy.system()
     progress.asked(body)
     conn = http.client.HTTPConnection("127.0.0.1", gate2.GOVERNOR_PORT, timeout=REQUEST_S)
-    t0, first, content, timings = time.monotonic(), None, "", {}
+    t0, first, content, thought, timings = time.monotonic(), None, "", 0, {}
     watch.take()
     watch.conn, watch.deadline = conn, t0 + REQUEST_S
     try:
@@ -177,7 +177,9 @@ def ask(router, watch, body_messages, n):
                         continue
                     piece = json.loads(line[6:])
                     timings = piece.get("timings") or timings
-                    delta = (piece.get("choices") or [{}])[0].get("delta", {}).get("content")
+                    said = (piece.get("choices") or [{}])[0].get("delta", {})
+                    thought += len(said.get("reasoning_content") or "")
+                    delta = said.get("content")
                     if delta:
                         first = first or time.monotonic()
                         content += delta
@@ -198,7 +200,7 @@ def ask(router, watch, body_messages, n):
     own, after = run.cpu_seconds(pid) - cpu, lazy.system()
     split = first or t1
     time.sleep(1.5)  # the last es2gears window
-    return {"first_s": round(split - t0, 2), "end_s": round(t1 - t0, 2), "content": content,
+    return {"first_s": round(split - t0, 2), "end_s": round(t1 - t0, 2), "content": content, "reasoning_chars": thought,
             "timings": {key: timings.get(key) for key in KEPT},
             "fps": {"reading": run.GEARS.within(t0, split), "generating": run.GEARS.within(split, t1)},
             "power": {"reading": run.POWER.within(t0, split), "generating": run.POWER.within(split, t1)},
@@ -209,12 +211,12 @@ def ask(router, watch, body_messages, n):
             "observed": run.http_json(f"{GOV}/a3i/requests?since={last}", timeout=5)["requests"]}
 
 
-def load(router, watch):
+def load(router, watch, model=comeback.MODEL, save=SAVE):
     """The model asked for by name before any prompt: what the load took and what it left the machine."""
     t0 = time.monotonic()
-    run.http_json(GOV + "/models/load", {"model": comeback.MODEL}, timeout=30)
+    run.http_json(GOV + "/models/load", {"model": model}, timeout=30)
     while True:
-        status = next(m["status"] for m in run.http_json(GOV + "/v1/models", timeout=5)["data"] if m["id"] == comeback.MODEL)
+        status = next(m["status"] for m in run.http_json(GOV + "/v1/models", timeout=5)["data"] if m["id"] == model)
         if status["value"] == "loaded":
             break
         if watch.stop:
@@ -226,7 +228,7 @@ def load(router, watch):
     time.sleep(2)
     pid = comeback.worker(router)
     return {"seconds": round(seconds, 2), "system": lazy.system(), "server": lazy.held(pid), "extremes": watch.take(),
-            "libraries": run.mapped(pid), "loader": lazy.loader(run.RES / f"{SAVE}-router.log")}
+            "libraries": run.mapped(pid), "loader": lazy.loader(run.RES / f"{save}-router.log")}
 
 
 @contextlib.contextmanager
