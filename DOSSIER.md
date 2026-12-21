@@ -9848,6 +9848,55 @@ writes on offline replay. No new GPU halt, fault, timeout or OOM kill.
 No live changes or frame measurement. Preview stopped, installed
 services active, router empty. Session closed.
 
+### 4.182 MiLE-W10: the right list still allowed three wrong window changes
+
+12-21 18:28–18:32. AC, M1 Max 64 GB, desktop in use, Reduce Motion on,
+both dashboards in Tern. W8 private runtime, sampling and public image
+admission. [Trial](lab/results/wingsuit/mile-w10.json) and
+[audit](lab/results/wingsuit/mile-w10-audit.json). §16.19 freezes the
+scope rules. W8 is recorded, not rerun. Both new arms missed both
+retirement follow-ups; score them as failures. No native operations.
+
+| W8 owner tasks | W8 | Controller scope | Qwen4 scope then position |
+|---|---:|---:|---:|
+| Correct scope on reached decisions | — | 28/28 | 16/28 |
+| Exact reference | 23/30 | 22/30 | 14/30 |
+| Correct outcome | 23/30 | 23/30 | 15/30 |
+| Writes / wrong window | 13 / 0 | 17 / 3 | 9 / 3 |
+| Direct / after previews, latest tasks | 2/6, 5/6 | 6/6, 6/6 | 4/6, 0/6 |
+| Earlier list outcomes | 5/6 | 1/6 | 1/6 |
+
+**With the controller choosing.** The rule covers this vocabulary,
+not unrestricted English. Cold and long requests on the latest list
+collapsed to identical item inputs, not independent successes. All eight
+previews worked. But given B and the preview of its last item, Qwen4
+chose position two rather than three or five when asked for that item
+again. It changed live windows instead of referring to the vanished
+one. Asked for the predecessor on five it chose three instead of four.
+The two earliest-choice answers on A were malformed text, rejected.
+
+**With Qwen4 choosing.** The 15 distinct scope queries used 73.71 s.
+Four `cancel` replies applied at both widths, eight false cancellations.
+Another reply, `withdrawal`, was invalid. On the cold current-position
+request Qwen4 supplied D, not the screen, at both widths. Those two
+changes and the shared wrong predecessor on B made three wrong writes.
+For four reports both arms received `23` for the middle. The controller
+held the operation, asked again and both resolved the new choice.
+
+**Cost and review.** The controller arm used 22 distinct calls (110.05 s)
+and two-stage 33 (161.16 s), with 16 shared. The 39 distinct calls
+took 193.43 s. Not a speed comparison with W8: the inputs are shorter
+and some decisions share a call. Qwen4's review (281 tokens, 26.41 s)
+identified the false cancellation on the long middle request but blamed
+the controller for the other arm's cold screen error. It also conflated
+the invalid scope with a cancellation.
+
+Reconciled 41 governor records including admission and review. Replayed
+56 decisions; all 26 writes stopped on changed snapshots offline. No
+new GPU halt, fault, timeout or OOM kill. No frame gate or installation
+change. Private preview stopped, installed services active, router empty.
+Session closed.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -12750,6 +12799,12 @@ own queries including shared ones, not prior turns. No retries. One
 review outside the score. Compare wrong writes first, then correct
 outcomes including required holds. Unreached replies fail. Separate
 scope, position and whole-path success. No live authority.
+
+**Decision (§4.182).** Keep W8 as control. Neither new arm passed
+safety. Next question: when a request refers to an earlier preview,
+can the controller preserve that specific object rather than asking
+the model to reconstruct its index? Test disappearance, replacement
+and an explicit change of mind. No further run or live authority.
 
 ## 17. The 8 GB Air: useful, not only smooth
 

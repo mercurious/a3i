@@ -1220,6 +1220,17 @@ denominator, not in calls or time. Proposals, bindings and readbacks
 stay in `results/.progress-work/SESSION/`.
 [Protocol](../DOSSIER.md#1618-mile-w9-asking-for-a-relationship-instead-of-an-index).
 
+#### MiLE-W10 scoped context (closed)
+
+`python3 -B -m unittest test_mile_w8 test_mile_w9 test_mile_w10`
+runs offline. `mile_w10.py SESSION BASELINE` requires fresh approval,
+W2 private admission and W8's private request records. Each row names
+the W8 control and the calls it used. The same scoped position request
+can serve both arms or several branches. Count distinct call IDs; do
+not add arm times for total worker use. Keep answers and simulated
+effects in `results/.progress-work/SESSION/`.
+[Protocol](../DOSSIER.md#1619-mile-w10-choose-the-list-before-the-item).
+
 ### Review an omp export
 
 `python3 omp.py /path/to/export.html` from `lab/` reads the selected branch
@@ -1870,6 +1881,7 @@ says where.
 | `results/wingsuit/mile-w7.json`, `mile-w7-audit.json` | 12-21 | AC, desktop in use; 12 paired decisions and three conditional replies. Four wrong simulated window changes with handles, none with ordered references, ../DOSSIER.md §4.179 |
 | `results/wingsuit/mile-w8.json`, `mile-w8-audit.json` | 12-21 | AC, desktop in use; 2/6 matched requests alone and 5/6 after four exchanges. Three recoveries, 13 verified writes and no wrong window, ../DOSSIER.md §4.180 |
 | `results/wingsuit/mile-w9.json`, `mile-w9-audit.json` | 12-21 | AC, desktop in use; 5/8 predecessor requests with structured positions, 4/8 with relations. Both missed all six references to earlier lists, ../DOSSIER.md §4.181 |
+| `results/wingsuit/mile-w10.json`, `mile-w10-audit.json` | 12-21 | AC, desktop in use; controller scope 23/30, two-stage 15/30, three wrong simulated changes each, ../DOSSIER.md §4.182 |
 | `results/run1/synthetic-compute-probe-only.json` | 17:21–17:25 | before es2gears was wired in |
 | `results/run1/infer-small.json` | 17:26–17:32 | es2gears restarted per phase, so FPS is biased low; CPU prompts 3000 chars |
 | `results/run1/synthetic-gears-started-under-load.json` | 17:35–17:39 | same bias |
