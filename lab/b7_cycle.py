@@ -41,6 +41,10 @@ def join(lines, frames):
             if (i != len(updates) + 1 or parent != i - 1 or callback > queued or
                     (not parent and (callback or raw_ms)) or (parent and not 0 < updates[parent]['sent'] <= callback)):
                 raise ValueError(f'invalid frame callback: {line}')
+            # The callback that *starts* this update acknowledges the previous
+            # commit. Keep its receipt even if this next update is discarded.
+            if parent:
+                updates[parent]['callback_received'] = callback
             updates[i] = dict(id=i, callback=callback, queued=queued, sent=0, outcome='pending')
             continue
         u = updates[i]

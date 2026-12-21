@@ -8247,6 +8247,57 @@ unchanged; no new OOM or suspend. Installed governor instance and
 completion counter unchanged, all models unloaded, private ports free
 and pace file gone. No installation change.
 
+### 4.157 KWin CPU time before the next expected refresh
+
+12-21, offline. `lab/results/work/asahi-1221-gpu/before-refresh.json`.
+Replay §§4.142, 4.153 and 4.156, not new inference. Same AC conditions,
+scrolling Chrome, Tern and gears as those entries. Exclude `packed-frames`
+because it monitored the wrong client thread. Previous brackets grew
+with a late frame, allowing more time for a wait to accumulate. Instead
+compare the first 8.333 ms after each presentation, taking differences
+only between complete scheduler samples inside that window. Not the
+compositor's own target. At least two samples required. The threshold
+below is half a period (4.167 ms), not a scheduling policy.
+
+| Generation, §4.156, 0.75 other cores | Late | On time |
+|---|---:|---:|
+| Presentation intervals | 129 | 2,065 |
+| Sampled | 125 | 2,063 |
+| Median sampled span, ms | 6.222 | 6.225 |
+| Median KWin main CPU counter delta, ms | 5.922 | 1.216 |
+| KWin main above half a period | 104 (83.2%) | 55 (2.7%) |
+| Of those, no increase in schedule count | 79 | 33 |
+| Client dispatch runnable wait above 1 ms | 8 (6.4%) | 115 (5.6%) |
+
+Counter updates can lag. Even excluding every KWin CPU delta larger
+than the enclosing sample span leaves 84/105 vs 48/2,056 above half a
+period. No inference of a continuous busy interval or which function
+ran. The same direction on `packed-dispatch` (78/133 vs 56/2,274) and
+each weight arm (21/41–60 vs 15–16/2,293–2,325). Adjacent observations
+are correlated; not independent trials. **Investigate work on the
+compositor main thread before changing client or server priority.**
+
+The callback initiating update N+1 belongs to N. In 102/129 late
+intervals the update ultimately shown was sent by the expected refresh;
+in 55 its callback was already received, 44 even by the previous flip.
+30 intervals span intervening updates. The previous presentation's
+feedback arrived after the expected refresh in 71/129 vs 4/2,065.
+Late receipt cannot distinguish late dispatch from late emission.
+[SurfaceItemWayland](https://github.com/KDE/kwin/blob/v6.8.4/src/scene/surfaceitem_wayland.cpp#L283-L303)
+sends callbacks while processing painted surfaces, not on GPU completion.
+[WorkspaceScene](https://github.com/KDE/kwin/blob/v6.8.4/src/scene/workspacescene.cpp#L521-L529)
+uses the last presentation timestamp, **not** callback dispatch time.
+
+Installed `kwin-6.8.4-1.mr10546.1.fc45` exposes `/FTrace` (off);
+tracefs inaccessible, no eDP-1 performance CSV in its working directory.
+[RenderLoop](https://github.com/KDE/kwin/blob/v6.8.4/src/core/renderloop.cpp)
+reads `KWIN_LOG_PERFORMANCE_DATA` at startup; the installed library
+carries the corresponding CSV header. Neither its target nor a predicted
+refresh is the [DRM commit deadline](https://github.com/KDE/kwin/blob/v6.8.4/src/backends/drm/drm_commit_thread.cpp#L336-L351).
+No restart, tracing changes or priority changes. Next discriminant:
+a bounded main-thread CPU profile aligned with render spans and flips,
+not another inference-only comparison. Requires separate access.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research

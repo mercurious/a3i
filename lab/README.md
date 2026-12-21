@@ -1274,6 +1274,13 @@ do not assign a clock or power to individual frames.
 replays a capture offline. Supply the matching panel's KWin performance log
 from the same boot if available. The join needs exact presentation timestamps
 and fixed refresh. A render target is not a measured compositor deadline.
+`before_refresh` compares scheduler samples entirely inside the first
+refresh period after each presentation. Check `sampled` against `intervals`.
+`over_half_period` counts KWin main CPU deltas above half the refresh
+period; these are accounting updates, not exact execution spans.
+`callback_by_refresh` counts receipts for the later presented commit,
+including those received before the earlier flip. A missing callback
+is not proof that KWin missed the commit.
 §4.153 used `shortlist 3` instead of `packed 3` with its own complete
 matched answer. `--background` changes only the private server's CPU
 weight (nice +10) at launch. Retained for diagnosis, not a recommendation.
@@ -1750,6 +1757,7 @@ says where.
 | `results/work/asahi-1220/flint-code-{A,B}1/` | 12-20 05:36–05:44 | §4.154. AC, 1.21 / 1.17 other cores. Same reasoning, no program at 4,096 on either arm. Failed pair retained, no code verdict from thinking speed. |
 | `results/work/asahi-1220/{summary,handback}.json` | 12-20 05:48 | §4.155 and §15.5. Drained, both installed PIDs unchanged. Review open, authorization spent. |
 | `results/work/asahi-1221-gpu/` | 12-21 00:55–01:06 | §4.156. Battery to AC during widths. AC, 1.18 / 0.75 other cores: private shortlist original program passed, desktop missed. Both firmware phases fresh. Separate active/final worker facts verified. Session closed. |
+| `results/work/asahi-1221-gpu/before-refresh.json` | 12-21 offline | §4.157. `workframes.py --replay` on six captures. KWin main CPU deltas above half a refresh in 104/125 late vs 55/2,063 on-time generation windows on `desktop`. |
 | `results/slots/smoke-turns.txt`, `smoke-governor.log`, `smoke-router.log`, `smoke-turns.py` | 12-17 22:32–22:40 | B1 (`../DOSSIER.md` §4.52). The governor's slot cache against a lab router over gemma and Inkling at `-c 16384`: warm, cold, restored after a switch and after a restart, truncated file, changed key, restore after `/models/load`. No frame probe |
 | `results/bench/2026-12-17-installed.json` | 12-17 17:56–17:58 | `BENCH_ROUNDS=1 bench.py installed`, gemma, to try the block (`../DOSSIER.md` §4.48): the parity request through the installed governor and router at 65,536 on Mesa 26.3.2, the desktop in use (0.81 cores beside the server), 18 hours into a boot with three suspends and three GPU halts. 253.2 t/s at 110 FPS and 14.1 t/s at 120, which is 77% and 70% of 12-14's clean row; the governor pacing for a desktop in use. One round. `gate1-small-bench-2026-12-17-installed-installed.log` is the units' journal for it, written by hand with `bench.units_log`, as `bench.py` does since. No run was made for the rest of §4.48: it reads the files of the rows above against `2026-12-14.json` |
 

@@ -166,6 +166,52 @@ def _pageflips(path,frames):
     return flips
 
 
+def _before_refresh(pairs,marks,starts,ends):
+    """Compare the same first refresh period, not the longer wait until a late flip.
+
+    Only counters sampled wholly inside the period. Accounting may be delayed;
+    a delta is not an exact running interval. A callback received by the client
+    is positive evidence of compositor handling; late receipt proves no cause.
+    """
+    result=dict(intervals=len(pairs),intervening=0,sent_by_refresh=0,
+                callback_by_refresh=0,callback_by_previous_flip=0,missing_callback=0,
+                previous_feedback_after_refresh=0)
+    spans=[]
+    cpu=[]
+    dispatch=[]
+    busy=continuous=early_busy=0
+    for x,y in pairs:
+        at=x['at']
+        period=x['period']
+        due=at+period
+        ack=y.get('callback_received')
+        early=ack is not None and ack<=due
+        result['intervening']+=y['id']!=x['id']+1
+        result['sent_by_refresh']+=y['sent']<=due
+        result['callback_by_refresh']+=early
+        result['callback_by_previous_flip']+=ack is not None and ack<=at
+        result['missing_callback']+=ack is None
+        result['previous_feedback_after_refresh']+=x['received']>due
+        lo=bisect.bisect_left(starts,at)
+        hi=bisect.bisect_right(ends,due)-1
+        if hi<=lo:
+            continue
+        left,right=marks[lo],marks[hi]
+        spans.append(right[-1]-left[0])
+        cpu.append(right[1]-left[1])
+        dispatch.append(right[8]-left[8])
+        if cpu[-1]*2>period:
+            busy+=1
+            continuous+=right[3]==left[3]
+            early_busy+=early
+    result['sampled']=len(spans)
+    if spans:
+        result.update(span_ms=describe(spans),compositor_cpu_ms=describe(cpu),
+                      dispatch_wait_ms=describe(dispatch),over_half_period=busy,
+                      over_half_no_switch=continuous,over_half_callback_by_refresh=early_busy)
+    return result
+
+
 def _intervals(directory,row,info,marks,kwin=None):
     frames=waitstats.feedback(directory/'frames.gz')
     with gzip.open(directory/'cycles.gz','rt') as lines:
@@ -178,6 +224,7 @@ def _intervals(directory,row,info,marks,kwin=None):
     timing={}
     joins={}
     in_flight={}
+    info['before_refresh']={}
     def bracket(left_ns,right_ns):
         # Use whole samples outside both ends. Delay is observed at
         # switch-in; a bracket can include work from earlier frames.
@@ -198,6 +245,7 @@ def _intervals(directory,row,info,marks,kwin=None):
         if (a,b)!=(bounds['start_us']*1000,bounds['end_us']*1000):
             raise ValueError('different phase bounds')
         groups={'late':[],'on_time':[]}
+        pairs={'late':[],'on_time':[]}
         matched={'late':[],'on_time':[]}
         sent={'late':[],'on_time':[]}
         for x,y in pairwise(shown):
@@ -205,6 +253,7 @@ def _intervals(directory,row,info,marks,kwin=None):
                 continue
             group='late' if y['at']-x['at']>1.5*x['period'] else 'on_time'
             groups[group].append(bracket(x['at'],y['at']))
+            pairs[group].append((x,y))
             # Both endpoints on this output, fixed refresh only. KWin's
             # reported span belongs to the later pageflip, not to the client.
             if flips and flips.get(x['at']) and flips.get(y['at']):
@@ -220,6 +269,8 @@ def _intervals(directory,row,info,marks,kwin=None):
             if a<=y['sent']<=x['at']+x['period'] and y['id']==x['id']+1:
                 sent[group].append(bracket(y['sent'],y['at']))
         joins[phase]=distributions(groups)
+        info['before_refresh'][phase]={key:_before_refresh(items,marks,starts,ends)
+                                      for key,items in pairs.items()}
         in_flight[phase]=distributions(sent)
         if flips is not None:
             timing[phase]={}
@@ -269,7 +320,7 @@ def _replay(directory,kwin=None):
     timing=_intervals(directory,row,info,marks,kwin)
     return dict(arm=data['meta']['arm'],gpu_stats=data.get('gpu_stats'),
                 presentation_join=info['presentation_join'],send_to_display=info['send_to_display'],
-                kwin=timing,compositor_deadline=None)
+                before_refresh=info['before_refresh'],kwin=timing,compositor_deadline=None)
 
 
 def weights(g):
