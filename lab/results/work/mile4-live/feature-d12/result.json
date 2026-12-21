@@ -1,0 +1,202 @@
+{
+ "plan": "9358717474be6570b4ca55d89d61988458040aadaaac5c3cf4ac4987e698079b",
+ "session": "mile4-live",
+ "task": "feature",
+ "settings": {
+  "model": "d12/d12-qwen-flash",
+  "thinking": "low",
+  "response_format": {
+   "type": "json_schema",
+   "json_schema": {
+    "name": "engineering_action",
+    "schema": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "action": {
+         "type": "string",
+         "enum": [
+          "read"
+         ]
+        }
+       },
+       "required": [
+        "action"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "action": {
+         "type": "string",
+         "enum": [
+          "test"
+         ]
+        }
+       },
+       "required": [
+        "action"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "action": {
+         "type": "string",
+         "enum": [
+          "write"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "action",
+        "source"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "action": {
+         "type": "string",
+         "enum": [
+          "finish"
+         ]
+        },
+        "report": {
+         "type": "object",
+         "additionalProperties": true
+        }
+       },
+       "required": [
+        "action",
+        "report"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    }
+   }
+  }
+ },
+ "calls": [
+  {
+   "turn": 1,
+   "usage": {
+    "input": 858,
+    "output": 24,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "totalTokens": 882,
+    "reasoningTokens": 17,
+    "stopReason": "stop"
+   },
+   "seconds": 1.597,
+   "action": "read"
+  },
+  {
+   "turn": 2,
+   "usage": {
+    "input": 1285,
+    "output": 2124,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "totalTokens": 3409,
+    "reasoningTokens": 1668,
+    "stopReason": "stop"
+   },
+   "seconds": 17.216,
+   "action": "invalid"
+  },
+  {
+   "turn": 3,
+   "usage": {
+    "input": 1330,
+    "output": 3842,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "totalTokens": 5172,
+    "reasoningTokens": 3829,
+    "stopReason": "stop"
+   },
+   "seconds": 39.57,
+   "action": "test",
+   "passed": false
+  },
+  {
+   "turn": 4,
+   "usage": {
+    "input": 1578,
+    "output": 2307,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "totalTokens": 3885,
+    "reasoningTokens": 1834,
+    "stopReason": "stop"
+   },
+   "seconds": 18.686,
+   "action": "write"
+  },
+  {
+   "turn": 5,
+   "usage": {
+    "input": 2130,
+    "output": 188,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "totalTokens": 2318,
+    "reasoningTokens": 181,
+    "stopReason": "stop"
+   },
+   "seconds": 4.088,
+   "action": "test",
+   "passed": true
+  },
+  {
+   "turn": 6,
+   "usage": {
+    "input": 2169,
+    "output": 601,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "totalTokens": 2770,
+    "reasoningTokens": 529,
+    "stopReason": "stop"
+   },
+   "seconds": 7.009,
+   "action": "finish"
+  }
+ ],
+ "prompt_sha256": "d3bb4d61fcf9d39773068acb74b82c269eefc2171dd7fca62cb1a075f4e55212",
+ "checks": {
+  "read": true,
+  "reproduced": true,
+  "retested": true,
+  "public": true,
+  "independent": true,
+  "submitted": true,
+  "format": true,
+  "fact_base": true,
+  "fact_remainders": true,
+  "fact_extras": true,
+  "fact_result": true
+ },
+ "verdict": "passed",
+ "checked_s": 88.236,
+ "state": "passed",
+ "label": "feature-d12",
+ "meta": {
+  "mode": "mile4",
+  "arm": "d12",
+  "model": "d12/d12-qwen-flash",
+  "key": "d12",
+  "thinking": "low",
+  "limit": 900
+ }
+}

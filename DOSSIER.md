@@ -8627,6 +8627,67 @@ prevent invented tool results? Specify the report schema explicitly and
 score execution, factual content and format separately. No retrospective
 rescoring or further Asahi runs authorized.
 
+### 4.164 MiLE-4: each local model repairs the other's code
+
+12-21 13:54–14:08, `lab/results/work/mile4-live/`, closed. §16.7,
+one observation per cell. All eight passed automatic checks. All 36
+visible replies parsed as one action with exactly the expected fields.
+No invented tool result appended. The controller still had to reject two
+premature writes. Both reviews found and fixed a real bug; one review
+also made an incorrect claim about a second input.
+
+**Original three tasks.** Initial message hashes matched §4.163 before
+transport. First-turn reads: Qwen4 B 1/3 → 3/3, Strata 3/3 → 3/3.
+Rejected turns: Qwen4 B 6 → 0, Strata 2 → 2. Both now returned all
+seven gallery facts, fixed the stale baseline and implemented integer
+allocation, with correct flat reports. Both coding tasks passed the
+public and held-out suites on both systems. The grammar left the next
+action open. The read added field instructions and rejected replies
+were not replayed verbatim. Do not attribute later gains to grammar alone.
+
+**Strata** (Qwen 3.8 Flash Next, RTX 5080, omp low), before Asahi.
+Provider output counts; no cross-machine speed comparison.
+
+| Task | Calls | Output | Checked s | Rejected actions |
+|---|---:|---:|---:|---|
+| Gallery | 2 | 1746 | 15.54 | None |
+| Repair | 6 | 8949 | 84.34 | Write before test |
+| Feature | 6 | 9086 | 88.24 | Write before test |
+| Review | 5 | 6012 | 58.97 | None |
+
+**Qwen4 B**, verified shards and marker, 256 per call, same hybrid
+setup and units as §4.163. M1 Max 64 GB on AC, Tern dashboards, animated
+panel, Chrome scroll and gears. Foreground alone 117.11 / 118.49 FPS,
+1.4% late, 1.27 other cores. Late is the highest observed read; * one
+read missing. No rejected actions.
+
+| Task | Other cores | Calls | Input new / reused | Output | Reasoning bytes | Checked s | W | Worst FPS | Late % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Gallery | 1.33 | 2 | 920 / 247 | 322 | 583 | 33.25 | 64.77 | 113.37 | 5.6 |
+| Repair | 1.47 | 5 | 1174 / 2866 | 1340 | 2633 | 120.87 | 62.04 | 117.81 | 1.0 |
+| Feature | 1.48 | 5 | 1457 / 3173 | 927 | 1020 | 91.89 | 64.89 | 112.77 | 5.5* |
+| Review | 1.58 | 5 | 1534 / 3671 | 1747 | 2999 | 135.74 | 69.25 | 112.33 | 6.3* |
+
+**Blind exchange.** Each received only the other's §4.163 allocation
+source and the public test. Both retested and passed both suites. Replayed
+the reported inputs against the original and revised files in fresh
+offline boxes:
+
+- Strata changed one line in Qwen4's loop. The public example raised
+  `KeyError: 4` because the remainder was used as the ID. Unpacking the
+  ID second gave the correct allocation. The report was accurate.
+- Qwen4 found a defect despite a green public test. With seven units
+  and two weights of 1.5, Strata's code used a float slice index.
+  The repair raised the required `ValueError` instead of `TypeError`.
+  The additional claim that a boolean total returned `True` was wrong:
+  the old value was integer `1`. The contract specifies invalid-weight
+  and ID handling, not an exception for that total. Credit the fix and
+  the float counterexample, not a fully accurate report.
+
+All four missed 118 worst FPS. No baseline subtraction. Installed router
+empty at close, no additional GPU halt or timeout. No change to defaults
+or approval for further Asahi trials.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
