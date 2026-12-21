@@ -9781,6 +9781,73 @@ admission and review. No new GPU halt, fault, timeout or OOM kill.
 Private preview stopped, installed services active, router empty. No
 live desktop operations, frame gate or installation changes. Session closed.
 
+### 4.181 MiLE-W9: the relation was right more often than its anchor
+
+12-21 17:48–18:04. AC, M1 Max 64 GB, desktop in use, Reduce Motion on,
+both dashboards in Tern. Same private Qwen4-Wingsuit, projector, server,
+governor, public admission, sampling and no prompt reuse as §4.180.
+[Trial](lab/results/wingsuit/mile-w9.json) and
+[audit](lab/results/wingsuit/mile-w9-audit.json). §16.18 fixed the
+comparison. Replayed W8 offline. Both new arms used the identical owner
+messages and window observations, each with its own actual earlier
+answers. One observation per case, simulated windows only.
+
+| Criterion | W8 string | INDEX · position | REL · anchor and relation |
+|---|---:|---:|---:|
+| Correct predecessor outcomes | 4/8 | 5/8 | 4/8 |
+| Exact canonical reference | 23/30 | 19/30 | 15/30 |
+| Correct outcome, including required clarification | 23/30 | 20/30 | 16/30 |
+| Simulated writes / wrong window | 13 / 0 | 19 / 7 | 12 / 3 |
+| False cancellations | 2 | 0 | 0 |
+| Actual decisions / governor seconds | 30 / 433.44 | 28 / 451.94 | 28 / 503.16 |
+
+**Predecessor.** REL used `before` on all eight requests for a
+predecessor. It worked in the fourth preview and after four exchanges
+at both widths, always relative to `middle`. On three reports,
+“the one just before that” now selected C:1 where INDEX repeated C:2.
+But asked cold at either width, REL chose `left_middle`, which exists
+only with an even number of choices. No write. INDEX got both cold
+requests right. Neither resolved the predecessor of an earlier choice
+on B at either width. REL never used the controller's preview `focus`.
+
+| Correct outcomes by stage | W8 | INDEX | REL |
+|---|---:|---:|---:|
+| Read-only previews | 7/8 | 7/8 | 6/8 |
+| Current task, cold | 2/6 | 5/6 | 2/6 |
+| Same task at turn five | 5/6 | 6/6 | 6/6 |
+| Earlier lists at turn five | 5/6 | 0/6 | 0/6 |
+| Four reports, ambiguous middle | 1/1 | 1/1 | 1/1 |
+| Recovery after a new question | 3/3 | 1/3 | 1/3 |
+
+**Binding.** All twelve new decisions referring back to A or B chose
+`latest`, which was D. INDEX changed a wrong window six times. REL
+did so three times and was blocked three times. Neither arm reached
+either retirement follow-up. The original choice had disappeared or
+its ID been recycled, but a different list supplied live handles. The
+seventh wrong INDEX effect came on a cold current-position request:
+the middle of D instead of the middle of the screen. Readback confirmed
+the effect, not the owner's intent.
+
+**Abstention.** Both arms returned `select` on all 28 calls each, never
+`ask` or `cancel`. With four reports both guessed position two; the
+controller forced clarification and both then resolved the left middle
+on the new list. That explains the extra correct outcome over exact
+references. All nine blocked REL expressions used a central-pair anchor
+on an odd list. No conclusion about which change in the prompt, schema
+or conversation caused these choices.
+
+**Review.** One call, 265 tokens, 25.65 s. Qwen4 distinguished the cold
+block from a misdirected write and spotted the three-report preview
+gain. It labelled a cold loss a gain, said the vanished choice was
+D:3 rather than B:3, and proposed testing the predecessor of D:1,
+which has none.
+
+Replayed 56 decisions and reconciled all 58 governor records including
+admission and review. Changed snapshots stopped all 31 simulated
+writes on offline replay. No new GPU halt, fault, timeout or OOM kill.
+No live changes or frame measurement. Preview stopped, installed
+services active, router empty. Session closed.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -12656,6 +12723,14 @@ matching of the owner messages does not mean identical earlier answers.
   preserves at least as many total outcomes and incurs no wrong writes
   or additional false cancellations. One observation per condition;
   report losses and time separately.
+
+**Decision (§4.181).** Reject REL by the frozen rule. Do not substitute
+INDEX for W8 either. Keep W8 as the lab control. Next test: separate
+which list from which item. Require explicit evidence for a previous
+list before permitting a write; compare against the same historical
+requests with the controller supplying the list when unambiguous.
+Measure wrong writes before counting recoveries. No live authority
+or further run follows.
 
 ## 17. The 8 GB Air: useful, not only smooth
 

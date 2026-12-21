@@ -1206,6 +1206,20 @@ fail several paths. Keep the actual lists, replies and readback under
 if the controller actually asked again.
 [Protocol](../DOSSIER.md#1617-mile-w8-which-list-did-the-owner-mean).
 
+#### MiLE-W9 structured references and linguistic relationships (closed)
+
+`python3 -B -m unittest test_mile_w6 test_mile_w7 test_mile_w8 test_mile_w9`
+runs offline. `mile_w9_run.py SESSION BASELINE` requires fresh approval,
+W2 private admission and the private W8 request records. Both arms
+get matching owner inputs but keep their own real response histories.
+`control` is the W8 call ID. INDEX supplies a position. REL supplies
+an anchor and a relation; `focus` comes from a resolved preview on
+that list, not the oracle. Compare the canonical references, actual
+effects and full paths separately. Include `unreached` in the planned
+denominator, not in calls or time. Proposals, bindings and readbacks
+stay in `results/.progress-work/SESSION/`.
+[Protocol](../DOSSIER.md#1618-mile-w9-asking-for-a-relationship-instead-of-an-index).
+
 ### Review an omp export
 
 `python3 omp.py /path/to/export.html` from `lab/` reads the selected branch
@@ -1855,6 +1869,7 @@ says where.
 | `results/wingsuit/mile-w6.json`, `mile-w6-audit.json` | 12-21 | AC, desktop in use; 5/6 direct and 5/9 conversational outcomes verified. One premature window goal blocked all three dependent branches, ../DOSSIER.md §4.178 |
 | `results/wingsuit/mile-w7.json`, `mile-w7-audit.json` | 12-21 | AC, desktop in use; 12 paired decisions and three conditional replies. Four wrong simulated window changes with handles, none with ordered references, ../DOSSIER.md §4.179 |
 | `results/wingsuit/mile-w8.json`, `mile-w8-audit.json` | 12-21 | AC, desktop in use; 2/6 matched requests alone and 5/6 after four exchanges. Three recoveries, 13 verified writes and no wrong window, ../DOSSIER.md §4.180 |
+| `results/wingsuit/mile-w9.json`, `mile-w9-audit.json` | 12-21 | AC, desktop in use; 5/8 predecessor requests with structured positions, 4/8 with relations. Both missed all six references to earlier lists, ../DOSSIER.md §4.181 |
 | `results/run1/synthetic-compute-probe-only.json` | 17:21–17:25 | before es2gears was wired in |
 | `results/run1/infer-small.json` | 17:26–17:32 | es2gears restarted per phase, so FPS is biased low; CPU prompts 3000 chars |
 | `results/run1/synthetic-gears-started-under-load.json` | 17:35–17:39 | same bias |
