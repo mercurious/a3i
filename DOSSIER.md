@@ -11142,3 +11142,26 @@ Separately give each task once to Qwen 3.8 Flash Next on Strata (RTX
 5080) through omp. Same actions, briefs, eight-turn bound and checks.
 Serialized history, provider settings and token accounting differ. Compare
 engineering outcomes, not the machines' speed or the meaning of `low`.
+
+### 16.7 MiLE-4: one action at a time
+
+12-21. Repeat the three §16.6 tasks once on each local system, Qwen4 B
+(256) and Strata low. Same initial messages before transport. Request
+one JSON action through `response_format` at every generation. All four
+actions remain available; do not choose the right one for the model.
+No acceptance of a valid prefix plus a fabricated observation. A rejected
+reply costs a turn but is not replayed. Only the controller supplies files
+and test results. Count first reads, invented results, invalid actions
+and complete trajectories against §4.163. The read now also specifies
+flat report fields. Later differences cannot isolate the grammar alone.
+
+Score code and execution order independently of facts and exact format.
+Count `affected_id` for `meter` or disjoint `first_miss` fields for facts
+only. Do not infer a finding from a nonempty review. Inspect each report.
+
+Then exchange the two failing §4.163 feature submissions, pinned by hash.
+No authors, prior reports or hidden test results in the brief. Require
+a public run before editing even if green, a real defect with a concrete
+counterexample, corrected source, public retest and both independent
+runner checks. Different defects; not a race. Do not install submitted
+code. Keep §16.6 limits and desktop bars. One session, no retries.

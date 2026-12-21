@@ -1184,6 +1184,16 @@ under `results/.progress-work/`. Public results contain action names,
 checks and counts, not the conversation.
 [Closed comparison and manual review](../DOSSIER.md#4163-mile-3-two-local-models-in-a-tool-loop).
 
+#### MiLE-4 constrained actions (§16.7)
+
+Same guarded setup as MiLE-3. Use `python3 mile4.py SESSION TASK-ARM`
+once per label. For each of `d12` and `b` take `investigation`, `repair`,
+`feature`, `review` in order. Qwen4 still needs `mile.py` baseline and
+probe. Review requires the original private `mile3-live` submissions
+on this machine. Keep them private. The automated verdict checks the
+presence of the finding, not whether it is true. Inspect the report and
+source separately. [Decision rules](../DOSSIER.md#167-mile-4-one-action-at-a-time).
+
 ### Private Pi work (§15)
 
 The panel must show private model work too. `activity.py` follows each new

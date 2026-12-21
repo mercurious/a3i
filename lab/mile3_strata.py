@@ -17,6 +17,9 @@ export default function(pi) {
     pi.on('before_provider_request', ({payload}) => {
         if (sent || pi.getActiveTools().length || payload.tools?.length) process.exit(72);
         sent = true;
+        if (process.env.MILE_RESPONSE_FORMAT) {
+            payload.response_format = JSON.parse(process.env.MILE_RESPONSE_FORMAT);
+        }
         process.stderr.write('mile3:single-request\\n');
     });
 }
@@ -29,7 +32,7 @@ _PROMPT = (
 _COUNTS = ('input', 'output', 'cacheRead', 'cacheWrite', 'totalTokens', 'reasoningTokens')
 
 
-def reply(messages, timeout, check):
+def reply(messages, timeout, check, response_format=None):
     # Use stdin, not prompt arguments or @file attachments. Escape omp markers
     # without changing what a JSON reader sees.
     transcript = json.dumps(messages, ensure_ascii=False, separators=(',', ':'))
@@ -47,8 +50,10 @@ def reply(messages, timeout, check):
             'always-ask', '--extension', str(guard), '--system-prompt', _PROMPT,
         ]
         deadline = time.monotonic() + timeout
+        env = dict(os.environ, PI_AUTO_QA='0',
+                   MILE_RESPONSE_FORMAT=json.dumps(response_format) if response_format else '')
         with subprocess.Popen(command, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                              stderr=subprocess.PIPE, env=dict(os.environ, PI_AUTO_QA='0')) as proc:
+                              stderr=subprocess.PIPE, env=env) as proc:
             payload = transcript.encode()
             try:
                 while True:
