@@ -33,6 +33,8 @@ COMPATIBILITY = {
 }
 # gpu_stats: the asahi driver publishes the GPU firmware's statistics (DOSSIER.md §4.121). A
 # reading that may exist on this visit's kernel, not a requirement, so not part of the identity.
+# Added after v1 records existed: machine() leaves an unrecorded one out, so that their digests,
+# and those of the plans and evidence made from them, stay what they were.
 CONDITIONS = {"available_gib": float, "power": str, "load_1m": float, "other_cpu_cores": float,
               "gpu_stats": bool}
 INPUTS = {"browser": str, "cpu_probe": {"soc": str, "loops_2ms": int, "source": str}}
@@ -88,9 +90,11 @@ def machine(data):
         cpu["capacities"] = sorted(capacities)
         cpu["cores"] = len(capacities)
         cpu["performance_cores"] = capacities.count(cpu["capacities"][-1])
+    conditions = fields(CONDITIONS, data.get("conditions"), "conditions")
+    if conditions["gpu_stats"] is None:
+        del conditions["gpu_stats"]
     return dict(schema=MACHINE, origin=data["origin"], sources=data.get("sources"),
-                compatibility=compatibility,
-                conditions=fields(CONDITIONS, data.get("conditions"), "conditions"),
+                compatibility=compatibility, conditions=conditions,
                 inputs=fields(INPUTS, data.get("inputs"), "inputs"))
 
 

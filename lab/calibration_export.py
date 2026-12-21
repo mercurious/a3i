@@ -64,7 +64,8 @@ def snapshot(machine):
                          physical_gib=c["physical_gib"], visible_gib=c["visible_gib"], software=software,
                          display=dict(active_refresh_hz=c["display"]["active_refresh_hz"]))
     cond = machine["conditions"]
-    conditions = dict(_subset(cond, ("available_gib", "load_1m", "other_cpu_cores")),
+    # gpu_stats only where it was recorded: evidence exported before it existed replays unchanged.
+    conditions = dict(_subset(cond, ("available_gib", "load_1m", "other_cpu_cores") + ("gpu_stats",) * ("gpu_stats" in cond)),
                       power=_public(cond["power"], "AC|battery"))
     probe = machine["inputs"]["cpu_probe"]
     inputs = dict(browser=_public(machine["inputs"]["browser"], "google-chrome|chromium-browser|chromium"),

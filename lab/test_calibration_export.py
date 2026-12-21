@@ -57,6 +57,18 @@ class PublicScope(unittest.TestCase):
         with self.assertRaises(ValueError):
             sharing.export(path, model="mid")
 
+    def test_gpu_statistics_flag_is_kept_only_where_it_was_recorded(self):
+        saved = json.loads((LAB / "calibration/m1-air.json").read_bytes())
+        before = records.machine(saved)
+        # A record from before the flag existed must keep its digest: no null is added to it.
+        self.assertNotIn("gpu_stats", before["conditions"])
+        self.assertNotIn("gpu_stats", sharing.snapshot(before)["conditions"])
+        saved["conditions"]["gpu_stats"] = True
+        after = records.machine(saved)
+        self.assertIs(sharing.snapshot(after)["conditions"]["gpu_stats"], True)
+        self.assertEqual(records.digest(after["compatibility"]), records.digest(before["compatibility"]))
+        self.assertNotEqual(records.digest(after), records.digest(before))
+
     def test_unfamiliar_soc_and_unavailable_features_are_not_a_pass(self):
         path = LAB / "calibration/hypothetical.json"
         machine = journal.read_json(path)

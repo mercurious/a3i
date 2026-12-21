@@ -60,8 +60,9 @@ python3 lab/calibrate.py plan lab/calibration/hypothetical.json --not-run-result
   `conditions.gpu_stats` says whether this kernel's `asahi` driver publishes
   the GPU firmware's statistics (`../DOSSIER.md` §4.121): where a direct reading
   of the GPU's clock and power can be had, nothing more. It is not part of the
-  machine's identity, no plan depends on it and an export leaves it out; the
-  archived machines have `null`.
+  machine's identity and no plan depends on it. An export carries it. A record
+  made before it existed, as the archived machines are, has no such key, so
+  its digest and the plans and evidence made from it are unchanged.
 - `a3i.plan.v1`. `plan` recomputes the assessment. The machine digest covers
   the normalized record without the assessment. The compatibility digest
   excludes available RAM, power, competing load, provenance and workload
