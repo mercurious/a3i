@@ -101,7 +101,9 @@ the backend, instruments or a local CPU calibration. Say so.
 4. On the owner's go: `python3 -B lab/calibrate.py run --model small --change budget`
    ([procedure](../../lab/README.md#supervised-calibration)). One command:
    it discovers, plans, refuses on a blocker, and starts. Its dashboard is at
-   http://127.0.0.1:18738/. Never unload a user's model or reuse a conversation.
+   http://127.0.0.1:18738/; run inside Tern, it opens there by itself as a
+   picture in picture over the block running the command (replacing one left
+   by an earlier run). Never unload a user's model or reuse a conversation.
    The run stops the whole plan on first fault, halt, OOM, timeout, lost observation,
    identity change, busy installation, breached limit or Ctrl-C.
    Preserve partial evidence; no automatic retry, resume or confound cleanup.

@@ -171,7 +171,9 @@ python3 lab/calibrate.py run [--model small] [--change budget] [--label LABEL]
    refuses with the blockers if there are any, and starts. The label
    defaults to `<model>-<change>-<time>`. A summary line names the plan
    file, the delta and the limits; the run's `console.py` dashboard is
-   served at http://127.0.0.1:18738/ while it lasts. No resume. The
+   served at http://127.0.0.1:18738/ while it lasts, and inside Tern
+   (`$TERN_PANE`) opens as a picture in picture over the run's block,
+   replacing one an earlier run left. No resume. The
    unpaced reference can stall the desktop. Ctrl-C stops the whole plan.
 2. Both installed units must remain up, idle and using the planned defaults.
    A loaded model or new request stops admission; calibration never
