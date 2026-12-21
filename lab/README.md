@@ -1195,6 +1195,16 @@ presence of the finding, not whether it is true. Inspect the report and
 source separately. [Decision rules](../DOSSIER.md#167-mile-4-one-action-at-a-time).
 [Closed comparison and counterexample replay](../DOSSIER.md#4164-mile-4-each-local-model-repairs-the-others-code).
 
+#### MiLE-5 production handoff (§16.8)
+
+Use the same fresh session, dashboards, isolated governor, `mile.py`
+baseline and marker as MiLE-4. `python3 mile5.py SESSION LABEL` takes
+`implement-b`, `review-d12`, `revise-b` in order. The review has no
+write access. Verify its proposed input and expected result separately
+before supplying `--regression '{"row":...,"expected":...}'` and
+`--feedback '...'` to `revise-b`. Never pass through unverified review
+text. Keep the source and transcripts private. See [decision rules](../DOSSIER.md#168-mile-5-a-production-handoff).
+
 ### Private Pi work (§15)
 
 The panel must show private model work too. `activity.py` follows each new

@@ -11226,3 +11226,21 @@ a public run before editing even if green, a real defect with a concrete
 counterexample, corrected source, public retest and both independent
 runner checks. Different defects; not a race. Do not install submitted
 code. Keep §16.6 limits and desktop bars. One session, no retries.
+
+### 16.8 MiLE-5: a production handoff
+
+12-21. One change for the lab: summarize a public MiLE tool-loop receipt
+without opening private trial data. Qwen4 B implements the pure function,
+Strata reviews that source against the same contract without the author's
+report or hidden checks, Qwen4 B revises in a fresh workspace. Pin the
+first submission by hash for both handoffs. Keep the §16.7 action boundary
+and §16.6 limits. One trial per stage. This is not a speed comparison.
+
+Require the reviewer to supply a concrete row and expected result. Check
+it independently against the contract and run it against the first source
+in an offline box. A passing edge is coverage, not evidence of a bug.
+Only verified feedback and a regression go back to the author. Keep
+automated checks separate from source review. Before adopting any code,
+inspect the changes, check both suites and reconcile the report with
+recorded trials, including failures. Do not run a submission on the host.
+No installed service changes.

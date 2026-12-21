@@ -57,10 +57,10 @@ print('suite complete')
 '''
 
 
-def suite(folder, task, hidden=False):
+def suite(folder, task, hidden=False, *, root=ROOT):
     command = workbox.base('mile3') + ['--ro-bind', str(folder), '/work']
     if hidden:
-        command += ['--ro-bind', str(ROOT / (task + '.py')), '/check.py']
+        command += ['--ro-bind', str(root / (task + '.py')), '/check.py']
     command += ['--', 'python3', '-IBS', '-c', REVIEW, '/check.py' if hidden else '/work/test.py']
     with tempfile.TemporaryFile() as out:
         try:
@@ -86,13 +86,16 @@ def parse(text):
 
 
 class Workspace:
+    root = ROOT
+    targets = cases.TARGET
+
     def __init__(self, task, folder):
         self.task = task
         self.folder = folder
-        self.target = cases.TARGET[task]
+        self.target = self.targets[task]
         self.read = self.reproduced = self.changed = self.tested = False
         self.before_pass = None
-        shutil.copytree(ROOT / task, folder, ignore=shutil.ignore_patterns('__pycache__'))
+        shutil.copytree(self.root / task, folder, ignore=shutil.ignore_patterns('__pycache__'))
 
     def tool(self, obj):
         action = obj.get('action')
@@ -101,7 +104,7 @@ class Workspace:
             return 'read', {p.name: p.read_text() for p in sorted(self.folder.iterdir())}
         if self.target and self.read:
             if obj == {'action': 'test'}:
-                passed, log = suite(self.folder, self.task)
+                passed, log = suite(self.folder, self.task, root=self.root)
                 if not self.changed:
                     self.before_pass = passed
                     self.reproduced = not passed
@@ -123,7 +126,7 @@ class Workspace:
         if self.target:
             checks.update(reproduced=self.reproduced, retested=self.tested)
             for hidden, name in [(False, 'public'), (True, 'independent')]:
-                checks[name], log = suite(self.folder, self.task, hidden)
+                checks[name], log = suite(self.folder, self.task, hidden, root=self.root)
                 (self.folder.parent / (name + '.log')).write_text(log)
         if report is not None:
             checks.update(cases.grade(self.task, report))
