@@ -284,7 +284,8 @@ What to expect:
   limit or clear saves. `GET /a3i/status` reports the directory and saved bytes.
 - [Audit a tool turn](governor/README.md#why-was-my-last-tool-turn-slow) with
   `GET /a3i/requests`: time to first output, first tool delta and finish, disk
-  restore outcome and matching tokens reread. A restored file can supply zero
+  restore outcome, matching tokens reread and the [worker settings](governor/README.md#which-worker-settings-did-my-request-use)
+  used for that request. A restored file can supply zero
   tokens. These observations also work with dashboard texts off.
 
 ```sh

@@ -39,6 +39,13 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 | 2026-12-12 | 109.1 (118%) / 10.4 | 60.1 (105%) / 9.1 |
 | Before | 92.8 / 12.0 | 57.4 / 9.5 |
 
+## 2026-12-21
+
+### Added
+
+- `GET /a3i/requests` distinguishes active from final records and reports the worker's
+  offload threshold, GPU layers, generation threads and speculative decoding mode when known.
+
 ## 2026-12-20
 
 ### Added

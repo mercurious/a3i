@@ -215,6 +215,22 @@ RAM is the server's prompt cache, not process memory or the whole live KV alloca
 checkpoint bytes are shown separately. These are snapshots, not a continuous memory sampler.
 Loading a saved slot does not mean a single token matched. See `../patch/README.md`.
 
+### Which worker settings did my request use?
+
+```sh
+curl -fsS http://127.0.0.1:8088/a3i/requests | jq '
+  (.active[], .requests[-1]) | select(.) |
+  {request,model,final,runtime,capacity}'
+```
+
+`runtime` comes from the worker on this request, not the unit file or an opt-in.
+`threads` is the generation thread count. `gpu_layers: 0` can still mean hybrid:
+`offload_min_batch` is the Vulkan floor for eligible operations, **not** proof
+that a particular batch ran on the GPU. `speculative` names the initialized
+implementation (`none` for no draft or other speculation), not accepted tokens.
+Missing fields are unknown, including before the worker reports or on an older server.
+A completed row describes that request, not necessarily the worker loaded now.
+
 ### Why was my last tool turn slow?
 
 Use the local API, including with `--no-texts`. Restrict to your model and `session` when
@@ -224,8 +240,8 @@ The following selects the last tool-result turn with a recorded completion:
 ```sh
 curl -fsS http://127.0.0.1:8088/a3i/requests | jq '
   [.requests[] | select(.tool_result)] | last | select(.) |
-  {request,model,session,first_ms,first_kind,first_tool_ms,wall_ms,
-   input,matched,reused,read,reread,source,reason,disk_restore,
+  {request,model,session,final,runtime,first_ms,first_kind,first_tool_ms,wall_ms,
+   input,matched,reused:.timings.cache_n,read:.timings.prompt_n,reread,source,reason,disk_restore,
    cache_wait_ms,save_ms,router_queue_ms,load_ms,restore_ms,queue_ms,ram_restore_ms,
    prompt_ms:.timings.prompt_ms,generate_ms:.timings.predicted_ms}'
 ```
@@ -235,6 +251,9 @@ the dashboard, falling back to observed `reused` without a final `timings.cache_
 Unavailable without a measured match and reuse, or if prompt reuse was disabled.
 Not all rereads are avoidable: one may be needed for logits on a full match. For the final
 counts prefer `timings.prompt_n` and `timings.cache_n` to a partial progress snapshot.
+`final` is false in `active` and true in `requests`. It marks a closed record,
+not completeness of its worker snapshots. Compare the same `instance` and
+`request`, not successive queries for the latest completion.
 The query above shows missing observations as `null`, not zero.
 
 | `disk_restore` on this request | What the governor observed |

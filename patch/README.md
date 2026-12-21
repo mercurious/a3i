@@ -18,15 +18,31 @@ has no switch.
 
 ## Server observations and cache continuity
 
-`llama-server-cache.patch` applies to `tools/server`, `common` and `src` in b13019 after the
-Vulkan patches. `ggml-cpu-arm.patch` goes last. The installed build and order are in
-`../README.md`, Build. Neither changes the control block layout below.
+`llama-server-cache.patch` applies to `tools/server`, `common`, `src` and `ggml-vulkan`
+in upstream b13019 (`7f6ead1`) after the three Vulkan patches. `ggml-cpu-arm.patch`
+goes last. Rebuild the server and its libraries together, including the Vulkan backend
+(`../README.md`, Build). Neither patch changes the control block layout below.
 
 The governor tags a completion and any slot restore it triggers with `X-A3i-Request`. The
 router and its model worker send observations for that number to `A3I_EVENTS`, the path of a
 private Unix datagram socket. No prompt content, no server response changes, no wait for the
 reader. The governor timestamps the first useful stream delta itself: an SSE ping after 30 s
 can precede any answer by minutes (`../DOSSIER.md` §4.57).
+
+The worker's `queued` event with `queue_ms` and `capacity` reports the target slot
+at admission. These optional fields describe the loaded worker, not the router's
+opt-ins or a prediction of what the request will use:
+
+- `offload_min_batch`: the per-operation floor read from the initialized Vulkan
+  device. Omitted if operation offload is disabled, the device or query is unavailable,
+  or the threshold is negative. It does not count GPU work.
+- `gpu_layers`: model layers assigned to devices, counting the output layer and
+  capped at the model's layer count including that layer. Zero still allows
+  individual operations to run on the GPU.
+- `threads`: the generation thread count in the target context, not batch threads.
+- `speculative`: the single initialized implementation (for example `draft-mtp`),
+  or `none` without a drafter or draft budget. Omitted for multiple implementations.
+  This does not say whether the request drafted or accepted tokens.
 
 Prompt reuse is decided on rendered tokens at the server, not on session ids. The server can
 keep a matching prefix only if it has the state needed to resume there. A checkpoint covers

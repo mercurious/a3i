@@ -649,6 +649,20 @@ impl Requests {
         let row = &mut flight.row;
         let snapshot = event["ram_bytes"].is_number() || event["checkpoints"].is_array();
         // Do not pass through arbitrary fields from a process on the socket.
+        if event["phase"] == "queued" {
+            for key in ["offload_min_batch", "gpu_layers", "threads"] {
+                if let Some(n) = event[key].as_u64().filter(|&n| key != "threads" || n > 0) {
+                    row["runtime"][key] = json!(n);
+                }
+            }
+            if matches!(event["speculative"].as_str(), Some(
+                "none" | "draft-simple" | "draft-eagle3" | "draft-mtp" | "draft-dflash" | "draft-dspark" |
+                "draft-dflash2" | "draft-lilicorr" | "ngram-simple" | "ngram-map-k" | "ngram-map-k4v" |
+                "ngram-mod" | "ngram-cache"
+            )) {
+                row["runtime"]["speculative"] = event["speculative"].take();
+            }
+        }
         const MEMORY: &[&str] = &["capacity", "ram_bytes", "ram_limit", "ram_tokens", "ram_entries",
                                   "checkpoint_bytes", "checkpoints"];
         for &name in MEMORY.iter().chain(&["load_ms", "router_queue_ms", "queue_ms", "ram_restore_ms",
@@ -678,6 +692,25 @@ impl Requests {
             self.memory.truncate(REQUESTS_KEPT);
         }
     }
+}
+
+#[test]
+fn runtime_is_request_local_and_does_not_forward_arbitrary_text() {
+    let mut requests = Requests::default();
+    for id in 1..=3 {
+        requests.active.insert(id, Flight { started: Instant::now(), row: json!({}) });
+    }
+    requests.observe(1, json!({"phase":"queued", "offload_min_batch":128, "gpu_layers":0,
+                               "threads":6, "speculative":"none", "prompt":"private"}));
+    requests.observe(1, json!({"phase":"reading", "threads":4}));
+    requests.observe(2, json!({"phase":"queued", "threads":0, "offload_min_batch":-1,
+                               "gpu_layers":"private", "speculative":"private"}));
+    requests.observe(3, json!({"phase":"queued", "capacity":65536}));
+    assert_eq!(requests.active[&1].row, json!({"phase":"reading", "runtime":{
+        "offload_min_batch":128, "gpu_layers":0, "threads":6, "speculative":"none"
+    }}));
+    assert!(requests.active[&2].row.get("runtime").is_none());
+    assert!(requests.active[&3].row.get("runtime").is_none());
 }
 
 /// Kept from ingress through the response body. Drop also runs when an upstream connection
@@ -754,6 +787,7 @@ impl Observation {
         }
         requests.last += 1;
         row["id"] = json!(requests.last);
+        row["final"] = Value::Bool(true);
         row["t"] = json!(now());
         row["wall_ms"] = json!(millis(started));
         // Same measure as the dashboard. Disabled reuse never measured a match;
@@ -1783,6 +1817,7 @@ fn requests(gov: &Governor, uri: &Uri) -> Response<BoxedBody> {
     let after: Vec<&Value> = requests.kept.iter().filter(|r| r["id"].as_u64().is_some_and(|id| id > since)).collect();
     let active: Vec<Value> = requests.active.values().map(|flight| {
         let mut row = flight.row.clone();
+        row["final"] = Value::Bool(false);
         row["wall_ms"] = json!(millis(flight.started));
         row
     }).collect();

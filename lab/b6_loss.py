@@ -109,7 +109,7 @@ def check_texts(value, key=None):
     elif isinstance(value, list):
         for item in value:
             check_texts(item)
-    elif isinstance(value, str) and key not in ('model', 'path', 'source', 'reason', 'disk_restore', 'tier', 'action'):
+    elif isinstance(value, str) and key not in ('model', 'path', 'source', 'reason', 'disk_restore', 'tier', 'action', 'speculative'):
         raise RuntimeError(f'unexpected text in telemetry: {key}')
 
 
