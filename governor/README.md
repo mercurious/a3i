@@ -76,7 +76,7 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   for the separate experimental opt-in. The small-memory drop-in raises the GPU heap from half of RAM to
   ¾ (`HK_SYSMEM`), without which no 4B model loads on 8 GB. Under 12 GB it also sets
   `A3I_LAZY=1` (`lazy-mode = on` in `[*]`): a model's lookup tables are read from its file by
-  the row, which keeps Gemma's 2.2 GB per-layer table out of swap (`../DOSSIER.md` §4.163).
+  the row, which keeps Gemma's 2.2 GB per-layer table out of swap (`../DOSSIER.md` §4.168).
   After a change there,
   `systemctl --user daemon-reload` and `restart a3i-llama`.
 - It carries the 8 ms budget and `GGML_VK_PACE_HEAVY_GRAPHS` in its environment, so the prompt

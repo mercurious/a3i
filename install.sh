@@ -502,7 +502,7 @@ fi
 # 3/4 of RAM. So the drop-in also sets the heap to 3/4 of RAM, NVK's default (HK_SYSMEM, bytes).
 # Under 12 GB it also has llama.cpp read a model's lookup tables from its file by the row
 # (A3I_LAZY=1, --lazy-mode on). Gemma-4-E4B's per-layer table is 2.2 of its 5.2 GB: loaded whole
-# on the 8 GB Air it went to swap, 3 GB written at every load (DOSSIER.md 4.163).
+# on the 8 GB Air it went to swap, 3 GB written at every load (DOSSIER.md 4.168).
 LAZY=''
 if [ "$mem_kib" -lt $((12 * 1048576)) ]; then
     CTX=16384

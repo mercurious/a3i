@@ -45,7 +45,7 @@ This does not reverse either failure.
 
 12-21, `7.3.8-dpalt8`, Mesa 26.3.2 (ICD `9db58d81…`), b13019 `7f6ead1`.
 A [header reading](../../../lab/results/air/2026-12-21-layout.txt) and
-an archived load log; no model run ([DOSSIER.md](../../../DOSSIER.md) §4.162).
+an archived load log; no model run ([DOSSIER.md](../../../DOSSIER.md) §4.167).
 
 **Verified.** Gemma E4B q4_0 (`676c3507…`) at 16,384 with `-ngl -1`
 reserves 5,921 MiB of 7,496 visible: 2,205 a per-layer lookup table
@@ -57,7 +57,7 @@ the service requests 5,622 MiB. Not a reading of resident memory.
 65,536 reserves 768 MiB more than 16,384.
 
 **Verified** ([12-21 14:51](../../../lab/results/air/lazy.json), backend
-`e793c687…`, AC, no browser, one run, the lazy arm second; §4.163).
+`e793c687…`, AC, no browser, one run, the lazy arm second; §4.168).
 With `--lazy-mode on`, which a3i sets under 12 GB since 12-21 (`A3I_LAZY`), the
 server holds 2,182 MiB less (resident plus swapped), gives the same 64
 greedy ids and reads and generates at 100.7% and 98.7% of the shipped
@@ -67,7 +67,7 @@ the load wrote 3,095 MiB to the swap file, against 8. `MemAvailable`
 was 387–952 MiB in both arms. Qwen3.5-4B Q4_K_M at 16,384 reserves
 3,927 MiB, all through Vulkan, 32 KiB a token of window.
 
-**Verified** ([12-21 15:14](../../../lab/results/air/decode.json), §4.164,
+**Verified** ([12-21 15:14](../../../lab/results/air/decode.json), §4.169,
 one run). What a server reserves through Vulkan is unevictable: the
 kernel killed a `-ngl 0 -b 4096 -ub 4096` load of Gemma at 5,779 MiB
 unevictable with 5,371 MiB of swap free. Gemma on the GPU reserves

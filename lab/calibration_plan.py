@@ -123,7 +123,7 @@ def baseline(c, size):
                          tb=max(1, p // 2) if p else None)
     elif hybrid is False:
         placement = dict(ngl=-1)
-    # install.sh's A3I_LAZY=1 under 12 GiB: [*] lazy-mode = on (DOSSIER.md 4.163).
+    # install.sh's A3I_LAZY=1 under 12 GiB: [*] lazy-mode = on (DOSSIER.md 4.168).
     lazy = visible is not None and visible < 12
     return dict(POLICY["baseline"], context=context, placement=placement, requested_hk_sysmem_mib=heap, lazy=lazy,
                 source="install.sh, systemd/a3i-llama.service, systemd/a3i-presets, governor/README.md",

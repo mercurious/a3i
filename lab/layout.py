@@ -7,7 +7,7 @@ The header is read through a mapping of the file: no weights are read, no model 
 nothing runs on the GPU. A tensor's size is the distance to the next tensor's offset, so it
 includes the padding to the file's alignment (under 32 bytes a tensor). blk.N.x is summed over
 N as blk.*.x. Which of the families are lookup tables (GET_ROWS) and which are products is in
-llama-arch.cpp, not in the file. No verdict (DOSSIER.md section 4.162).
+llama-arch.cpp, not in the file. No verdict (DOSSIER.md section 4.167).
 """
 import mmap
 import re

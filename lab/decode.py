@@ -196,7 +196,7 @@ def load(model_key, route, args, cases, out, start, cores):
             progress.step()
     cell["after"] = lazy.system()
     run.save(SAVE, out)
-    check(start)  # a load the kernel killed is a cell's error and the run's end (12-21, DOSSIER.md 4.164)
+    check(start)  # a load the kernel killed is a cell's error and the run's end (12-21, DOSSIER.md 4.169)
 
 
 def first_difference(a, b):

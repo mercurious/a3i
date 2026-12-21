@@ -23,7 +23,7 @@ Set here, so that the gates stay as they ran on the M1 Max:
 - HK_SYSMEM is 3/4 of RAM, as install.sh sets it for the service: under Honeykrisp's half neither
   model loads.
 - `--lazy-mode on` for every server, as install.sh sets it for the service under 12 GB of RAM since
-  12-21 (A3I_LAZY, DOSSIER.md section 4.163). The gates of 12-10 and 12-13 ran without it.
+  12-21 (A3I_LAZY, DOSSIER.md section 4.168). The gates of 12-10 and 12-13 ran without it.
 - The budget of the paced and governor rows is the shipped one, BUDGET_US (8 ms since 12-12), not
   gate2.py's 3 ms. The 12-10 run, at 3 ms and before the tile patch, is in results/air/2026-12-10/.
 
