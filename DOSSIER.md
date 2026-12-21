@@ -10,7 +10,7 @@ watch and judge. Its run approval is spent too; §15 is a record, not permission
 [MiLE: the next sprint](#16-model-in-the-loop-engineering) (§16). Start offline.
 
 2026-12-06, updated 12-07, 12-08 (§4.9–§4.13), 12-10 (§4.14), 12-11 (§4.15, §4.16), 12-13 (§4.19–§4.25), 12-14 (§4.26–§4.30), 12-16–17 (A6, §4.31–§4.33) and 12-17 (A2, §4.34–§4.36; A3, §4.37–§4.42; A4, §4.43–§4.44; A5, §4.45–§4.47; §4.48, those runs read against 12-14's; §4.49–§4.51, B2; §4.52, B1's slot cache) and 12-18 (§4.53, the slot cache at 65,536; §4.54–§4.57, agent sessions and Qwen3.8 on both boots; §13, B6–B9). MacBook Pro 14" M1 Max (8P+2E, 62 GiB), kernel 7.3.4-asahi 16K,
-Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14, §4.19, §4.160 and §4.162 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
+Mesa 26.2.8 Honeykrisp (Vulkan 1.4) to 12-16 18:19 and 26.3.2 from then on, which is every run from §4.31, KDE Plasma 6.8.4 Wayland, 120 Hz panel. §4.14, §4.19, §4.160, §4.162 and §4.163 are a MacBook Air; §4.15 is the M1 Max under Asahi and macOS, §4.20–§4.23 under macOS alone.
 
 ## 1. Verdict
 
@@ -8546,11 +8546,11 @@ service loads it (`lab/results/calibration/small-budget-20261221-010645/router-0
   `load_mode = none`, the whole 2,205 MiB in the CPU buffer and no
   `lazy read enabled` line. Neither the unit nor `a3i-presets` sets it.
   **Hypothesis:** `on` gives back about 2.2 GiB on this file. Not loaded
-  that way: memory, answer and speed are unread (§17.3, L1).
+  that way for this entry; §4.163 loads it.
 - **Verified: the tied embedding is reserved twice**, once for the lookup
   and once for the output product. Qwen3.5-4B's 497 MiB `token_embd`
-  takes the same path in the source (`qwen35.cpp:58`); no kept log has
-  its load lines. With the weights in host memory (`-ngl 0`, §4.16) they
+  takes the same path in the source (`qwen35.cpp:58`); no kept log had
+  its load lines (§4.163 has). With the weights in host memory (`-ngl 0`, §4.16) they
   exist once; that has not been loaded on the Air.
 - **Derived: the window is not what fills the Air.** 256 MiB for 16,384
   cells is 16 KiB a token: 32,768 adds 256 MiB and 65,536 adds 768
@@ -8583,6 +8583,107 @@ service loads it (`lab/results/calibration/small-budget-20261221-010645/router-0
   block on `contrast` (no platform and model match) and on this
   machine's missing `cpuprobe calib 2` reading. §17 is research under
   the skill's rules, not ordinary tuning.
+
+### 4.163 L0 and L1 on the Air: the table was in swap, and omp's first request is two thirds of the window
+
+12-21 14:51–14:55, M1 Air (`apple,t8103`, 8 GB), kernel 7.3.8-dpalt8,
+Mesa 26.3.2 Honeykrisp (`9db58d81…`), Vulkan backend `e793c687…` (the
+installation was rebuilt at 14:10; §4.160's runs loaded `77f7f56c…`),
+AC, 43 minutes into a boot with no suspend. The owner's go for §17.3's
+L0 and L1; **that approval is spent**. No browser: on this machine the
+owner drops the dashboard, a browser being the larger load. The run was
+watched with `progress.py dash` in a second Konsole window and started
+from an omp session in the first, its spinner drawing. es2gears on top,
+0.54–0.62 other cores. No GPU halt, fault, timeout, OOM kill or suspend
+in the kernel log. The installed router held no model before or after.
+`lab/results/air/lazy.json`, `harness.json`, `lazy.log` and the three
+server logs.
+
+**L1** (`lab/lazy.py`). One lab server at a time at 16,384 with the LOW
+queue, behind the lab governor at 8 ms. Gate 2's prompt (6,425 tokens),
+greedy: a one-token read, then the same prompt with 64 tokens. Shipped
+first, lazy second. The rows did not count paced submissions (the script
+does since).
+
+| Gemma E4B q4_0 | As shipped | `--lazy-mode on` |
+|---|---:|---:|
+| Loader's line for the per-layer table | `CPU` 2,205.00 MiB | `CPU_Mapped` 2,205.00, `lazy read enabled` |
+| Server after the load, resident / in swap, MiB | 90 / 2,295 | 178 / 11 |
+| Server after the answer, resident / in swap | 217 / 2,205 | 223 / 17 |
+| Written to swap during the load, MiB | 3,095 | 8 |
+| Read back from swap during the two requests | 622 | 12 |
+| Server's major faults, read / answer | 4,510 / 7,512 | 268 / 372 |
+| Swap in use, before the load → after the answer | 884 → 3,910 | 1,690 → 1,811 |
+| `MemAvailable` after load / read / answer | 952 / 484 / 387 | 839 / 429 / 616 |
+| `Shmem` before the load → after the answer | 572 → 4,554 | 574 → 4,502 |
+| Prompt t/s, read / answer | 120.9 / 122.1 | 122.3 / 122.9 |
+| Generation t/s, 64 tokens | 12.35 | 12.19 |
+| Server CPU seconds, read / answer | 19.94 / 21.51 | 19.65 / 21.78 |
+| Worst FPS reading, read / answer | 59.0 / 58.8 | 59.4 / 59.8 |
+| GPU reading the answer's prompt: MHz while on, W, hottest die | 1,276, 8.95, 78.7 °C | 1,273, 9.16, 85.5 °C |
+| The 64 ids | `cd427870…` | `cd427870…` |
+
+- **Not disproved.** The server holds 2,182 MiB less (resident plus
+  swapped), gives the same 64 ids, and reads and generates at 100.7%
+  and 98.7% of the shipped arm, against bars of 1,536 MiB and 93%. It
+  ran second and hotter and spent the same CPU seconds. One run.
+- **What came back was swap, not free RAM.** As shipped the kernel had
+  the table in the swap file by the time the model was loaded: the load
+  wrote 3.0 GiB there, 2.2 of it the server's own and the rest the
+  desktop's, and each prompt then fetched its rows back from the SSD
+  (12,022 major faults in two requests). Lazily read, the rows come from
+  the model file and the load writes 8 MiB. `MemAvailable` was under
+  1 GiB in both arms. §4.162's 2.2 GiB is right for what the server
+  commits and for the SSD; it is not 2.2 GiB more to use at 16,384.
+- **`[INFERENCE]` What holds the RAM is what the loader reserves through
+  Vulkan.** `Shmem` rose by 3,768–4,112 MiB with either load, about the
+  3,716 of §4.162's `Vulkan0` and `Vulkan_Host` lines, and stayed while
+  anonymous memory went to swap. Whether those pages can be swapped at
+  all was not tested. The second copy of the embedding (525 MiB) is of
+  this kind, and so is every cell of window: 256 MiB for 16,384.
+- **The order favours neither arm cleanly.** The desktop's pages put out
+  by the first load were still out when the second began (1,690 MiB in
+  use). What a lazy load pushes out of a fresh desktop was not read.
+- **No generation window.** 64 tokens take 5 s, less than one es2gears
+  window. Reading held 58.8–60.2 FPS in all four requests.
+- **This installation is not slow.** 120.9–122.9 t/s in and 12.2–12.4
+  out, against 63.7–106.2 and 5.3–8.1 in the hour of §4.162's log.
+  Backend, browser dashboard, request count and prompt all differ; the
+  cause of the slow hour was not read. Here the die went from 70 to
+  85.5 °C over four requests with the GPU on 98–99% of the time at a
+  mean 1,273–1,277 of its 1,278 MHz, and no speed lost.
+
+**Qwen3.5-4B Q4_K_M** at 16,384, one token, for the lines §4.162 lacked:
+`Vulkan0` model 2,740.75 MiB, `Vulkan_Host` 497.33, KV 512.00 (16,384
+cells × 8 layers, 32 KiB a token), recurrent state 50.25, compute
+90.02 + 36.13, output 0.95. **3,927 MiB, all of it through Vulkan**: the
+3 GB file reserves more of the kind that stays than Gemma's 3,716, and
+its window costs twice as much a token. `[INFERENCE]` 2,740.75 is the
+file's 2,863.0 less the embedding and a proposal block of about 122 MiB
+left unloaded, plus the embedding a second time.
+
+**L0** (`lab/harness.py`). Pi and omp, each started once in an empty
+directory with a fresh configuration holding a3i's own harness files,
+against a stub that answers "ok". No model for the capture; counted on
+L1's workers with `/apply-template` and `/tokenize`, no completion.
+Tokens by Gemma's template, Qwen3.5-4B's total after the slash:
+
+| Harness | Tools | System | Tool definitions | Brief | Total | Of 16,384 | Output it asks for |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Pi 1.10.0 | 4 | 661 | 662 | 22 | 1,345 / 1,541 | 8.2% | `max_tokens` 10,728 |
+| omp 19.8.6 | 11 | 4,130 | 6,639 | 82 | 10,851 / 11,229 | 66.2% | `max_completion_tokens` 4,776, `reasoning_effort` high |
+
+- **omp leaves 5,533 tokens** for every tool result and answer of a
+  session, and asks for up to 4,776 of them in its first reply. Its 11
+  tool definitions are 61% of the request, about 600 tokens each. Read
+  cold at 121 t/s that is 90 s before the first word; Pi's is 11 s.
+- **Pi leaves 15,039.** L6 runs Pi. An omp profile for a short window
+  starts with the tool list, not the system prompt.
+- **Limits.** A new installation's request, not the owner's: rules,
+  skills and context files add to it. A one-line brief. Bodies are not
+  kept (`$XDG_RUNTIME_DIR/a3i-harness`), counts are. omp asked the stub
+  for `/models` and `/props` four times each; Pi was given its own
+  record of the local models and asked for neither.
 
 ## 5. Prior art
 
@@ -11076,7 +11177,7 @@ No new model calls or default changes authorized.
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates
 held the frame rate (§4.14, §4.19). Neither asked whether the model
-behind them gets anything done. With 16,384 tokens, 64–106 t/s in and
+behind them gets anything done. With 16,384 tokens, 64–123 t/s in and
 5–12 t/s out, and 5.9 of 7.3 GiB reserved while a model is loaded, it
 mostly does not. Find out on this Air, one question at a time, how
 much of that is the machine, the engine's settings, the harness and
@@ -11087,13 +11188,15 @@ installation.
 
 | Limit | As read | What could move it (hypotheses) |
 |---|---|---|
-| Memory | 5,921 MiB for Gemma at 16,384: 2,205 a lookup table, 525 a second copy of the embedding (§4.162). It stays reserved between requests | Read the table by the row. Keep one copy. Unload when idle and come back through the slot cache (§4.52) |
-| Time | Three minutes for 6,792 in and 512 out (§4.160). A token out costs 80–190 ms | Proposals from the heads both models have, copy speculation on edits, generation on the P-cores, a reasoning limit (§4.161). Never read the same tokens twice |
-| Harness | Unmeasured. An omp turn on the Max began at 24,128 tokens (§16.2), more than this window holds | Count it first. Pi with a small tool profile; frames instead of one thread; a ledger on disk |
+| Memory | 5,921 MiB for Gemma at 16,384: 2,205 a lookup table, 525 a second copy of the embedding (§4.162). It stays reserved between requests. L1: the table sits in swap; the 3,716 MiB reserved through Vulkan is what holds the RAM, and under 1 GiB is available beside it (§4.163) | Read the table by the row: L1, 2.1 GiB less committed and 3.0 GiB less written to swap a load. Keep one copy. Unload when idle and come back through the slot cache (§4.52) |
+| Time | L1: 53 s for 6,425 in, 82 ms a token out (§4.163). In §4.160's hour three minutes for 6,792 in and 512 out, 125–190 ms a token | Proposals from the heads both models have, copy speculation on edits, generation on the P-cores, a reasoning limit (§4.161). Never read the same tokens twice |
+| Harness | L0: omp's first request is 10,851 tokens of the 16,384, Pi's 1,345 (§4.163). An omp turn on the Max began at 24,128 (§16.2) | Pi. For omp a shorter tool list first: 6,639 of its tokens define 11 tools. Frames instead of one thread; a ledger on disk |
 | Model | 4B class. It has never been given tool work here | None in the engine. L6 finds where it ends |
 
 The window is the least of the four in memory: 16 KiB a token. What a
 longer one costs is minutes of reading, which a saved slot pays once.
+L1 qualifies that: those 16 KiB are of the kind that stays in RAM, and
+with Gemma loaded at 16,384 less than 1 GiB was available (§4.163).
 
 ### 17.2 Workloads and bars, named before a run
 
@@ -11122,17 +11225,18 @@ with the installed router left as found.
 
 | Lab | Question | Check | Cost | Closes when |
 |---|---|---|---|---|
-| L0 Harness | What do Pi 1.10.0 and omp send before the first word? | Each started once in an empty directory against a local stub that records the request and answers with a stop: no model. System prompt, tools and total counted by the model's own template and tokenizer (`/apply-template`, `/tokenize` on L1's worker, no completion) | Offline, minutes | A table of tokens by harness and part against 16,384. A first request that does not fit is reported as that |
-| L1 Lazy table | Does `lazy-mode = on` give back the 2.2 GiB with the same answer at the same speed? | Gemma at 16,384, as shipped and then with that one preset line. Loader's lines, the worker's `VmRSS`, `RssAnon`, `RssFile` and `MemAvailable` after load, after a 6,792-token read and after 64 tokens; greedy ids; t/s. One 1-token request on Qwen3.5-4B for the load lines §4.162 lacks | 3 loads, 5 requests, 10 min | Disproved if memory returns under 1.5 GiB, if the ids part (same weights and graph: a defect to explain first), or if either speed falls more than the 7% between rounds |
+| L0 Harness | What do Pi 1.10.0 and omp send before the first word? | Each started once in an empty directory against a local stub that records the request and answers with a stop: no model. System prompt, tools and total counted by the model's own template and tokenizer (`/apply-template`, `/tokenize` on L1's worker, no completion) | Offline, minutes | **Closed 12-21 (§4.163).** Pi 1,345 tokens, omp 10,851 of 16,384. Both fit; omp leaves 5,533 |
+| L1 Lazy table | Does `lazy-mode = on` give back the 2.2 GiB with the same answer at the same speed? | Gemma at 16,384, as shipped and then with that one preset line. Loader's lines, the worker's `VmRSS`, `RssAnon`, `RssFile` and `MemAvailable` after load, after a 6,792-token read and after 64 tokens; greedy ids; t/s. One 1-token request on Qwen3.5-4B for the load lines §4.162 lacks | 3 loads, 5 requests, 10 min | **Closed 12-21 (§4.163), not disproved.** 2,182 MiB less held by the server, the same 64 ids, 100.7% and 98.7% of the speeds. What came back was swap, not available RAM |
 | L2 Token | Which route delivers a token soonest: GPU, GPU with proposals, or the P-cores? | First `b8_mtp.py`'s width check: is a pass of four rows cheaper than four tokens here. Then greedy, 256 tokens, off/draft and draft/off: Gemma as shipped; with `draft-mtp` and the assistant file; with `-ngl 0` at three and at four threads; Qwen3.5-4B as shipped and with its own head; `ngram-mod` on a copy-heavy edit. Total generation ms over all delivered tokens (§4.123's effective rate), drafted and accepted, `gpu_stats`, P-core frequency, es2gears | 6 loads, 14 requests, 25 min | 5% less time on the completed answer at ≥55 FPS. Each arm repeats its own answer (§4.160); a draft that parts from its control is reported. The same rows say whether 12-21's 5–8 t/s came with a lower clock or a hot die, without an A/B |
 | L3 Return | What does coming back from nothing cost? | `b6_return.py`'s eject case set for the Air's models: warm; unloaded with the file's pages cached; unloaded with them dropped (`posix_fadvise`, no root). First useful delta and end with save, load and restore; `MemAvailable` given back | 4 loads, 8 requests, 15 min | Return's bar. If met, an idle unload is worth designing in the governor, which must save first: the worker's own `--sleep-idle-seconds` would leave without one |
-| L4 Depth | How deep can this Air read, and does the model keep it? Needs L1: as shipped 65,536 projects to 6.62 of 7.32 GiB (§4.46) | `bench.py depth`'s ladder set for the Air: 8,000, 16,000, 32,000 and 60,000 tokens at a capacity of 65,536, 64 out. At 32,000 the planted facts, and the slot saved and restored (bytes, seconds). §12.5's long-context readings | 1 load, 116,000 tokens read: 30–45 min, most of it waiting | Stops on `MemAvailable` under 512 MiB, an OOM kill, a GPU fault or a timeout, budget 0 first (§4.29). Settles the under-12 GiB tier's window, which §4.46 left without a ladder |
+| L4 Depth | How deep can this Air read, and does the model keep it? With L1's `--lazy-mode on`: as shipped 65,536 projects to 6.62 of 7.32 GiB (§4.46). The 768 MiB over 16,384 is of the kind that stays in RAM (§4.163): the desktop gives it up | `bench.py depth`'s ladder set for the Air: 8,000, 16,000, 32,000 and 60,000 tokens at a capacity of 65,536, 64 out. At 32,000 the planted facts, and the slot saved and restored (bytes, seconds). §12.5's long-context readings | 1 load, 116,000 tokens read: 30–45 min, most of it waiting | Stops on `MemAvailable` plus free swap under 1,024 MiB (`calibration_guard.available_mib`; `MemAvailable` alone read 387–952 MiB at 16,384 in L1), an OOM kill, a GPU fault or a timeout, budget 0 first (§4.29). Settles the under-12 GiB tier's window, which §4.46 left without a ladder |
 | L5 Frames | Can a long task stay in a short window? | Fixed messages, nothing generated fed back (`b7_agent.py`'s rule): a 12-step tool trace as one thread, then as a spine (system, task, ledger) where each step is read in a frame that is dropped once its ≤150-token finding joins the ledger. `b6_context.py` (Gate 4, §4.98–4.100) is the nearest instrument. Peak tokens, tokens read and reused a request, the checkpoint chosen at each drop, wall | 50 short requests, both models, 30 min | Disproved if frames read more than the thread. Gemma's windowed layers and Qwen3.5's recurrent ones return only from a checkpoint, so a drop may not be free |
 | L6 Work | Does any of it finish real work? | One MiLE cycle (§16.1). Pi in the lab's box (`lab/pi-box`, `workbox.py`, `atwork.py` taught the Air's models). A: the installed setup. B: what L1–L5 kept, with a small tool profile: capped reads, edits as hunks, a reasoning limit by §16.4's sampler path where the template has the markers, else thinking off. Harbor A then B, Relay B then A, Aside both. Then ask the model what got in its way | 4 trials of ≤30 min and Aside: two sittings | Pass, reject or inconclusive a task. A model that fails both arms on reasoning is a result about the model |
 | L7 Builds | Only what L1–L6 point at | One copy of the tied embedding; idle unload and named slots in the governor; preset lines by RAM tier | Each its own permission | CPU reference first, then a short trace (§4.25) |
 
-Order: L0 with L1, then L2, L3, L4, L5, L6. L1 decides the window L4
-may try and what L3–L6 load. L2 picks a route a model. L4's recall
+Order: L0 with L1 (closed, §4.163), then L2, L3, L4, L5, L6. L2–L6
+load Gemma with `--lazy-mode on`, and L6 runs Pi. L2 picks a route a
+model. L4's recall
 decides whether a long window is worth its minutes or L5's frames are
 the way. `-ngl 0` under 12 GiB is outside `A3I_HYBRID_MIN_GB`; the
 unit's thread formula gives two on four P-cores and is not carried
@@ -11141,7 +11245,8 @@ over, nor are the Max's thread counts (§4.27, §4.28).
 ### 17.4 What could ship, and what is not proposed
 
 - **Candidates**, each a separate measured release change with the
-  Air's row in the changelog: `lazy-mode = on` and a re-derived window
+  Air's row in the changelog: `lazy-mode = on` (L1 passed on this Air,
+  §4.163; not yet a release) and a re-derived window
   for the under-12 GiB tier in `a3i-presets` and `install.sh`; an idle
   unload and named slots in the governor; a small-context Pi profile
   under `harnesses/`; reading ahead while the desk is idle on AC, on
@@ -11156,13 +11261,16 @@ over, nor are the Max's thread counts (§4.27, §4.28).
 
 ### 17.5 Run authority
 
-- No approval stands. Each lab is asked once and plainly, with its
-  cost and stop rule, and started on the owner's go.
+- No approval stands: the go for L0 and L1 (12-21) is spent. Each lab
+  is asked once and plainly, with its cost and stop rule, and started
+  on the owner's go.
 - Private router, governor, slot directory and control file. On 8 GB
   a lab worker and an installed one do not fit together: if the
   installed router holds a model, the lab does not start. Never unload
   the owner's.
-- The dashboard open. Power, other cores, `MemAvailable` and
-  `gpu_stats` in every row. No repeat to remove a condition.
+- No browser on the Air (the owner, 12-21): `progress.py dash` in a
+  second terminal, opened before the run. Power, other cores,
+  `MemAvailable` and `gpu_stats` in every row. No repeat to remove a
+  condition.
 - Results under `lab/results/air/`, findings as §4.x, and this section
   marked with what each lab closed.

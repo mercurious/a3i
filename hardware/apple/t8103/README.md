@@ -56,14 +56,24 @@ the service requests 5,622 MiB. Not a reading of resident memory.
 **Derived.** 256 MiB of f16 KV for 16,384 cells is 16 KiB a token:
 65,536 reserves 768 MiB more than 16,384.
 
-**Hypothesis.** `--lazy-mode on`, which b13019 has and a3i does not
-set, returns the 2,205 MiB. Cheapest check: one load each way, the
-loader's `lazy read enabled` line, the worker's resident memory and
-one greedy answer. Disproof: under 1.5 GiB returned, a different
-answer, or a read or generation more than 7% slower. Not run; the
-plan is §17.
+**Verified** ([12-21 14:51](../../../lab/results/air/lazy.json), backend
+`e793c687…`, AC, no browser, one run, the lazy arm second; §4.163).
+With `--lazy-mode on`, which b13019 has and a3i does not set, the
+server holds 2,182 MiB less (resident plus swapped), gives the same 64
+greedy ids and reads and generates at 100.7% and 98.7% of the shipped
+arm: 121–123 and 12.2–12.4 t/s at 16,384 through the governor at 8 ms,
+es2gears ≥58.8 FPS reading. As shipped the table was in swap, not RAM:
+the load wrote 3,095 MiB to the swap file, against 8. `MemAvailable`
+was 387–952 MiB in both arms. Qwen3.5-4B Q4_K_M at 16,384 reserves
+3,927 MiB, all through Vulkan, 32 KiB a token of window.
 
-Another file, quantization or loader revision invalidates all three.
+**Hypothesis [INFERENCE].** What the loader reserves through Vulkan
+(3,716 MiB for Gemma) is what holds the RAM: `Shmem` rose by that much
+and stayed while anonymous memory went to swap. Cheapest check: the
+same readings on a load with less of it. Disproof: `Shmem` falling
+under memory pressure with the model loaded. Not run.
+
+Another file, quantization, loader revision or desktop invalidates these.
 
 A different driver, refresh, context, model or foreground breaks the comparison.
 Check [saved plan gaps](../../../lab/README.md#offline-discovery-and-planning)
