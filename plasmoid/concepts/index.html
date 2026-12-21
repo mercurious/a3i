@@ -74,6 +74,11 @@
 
 <main id="cards"></main>
 
+<h2 style="margin: 8px 28px 0; font-size: 16px">Rim prototypes — a completion glow on the frame</h2>
+<p style="margin: 4px 28px; color: var(--muted)">Each card draws the shipped glyph underneath, so
+   the rim reads in context. They run during the longer done segment of the loop (t = 11.2–14.2).</p>
+<main id="rimCards"></main>
+
 <table>
   <caption>What each concept encodes (all from telemetry the stack already has).</caption>
   <tr><th>signal</th><th>A Slice sweep</th><th>B Pulse engine</th><th>C Context map</th><th>D Token current</th><th>E Instrument</th></tr>
@@ -92,9 +97,7 @@
 <script src="concepts.js"></script>
 <script>
 "use strict";
-const cards = document.getElementById("cards");
-const instances = [];
-for (const c of CONCEPTS) {
+function makeCard(c, mount) {
   const el = document.createElement("section");
   el.className = "card";
   el.innerHTML = `<h2>${c.title}</h2><p class="sub">${c.sub}</p><div class="row"></div>
@@ -115,9 +118,13 @@ for (const c of CONCEPTS) {
     row.appendChild(fig);
     figs.push({ cv, size });
   }
-  instances.push({ inst, figs });
-  cards.appendChild(el);
+  mount.appendChild(el);
+  return { inst, figs };
 }
+
+const instances = [];
+for (const c of CONCEPTS) instances.push(makeCard(c, document.getElementById("cards")));
+for (const c of RIM_CONCEPTS) instances.push(makeCard(c, document.getElementById("rimCards")));
 
 const tl = document.getElementById("tl");
 for (const s of SEGS) {

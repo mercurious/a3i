@@ -3,17 +3,18 @@
 /* ------------------------------------------------------------------ *
  * The scripted scenario: the telemetry a widget would see from
  * GET /a3i/status, /a3i/gpu, /slots and /a3i/requests across one turn.
- * Loop length 15 s.
+ * Loop length 18 s; the done segment is long enough to watch a rim
+ * animation run.
  * ------------------------------------------------------------------ */
-const T = 15;
+const T = 18;
 const SEGS = [
   { name: "idle",    a: 0.0, b: 1.5, note: "model resident, nobody asking" },
   { name: "queued",  a: 1.5, b: 2.4, note: "request in, first token not out yet (TTFT)" },
   { name: "restore", a: 2.4, b: 4.0, note: "slot cache: 4,096 tokens restored from disk" },
   { name: "prefill", a: 4.0, b: 6.8, note: "reading 6,400 prompt tokens — 5,888 reused, 512 new" },
   { name: "decode",  a: 6.8, b: 11.2, note: "writing 128 tokens, ~29 tok/s (MTP in the first stretch)" },
-  { name: "done",    a: 11.2, b: 12.0, note: "answer finished" },
-  { name: "idle",    a: 12.0, b: 15.0, note: "back to ready" },
+  { name: "done",    a: 11.2, b: 14.2, note: "answer finished — the turn completes; rim animations run here" },
+  { name: "idle",    a: 14.2, b: 18.0, note: "back to ready" },
 ];
 function seg(t) { return SEGS.find(s => t >= s.a && t < s.b) || SEGS[SEGS.length - 1]; }
 function p(t, a, b) { return Math.min(1, Math.max(0, (t - a) / (b - a))); }
@@ -23,14 +24,16 @@ function scenario(t) {
   const S = { t, phase: s.name, note: s.note,
               tokRate: -1, mhz: 300, watts: 4, budgetUs: 8000, pacedPct: 0,
               cachedFrac: 0.92, restored: 0, readFrac: 0, genTok: 0, genTotal: 128,
-              ctx: 0, ctxCap: 8192, mtp: false, ttftFrac: 0 };
+              ctx: 0, ctxCap: 8192, mtp: false, ttftFrac: 0, doneT: 0 };
   // GPU clock/power ramps with the work.
   if (s.name === "restore") { S.mhz = 300 + 420 * p(t, s.a, s.b); S.watts = 4 + 5 * p(t, s.a, s.b); }
   if (s.name === "prefill") { S.mhz = 720 + 200 * p(t, s.a, s.b); S.watts = 9 + 5 * p(t, s.a, s.b);
     S.pacedPct = 55; S.readFrac = p(t, s.a, s.b);
     S.ctx = 4096 + 2304 * S.readFrac; }
   if (s.name === "queued") { S.mhz = 420; S.ttftFrac = p(t, s.a, s.b); }
-  if (s.name === "restore") { S.restored = p(t, s.a, s.b); S.ctx = 4096 * S.restored; }
+  if (s.name === "restore") { S.restored = p(t, s.a, s.b); S.ctx = 4096 * S.restored; S.cached = 0; }
+  if (s.name === "queued") S.cached = 0;
+  if (s.name === "prefill") S.cached = 4096;
   if (s.name === "decode") {
     const u = p(t, s.a, s.b);
     S.mtp = u < 0.45;
@@ -39,8 +42,9 @@ function scenario(t) {
     S.mhz = 840 - 80 * u; S.watts = 13 - 3 * u;
     S.ctx = 6400 + S.genTok;
   }
-  if (s.name === "done") { S.genTok = 128; S.ctx = 6528; S.mhz = 500; }
-  if (s.name === "idle") { S.ctx = 6528; }
+  if (s.name === "done") { S.genTok = 128; S.ctx = 6528; S.cached = 6016; S.mhz = 500;
+    S.doneT = p(t, s.a, s.b); }
+  if (s.name === "idle") { S.ctx = 6528; S.cached = 6016; }
   // Idle desktop would widen the slice: pretend the first third of the loop had it.
   if (s.name === "prefill" && t < 5.0) S.budgetUs = 16000;
   return S;
@@ -97,8 +101,11 @@ class Concept {
   ease(dt) {
     const k = Math.min(1, dt * 10);
     for (let i = 0; i < this.d.length; i++) {
+      const gap = Math.abs(this.tg[i] - this.d[i]);
       this.d[i] += (this.tg[i] - this.d[i]) * k;
-      if (this.tgc[i] !== this.dc[i] && Math.abs(this.tg[i] - this.d[i]) > 0.3) this.dc[i] = this.tgc[i];
+      // The colour follows once the cell has visibly moved — or at once when the
+      // step is so large it snaps in a single ease (still shots).
+      if (this.tgc[i] !== this.dc[i] && (k >= 1 || gap > 0.3)) this.dc[i] = this.tgc[i];
     }
   }
   render(ctx, size, S, rim) {
@@ -110,8 +117,132 @@ class Concept {
         const i = y * n + x;
         cellAt(ctx, m, size, n, x, y, this.d[i], this.dc[i]);
       }
+    this.rim(ctx, size, S);
+  }
+  rim() {}
+}
+
+/* The shipped glyph: the context map, the reading sweep, the writing field
+ * and the newest-token pulse, as Glyph.qml draws them now. The rim
+ * prototypes below draw this and put a completion animation on the frame. */
+class Shipped extends Concept {
+  pose(S) {
+    const n = this.n, total = n * n;
+    const f = Math.floor(S.t * 10);
+    const filled = S.ctxCap > 0
+      ? Math.min(total, n + Math.round((total - n) * Math.min(1, (S.ctx || 0) / S.ctxCap)))
+      : n;
+    const cachedShare = S.ctx > 0 ? Math.min(1, (S.cached || 0) / S.ctx) : 0;
+    const accent = Math.min(filled, Math.round(filled * cachedShare));
+    for (let k = 0; k < filled; k++) {
+      const x = k % n, y = Math.floor(k / n);
+      this.set(x, y, k < accent ? 0.9 : 1, k < accent ? "accent" : "fg");
+    }
+    if (S.phase === "prefill") {
+      for (let k = 0; k < total; k++) {
+        const x = k % n, y = Math.floor(k / n);
+        const near = Math.abs(x + y - f % (2 * n));
+        const lit = k < filled;
+        const v = near < 2 ? (lit ? 1 : 0.45) : lit ? (k < accent ? 0.55 : 0.7) : 0.15;
+        this.set(x, y, v, lit && k < accent ? "accent" : "fg");
+      }
+    }
+    if (S.phase === "decode") {
+      for (let k = 0; k < filled; k++) {
+        const x = k % n, y = Math.floor(k / n);
+        const w = (f + 2 * x + 3 * y) % 12;
+        const v = 1 - Math.abs(w - 6) / 6;
+        const isAcc = k < accent;
+        this.set(x, y, isAcc ? 0.7 + 0.3 * v : 0.4 + 0.6 * v, isAcc ? "accent" : "fg");
+      }
+      const pulse = 1 - (f % 8) / 7;
+      const edge = filled - 1;
+      this.set(edge % n, Math.floor(edge / n), 0.35 + 0.65 * pulse, "positive");
+      if (S.mtp) {
+        for (let j = 1; j < 3; j++) {
+          const e2 = edge - j;
+          this.set(e2 % n, Math.floor(e2 / n), 0.5 + 0.5 * pulse, "positive");
+        }
+      }
+    }
   }
 }
+
+/* Rim helpers: the frame as a path and its perimeter, and one stroked arc
+ * along it — u is where the arc starts around the perimeter (0 at the top
+ * left, clockwise), len its share of the whole. */
+function rimArc(ctx, size, u, len, color, alpha) {
+  const bw = Math.max(1, size / 12), r = size * 0.18;
+  const side = size - bw, P = 4 * (side - 2 * r) + 2 * Math.PI * r;
+  ctx.save();
+  ctx.strokeStyle = css(color, alpha);
+  ctx.lineWidth = bw;
+  ctx.lineCap = "round";
+  ctx.setLineDash([len * P, (1 - len) * P]);
+  ctx.lineDashOffset = -((u % 1) * P);
+  ctx.beginPath();
+  ctx.roundRect(bw / 2, bw / 2, side, side, r);
+  ctx.stroke();
+  ctx.restore();
+}
+function doneFade(S) { return S.doneT < 0.65 ? 1 : 1 - (S.doneT - 0.65) / 0.35; }
+function easeOut(S) { const x = Math.min(1, S.doneT * 1.3); return 1 - (1 - x) * (1 - x); }
+
+/* F1 comet: one arc of light runs once around the frame and dies. */
+class RimComet extends Shipped {
+  rim(ctx, size, S) {
+    if (S.phase !== "done") return;
+    rimArc(ctx, size, easeOut(S), 0.3, "accent", 0.95 * doneFade(S));
+  }
+}
+/* F2 trace: the frame redraws itself around in accent, then fades back. */
+class RimTrace extends Shipped {
+  rim(ctx, size, S) {
+    if (S.phase !== "done") return;
+    rimArc(ctx, size, 0, easeOut(S), "accent", 0.9 * doneFade(S));
+  }
+}
+/* F3 pulse ring: the whole frame brightens once and settles. */
+class RimPulse extends Shipped {
+  rim(ctx, size, S) {
+    if (S.phase !== "done") return;
+    const v = Math.sin(Math.PI * Math.min(1, S.doneT * 1.4));
+    rimArc(ctx, size, 0, 1, "accent", 0.9 * v);
+  }
+}
+/* F4 converge: two arcs start at the bottom middle and meet at the top. */
+class RimConverge extends Shipped {
+  rim(ctx, size, S) {
+    if (S.phase !== "done") return;
+    const u = easeOut(S) * 0.5;
+    rimArc(ctx, size, 0.5 - u, 0.18, "accent", 0.9 * doneFade(S));
+    rimArc(ctx, size, 0.5 + u, 0.18, "accent", 0.9 * doneFade(S));
+  }
+}
+/* F5 corner ticks: the four corners light in step, LCD-like, then out. */
+class RimTicks extends Shipped {
+  rim(ctx, size, S) {
+    if (S.phase !== "done") return;
+    const order = [0.125, 0.375, 0.625, 0.875];
+    for (let k = 0; k < 4; k++) {
+      const on = S.doneT * 5 - k;
+      if (on > 0) rimArc(ctx, size, order[k] - 0.04, 0.09, "accent", 0.95 * Math.min(1, on) * doneFade(S));
+    }
+  }
+}
+
+const RIM_CONCEPTS = [
+  { id: "F1", cls: RimComet, title: "F1 · Comet", sub: "One arc of accent light runs once around the frame in about a second and dies out — the turn is complete, said once.",
+    notes: ["Fastest to read as an event, not a mode.", "Direction is fixed clockwise; nothing else changes."] },
+  { id: "F2", cls: RimTrace, title: "F2 · Trace", sub: "The frame redraws itself around in the accent colour, like signing off the icon, then fades back to the plain border.",
+    notes: ["A completion gesture rather than a loop; the eye follows the corner-to-corner run.", "Slower than F1 at the same speed knob."] },
+  { id: "F3", cls: RimPulse, title: "F3 · Pulse ring", sub: "The whole frame brightens once and settles. No direction, no travel — the calmest of the five.",
+    notes: ["Cheapest to port and least likely to be misread.", "Says done somewhere happened, not a turn closed."] },
+  { id: "F4", cls: RimConverge, title: "F4 · Converge", sub: "Two arcs start at the bottom middle and travel opposite ways to meet at the top — the answer coming home.",
+    notes: ["Symmetric; the meeting point reads as the completion moment.", "Two arcs at 28 px may blur into one."] },
+  { id: "F5", cls: RimTicks, title: "F5 · Corner ticks", sub: "The four corners light one after another and out, in step with the grid's own LCD cadence.",
+    notes: ["Matches the stepped character of the grid.", "Most legible at 28 px; at 132 px it can read as blinking."] },
+];
 
 /* A — Slice sweep: the current idea taken further. A full column is a
  * time slice sweeping across; cached work enters as an accent sweep
