@@ -103,35 +103,37 @@ def route(pattern, save_as):
         yield run.PORT
 
 
-def complete(port, body, stream, *, request_id=None, autoload=True):
-    """One /completion. Returns the timings and when the first byte of the answer's body arrived."""
+def complete(port, body, stream, *, request_id=None, autoload=True, exchange=None, return_reply=False):
+    """One /completion. Optionally scope the HTTP exchange and keep the unstreamed reply."""
     progress.asked(body)
     headers = {"Content-Type": "application/json"}
     if request_id is not None:
         headers["X-A3I-Request"] = str(request_id)
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=1800)
     path = "/completion" if autoload else "/completion?autoload=false"
-    conn.request("POST", path, json.dumps({**body, "stream": stream}), headers)
-    resp = conn.getresponse()
-    data = resp.read1(1)
-    first = time.monotonic()
-    if stream and resp.status == 200:  # the answer to progress.py as it comes
-        pieces = progress.Stream()
-        pieces.feed(data)
-        while chunk := resp.read1(65536):
-            data += chunk
-            pieces.feed(chunk)
-    else:
-        data += resp.read()
-    conn.close()
+    payload = json.dumps({**body, "stream": stream})
+    with contextlib.closing(conn), exchange(conn) if exchange else contextlib.nullcontext():
+        conn.request("POST", path, payload, headers)
+        with conn.getresponse() as resp:
+            data = resp.read1(1)
+            first = time.monotonic()
+            if stream and resp.status == 200:  # the answer to progress.py as it comes
+                pieces = progress.Stream()
+                pieces.feed(data)
+                while chunk := resp.read1(65536):
+                    data += chunk
+                    pieces.feed(chunk)
+            else:
+                data += resp.read()
     if resp.status != 200:
-        raise RuntimeError(f"/completion answered {resp.status}: {data[:200]!r}")
+        detail = "" if exchange else f": {data[:200]!r}"
+        raise RuntimeError(f"/completion answered {resp.status}{detail}")
     text = data.decode()
     if stream:
         return json.loads(text.strip().rsplit("data: ", 1)[-1])["timings"], first
     reply = json.loads(text)
     progress.answered(reply)
-    return reply["timings"], first
+    return (reply if return_reply else reply["timings"]), first
 
 
 def pace_counts(before):

@@ -2,7 +2,7 @@
 
 No machine queries. The identity of a snapshot includes its conditions; the
 compatibility key does not. Neither a supplied digest nor a prior assessment
-is evidence. C2 can record why no run took place, not a measured result.
+is evidence. A plan alone can record only why no run took place.
 """
 import hashlib
 import json
@@ -28,7 +28,8 @@ COMPATIBILITY = {
                      "VK_KHR_cooperative_matrix": bool, "VK_EXT_memory_budget": bool},
     },
     "driver": {"name": str, "mesa": str, "version": str, "icd_sha256": str, "mesa_rpm": str},
-    "software": {"a3i_revision": str, "backend_revision": str, "backend_sha256": str},
+    "software": {"a3i_revision": str, "backend_revision": str, "backend_sha256": str,
+                 "runtime_sha256": str, "instruments": dict},
 }
 CONDITIONS = {"available_gib": float, "power": str, "load_1m": float, "other_cpu_cores": float}
 INPUTS = {"browser": str, "cpu_probe": {"soc": str, "loops_2ms": int, "source": str}}
@@ -71,6 +72,10 @@ def machine(data):
     if data.get("origin") not in ("local", "archive", "hypothetical"):
         raise ValueError("expected local, archive or hypothetical origin")
     compatibility = fields(COMPATIBILITY, data.get("compatibility"), "compatibility")
+    instruments = compatibility["software"]["instruments"]
+    if instruments is not None and any(not isinstance(h, str) or not re.fullmatch("[0-9a-f]{64}", h)
+                                       for h in instruments.values()):
+        raise ValueError("invalid instrument SHA-256")
     cpu = compatibility["cpu"]
     capacities = cpu["capacities"]
     if capacities is not None:

@@ -124,7 +124,15 @@ def vulkan(text):
             heaps.append(int(size[1]))
     gpu = dict(name=info.get("deviceName"), api_version=props.get("apiVersion"), limits=limits,
                features=features, device_local_heap_gib=heaps[0] / GIB if len(heaps) == 1 else None)
-    driver = dict(name=info.get("driverName"), mesa=info.get("driverInfo"), version=info.get("driverVersion"))
+    # --text can append VK_MAKE_VERSION in decimal where --summary
+    # (the archived run.driver identity) prints only major.minor.patch.
+    version = info.get("driverVersion")
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+) \((\d+)\)", version or "")
+    if match:
+        major, minor, patch, packed = map(int, match.groups())
+        if packed == (major << 22 | minor << 12 | patch):
+            version = version.split()[0]
+    driver = dict(name=info.get("driverName"), mesa=info.get("driverInfo"), version=version)
     return gpu, driver
 
 
@@ -152,7 +160,15 @@ def graphics():
     return gpu, driver
 
 
+def power_source():
+    supplies = [read(p / "online") for p in Path("/sys/class/power_supply").glob("*") if read(p / "type") == "Mains"]
+    return "AC" if "1" in supplies else "battery" if supplies and set(supplies) == {"0"} else None
+
+
 def discover(loops):
+    import calibration_bundle
+    import calibration_sources
+
     root = Path(__file__).resolve().parent.parent
     uname = os.uname()
     compatibles = (read(DT / "compatible") or "").split("\0")
@@ -163,17 +179,19 @@ def discover(loops):
     cmdline = read("/proc/cmdline")
     gpu, driver = graphics()
     screen = output("kscreen-doctor", "-j") if os.getenv("WAYLAND_DISPLAY") else None
+    instruments = {str(f): file_hash(root / "lab" / f) for f in calibration_sources.SOURCES}
     software = dict(a3i_revision=output("git", "-C", root, "rev-parse", "HEAD"),
                     backend_revision=output("git", "-C", root / "build-src", "rev-parse", "HEAD")
                     if (root / "build-src/.git").exists() else None,
-                    backend_sha256=file_hash(root / "lab/llama-paced/bin/libggml-vulkan.so"))
+                    backend_sha256=file_hash(root / "lab/llama-paced/bin/libggml-vulkan.so"),
+                    runtime_sha256=calibration_bundle.runtime_sha256(),
+                    instruments=instruments if all(instruments.values()) else None)
     compatibility = dict(arch=uname.machine, soc=soc, kernel=uname.release,
                          preemption_arg_present=preemption(cmdline),
                          cpu=cpu_facts(read("/proc/cpuinfo"), capacities), physical_gib=physical_gib(),
                          visible_gib=mem.get("MemTotal"), display=display(screen), gpu=gpu, driver=driver,
                          software=software)
-    supplies = [read(p / "online") for p in Path("/sys/class/power_supply").glob("*") if read(p / "type") == "Mains"]
-    power = "AC" if "1" in supplies else "battery" if supplies and set(supplies) == {"0"} else None
+    power = power_source()
     load = read("/proc/loadavg")
     browser = next((s for s in ("google-chrome", "chromium-browser", "chromium") if shutil.which(s)), None)
     probe = dict(soc=soc, loops_2ms=loops, source="user supplied: cpuprobe calib 2") if loops else None

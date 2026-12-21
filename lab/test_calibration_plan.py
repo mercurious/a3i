@@ -160,6 +160,12 @@ class Discovery(unittest.TestCase):
         self.assertEqual(discovery.display(json.dumps(dict(outputs=[panel])))["active_refresh_hz"], 60)
         self.assertIsNone(discovery.display(json.dumps(dict(outputs=[panel, panel])))["active_refresh_hz"])
 
+    def test_verbose_driver_version_matches_summary_only_when_encoding_agrees(self):
+        text = "GPU0:\n driverVersion = 26.3.2 (109064194)\n"
+        self.assertEqual(discovery.vulkan(text)[1]["version"], "26.3.2")
+        changed = text.replace("109064194", "109064195")
+        self.assertNotEqual(discovery.vulkan(changed)[1]["version"], "26.3.2")
+
     def test_vulkan_uses_one_device_and_distinguishes_absence_from_unknown(self):
         gpu, driver = discovery.vulkan("""GPU0:
  deviceName = first

@@ -1,7 +1,7 @@
 """Pure planning for calibrate.py plan (DOSSIER.md §14.3). No machine imports.
 
-One public parity request shape, one active-budget contrast. Gate 2 supplies
-screening bars, not release qualification. Unknown prerequisites block work.
+One public parity request shape and one closed, evidence-scoped contrast.
+Gate 2 supplies screening bars, not release qualification. Unknown prerequisites block work.
 """
 import calibration_records as records
 import gate2_policy
@@ -19,6 +19,13 @@ REFERENCES = {
                                mesa_rpm="mesa-vulkan-drivers-26.3.2-2.fc45.aarch64"),
                    models=["small", "mid", "qwen4"], sources=["DOSSIER.md §4.12, §4.18, §4.49"],
                    finding="8 ms read faster than 3 ms before the tile change. Two timeouts followed the §4.12 gate."),
+    # Independent same-driver observations. Not a promotion of the 26.2.8 comparison.
+    "m1-max-2632": dict(soc="apple,t6001", kernel="7.3.4-dpalt6.asahi.fc45.aarch64+16k", hz=120,
+                        driver=dict(name="Honeykrisp", mesa="Mesa 26.3.2", version="26.3.2",
+                                    icd_sha256="9db58d81fd7d44b280b6be4b16f1fbb47c248c4e676937d84b7ef007f158a837",
+                                    mesa_rpm="mesa-vulkan-drivers-26.3.2-2.fc45.aarch64"),
+                        models=["small", "mid", "qwen4"], sources=["DOSSIER.md §4.51", "lab/results/bench/2026-12-17-c.json"],
+                        finding="2.5–5.1% late scrolling frames at 65536 with 8 ms. No candidate qualified by this reading."),
     "m1-air": dict(soc="apple,t8103", kernel="7.1.13-dpalt6", hz=60,
                    driver=dict(name="Honeykrisp", mesa="Mesa 26.2.8", version="26.2.8",
                                icd_sha256=None, mesa_rpm=None),
@@ -37,7 +44,24 @@ BUFFERS = {
 
 # Mirror install.sh's visible-RAM tiers and a3i-presets' default threshold.
 # The download floor alone is not a runtime fit check (§4.46).
-POLICY = dict(version="gate2-screen-v1", references=REFERENCES, preemption=lab_config.PREEMPTION,
+# Other axes are separate questions, never a product of knob values. Only
+# the stated models at the recorded placement can ask them. No flag strings.
+CHANGES = {
+    "budget": ("budget_us", 3000, "Does a shorter active budget protect scrolling at equal work?"),
+    "context": ("context", 32768, "Does a smaller reservation help the same cold request? §4.46, §4.51. Loses long context."),
+    "threads": ("t", 5, "With competing desktop work, does leaving another core free help generation? §4.27, §4.51."),
+    "batch": ("ub", 3072, "Can Inkling split its 3393-token read to relieve the 10 GiB compute reservation? §4.46, §4.51."),
+    "placement": ("ngl", 0, "Do host weights protect Gemma's scrolling frames at 65536? §4.16, §4.51. Generation may slow."),
+}
+SCREEN = dict(approval_s=300, heartbeat_s=5, max_health_gap_s=6, teardown_watch_s=3,
+              primary="wall_ms", noise_fraction=0.07, presentation="wp_presentation",
+              required_feedback=["HW_CLOCK", "HW_COMPLETION"], max_feedback_gap_s=1,
+              private_ports=dict(router=18733, foreground=18734, governor=18735, dashboard=18738),
+              # In addition to the two phase bars, §11.4 applies on the 120 Hz panel.
+              min_gears_fps_120=118, max_late_prefill_pct_120=1.1,
+              selection="Both arms must pass every required cell. Require a wall gain beyond noise in every pair "
+                        "without a speed or system power regression beyond noise. Otherwise keep defaults.")
+POLICY = dict(version="gate2-screen-v2", references=REFERENCES, preemption=lab_config.PREEMPTION,
               bars={hz: gate2_policy.bars(hz) for hz in (60, 120)},
               corpus=dict(id="lab/" + lab_config.CORPUS,
                           sha256="59f334be10474c9b9fc21bfd2ff294b1acacf990d162b8c862c7f9d6d6bcd5bd"),
@@ -49,10 +73,10 @@ POLICY = dict(version="gate2-screen-v1", references=REFERENCES, preemption=lab_c
               late_ms={60: 25, 120: 12.5}, screen_idle_s=0,
               baseline=dict(budget_us=lab_config.ACTIVE_BUDGET_US, gap_us=0, idle_s=10, idle_budget_us=16000,
                             queue="LOW", heavy_graphs=True, offload_min_batch=512),
-              candidate=dict(budget_us=3000), rounds=2, desktops=["clean", "scroll"],
+              changes=CHANGES, screen=SCREEN, rounds=2, desktops=["clean", "scroll"],
               stop_on=["new_gpu_fault", "new_gpu_halt", "timeout", "oom", "lost_observation",
-                       "lost_dashboard", "identity_changed", "reserve_breached", "request_limit",
-                       "elapsed_limit", "cancellation"])
+                       "lost_dashboard", "identity_changed", "installation_busy", "reserve_breached",
+                       "request_limit", "elapsed_limit", "incorrect_work", "cancellation"])
 
 
 def evidence(machine):
@@ -101,21 +125,49 @@ def baseline(c, size):
                 scope="shipped defaults; effective installation not verified")
 
 
-def order():
-    """One off control per block/round, same-budget paced reference for each governor."""
+def order(shared):
+    """Share the off reference only when the worker settings are identical."""
     requests = []
-    for arm in ("baseline", "candidate"):
-        requests.append(dict(desktop="clean", arm=arm, route="warmup", round=0, generate=1))
-    for desktop in POLICY["desktops"]:
-        for i in range(POLICY["rounds"]):
-            row = [(None, "off"), ("baseline", "paced"), ("baseline", "governor"),
-                   ("candidate", "paced"), ("candidate", "governor")]
-            for arm, route in reversed(row) if i % 2 else row:
-                requests.append(dict(desktop=desktop, round=i + 1, arm=arm, route=route))
+    groups = [("baseline", "candidate")] if shared else [("baseline",), ("candidate",)]
+    for arms in groups:
+        for arm in arms:
+            requests.append(dict(desktop="clean", arm=arm, route="warmup", round=0, generate=1))
+        row = [(None if shared else arms[0], "off")]
+        row.extend((arm, route) for arm in arms for route in ("paced", "governor"))
+        for desktop in POLICY["desktops"]:
+            for i in range(POLICY["rounds"]):
+                for arm, route in reversed(row) if i % 2 else row:
+                    requests.append(dict(desktop=desktop, round=i + 1, arm=arm, route=route))
     return requests
 
 
-def plan(machine, model="small"):
+def configurations(proposal):
+    """Exactly one reviewed key, applied to the private comparison only."""
+    base = proposal["baseline"]
+    candidate, = proposal["candidates"]
+    (key, value), = candidate["delta"].items()
+    if key in ("context", "budget_us"):
+        other = {**base, key: value}
+    else:
+        other = dict(base, placement={**base["placement"], key: value})
+    return {"baseline": base, "candidate": other}
+
+
+def applicable(change, model, base, ref):
+    if change == "budget":
+        return True
+    if ref != "m1-max-2632" or base["context"] != 65536:
+        return False
+    if change == "context":
+        return True
+    if change == "placement":
+        return model == "small" and base["placement"] == {"ngl": -1}
+    if change == "threads":
+        return base["placement"].get("t") == 6
+    return change == "batch" and model == "mid"
+
+
+def plan(machine, model="small", change="budget"):
     c, conditions, inputs = machine["compatibility"], machine["conditions"], machine["inputs"]
     gpu, hz = c["gpu"], c["display"]["active_refresh_hz"]
     probe = inputs["cpu_probe"]
@@ -129,15 +181,17 @@ def plan(machine, model="small"):
     prompt, decode = POLICY["prompt_tokens"].get(model), POLICY["decode_tokens"][length]
     workload = dict(id="parity-cold-v1", corpus=POLICY["corpus"], prompt_chars=POLICY["prompt_chars"][length],
                     prompt_tokens=prompt, generate=decode, cache_prompt=False, ignore_eos=True, stream=False, context=context,
+                    temperature=0, seed=42, return_tokens=True,
                     model=model, files=files, browser=inputs["browser"], cpu_probe=probe,
                     active_refresh_hz=hz, probe_hz=hz if bars else None, browser_late_ms=POLICY["late_ms"].get(hz),
                     gate2_bars=bars, desktops=POLICY["desktops"], screen_idle_s=POLICY["screen_idle_s"],
                     qualification="Screen only. Not a substitute for DOSSIER.md §11.4, §12.5 or §13.4.")
     refs = evidence(machine)
-    candidates = [dict(id="candidate", delta=POLICY["candidate"], evidence=key,
-                       question="Does the shorter active budget reduce late scrolling frames at equal work?")
+    field, value, question = CHANGES[change]
+    candidates = [dict(id="candidate", delta={field: value}, evidence=key, question=question)
                   for key, ref in refs.items()
-                  if pinned and ref["scope"] == "historical" and model in REFERENCES[key]["models"]]
+                  if pinned and ref["scope"] == "historical" and model in REFERENCES[key]["models"]
+                  and applicable(change, model, base, key)]
     checks, blockers = {}, {}
 
     def require(key, condition, reason):
@@ -156,6 +210,11 @@ def plan(machine, model="small"):
     require("icd", True if c["driver"]["icd_sha256"] else None, "Identify the actual ICD library build.")
     require("software", True if c["software"]["a3i_revision"] and c["software"]["backend_sha256"] else None,
             "Record the checkout revision and Vulkan backend hash.")
+    software = c["software"]
+    if machine["origin"] == "local":
+        require("runtime", True if software["runtime_sha256"] and software["instruments"] else None,
+                "Discover the installed binary set and fixed lab instruments before planning a run.")
+        require("power", True if conditions["power"] else None, "Need an observable power source.")
     require("gpu", True if gpu["name"] else None, "Identify the Vulkan device.")
     require("priority", gpu["features"]["VK_KHR_global_priority"], "The paced LOW queue needs VK_KHR_global_priority.")
     require("storage_range", True if gpu["limits"]["maxStorageBufferRange"] else None,
@@ -192,17 +251,22 @@ def plan(machine, model="small"):
     require("contrast", bool(candidates), "No current platform and model match for this contrast. Review the evidence scopes.")
     # A conditional order makes the cost of resolving an unknown explicit.
     # A known failure, e.g. inadequate RAM, rules out even that proposal.
-    requests = order() if candidates and "failed" not in checks.values() else []
+    requests = order(change == "budget") if candidates and "failed" not in checks.values() else []
     return dict(schema=records.PLAN, origin=machine["origin"], machine_sha256=records.digest(machine),
+                change=change, screen=SCREEN, runtime_sha256=software["runtime_sha256"],
+                instrument_sha256=software["instruments"],
                 compatibility_sha256=records.digest(c), policy_version=POLICY["version"], policy_sha256=records.digest(POLICY),
                 status="blocked" if blockers else "review_only", execution_authorized=False,
                 workload=workload, baseline=base, candidates=candidates, evidence=refs,
                 prerequisites=checks, blockers=blockers, memory=memory, run_order=requests,
-                limits=dict(max_requests=len(requests), max_elapsed_s=POLICY["max_elapsed_s"], reserve_mib=POLICY["reserve_mib"]),
+                limits=dict(max_requests=len(requests), max_model_loads=(1 if change == "budget" else 2) if requests else 0,
+                            max_elapsed_s=POLICY["max_elapsed_s"], reserve_mib=POLICY["reserve_mib"]),
                 stop_on=POLICY["stop_on"], unresolved=[
                     "Do the effective installed settings, corpus, model hashes and loaded libraries match?",
                     "Does the measured working set leave the reserve, including peak allocations?",
                     "Which presentation deadlines did updates reach? Gate 2 windows alone cannot answer.",
-                ], before_run=["Resolve blockers; recheck identity, preemption, memory and display.",
+                ], before_run=["Resolve blockers. Open the private console in Tern and keep it visible.",
                                "Obtain owner approval for this exact plan, including the direct off control.",
-                               "Verify an idle installation, isolated resources and a visible, serving dashboard."])
+                               "Recheck identity, preemption, memory, display, idle installation and isolated ports.",
+                               "Verify weights, stage private binaries, build fixed frame and CPU/GPU probes.",
+                               "Warm up each arm. Measure through the private governor and direct controls."])

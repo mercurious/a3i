@@ -118,6 +118,8 @@ def state(query):
     out = {"status": status, "now": time.time()}
     if s is None:
         return out
+    if "display" in s:
+        out["display"] = s["display"]
     has_events = "pid" in s  # a run with a plan keeps them; a bare server log has none
     evs = events() if has_events else []
     rs = rows(evs)

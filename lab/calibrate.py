@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Offline hardware calibration (DOSSIER.md §14.2–14.3).
+"""Hardware calibration (DOSSIER.md §14.2–14.4).
 
-    python3 lab/calibrate.py replay <gate2.json>
+    python3 lab/calibrate.py replay <gate2.json or C3 run directory>
     python3 lab/calibrate.py discover [--from machine.json | --quantum-loops N]
-    python3 lab/calibrate.py plan <machine.json> [--model small] [--not-run-result]
+    python3 lab/calibrate.py plan machine.json [--model small] [--change budget] [--not-run-result]
+    python3 lab/calibrate.py run machine.json plan.json LABEL
 
-Gate 2 requires both recorded bars in every cell. No command runs a
-comparison, approves a configuration or changes an installation.
+Only run can start work. It needs a fresh owner decision on the terminal,
+a visible private dashboard and an idle installation. Nothing applies settings.
 """
 import argparse
 from collections import Counter
@@ -16,6 +17,7 @@ from pathlib import Path
 
 import calibration_plan as planning
 import calibration_records as records
+from calibration_review import Stop
 import gate2_policy
 
 POLICY_VERSION = "gate2-v1"
@@ -73,8 +75,8 @@ def snapshot(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    history = commands.add_parser("replay", help="recompute a historical Gate 2 verdict")
-    history.add_argument("archive", type=Path, metavar="gate2.json")
+    history = commands.add_parser("replay", help="recompute Gate 2 or C3 evidence offline")
+    history.add_argument("archive", type=Path, metavar="FILE_OR_DIRECTORY")
     discover = commands.add_parser("discover", help="report local capabilities or describe a saved machine")
     source = discover.add_mutually_exclusive_group()
     source.add_argument("--from", dest="source", type=Path, metavar="machine.json", help="no local queries")
@@ -82,11 +84,23 @@ def main():
     plan = commands.add_parser("plan", help="draft one bounded comparison from a saved machine")
     plan.add_argument("machine", type=Path, metavar="machine.json")
     plan.add_argument("--model", choices=planning.FILES, default="small")
+    plan.add_argument("--change", choices=planning.CHANGES, action="append", help="exactly one contrast (default budget)")
     plan.add_argument("--not-run-result", action="store_true", help="emit the separate non-execution result instead")
+    live = commands.add_parser("run", help="review an exact local plan and request one-time interactive approval")
+    live.add_argument("machine", type=Path)
+    live.add_argument("plan", type=Path)
+    live.add_argument("label", help="new directory name under lab/results/calibration")
     args = parser.parse_args()
     try:
-        if args.command == "replay":
-            report = replay(args.archive.read_bytes())
+        if args.command == "run":
+            from calibration_run import run_comparison
+            report = run_comparison(snapshot(args.machine), json.loads(args.plan.read_bytes()), args.label)
+        elif args.command == "replay":
+            if args.archive.is_dir():
+                import calibration_log
+                report = calibration_log.replay(args.archive)
+            else:
+                report = replay(args.archive.read_bytes())
         elif args.command == "discover":
             if args.source:
                 machine = snapshot(args.source)
@@ -97,11 +111,15 @@ def main():
                 machine = calibration_discover.discover(args.quantum_loops)
             report = planning.describe(machine)
         else:
-            report = planning.plan(snapshot(args.machine), args.model)
+            if args.change and len(args.change) != 1:
+                parser.error("one change per plan")
+            report = planning.plan(snapshot(args.machine), args.model, (args.change or ["budget"])[0])
             if args.not_run_result:
                 report = records.not_run(report)
         print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
-    except (OSError, ValueError) as error:
+        if args.command == "run" and report["outcome"] != "complete":
+            raise SystemExit(1)
+    except (OSError, ValueError, Stop) as error:
         parser.error(str(error))
 
 

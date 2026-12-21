@@ -42,15 +42,25 @@ import sys
 import threading
 import time
 
-RES = pathlib.Path(__file__).resolve().parent / "results"
-STATE = RES / ".progress.json"
-PROMPT = RES / ".progress-prompt.txt"
-RESPONSE = RES / ".progress-response.txt"
-EVENTS = RES / ".progress-events.jsonl"
-NOTES = RES / ".progress-notes.md"
 WIDTH = 30
 state = {}
 shown = False  # the bar is on the terminal's last line
+
+
+def directory(path):
+    """Select a private console before the first event, never during a run."""
+    global RES, STATE, PROMPT, RESPONSE, EVENTS, NOTES
+    if state:
+        raise RuntimeError("progress already started")
+    RES = path
+    STATE = RES / ".progress.json"
+    PROMPT = RES / ".progress-prompt.txt"
+    RESPONSE = RES / ".progress-response.txt"
+    EVENTS = RES / ".progress-events.jsonl"
+    NOTES = RES / ".progress-notes.md"
+
+
+directory(pathlib.Path(__file__).resolve().parent / "results")
 
 
 def write():

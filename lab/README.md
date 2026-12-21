@@ -64,9 +64,9 @@ python3 lab/calibrate.py plan lab/calibration/hypothetical.json --not-run-result
   A change in driver identity invalidates the corresponding comparison, even
   at the same Mesa version. A related chip supplies hypotheses only.
 - `a3i.result.v1`. `--not-run-result` prints a separate `not_run` record
-  instead of the plan. Its digest binds the entire plan. No measured
-  verdicts, loaded libraries or actual model hashes can be supplied by
-  discovery. All digests use SHA-256 over sorted, compact JSON (Python's
+  instead of the plan. Its digest binds the entire plan. Only the supervised
+  comparison below can collect loaded libraries, actual model hashes or
+  measured verdicts. All digests use SHA-256 over sorted, compact JSON (Python's
   ASCII escapes), except file hashes, which cover the original bytes.
 
 The default model is `small` (Gemma). `mid`, `qwen4` and `qwen38` use the
@@ -78,7 +78,7 @@ visible-RAM tiers. The download floor, projected one-slot f16 buffers
 Vulkan heap are separate checks. `HK_SYSMEM` is a requested setting, never a
 heap reading. The projection is not peak use or proof of fit.
 
-The one possible contrast is 3 ms against the shipped 8 ms active budget,
+The default contrast is 3 ms against the shipped 8 ms active budget,
 not a recommendation. Both arms hold idle detection off for the screen.
 Two warm-ups, then two rounds in opposite orders on each desktop: a shared
 direct **unpaced** control, and for each budget a direct paced reference
@@ -95,6 +95,111 @@ Both orders are **conditional**, not runnable.
 The hypothetical third machine is deliberately incomplete. `blocked` and
 `review_only` are both non-executing; no plan grants permission.
 `python3 lab/test_calibration_plan.py` checks these cases in memory.
+
+## Supervised calibration
+
+**No live qualification yet.** Only `run` can start a comparison. A saved
+plan, a previous approval, the tests below and the archived machines grant
+no permission. Do not run another comparison to remove a confound.
+The comparison never installs, applies or publishes a setting.
+
+### Replay first
+
+From the repository root, no display, installed services, models or build:
+
+```sh
+python3 -m unittest discover -s lab -p 'test_calibrat*.py'
+python3 lab/calibrate.py replay lab/results/calibration/LABEL   # a saved run, not result.json
+```
+
+Replay reads `machine.json`, `plan.json`, `observations.jsonl` and, for a
+complete comparison, the raw `frames-*.txt` presentation records. It
+recomputes the gates, not `result.json`. A truncated journal, stale
+approval or missing feedback cannot select a delta. Replay has no path
+to execution. Use the same controller version as the recording.
+
+### Choose one comparison
+
+`discover` records the installed binary set and the fixed probe source
+hashes without loading a model. Supply an **existing** local CPU quantum
+reading. Start from a fresh discovery if the software or display changes.
+Do not copy the Max or Air calibration. The new Max evidence for Mesa
+26.3.2 is §4.51's measured loss beside Chrome, not a transfer of the
+26.2.8 verdict. A driver without matching evidence still blocks work.
+
+```sh
+python3 lab/calibrate.py discover --quantum-loops N > machine.json
+python3 lab/calibrate.py plan machine.json --model small --change budget > plan.json
+```
+
+One pinned text model, no draft or projector. Only the following contrasts
+are defined. A row is a question, not a recommendation. A different
+driver, workload, placement or memory tier can rule it out.
+
+| `--change` | Candidate against the shipped baseline | Scope |
+|---|---|---|
+| `budget` | 3 ms active instead of 8 | Same worker; 22 completion attempts including two warm-ups |
+| `context` | 32,768 instead of 65,536 slots' worth of context | Same short prompt; the smaller reservation loses long context |
+| `threads` | Five generation threads instead of six | Hybrid only; no change to batch threads |
+| `batch` | Physical batch 3,072 instead of 4,096 | Inkling only; the 3,393-token prompt crosses that boundary |
+| `placement` | Zero GPU layers instead of all | Gemma only; no other preset overrides |
+
+The last four require the matching §4.51 platform. Each needs two
+successive private workers, **never concurrent**. Each gets one warm-up,
+its own off and paced controls and governor requests in both orders on
+each desktop: 26 completions total. All plans cap elapsed time at one
+hour from approval, including staging, instrument builds and teardown.
+The memory projection screens the baseline; it is not a measured peak
+for either arm. The live reserve is 1 GiB. No kernel changes, new
+shaders, patches, speculative decoding or arbitrary environment options.
+
+### Owner at the terminal
+
+With separate permission to consider the exact plan, use a fresh label:
+
+```sh
+python3 lab/calibrate.py run machine.json plan.json LABEL
+```
+
+1. The controller reconstructs the plan, prints it and its SHA-256, and
+   serves a private `console.py` dashboard on loopback port 18738. Open
+   the printed URL **in Tern** with Reduce Motion on. Keep it visible.
+   Within five minutes the owner must type the exact one-use challenge
+   in the terminal. There is no `--yes`, file approval or resume. The
+   unpaced reference can stall the desktop. Decline to stop before load.
+2. Both installed units must remain up, idle and using the planned defaults.
+   A loaded model or new request stops admission; calibration never
+   ejects a user's model or proxies a measurement through the installation.
+   It checks the actual launch settings and rechecks machine identity,
+   files, ports and available RAM before load. The private router, scroll
+   page and governor use loopback 18733, 18734 and 18735. Binaries and
+   slots are staged privately, with no disk cache. The fixed CPU, Vulkan,
+   es2gears drain and Wayland probes need the build tools below.
+3. Keep es2gears and the small presentation surface visible. Losing
+   observations, a hidden or stale dashboard, a new GPU fault, halt,
+   timeout, OOM, exceeded limit or Ctrl-C ends the **whole plan**. The
+   supervisor zeros only its private control before stopping its clients.
+   It watches through teardown. Inspect the partial evidence; no retry.
+4. `lab/results/calibration/LABEL/` is private. Keep its logs local; they
+   can contain paths and model details. Each attempt is journaled before
+   transmission. `result.json` reports the decision and any stop reason.
+   No timings are release numbers.
+
+Cold completions require zero cache reuse, exact counts and matching
+greedy token IDs. The governor must actually see each proxy request.
+Every phase needs power, frame windows and timestamped `wp_presentation`
+feedback covering the phase; browser reports are required throughout
+scrolling. The extra surface measures **its own** presentations, not
+Chrome's scanout or KWin's chosen render deadline. It does not resolve
+the causal question in ../DOSSIER.md §13.4.
+
+Every governor cell must meet its Gate 2 shares and frame bars, including
+actual presentation cadence. At 120 Hz also require ≥118 FPS worst
+es2gears window and ≤1.1% late Chrome frames reading. At 60 Hz count
+browser gaps over 25 ms, not 12.5 ms. If the baseline fails, no candidate
+qualifies. Only a wall-time reduction **over 7% in every matched pair**
+with no phase speed loss or system-power increase over 7% can select a
+local delta. Otherwise keep the defaults. This screen cannot ship a change.
 
 ## Build
 

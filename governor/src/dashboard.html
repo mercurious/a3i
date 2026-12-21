@@ -150,7 +150,7 @@
     <div class="label"><span>Frames</span><span>last window</span></div>
     <div class="big"><span id="fps">–</span> <small>FPS</small></div>
     <div class="meter"><i id="fps-bar" style="background:var(--c3)"></i><b id="fps-tick"></b></div>
-    <div class="scale"><span>0</span><span>105 bar · 120 Hz</span></div>
+    <div class="scale"><span>0</span><span id="fps-scale">105 bar · 120 Hz</span></div>
     <svg class="spark" id="fps-spark" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
     <div id="fps-range" class="sub num"></div>
   </section>
@@ -216,7 +216,8 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const GOVERNOR = location.pathname.startsWith("/a3i/");  // else lab/console.py
-const BAR = 105, HZ = 120, TOP_MHZ = 1296;
+let BAR = 105, HZ = 120;
+const TOP_MHZ = 1296;
 /* vk_pace_hist_edges_us in patch/ggml-vulkan-pace.patch: the lower edge of each of the 16 buckets. */
 const HIST_EDGES_US = [0, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 12000, 16000, 24000, 32000, 64000];
 const NS = "http://www.w3.org/2000/svg";
@@ -344,7 +345,7 @@ function insights(v) {
     out.push(`Worst frame window so far: ${fmt(worst[1], 1)} FPS, ${where}; ${worst[1] < BAR ? "under" : "above"} the ${BAR} bar (of ${fps.length} windows).`);
     const gaps = fps.map((f) => f[2]).filter((g) => g != null);
     if (gaps.length && Math.max(...gaps) > 50)
-      out.push(`Longest gap between presented frames: ${fmt(Math.max(...gaps))} ms (one frame at 120 Hz is 8.3 ms).`);
+      out.push(`Longest gap between presented frames: ${fmt(Math.max(...gaps))} ms (one frame at ${HZ} Hz is ${fmt(1000 / HZ, 1)} ms).`);
     const hot = fps.filter((f) => f[3] > 0);
     if (hot.length) {
       const top = Math.max(...hot.map((f) => f[3]));
@@ -786,8 +787,14 @@ $("next").onclick = () => showPage(page + 1);
 
 /* lab/console.py: /state has the run, its rows and readings, and the texts by offset. */
 const lab = { request: "", said: 0, started: 0 };
+const watch = new URLSearchParams(location.search).get("watch");
 async function pollLab() {
-  const s = await (await fetch("/state?" + new URLSearchParams(lab))).json();
+  const query = new URLSearchParams(lab);
+  if (watch) {
+    query.set("watch", watch);
+    query.set("visibility", document.visibilityState);
+  }
+  const s = await (await fetch("/state?" + query)).json();
   if (s.status === "waiting") {
     $("status").textContent = "waiting";
     $("phase").textContent = "waiting for a lab run …";
@@ -795,6 +802,9 @@ async function pollLab() {
   }
   if (s.started !== lab.started) {  // another run: its texts start afresh
     lab.started = s.started;
+    HZ = s.display?.hz ?? 120;
+    BAR = s.display?.bar ?? 105;
+    $("fps-scale").textContent = `${BAR} bar · ${HZ} Hz`;
     sizes = [];
     $("talks").replaceChildren();
     $("rows").textContent = "none yet";

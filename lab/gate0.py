@@ -118,21 +118,25 @@ def make_clip():
             check=True)
 
 
+def launch_chrome(browser, profile, url, *, env=None):
+    return subprocess.Popen(
+        [browser, f"--user-data-dir={profile}", "--no-first-run",
+         "--no-default-browser-check",
+         "--password-store=basic", "--autoplay-policy=no-user-gesture-required",
+         # es2gears takes focus; keep Chrome rendering as it would with the user in it
+         "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
+         "--disable-background-timer-throttling", "--window-size=1800,1100",
+         f"--app={url}"],
+        env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
 def start_chrome(mode):
     global profile_dir
     parking.clear()
     parked.clear()
     profile_dir = tempfile.mkdtemp(prefix="a3i-gate0-chrome-")
     n = len(reports)
-    proc = subprocess.Popen(
-        [CHROME, f"--user-data-dir={profile_dir}", "--no-first-run",
-         "--no-default-browser-check",
-         "--password-store=basic", "--autoplay-policy=no-user-gesture-required",
-         # es2gears takes focus; keep Chrome rendering as it would with the user in it
-         "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
-         "--disable-background-timer-throttling", "--window-size=1800,1100",
-         f"--app=http://127.0.0.1:{PORT}/page.html?mode={mode}"],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    proc = launch_chrome(CHROME, profile_dir, f"http://127.0.0.1:{PORT}/page.html?mode={mode}")
     deadline = time.monotonic() + 30
     while len(reports) < n + 4:
         if time.monotonic() > deadline or proc.poll() is not None:

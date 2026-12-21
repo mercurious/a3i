@@ -8258,9 +8258,10 @@ are authorized by these instructions.
 
 ## 14. Hardware calibration and the a3i agent skill
 
-**C1–C2: [offline replay](lab/README.md#offline-gate-2-replay) and
-[discovery and planning](lab/README.md#offline-discovery-and-planning).
-C3–C5 remain a plan.** This is a separate track from §13.4, not a change
+**C1–C3: [offline replay](lab/README.md#offline-gate-2-replay),
+[discovery and planning](lab/README.md#offline-discovery-and-planning)
+and [supervised comparison](lab/README.md#supervised-calibration).
+No live qualification. C4–C5 remain a plan.** This is a separate track from §13.4, not a change
 to its bars or permission to run experiments. A person with a different
 compatible Mac should be able to clone a3i and ask an agent to tune it.
 They should get a reason to keep the defaults, a reversible local
@@ -8352,6 +8353,21 @@ chip supplies hypotheses only. Power, load and headroom change the snapshot,
 not the hardware compatibility key.
 
 ### 14.4 C3. Run a bounded comparison
+
+**Implemented for supervised use; no live comparison authorized or
+qualified.** `python3 lab/calibrate.py run machine.json plan.json LABEL`
+requires a new owner decision on the terminal and a visible private
+dashboard. The controller copies the pinned installation into private
+paths. It never displaces a conversation. The step order, direct controls,
+limits, observation requirements and first-stop rule are part of the
+plan. `replay lab/results/calibration/LABEL` checks the journal and raw
+presentations offline. A selected delta is not applied.
+
+[Procedure, supported contrasts and bars](lab/README.md#supervised-calibration).
+The primary measure is cold request wall time. A local delta needs
+a gain above the 7% noise allowance in every pair, after the correctness,
+safety, desktop and memory checks. The Wayland probe is not a compositor
+trace (§4.111). No inference about the cause of a missed presentation.
 
 Start with one fitting model and one configuration difference, not a
 sweep. Use `lab/bench.py`'s variant grouping, warm-up, conditions and

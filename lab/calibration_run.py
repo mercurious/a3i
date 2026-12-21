@@ -1,0 +1,195 @@
+"""Live C3 entry, imported only by calibrate.py run MACHINE PLAN LABEL.
+
+A fresh output directory and terminal challenge for every invocation. Never
+restart a failed arm. The installed services are passive witnesses only.
+"""
+import contextlib
+import fcntl
+import hashlib
+from itertools import groupby
+import json
+import os
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+
+import calibration_console
+import calibration_discover as discovery
+from calibration_guard import Guard, Kernel, available_mib
+import calibration_log as journal
+import calibration_plan as planning
+import calibration_records as records
+from calibration_review import Review, Stop
+import progress
+
+
+@contextlib.contextmanager
+def destination(label):
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}", label):
+        raise ValueError("need a fresh calibration label (letters, digits, - or _)")
+    root = Path(__file__).resolve().parent / "results/calibration"
+    root.mkdir(mode=0o700, exist_ok=True)
+    fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        path = root / label
+        path.mkdir(mode=0o700)  # Exclusive even if the last run crashed before saving a result.
+        yield path
+    finally:
+        os.close(fd)
+
+
+def identity(machine, plan):
+    """The approved calibration is an input, never a request to recalibrate."""
+    current = discovery.discover(machine["inputs"]["cpu_probe"]["loops_2ms"])
+    if (records.digest(current["compatibility"]) != plan["compatibility_sha256"] or
+            current["inputs"] != machine["inputs"]):
+        raise Stop("identity_changed", "hardware, software, display or probe input changed; discover and plan again")
+    if available_mib() < plan["memory"]["required_available_mib"]:
+        raise Stop("reserve_breached", "insufficient MemAvailable before load")
+
+
+def observe(kernel, dashboard):
+    import calibration_runtime as runtime
+    age = dashboard.age()
+    try:
+        cursor = runtime.idle()
+    except (RuntimeError, OSError) as exc:
+        raise Stop("installation_busy", str(exc)) from exc
+    return dict(boot=kernel.read(), dashboard_age_s=age, cursor=records.digest(cursor), idle=True,
+                available_mib=available_mib(), power=discovery.power_source())
+
+
+def groups(plan):
+    """Same server for pacing changes; a separate cold worker for a changed preset."""
+    import bench
+    configs = planning.configurations(plan)
+
+    def key(step):
+        cfg = configs[step["arm"] or "baseline"]
+        return bench.server_key(dict(cfg["placement"], c=cfg["context"], budget=cfg["budget_us"]))
+
+    for _, steps in groupby(plan["run_order"], key):
+        yield configs, steps
+
+
+def execute(machine, plan, private, output, guard):
+    import bench
+    import calibration_measure as measure
+    import calibration_runtime as runtime
+    import parity
+    import run
+
+    work = plan["workload"]
+    # Parity installs the Max's corpus, refresh and output at import time.
+    run.RES = output
+    run.HZ = work["probe_hz"]
+    run.QUANTUM_LOOPS = work["cpu_probe"]["loops_2ms"]
+    runtime.check_environment()
+    runtime.ports_free()
+    runtime.installed(plan)
+    identity(machine, plan)
+    corpus = parity.CORPUS.read_bytes()
+    corpus_hash = hashlib.sha256(corpus).hexdigest()
+    if corpus_hash != work["corpus"]["sha256"]:
+        raise Stop("identity_changed", "public corpus differs from plan")
+    body = {k: work[k] for k in ("temperature", "seed", "return_tokens", "stream", "ignore_eos", "cache_prompt")}
+    body.update(model=bench.router_name(work["model"]), prompt=corpus.decode()[:work["prompt_chars"]])
+    progress.note("Verifying public weights and staging private binaries. No installed requests.")
+    bundle = runtime.prepare(machine, plan, private, output, guard)
+    guard.log.emit("ready", model_hashes=bundle.model_hashes, corpus_sha256=corpus_hash,
+                   compatibility_sha256=plan["compatibility_sha256"], runtime_sha256=plan["runtime_sha256"])
+    serial = 0
+    with measure.instruments(plan, private, output, guard):
+        for group, (configs, steps) in enumerate(groups(plan)):
+            identity(machine, plan)
+            runtime.installed(plan)
+            free = guard.barrier()["available_mib"]
+            if free < plan["memory"]["required_available_mib"]:
+                raise Stop("reserve_breached", "headroom changed before load")
+            config = configs["baseline" if group == 0 else "candidate"]
+            progress.note(f"Loading {work['model']} privately. Keep both frame windows and this dashboard visible.")
+            with bundle.server(config, group, guard) as worker:
+                guard.log.emit("worker", headroom_mib=free, libraries=worker["libraries"],
+                               worker={k: v for k, v in worker.items() if k not in ("routes", "libraries")})
+                for name, block in groupby(steps, lambda s: s["desktop"]):
+                    serial += 1
+                    guard.barrier()
+                    with measure.desktop(name, work, private, output, serial, guard) as view:
+                        for step in block:
+                            guard.barrier()
+                            arm = step["arm"] or "baseline"
+                            route = step["route"]
+                            progress.note(f"{name} · {step['arm'] or 'shared'} · {route} · round {step['round']}")
+                            body["n_predict"] = step.get("generate", work["generate"])
+                            guard.step = step
+                            with bundle.route(configs[arm], route, guard) as port:
+                                row = measure.sample(view, worker["pid"], port, body, guard)
+                            row["route_proof"] = worker["routes"][-1]
+                            guard.log.emit("reading", row=row)
+                            progress.step()
+                            guard.barrier()
+    guard.log.emit("drained")
+
+
+def supervise(machine, plan, output, dashboard, log):
+    import gate1
+    kernel = Kernel(log.start)
+    with tempfile.TemporaryDirectory(prefix="a3i-c3-", dir=os.environ["XDG_RUNTIME_DIR"]) as temp:
+        private = Path(temp)
+        gate1.CTL = private / "pace"
+        with gate1.CTL.open("x+b") as pace:
+            pace.truncate(struct.calcsize(gate1.CTL_FORMAT))
+            guard = Guard(log, pace.fileno(), lambda: observe(kernel, dashboard))
+            with guard.supervise():
+                execute(machine, plan, private, output, guard)
+
+
+def run_comparison(machine, plan, label):
+    review = Review(machine, plan)
+    if not sys.stdin.isatty() or not sys.stderr.isatty():
+        raise Stop("approval_required", "owner terminal required; no file or redirected approval")
+    if progress.watched() is not None:
+        raise Stop("installation_busy", "lab work already in flight")
+    print(json.dumps(plan, indent=2, sort_keys=True), file=sys.stderr)
+    print(f"Plan SHA-256: {review.sha}\nIncludes direct unpaced work which can stall the desktop. "
+          "No automatic retries, application or installation changes.", file=sys.stderr, flush=True)
+    os.umask(0o077)
+    with destination(label) as output, contextlib.redirect_stdout(sys.stderr):
+        journal.save(output, "machine.json", machine)
+        journal.save(output, "plan.json", plan)
+        print(f"Evidence: {output}", file=sys.stderr, flush=True)
+        with calibration_console.dashboard(plan, output) as dashboard:
+            try:
+                approval = calibration_console.approve(dashboard, review.sha, plan["screen"]["approval_s"])
+            except (Stop, KeyboardInterrupt) as exc:
+                reason = exc.code if isinstance(exc, Stop) else "cancellation"
+                with (output / "observations.jsonl").open("x") as stream:
+                    with contextlib.suppress(Stop):
+                        journal.Journal(stream, review).emit("stop", reason=reason)
+                result = review.result()
+                journal.save(output, "result.json", result)
+                return result
+            with (output / "observations.jsonl").open("x") as stream:
+                log = journal.Journal(stream, review)
+                log.emit("approval", **approval)
+                try:
+                    supervise(machine, plan, output, dashboard, log)
+                    log.emit("complete")
+                except (Exception, KeyboardInterrupt, SystemExit) as exc:
+                    # Terminal boundary: journal the first cause, never continue to another arm.
+                    error = review.failure or exc
+                    if not isinstance(error, Stop):
+                        code = "cancellation" if isinstance(error, KeyboardInterrupt) else "runtime_error"
+                        if isinstance(error, (TimeoutError, subprocess.TimeoutExpired)):
+                            code = "timeout"
+                        error = Stop(code, f"{type(error).__name__}: {error}")
+                    with contextlib.suppress(Stop):
+                        log.emit("stop", reason=error.code, detail=error.detail)
+            result = journal.replay(output)
+            journal.save(output, "result.json", result)
+            progress.note(f"{result['outcome']} · {result['reason'] or 'local candidate only'}")
+            return result
