@@ -20,14 +20,29 @@ def _tern(op):
     return json.loads(out.stdout)["ok"]
 
 
+def _focused():
+    """The shown tab's focused terminal block, else its first: where a command started by Tern's
+    Run button is watched. Browser blocks (an earlier dashboard) are never an owner."""
+    pages = {b["block"] for b in _tern({"op": "blocks"})["blocks"]}
+    out = subprocess.run(["tern", "inspect", "--json"], capture_output=True, text=True, timeout=10, check=True)
+    for session in json.loads(out.stdout)["sessions"]:
+        for tab in session["tabs"] if session["shown"] else ():
+            blocks = [b for b in tab["blocks"] if b["id"] not in pages] if tab["shown"] else []
+            for block in sorted(blocks, key=lambda b: not b["focused"]):
+                return block["id"]
+    raise ValueError("no shown Tern block")
+
+
 def show_in_tern(url):
-    """Inside Tern, the dashboard as a picture in picture over the block running the run.
+    """Inside Tern, the dashboard as a picture in picture over the block running the run, or, for a
+    command Tern started itself (its Run button: no $TERN_PANE), over the focused block.
 
     A page left at the same address by an earlier run is closed first. Not opening it never stops a run."""
-    pane = os.environ.get("TERN_PANE")
-    if not pane or not shutil.which("tern"):
+    inside = os.environ.get("TERN_PANE") or os.environ.get("TERN_DAEMON_SOCKET")
+    if not inside or not shutil.which("tern"):
         return
     try:
+        pane = os.environ.get("TERN_PANE") or _focused()
         for block in _tern({"op": "blocks"})["blocks"]:
             if block["url"].startswith(url):
                 _tern({"op": "close", "block": block["block"]})
