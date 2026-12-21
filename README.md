@@ -8,12 +8,6 @@ A GPU runs each job to its end before it draws a frame, so a3i throttles inferen
 - Use in a harness (`/model`), built-in local chat, or over local API
 - Includes lab for model benchmarking and dashboard analytics
 
-**“Tune a3i for this Mac.”** Point your agent at the
-[a3i-tune skill](skills/a3i-tune/SKILL.md). It compares read-only
-discovery with [hardware evidence](hardware/README.md) and proposes
-one next check. A run, applying a setting and sharing findings each
-need separate permission.
-
 ## Features 
 
 **Desktop-aware inference**
@@ -54,6 +48,13 @@ With a tool-enabled harness, a local model can diagnose and help maintain the ve
 - **Sysop: Agent Operability** Qwen4 running on a3i inspected its own inference stack, identified its services, telemetry endpoints, model routing, cache controls and engineering documentation.
  
 ## Benchmarks
+a3i includes a skill for models to tune the engine to your Apple Silicon.
+**“Tune a3i for this Mac.”** Point your agent at the
+[a3i-tune skill](skills/a3i-tune/SKILL.md). It compares read-only
+discovery with [hardware evidence](hardware/README.md) and proposes
+one next check. A run, applying a setting and sharing findings each
+need separate permission.
+
 ### Long prompts on M1 Max
 
 **M1 Max, 64 GB.** How fast a long prompt is read, with stock llama.cpp on Vulkan under Asahi,
