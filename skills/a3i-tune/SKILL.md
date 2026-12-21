@@ -108,7 +108,9 @@ the backend, instruments or a local CPU calibration. Say so.
    identity change, busy installation, breached limit or Ctrl-C.
    Preserve partial evidence; no automatic retry, resume or confound cleanup.
 5. Replay `python3 -B lab/calibrate.py replay lab/results/calibration/LABEL`.
-   Report correctness, safety, memory, every failed desktop cell and unknown,
+   Report correctness, safety (with a stop, `teardown.new_faults`: faults
+   since the start, read after its servers went down; `null` is unknown),
+   memory, every failed desktop cell and unknown,
    then paired wall, prompt/generation speed and power. Only both arms passing
    all required cells and a wall reduction **over 7% in every pair** without a
    speed or power regression over 7% can select a local delta. A failed baseline

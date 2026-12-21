@@ -134,9 +134,8 @@ def execute(machine, plan, private, output, guard):
     guard.log.emit("drained")
 
 
-def supervise(machine, plan, output, log):
+def supervise(machine, plan, output, log, kernel):
     import gate1
-    kernel = Kernel(log.start)
     with tempfile.TemporaryDirectory(prefix="a3i-c3-", dir=os.environ["XDG_RUNTIME_DIR"]) as temp:
         private = Path(temp)
         gate1.CTL = private / "pace"
@@ -145,6 +144,17 @@ def supervise(machine, plan, output, log):
             guard = Guard(log, pace.fileno(), lambda: observe(kernel))
             with guard.supervise():
                 execute(machine, plan, private, output, guard)
+
+
+def teardown(kernel, log):
+    """A stop skips Guard's post-teardown watch, and its servers go down after the last
+    reading: watch once more, as on completion. Killing work in flight can halt the GPU."""
+    try:
+        time.sleep(log.review.plan["screen"]["teardown_watch_s"])
+        log.emit("teardown", boot=kernel.read())
+    except (Stop, OSError, ValueError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
+        print(f"teardown reading lost ({type(exc).__name__}: {exc}); safety after the stop is unknown",
+              file=sys.stderr, flush=True)
 
 
 def quantum_loops():
@@ -181,8 +191,9 @@ def run_comparison(model, change, label=None):
             with (output / "observations.jsonl").open("x") as stream:
                 log = journal.Journal(stream, review)
                 log.emit("start", plan_sha256=review.sha)
+                kernel = Kernel(log.start)
                 try:
-                    supervise(machine, plan, output, log)
+                    supervise(machine, plan, output, log, kernel)
                     log.emit("complete", completed_at=int(time.time()))
                 except (Exception, KeyboardInterrupt, SystemExit) as exc:
                     # Terminal boundary: journal the first cause, never continue to another arm.
@@ -194,10 +205,13 @@ def run_comparison(model, change, label=None):
                         error = Stop(code, f"{type(error).__name__}: {error}")
                     with contextlib.suppress(Stop):
                         log.emit("stop", reason=error.code, detail=error.detail)
+                    teardown(kernel, log)
             result = journal.replay(output)
             journal.save(output, "result.json", result)
-            progress.note(f"{result['outcome']} · {result['reason'] or 'local candidate only'}")
+            after = result["teardown"] and result["teardown"]["new_faults"]
+            after = f"; since the start: {', '.join(after)}" if after else ""
+            progress.note(f"{result['outcome']} · {result['reason'] or 'local candidate only'}{after}")
             print(f"\n{result['outcome']}: {result['reason'] or 'local candidate only'}"
-                  f"{' (' + result['detail'] + ')' if result.get('detail') else ''}\n"
+                  f"{' (' + result['detail'] + ')' if result.get('detail') else ''}{after}\n"
                   f"Replay: python3 -B lab/calibrate.py replay {output}", file=sys.stderr, flush=True)
             return result

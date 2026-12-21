@@ -92,11 +92,11 @@ def trace(m, p, candidate=2160):
 
 def decision(m, p, events):
     review = Review(m, p)
-    try:
-        for event in events:
+    for event in events:  # after a stop, only a teardown reading is taken
+        try:
             review.feed(event)
-    except Stop:
-        pass
+        except Stop:
+            pass
     return review.result()
 
 
@@ -155,6 +155,27 @@ class Comparison(unittest.TestCase):
             self.assertEqual(self.result([*prefix, event])["reason"], code)
         self.events[-2]["boot"]["timeouts"] += 1
         self.assertEqual(self.result()["reason"], "timeout")  # teardown after ALL requests
+
+    def test_a_stop_keeps_the_faults_of_its_own_teardown(self):
+        # 12-21: a cancelled run's worker, killed mid-prompt, halted the GPU after the last watch.
+        first = next(i for i, e in enumerate(self.events) if e["kind"] == "attempt")
+        stop = dict(kind="stop", at_s=2, reason="cancellation", detail="SIGTERM")
+        after = dict(kind="teardown", at_s=5, boot=dict(health(5)["boot"]))
+        clean = self.result([*self.events[:first + 1], stop, after])
+        self.assertEqual((clean["reason"], clean["teardown"]["new_faults"], clean["constraints"]["safety"]),
+                         ("cancellation", [], "unknown"))
+        after["boot"].update(gpu_halts=7, timeouts=8)
+        r = self.result([*self.events[:first + 1], stop, after])
+        self.assertEqual((r["reason"], r["teardown"]["new_faults"], r["constraints"]["safety"]),
+                         ("cancellation", ["new_gpu_halt", "timeout"], "fail"))
+        self.assertIsNone(self.result(self.events[:first + 1])["teardown"])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            log.save(root, "machine.json", self.m)
+            log.save(root, "plan.json", self.p)
+            (root / "observations.jsonl").write_text(
+                "".join(json.dumps(e) + "\n" for e in (*self.events[:first + 1], stop, after)))
+            self.assertEqual(log.replay(root)["teardown"], r["teardown"])
 
     def test_required_data_and_governor_route(self):
         row = next(e["row"] for e in self.events if e["kind"] == "reading" and e["row"]["route_proof"]["route"] == "governor")

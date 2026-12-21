@@ -106,6 +106,22 @@ def verify_feedback(directory, review):
                 raise Stop("lost_observation", "presentation summary disagrees with feedback")
 
 
+def _teardown(stream, review, observe):
+    """After the first stop, only its teardown reading is read (Review._teardown)."""
+    for line in stream:
+        if not line.endswith(b"\n"):
+            return
+        try:
+            event = decode(line)
+        except ValueError:
+            return
+        if isinstance(event, dict) and event.get("kind") == "teardown":
+            review.feed(event)
+            if observe is not None:
+                observe(review, event)
+            return
+
+
 def replay_evidence(directory, *, observe=None):
     """Return the very inputs checked by Review. C5 projects this same pass, including a terminal event."""
     saved = read_json(directory / "machine.json")
@@ -116,15 +132,20 @@ def replay_evidence(directory, *, observe=None):
         raise ValueError("expected the exact C3 machine snapshot")
     try:
         with open(directory / "observations.jsonl", "rb", opener=_regular) as stream:
-            for line in stream:
-                if not line.endswith(b"\n"):
-                    raise Stop("interrupted", "partial journal entry")
-                event = decode(line)
-                try:
-                    review.feed(event)
-                finally:
-                    if observe is not None:
-                        observe(review, event)
+            try:
+                for line in stream:
+                    if not line.endswith(b"\n"):
+                        raise Stop("interrupted", "partial journal entry")
+                    event = decode(line)
+                    try:
+                        review.feed(event)
+                    finally:
+                        if observe is not None:
+                            observe(review, event)
+            except Stop:
+                if review.failure:
+                    _teardown(stream, review, observe)
+                raise
         if review.complete:
             verify_feedback(directory, review)
     except Stop as error:

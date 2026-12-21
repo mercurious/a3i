@@ -11,7 +11,7 @@ import calibration_records as records
 from calibration_review import FAULTS, GPU, Review, Stop
 
 DECISION = ("outcome", "reason", "attempts", "completed", "elapsed_s", "constraints", "cells",
-            "candidate_over_baseline", "selected_delta")
+            "candidate_over_baseline", "selected_delta", "teardown")
 STOPS = set(planning.POLICY["stop_on"]) | {"interrupted", "invalid_sequence", "stale_plan", "runtime_error",
                                          "unclassified_stop"}
 TIMINGS = ("cache_n", "prompt_n", "predicted_n", "prompt_ms", "predicted_ms", "prompt_per_second", "predicted_per_second")
@@ -108,6 +108,8 @@ def _fact(review, event, capture=None):
         if event["reason"] not in STOPS:
             raise ValueError("unknown stop code")
         out["reason"] = event["reason"]
+    elif kind == "teardown":
+        out["boot"] = _numbers(event["boot"], (*FAULTS, "suspends", "boot_s"))
     elif kind not in ("start", "ready", "drained", "complete"):
         raise ValueError("unknown trial observation")
     return out
@@ -131,8 +133,13 @@ class Capture:
         self.answers = {False: {}, True: {}}
         self.series = {}
         self.terminal = self.invalid = False
+        self.teardown = None
 
     def __call__(self, review, event):
+        if isinstance(event, dict) and event.get("kind") == "teardown":
+            if review.teardown is not None:  # follows the stop fact, whichever way that is written
+                self.teardown = _fact(review, event)
+            return
         if review.failure:
             # Retain the counter reading which stopped the trial, not just a
             # reported failure. Malformed readings and free-text errors instead
@@ -159,6 +166,8 @@ class Capture:
             self.facts.append(dict(kind="complete", at_s=result["elapsed_s"]))
         elif not self.terminal:
             self.facts.append(dict(kind="stop", at_s=result["elapsed_s"], reason=decision(result)["reason"]))
+        if self.teardown:
+            self.facts.append(self.teardown)
         return self.facts
 
 
@@ -186,7 +195,7 @@ def evaluate(machine, plan, facts):
         try:
             review.feed(event)
         except Stop:
-            if i + 1 != len(facts):
+            if [f.get("kind") for f in facts[i + 1:]] not in ([], ["teardown"]):
                 raise ValueError("observations after a terminal failure") from None
     result = review.result()
     limitations = ["A local cold-prompt screen only. Not a general speed claim, release qualification or profile.",

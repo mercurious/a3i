@@ -187,7 +187,10 @@ python3 lab/calibrate.py run [--model small] [--change budget] [--label LABEL]
    observations, a new GPU fault, halt,
    timeout, OOM, exceeded limit or Ctrl-C ends the **whole plan**. The
    supervisor zeros only its private control before stopping its clients.
-   It watches through teardown. Inspect the partial evidence; no retry.
+   It watches through teardown, a stopped run too: one kernel reading after
+   its servers are down goes into `result.json` as `teardown`, and a fault
+   there fails safety (killing a prompt in flight halted the GPU three times
+   on 12-21). Inspect the partial evidence; no retry.
 4. `lab/results/calibration/LABEL/` is private. Keep its logs local; they
    can contain paths and model details. Each attempt is journaled before
    transmission. `result.json` reports the decision and any stop reason.

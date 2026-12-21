@@ -199,10 +199,13 @@ class Review:
         self.completed_at = None
         self.time = self.attempts = 0
         self.workers, self.rows, self.answers = [], [], {}
-        self.minimum_mib = None
+        self.minimum_mib = self.teardown = None
 
     def feed(self, event):
         if self.failure:
+            if isinstance(event, dict) and event.get("kind") == "teardown" and self.teardown is None:
+                self._teardown(event)
+                return
             raise self.failure
         try:
             self._apply(event)
@@ -242,6 +245,18 @@ class Review:
         if free < self.plan["limits"]["reserve_mib"]:
             raise Stop("reserve_breached")
         self.last = e
+
+    def _teardown(self, event):
+        """After a stop, once the run's own servers and probes are down: killing work
+        in flight can halt the GPU (§4.12), and that is still this run's fault."""
+        try:
+            boot = {k: number(event["boot"][k], k) for k in (*FAULTS, "suspends", "boot_s")}
+            at = number(event["at_s"], "event time")
+        except (KeyError, TypeError, Stop):
+            return  # unreadable: the teardown stays unknown, never clean
+        first = self.first["boot"] if self.first else None
+        self.teardown = dict(at_s=at, boot=boot, new_faults=None if first is None else
+                             sorted({reason for key, reason in FAULTS.items() if boot[key] > first[key]}))
 
     def _apply(self, event):
         kind = event["kind"]
@@ -347,6 +362,8 @@ class Review:
                 gates["safety"] = "fail"
             elif reason == "reserve_breached":
                 gates["memory"] = "fail"
+            if self.teardown and self.teardown["new_faults"]:
+                gates["safety"] = "fail"
         else:
             gates.update(correctness="pass", safety="pass", memory="pass")
             cells, pairs, delta, reason = compare(self.plan, self.rows)
@@ -363,5 +380,5 @@ class Review:
                     conditions=dict(first=self.first, last=self.last, minimum_available_mib=self.minimum_mib,
                                     display=self.machine["compatibility"]["display"]), observations=["observations.jsonl"],
                     constraints=gates, cells=cells, candidate_over_baseline=pairs, selected_delta=delta,
-                    reason=reason, detail=failure.detail if failure else None,
+                    reason=reason, detail=failure.detail if failure else None, teardown=self.teardown,
                     **({"completed_at": self.completed_at} if self.completed_at is not None else {}))

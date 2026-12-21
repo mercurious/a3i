@@ -243,6 +243,22 @@ class SharedTrial(unittest.TestCase):
         with self.assertRaises(ValueError):
             calibrate.replay(encoded(package))
 
+    def test_teardown_faults_after_a_stop_travel_with_the_export(self):
+        events = list(trace(self.machine, self.plan))
+        first = next(i for i, e in enumerate(events) if e["kind"] == "attempt")
+        start = next(e for e in events if e["kind"] == "watch")["boot"]
+        boot = dict(start, boot_s=start["boot_s"] + 99, gpu_halts=start["gpu_halts"] + 3)
+        save_events(self.run, [*events[:first + 1], dict(kind="stop", at_s=events[first]["at_s"], reason="cancellation",
+                                                         detail=PATH), dict(kind="teardown", at_s=99, boot=boot)])
+        package = sharing.export(self.run)
+        self.assertEqual(package["evidence"]["observations"][-1]["kind"], "teardown")
+        self.assertNotIn(SECRET.encode(), encoded(package))
+        report = calibrate.replay(encoded(package))
+        self.assertTrue(report["matches"])
+        verdict = report["verdict"]
+        self.assertEqual((verdict["reason"], verdict["teardown"]["new_faults"], verdict["constraints"]["safety"]),
+                         ("cancellation", ["new_gpu_halt"], "fail"))
+
     def test_interruption_missing_feedback_and_private_stop_are_negative_evidence(self):
         (self.run / "frames-1.txt").unlink()
         verdict = sharing.export(self.run)["verdict"]
