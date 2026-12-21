@@ -11044,3 +11044,30 @@ instead; report that separately. Keep the desktop bars (§15.6) independent
 of answer quality. The four misses in §4.161 do not rank pacing policies.
 The separately approved comparison is closed (§4.162). No further model
 calls or default changes authorized.
+
+### 16.6 MiLE-3: does a smaller allowance just buy more calls?
+
+12-21. One fixed arm per fresh engineering session. Count the whole
+trajectory, not just the final answer. Same shipped Qwen4 setup as
+§4.162, low, greedy, seed 42. A omits the numerical reasoning limit,
+B requests 256, C requests 1,024 per call. Fixed rotation: investigate
+gallery playback B/C/A, repair stale meter readings C/A/B, implement
+integer allocation A/B/C. Each arm occupies each position once. One
+observation per cell, not a statistical estimate. Fresh worker and
+workspace, reuse allowed only within the cell. No continuation on length.
+Eight replies including submission, 4,096 output tokens a call, 8,192
+total, 900 s after load. Invalid actions cost a turn. No automatic retry.
+
+Require a workspace read and correct structured evidence. For code also
+require a failing public reproduction before replacement, successful
+retest after the last change and both suites in fresh offline boxes.
+Review the actual solutions. Compare checked wall time and total output
+only for matched successes. Include failures and incomplete calls in
+attempt counts; distinguish input read, reuse, delivered tokens and
+reasoning bytes. Count repeated tools. Keep the §15.6 desktop bars;
+missing read windows cannot qualify a change. No release decision.
+
+Separately give each task once to Qwen 3.8 Flash Next on Strata (RTX
+5080) through omp. Same actions, briefs, eight-turn bound and checks.
+Serialized history, provider settings and token accounting differ. Compare
+engineering outcomes, not the machines' speed or the meaning of `low`.

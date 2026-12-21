@@ -1,0 +1,14 @@
+Gallery playback, all times in ms
+
+Join cue and player traces by (room, frame). Only live cues count.
+Presentation order is increasing due time. The player clock reads 14 ms
+higher than the cue clock in Atrium and 6 ms lower in Loft. Stage timestamps
+are from the player clock. A frame is late if uploaded strictly after due
+once expressed on the cue clock. Two or more late live frames in the same
+room trigger the alert. Investigate that room only.
+
+Each frame starts 30 ms before due. Stage budgets and response codes:
+fetch   start to fetched      8  N1
+decode  fetched to decoded   16  D2
+upload  decoded to uploaded   6  G3
+For the first miss, route to the stage with the largest budget overrun.

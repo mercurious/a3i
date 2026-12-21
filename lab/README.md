@@ -1166,6 +1166,23 @@ used the MiLE-1 cell order in a fresh session with the animated panel.
 Both repairs predicted the counts correctly; manual review found a
 transcription error in A. No further comparison approved.
 
+#### MiLE-3 engineering sessions (§16.6)
+
+With a fresh guarded session, dashboards and isolated governor, use
+`python3 mile.py SESSION baseline` then `probe`. Require both passes.
+`python3 mile3.py SESSION LABEL` admits one cell in the frozen order
+`investigation-b`, `investigation-c`, `investigation-a`, `repair-c`,
+`repair-a`, `repair-b`, `feature-a`, `feature-b`, `feature-c`. Separate
+Strata track: `investigation-d12`, `repair-d12`, `feature-d12`. No
+automatic retry. See [decision rules](../DOSSIER.md#166-mile-3-does-a-smaller-allowance-just-buy-more-calls).
+
+The controller accepts JSON read, test, write and finish actions, not
+shell commands. Only a task's target file is writable. Candidate code
+runs only in offline boxes. Strata uses the configured omp `d12` extension
+with native tools disabled. Private sources, reports and test logs stay
+under `results/.progress-work/`. Public results contain action names,
+checks and counts, not the conversation.
+
 ### Private Pi work (§15)
 
 The panel must show private model work too. `activity.py` follows each new
