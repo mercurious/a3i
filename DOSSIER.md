@@ -6821,6 +6821,11 @@ no model was loaded for this.
   its `gpu` event a second. 4 s of desktop read 84% off, 615 MHz mean
   while on, 1.1 W. The filtered power counts as 0 for a 250 ms step
   without a message.
+- **In calibration** (§14.4): the C3 power sampler reads it the same way;
+  each governor cell carries `gpu` (`off`, `mean_mhz_on`, `gpu_w`,
+  `die_c`) and each pair a `gpu_w` ratio, through export and replay.
+  Reported beside the cells, never a bar or a selection input. A 1.6 s
+  idle check on `dpalt8` read 39% off, 543 MHz while on, 2.7 W.
 - **In the governor**: `GET /a3i/gpu` gives the same summary over the
   span between its last two readings, taken only when asked and at
   most twice a second; the dashboard's GPU card and the panel widget's

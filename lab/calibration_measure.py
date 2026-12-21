@@ -102,7 +102,11 @@ def _build(plan, private, output, guard):
 
 
 class _Power(run.Power):
-    """Use the lab's sensor discovery and phase averages, but never skip a failed read."""
+    """Use the lab's sensor discovery and phase averages, but never skip a failed read of system power.
+
+    On a kernel with gpu_stats (DOSSIER.md §4.121) each sample also reads the GPU's own clock and power,
+    which within() gives as "gpu". They are readings, not a required observation: a failed read is skipped.
+    """
     def __init__(self):
         self.stop = threading.Event()
         self.done = threading.Event()
@@ -113,6 +117,9 @@ class _Power(run.Power):
         shown = 0
         try:
             while not self.stop.is_set():
+                if self.gpu:
+                    with contextlib.suppress(OSError, ValueError):
+                        self.gpu_samples.append((time.monotonic(), self.gpu.read()))
                 watts = {label: int(p.read_text()) / scale for label, (p, scale) in self.inputs.items()}
                 now = time.monotonic()
                 if watts.get("Total System Power", 0) <= 0 or (self.samples and now - self.samples[-1][0] > 1):

@@ -47,8 +47,12 @@ the backend, instruments or a local CPU calibration. Say so.
   Present, `curl -s http://127.0.0.1:8088/a3i/gpu` and each record's `gpu` in
   `/a3i/requests` give share of the time powered on, clock, filtered watts and
   die temperature for requests **already made**. They describe that visit and
-  that kernel. Not a gate cell, not a calibration input, and `calibrate.py`
-  neither reads nor needs them: a supervised run's evidence carries none.
+  that kernel. A calibration run on such a kernel records the same readings
+  for each phase beside system power: each governor cell's `gpu` (share off,
+  mean clock while on, GPU watts, hottest die) and the pairs' `gpu_w` ratio,
+  carried through export and replay. Report them with the result. They are
+  not a gate cell, not a calibration input and never select a delta; a run
+  without the file is unchanged and still valid.
   That kernel is not the archived evidence's: report the mismatch as any
   other, and do not propose installing a kernel to get the reading.
 - [M1 Max](../../hardware/apple/t6001/README.md): 120 Hz Gate 2 passed 16/16,

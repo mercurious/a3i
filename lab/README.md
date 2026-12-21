@@ -195,7 +195,11 @@ Cold completions require zero cache reuse, exact counts and matching
 greedy token IDs. The governor must actually see each proxy request.
 Every phase needs power, frame windows and timestamped `wp_presentation`
 feedback covering the phase; browser reports are required throughout
-scrolling. The extra surface measures **its own** presentations, not
+scrolling. On a kernel with `gpu_stats` (../DOSSIER.md §4.121) the power
+sampler also reads the GPU's own statistics: each governor cell in
+`result.json` gets `gpu` (`off`, `mean_mhz_on`, `gpu_w`, `die_c`) and each
+pair a `gpu_w` ratio, exported with the evidence. Reported, never a bar or
+a selection input; without the file the result is as before. The extra surface measures **its own** presentations, not
 Chrome's scanout or KWin's chosen render deadline. It does not resolve
 the causal question in ../DOSSIER.md §13.4.
 

@@ -84,6 +84,7 @@ def check_sample(workload, step, row):
             number(fps, "es2gears FPS")
         number(p["power"]["Total System Power"], "system power", positive=True)
         number(p["power"]["samples"], "power samples", positive=True)
+        gpu_reading(p)
         present = p["presentation"]
         split = start + round(t["prompt_ms"] * 1e6)
         bounds = (start, split) if phase == "prefill" else (split, end)
@@ -103,6 +104,22 @@ def check_sample(workload, step, row):
             frames = number(chrome["frames"], "browser frames", positive=True)
             if not 0 <= chrome["late25"] <= chrome["late"] <= frames:
                 raise Stop("lost_observation", "browser late counts")
+
+
+GPU = ("off", "mean_mhz_on", "gpu_w", "die_c")
+
+
+def gpu_reading(phase):
+    """The GPU's own clock and power over the phase where the kernel publishes them, else None.
+
+    A reading beside the cells (DOSSIER.md §4.121), never a bar or a selection input."""
+    g = phase["power"].get("gpu")
+    if g is None:
+        return None
+    out = {k: g[k] if k == "mean_mhz_on" and g[k] is None else number(g[k], "gpu " + k) for k in GPU}
+    if not 0 <= out["off"] <= 1:
+        raise Stop("lost_observation", "gpu off share")
+    return out
 
 
 def compare(plan, rows):
@@ -125,6 +142,8 @@ def compare(plan, rows):
                     raise Stop("lost_observation", f"{desktop}/{round_id}/{arm}/{phase}")
                 measured = block["governor"][phase]
                 cell["presentation_fps"] = measured["presentation"]["fps"]
+                if (gpu := gpu_reading(measured)) is not None:
+                    cell["gpu"] = gpu
                 reasons = [] if cell["decision"] == "pass" else cell["reasons"]
                 if cell["presentation_fps"] < bar[2]:
                     reasons.append("presentation_below_bar")
@@ -156,6 +175,9 @@ def compare(plan, rows):
             speed = other[phase]["tok_s"] / base[phase]["tok_s"]
             watts = other[phase]["power"]["Total System Power"] / base[phase]["power"]["Total System Power"]
             ratios[phase] = dict(speed=speed, system_w=watts)
+            gpu = [gpu_reading(row[phase]) for row in (base, other)]
+            if None not in gpu and gpu[0]["gpu_w"] > 0:
+                ratios[phase]["gpu_w"] = gpu[1]["gpu_w"] / gpu[0]["gpu_w"]  # reported, not selected on
             regression |= speed < 1 - noise or watts > 1 + noise
         pairs[f"{desktop}/{round_id}"] = ratios
     if not gains or regression:

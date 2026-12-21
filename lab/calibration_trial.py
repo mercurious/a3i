@@ -8,7 +8,7 @@ import math
 
 import calibration_plan as planning
 import calibration_records as records
-from calibration_review import FAULTS, Review, Stop
+from calibration_review import FAULTS, GPU, Review, Stop
 
 DECISION = ("outcome", "reason", "attempts", "completed", "elapsed_s", "constraints", "cells",
             "candidate_over_baseline", "selected_delta")
@@ -51,6 +51,8 @@ def _phase(data, origin, scroll, series):
                         start_ns=_number(trace["start_ns"]) - origin, end_ns=_number(trace["end_ns"]) - origin)
     out = dict(tok_s=_number(data["tok_s"]), gears_fps_windows=[_number(n) for n in data["gears_fps_windows"]],
                power=_numbers(data["power"], ("Total System Power", "samples")), presentation=presentation)
+    if (gpu := data["power"].get("gpu")) is not None:  # only where the kernel published it
+        out["power"]["gpu"] = {k: None if k == "mean_mhz_on" and gpu[k] is None else _number(gpu[k]) for k in GPU}
     if scroll:
         out["chrome"] = _numbers(data["chrome"], ("fps", "frames", "late", "late25"))
     return out

@@ -167,6 +167,24 @@ class SharedTrial(unittest.TestCase):
             self.assertEqual(review["verdict"][key], self.result[key])
         self.assertNotIn(SECRET.encode(), encoded(review))
 
+    def test_gpu_readings_travel_beside_the_cells_and_never_select(self):
+        events = list(trace(self.machine, self.plan))
+        for e in events:
+            if e["kind"] == "reading" and "decode" in e["row"]:
+                for phase, off in (("prefill", 0.02), ("decode", 0.9)):
+                    e["row"][phase]["power"]["gpu"] = dict(off=off, mean_mhz_on=1296.0, gpu_w=20.0, die_c=60.5,
+                                                           mhz_share={"1296": 0.98}, seconds=1.0)
+        reading(events, "candidate")["prefill"]["power"]["gpu"]["gpu_w"] = 40.0
+        save_events(self.run, events)
+        local = journal.replay(self.run)
+        self.assertEqual(local["selected_delta"], {"budget_us": 3000})
+        self.assertEqual(local["cells"]["clean/1/baseline/decode"]["gpu"],
+                         dict(off=0.9, mean_mhz_on=1296.0, gpu_w=20.0, die_c=60.5))
+        self.assertEqual(local["candidate_over_baseline"]["clean/1"]["prefill"]["gpu_w"], 2.0)
+        review = calibrate.replay(encoded(sharing.export(self.run)))
+        self.assertTrue(review["matches"])
+        self.assertEqual(review["verdict"]["cells"], local["cells"])
+
     def test_failed_cell_and_false_claim_are_distinguishable(self):
         events = list(trace(self.machine, self.plan))
         row = reading(events, "candidate")
