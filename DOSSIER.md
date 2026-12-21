@@ -6821,10 +6821,12 @@ no model was loaded for this.
   its `gpu` event a second. 4 s of desktop read 84% off, 615 MHz mean
   while on, 1.1 W. The filtered power counts as 0 for a 250 ms step
   without a message.
+- **In the governor**: `GET /a3i/gpu` gives the same summary over the
+  span between its last two readings, taken only when asked and at
+  most twice a second; the dashboard's GPU card and the panel widget's
+  GPU line read it (`governor/README.md`).
 - **Not done**: no prompt has been read with it yet, so §4.120's
-  prompt figures are not reproduced from the file; the installed
-  dashboard (`/a3i/dashboard`) and the panel widget do not show it,
-  which needs the governor to read the file.
+  prompt figures are not reproduced from the file.
 
 ## 5. Prior art
 

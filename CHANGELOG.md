@@ -69,6 +69,11 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   M1 Max. `A3I_QWEN4_SHORT=1` lets the verified hybrid worker offload from 128
   positions. The default stays 512: the faster setting missed both desktop targets.
 
+- The dashboard has a GPU card and the panel widget a GPU line: the GPU's clock, the share
+  of the time it is powered on, its power and its die temperature, from `GET /a3i/gpu`
+  (`DOSSIER.md` §4.121). They appear only on a kernel whose `asahi` driver publishes
+  `gpu_stats`, which no released kernel does yet; elsewhere nothing changes.
+
 - Other `asahi.debug_flags` bits can be set beside a3i's. `a3i-llama` starts whenever bit 48
   is on, for instance with `asahi.debug_flags=281474976972800`, which also logs the GPU
   firmware's statistics. `install.sh` no longer writes its own value over such an argument:

@@ -108,6 +108,12 @@ const DASHBOARD_PATH: &str = "/a3i/dashboard";
 const REQUESTS_PATH: &str = "/a3i/requests";
 /// `?id=<id>&offset=<n>`: the completion in flight, its answer from that byte on.
 const LIVE_PATH: &str = "/a3i/live";
+/// The GPU's clock, power and temperature over the last moments, from the asahi driver's
+/// `gpu_stats`; 404 on a kernel without it.
+const GPU_PATH: &str = "/a3i/gpu";
+/// The least time between two readings of `gpu_stats` that `/a3i/gpu` summarises. Clients share
+/// the readings: one that asks sooner gets the summary of the span before.
+const GPU_WINDOW: Duration = Duration::from_millis(500);
 /// The most of a prompt `/a3i/live` sends; the length is sent whole.
 const LIVE_PROMPT_MAX: usize = 200_000;
 /// How many completions `/a3i/requests` keeps.
@@ -316,6 +322,87 @@ struct Governor {
     events: Option<AsyncFd<UnixDatagram>>,
     /// The same kind of mutex, taken for each piece of an answer while texts are kept.
     live: Mutex<Live>,
+    gpu: Option<Gpu>,
+}
+
+/// The asahi driver's `gpu_stats` file (`/sys/class/drm/card*/device/gpu_stats`, in the owner's
+/// kernel since 7.3.4-dpalt7; DOSSIER.md 4.121): `key value` lines of what the GPU's firmware
+/// reports, with running totals of the time in each performance state. Read only when
+/// `/a3i/gpu` is asked for.
+struct Gpu {
+    path: PathBuf,
+    /// MHz of each performance state, by the devicetree; state 0 is powered off.
+    mhz: Vec<f64>,
+    /// The same kind of mutex.
+    window: Mutex<GpuWindow>,
+}
+
+#[derive(Default)]
+struct GpuWindow {
+    /// The last reading and when it was taken.
+    last: Option<(Instant, HashMap<String, u64>)>,
+    summary: Value,
+}
+
+impl Gpu {
+    fn find() -> Option<Self> {
+        let path = std::fs::read_dir("/sys/class/drm").ok()?.flatten()
+            .filter(|entry| entry.file_name().to_string_lossy().starts_with("card"))
+            .map(|entry| entry.path().join("device/gpu_stats"))
+            .find(|path| path.exists())?;
+        let mut opps: Vec<PathBuf> = std::fs::read_dir("/sys/firmware/devicetree/base/opp-table-gpu").ok()?.flatten()
+            .map(|entry| entry.path().join("opp-hz"))
+            .filter(|hz| hz.exists())
+            .collect();
+        opps.sort();
+        let mhz = opps.iter().map(|hz| {
+            let bytes = std::fs::read(hz).ok()?;
+            Some(u64::from_be_bytes(bytes.try_into().ok()?) as f64 / 1e6)
+        }).collect::<Option<Vec<f64>>>()?;
+        Some(Self { path, mhz, window: Mutex::new(GpuWindow::default()) })
+    }
+
+    fn read(&self) -> io::Result<HashMap<String, u64>> {
+        Ok(std::fs::read_to_string(&self.path)?.lines().filter_map(|line| {
+            let (key, value) = line.split_once(' ')?;
+            Some((key.to_owned(), value.parse().ok()?))
+        }).collect())
+    }
+
+    /// The summary of the span between the last two readings, with a new reading first if the
+    /// last is `GPU_WINDOW` old. The firmware says nothing while the GPU is off: a span without
+    /// a message counts as off, at 0 W.
+    fn summary(&self) -> io::Result<Value> {
+        let mut window = self.window.lock().unwrap_or_else(PoisonError::into_inner);
+        if window.last.as_ref().is_some_and(|(at, _)| at.elapsed() < GPU_WINDOW) {
+            return Ok(window.summary.clone());
+        }
+        let now = self.read()?;
+        let value = |reading: &HashMap<String, u64>, key: &str| reading.get(key).copied().unwrap_or(0);
+        let round = |x: f64, unit: f64| (x * unit).round() / unit;
+        let mut summary = json!({"top_mhz": self.mhz.last(), "die_c": round(value(&now, "temp_mc") as f64 / 1e3, 10.0),
+                                 "seconds": null, "off": null, "mhz": null, "gpu_w": null, "mhz_share": null});
+        if let Some((_, before)) = &window.last {
+            let ns: Vec<f64> = (0..self.mhz.len()).map(|state| {
+                let key = format!("time_in_state_{state}_ns");
+                value(&now, &key).saturating_sub(value(before, &key)) as f64
+            }).collect();
+            let total: f64 = ns.iter().sum();
+            let on = total - ns[0];
+            let reported = total > 0.0 && value(&now, "messages") != value(before, "messages");
+            summary["seconds"] = json!(round(total / 1e9, 100.0));
+            summary["off"] = json!(if total > 0.0 { round(ns[0] / total, 1e4) } else { 1.0 });
+            summary["gpu_w"] = json!(if reported { round(value(&now, "power_mw") as f64 / 1e3, 100.0) } else { 0.0 });
+            if on > 0.0 {
+                summary["mhz"] = json!(round(self.mhz.iter().zip(&ns).map(|(mhz, ns)| mhz * ns).sum::<f64>() / on, 10.0));
+                summary["mhz_share"] = self.mhz.iter().zip(&ns).skip(1)
+                    .map(|(mhz, ns)| (format!("{mhz}"), json!(round(ns / total, 1e4)))).collect();
+            }
+        }
+        window.last = Some((Instant::now(), now));
+        window.summary = summary.clone();
+        Ok(summary)
+    }
 }
 
 /// The completion in flight, or the last one, for `/a3i/live`. Memory only, and one at a time: a
@@ -1627,6 +1714,16 @@ fn live(gov: &Governor, uri: &Uri) -> Response<BoxedBody> {
     json_response(out)
 }
 
+fn gpu(gov: &Governor) -> Response<BoxedBody> {
+    let Some(gpu) = &gov.gpu else {
+        return plain(StatusCode::NOT_FOUND, "a3i-governor: the asahi driver of this kernel has no gpu_stats\n".into());
+    };
+    match gpu.summary() {
+        Ok(summary) => json_response(summary),
+        Err(e) => plain(StatusCode::INTERNAL_SERVER_ERROR, format!("a3i-governor: {}: {e}\n", gpu.path.display())),
+    }
+}
+
 fn page(html: &'static str) -> Response<BoxedBody> {
     let mut response = Response::new(full(html));
     response.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"));
@@ -1677,6 +1774,7 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
         (&Method::GET, DASHBOARD_PATH) => return Ok(page(DASHBOARD_PAGE)),
         (&Method::GET, REQUESTS_PATH) => return Ok(requests(&gov, request.uri())),
         (&Method::GET, LIVE_PATH) => return Ok(live(&gov, request.uri())),
+        (&Method::GET, GPU_PATH) => return Ok(gpu(&gov)),
         (&Method::POST, SLOTS_SAVE_PATH) => return Ok(slots(&gov, SlotsAction::Save).await),
         (&Method::POST, SLOTS_LIMIT_PATH) => return Ok(slots(&gov, SlotsAction::Limit(request)).await),
         (&Method::DELETE, SLOTS_PATH) => return Ok(slots(&gov, SlotsAction::Clear).await),
@@ -1809,6 +1907,7 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
         instance: (now() * 1e6) as u64,
         events: event_socket()?,
         live: Mutex::new(Live::default()),
+        gpu: Gpu::find(),
         cfg,
     });
     let paced = pattern(gov.cfg.budget_us, gov.cfg.gap_us);
@@ -1952,6 +2051,7 @@ mod tests {
             instance: 0,
             events: None,
             live: Mutex::new(Live::default()),
+            gpu: None,
         });
         let watch = |body: Value| Observation::start(gov.clone(), "/completion", &HeaderMap::new(), &body, Instant::now());
         let expect = |budget, gap| assert_eq!(ctl_read(&gov.cfg.ctl).unwrap(), pattern(budget, gap));

@@ -35,6 +35,11 @@ PlasmoidItem {
     property bool routerUp: false
     // The last /a3i/status answer, or null without one.
     property var pace: null
+    // The last /a3i/gpu answer: the GPU's clock, power and heat from the asahi driver's gpu_stats.
+    // null without one: another kernel, or a governor from before the endpoint.
+    property var gpu: null
+    // /a3i/gpu answered 404: not asked again until the governor has been away.
+    property bool gpuAbsent: false
     // The governor's slot cache, {dir, limit_gb, files, bytes}; null from a governor without one.
     readonly property var slotCache: root.pace && root.pace.slot_cache ? root.pace.slot_cache : null
     // A limit asked for that /a3i/status does not show yet; -1 none.
@@ -229,7 +234,7 @@ PlasmoidItem {
         : ["loading", "reading", "writing"].indexOf(root.phase) !== -1 ? PlasmaCore.Types.ActiveStatus
         : PlasmaCore.Types.PassiveStatus
     toolTipMainText: "a3i"
-    toolTipSubText: [root.headline, root.updating ? "" : root.updateLine, root.activityLine(), root.paceLine()].filter(function (line) {
+    toolTipSubText: [root.headline, root.updating ? "" : root.updateLine, root.activityLine(), root.paceLine(), root.gpuLine()].filter(function (line) {
         return line.length > 0;
     }).join("\n")
 
@@ -314,6 +319,22 @@ PlasmoidItem {
         return line;
     }
 
+    // What the GPU itself did between the governor's last two readings.
+    function gpuLine() {
+        var gpu = root.gpu;
+        if (!gpu || gpu.off === null || gpu.off === undefined) {
+            return "";
+        }
+        var parts = [gpu.mhz === null
+            ? i18n("GPU off")
+            : i18n("GPU %1 MHz, on %2%", Math.round(gpu.mhz), Math.round(100 * (1 - gpu.off)))];
+        parts.push(i18n("%1 W", gpu.gpu_w.toFixed(1)));
+        if (gpu.die_c > 0) {
+            parts.push(i18n("%1 °C", Math.round(gpu.die_c)));
+        }
+        return parts.join(" · ");
+    }
+
     // One request to the governor. done(status, text) runs once; status 0 means
     // unreachable, aborted, or given up on by poll() after limitMs (30 s unless
     // given; 0 waits for as long as it takes).
@@ -356,6 +377,9 @@ PlasmoidItem {
         }
         if (!root.pending["models"]) {
             root.http("GET", "/models", null, root.acceptModels, "models");
+        }
+        if (!root.gpuAbsent && !root.pending["gpu"]) {
+            root.http("GET", "/a3i/gpu", null, root.acceptGpu, "gpu");
         }
         var loaded = root.loadedModel;
         if (loaded && loaded.status.value === "loaded") {
@@ -407,6 +431,7 @@ PlasmoidItem {
             }
         } else if (code === 0 || code === 502) {
             root.governorUp = false;
+            root.gpuAbsent = false;
             root.pace = null;
             root.prevPace = null;
             root.pacedPct = -1;
@@ -419,6 +444,19 @@ PlasmoidItem {
             root.prevPace = null;
             root.pacedPct = -1;
             root.submitsMoved = false;
+        }
+    }
+
+    function acceptGpu(code, text) {
+        root.gpu = null;
+        if (code === 200) {
+            try {
+                root.gpu = JSON.parse(text);
+            } catch (error) {
+                console.warn("a3i: unreadable /a3i/gpu: " + error);
+            }
+        } else if (code !== 0 && code !== 502) {
+            root.gpuAbsent = true;
         }
     }
 
@@ -978,9 +1016,10 @@ PlasmoidItem {
                 id: activity
                 readonly property string activityText: root.activityLine()
                 readonly property string paceText: root.paceLine()
+                readonly property string gpuText: root.gpuLine()
                 Layout.fillWidth: true
                 spacing: 2
-                visible: activityText.length > 0 || paceText.length > 0
+                visible: activityText.length > 0 || paceText.length > 0 || gpuText.length > 0
 
                 QQC2.Label {
                     Layout.fillWidth: true
@@ -993,6 +1032,14 @@ PlasmoidItem {
                     Layout.fillWidth: true
                     visible: text.length > 0
                     text: activity.paceText
+                    color: Kirigami.Theme.disabledTextColor
+                    font.pixelSize: 11
+                    elide: Text.ElideRight
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    visible: text.length > 0
+                    text: activity.gpuText
                     color: Kirigami.Theme.disabledTextColor
                     font.pixelSize: 11
                     elide: Text.ElideRight

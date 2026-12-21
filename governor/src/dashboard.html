@@ -163,6 +163,7 @@
     <div class="meter"><i id="w-bar" style="background:var(--c2)"></i></div>
     <div class="scale"><span>power</span><span id="w-scale"></span></div>
     <svg class="spark" id="gpu-spark" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
+    <div id="gpu-sub" class="sub num"></div>
   </section>
 
   <section class="card">
@@ -437,16 +438,19 @@ function drawGpu(v) {
   const gpu = v.gpu || [], power = v.power || [];
   $("gpu-card").hidden = !gpu.length && !power.length;
   if (gpu.length) {
-    const [, mhz, w] = gpu[gpu.length - 1];
+    // The governor's readings (/a3i/gpu) also say how much of the second the GPU was off, and its die's heat.
+    const [, mhz, w, off, die] = gpu[gpu.length - 1];
     const wTop = Math.max(40, ...gpu.map((x) => x[2] || 0));
     $("gpu-title").textContent = "GPU";
-    $("mhz").textContent = fmt(mhz);
+    $("mhz").textContent = mhz == null ? "off" : fmt(mhz);
+    $("mhz-unit").textContent = mhz == null ? "" : "MHz";
     $("watts").textContent = fmt(w, 1);
-    $("mhz-bar").style.width = pct(mhz, TOP_MHZ);
+    $("mhz-bar").style.width = pct(mhz ?? 0, TOP_MHZ);
     $("w-bar").style.width = pct(w, wTop);
     $("w-scale").textContent = `of ${fmt(wTop)} W`;
-    spark($("gpu-spark"), gpu.map(([t, m]) => [t, m]), TOP_MHZ * 1.05, "var(--c4)");
-  } else if (power.length) {  // Asahi: the GPU's clock cannot be read, the machine's power stands for it
+    spark($("gpu-spark"), gpu.map(([t, m]) => [t, m ?? 0]), TOP_MHZ * 1.05, "var(--c4)");
+    $("gpu-sub").textContent = off == null ? "" : `on ${fmt(100 * (1 - off))}% of the time` + (die ? ` · ${fmt(die, 1)} °C` : "");
+  } else if (power.length) {  // Asahi without the driver's gpu_stats: the machine's power stands for the GPU's clock
     const w = power[power.length - 1][1], wTop = Math.max(80, ...power.map((x) => x[1] || 0));
     $("gpu-title").textContent = "Machine power";
     $("mhz").textContent = "";
@@ -827,19 +831,24 @@ async function pollLab() {
    the control block, /a3i/live for the prompt and answer in flight, /models (every fifth poll) for what
    is loaded. */
 const gov = { last: 0, rows: [], status: null, prev: null, firstHist: null, series: [], models: [], polls: 0,
-              live: { id: "", offset: 0, texts: true } };
+              live: { id: "", offset: 0, texts: true }, gpu: [], gpuAsked: true };
 const NO_PHASE = { fps_min: null, gap_ms: null, mhz: null, gpu_w: null, system_w: null };
 async function pollGovernor() {
-  const [reqs, status, live] = await Promise.all([
+  const [reqs, status, live, gpu] = await Promise.all([
     fetch(`/a3i/requests?since=${gov.last}`).then((r) => r.json()),
     fetch("/a3i/status").then((r) => r.json()),
     // 404: the governor keeps no texts (--no-texts)
     gov.live.texts ? fetch(`/a3i/live?id=${gov.live.id}&offset=${gov.live.offset}`).then((r) => r.ok ? r.json() : null) : null,
+    // 404: a kernel whose asahi driver has no gpu_stats, or a governor from before /a3i/gpu
+    gov.gpuAsked ? fetch("/a3i/gpu").then((r) => r.ok ? r.json() : null) : null,
   ]);
+  gov.gpuAsked = gpu !== null;
+  if (gpu && gpu.off != null) gov.gpu = [...gov.gpu, [Date.now() / 1000, gpu.mhz, gpu.gpu_w, gpu.off, gpu.die_c]].slice(-600);
   const restarted = gov.last > reqs.last || (gov.instance != null && gov.instance !== reqs.instance);
   gov.instance = reqs.instance;
   if (restarted) {
     gov.rows = [];
+    gov.gpuAsked = true;
     sizes = [];
     page = 0;
     $("session").value = "";
@@ -886,7 +895,7 @@ async function pollGovernor() {
   drawInference(active, lastRow);
   drawCache(reqs, status.slot_cache, active, lastRow);
   draw({
-    status: status.desktop, rows: gov.rows, historyChanged,
+    status: status.desktop, rows: gov.rows, historyChanged, gpu: gov.gpu,
     script: loaded.length ? loaded.map((m) => m.id.split("/").pop() + (state(m) ? ` (${state(m)})` : "")).join(", ") : "no model loaded",
     line: lastRow ? `last completion at ${timeOf(lastRow.t)}` : "no completion since the governor started",
     pace: { ...p, desktop: status.desktop, series: gov.series, histSince: p.hist.map((c, i) => c - gov.firstHist[i]) },

@@ -137,9 +137,18 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   since the server started; prompt progress, estimated time remaining once the first batch
   finishes and context use; the cache inspector and session history. Select a session or
   order requests by wait or rereads. Times are sums of the retained requests, not elapsed
-  session time. It reads `/a3i/requests` and `/a3i/status` once a second, `/models` every
-  fifth poll, without animation. `../lab/console.py` serves the same page with a lab run's readings, where frames and
-  the GPU's clock have cards too.
+  session time. It reads `/a3i/requests`, `/a3i/status` and `/a3i/gpu` once a second, `/models` every
+  fifth poll, without animation. `../lab/console.py` serves the same page with a lab run's readings, where frames
+  have a card too.
+- `GET /a3i/gpu` is what the GPU itself did between the governor's last two readings of the
+  `asahi` driver's `gpu_stats` file (`../DOSSIER.md` §4.121): `off`, the share of the time it was
+  powered off; `mhz`, its mean clock while on (`null` when it was off throughout); `mhz_share`
+  by clock; `gpu_w`, the firmware's filtered power; `die_c`, its hottest die sensor; `seconds`,
+  the span; `top_mhz`. The file is read only when this is asked for, at most twice a second;
+  clients share the readings, and the first answer after a start has no span yet (`off` is
+  `null`). 404 on a kernel whose driver has no such file, which is every kernel but the one built
+  in `~/asahi-max-kbuild` (7.3.4-dpalt7). The dashboard's GPU card and the panel widget's GPU
+  line read it, and neither shows without it.
 - `GET /a3i/live` is the completion in flight, or the last one, for the dashboard's texts: its id,
   path, start and whether it is done, its prompt as `[role] text` lines (the first 200,000 bytes),
   and its answer as it arrives, reasoning included. `?id=<id>&offset=<n>` gives the answer from
