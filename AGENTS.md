@@ -1,5 +1,7 @@
 # Repository Guidelines
 
+Memory: read `HANDOFF.md` first; record decisions in `DECISIONS.md`; update both and commit before ending a session.
+
 ## Project Overview
 
 a3i runs local LLMs on the GPU of an Apple Silicon Mac under Asahi Linux without freezing the desktop. The Asahi GPU runs each submission to completion before drawing a frame, so a3i makes llama.cpp's Vulkan backend submit work in time-bounded slices: a few ms while someone is at the machine, ~16 ms when idle. Target machine: M1 Max 64 GB, Fedora Asahi Remix 45, KDE Plasma Wayland, kernel `7.3.4-dpalt8` (16K pages; built in `~/asahi-max-kbuild`, whose `asahi` driver publishes the GPU firmware's statistics at `/sys/class/drm/card*/device/gpu_stats`, DOSSIER §4.121), aarch64 only.

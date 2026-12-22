@@ -1,0 +1,79 @@
+# Decisions
+
+Append-only, oldest first. One line each: date — decision or rejected approach — why (pointer).
+`§` means `DOSSIER.md`. Don't re-propose a rejected approach without new evidence.
+
+- 2026-12-06 — Ground-up inference engine for Asahi: rejected — the stall is GPU scheduling, not engine design; a new engine inherits the driver's limits and costs months (§1, §6).
+- 2026-12-06 — Forking Strata: rejected — no Vulkan backend upstream, Linux aarch64 is CUDA-only; it would mean writing Vulkan from zero (§1, §3).
+- 2026-12-06 — Ollama/Alpaca as a base: rejected — CPU-only on arm64; with Vulkan it would stutter like stock llama.cpp (§3, §9).
+- 2026-12-06 — Knob-only tuning (`GGML_VK_MAX_NODES_PER_SUBMIT`, `SERIALIZE_SUBMISSIONS`, `-ub`) and `SCHED_IDLE` on CPU: rejected — neither keeps the desktop (§4.3, §4.4).
+- 2026-12-06 — Gate 1, paced submission without preemption: failed 2 of 8 cells; the patch stays, but alone it costs a third to half of prefill (§4.8).
+- 2026-12-07 — Thin a3i (llama.cpp + Vulkan pace patch + Rust governor) on the compute-preemption kernel: **Yes** — 114–123 FPS with a LOW queue, no gap (§1, §4.9).
+- 2026-12-07 — Compute preemption by boot argument `asahi.debug_flags` bit 48 (281474976710656), no kernel or Mesa patch — `workqueue.rs` pins compute queues otherwise; accepted risk: a debug flag on an unfinished path (§4.9, §5, §10).
+- 2026-12-07 — LOW queue priority only with preemption; LOW without it and gaps without it for large prefill: rejected — no effect (§4.5, §4.9).
+- 2026-12-07 — Pacing decode or every node: rejected — `HEAVY_GRAPHS` paces only graphs with a heavy node, so prefill is paced and decode is not (§4.8–4.11).
+- 2026-12-07 — Phase switch inside the backend; governor polling `/slots`: rejected — the backend switches within a request (§4.10, §4.11).
+- 2026-12-07 — `DRM_IOCTL_WAIT_VBLANK` as a pacing signal: rejected — EOPNOTSUPP on `apple-drm` (AGENTS.md "Rejected Approaches").
+- 2026-12-08 — Idle desktop budget 16 ms by default; idle budget 0: rejected — the first input waits up to 7 s (§4.13).
+- 2026-12-08 — Router mode over `~/models`, one model loaded at a time, `--parallel 1` (git `a3i-llama: router mode`).
+- 2026-12-08 — MIT license, matching the intent to publish beside Asahi (git `Add MIT license`; owner session 12-08).
+- 2026-12-08 — No more exclusive "greedy" machine time for gates; the owner's objective was met under normal use (owner, session 12-08).
+- 2026-12-09 — A local a3i model is never omp's default model; omp opens on the last-used model, else a cloud default; hidden thinking must stay honored (owner, session 12-09).
+- 2026-12-10 — Context sized to RAM; Honeykrisp GPU heap raised to ¾ of RAM under 28 GB (`HK_SYSMEM`) (git 12-10; AGENTS.md `a3i-llama.service`).
+- 2026-12-11 — Hybrid route for models ≥12 GiB: weights in RAM (`-ngl 0`), prompt batches on the GPU via `GGML_OP_OFFLOAD_MIN_BATCH=512`; `--cpu-moe` variants rejected (§4.16, §4.25).
+- 2026-12-11 — `install.sh` is also the updater; every user-visible change gets a `CHANGELOG.md` line in the same commit (git 12-11; AGENTS.md).
+- 2026-12-11 — Skip measurements without practical value; build the updater instead (owner, session 12-11).
+- 2026-12-12 — Honeykrisp medium matmul tile 8 warps of 16×32, 8 ms active budget, `-tb 4` for hybrid: prompt +28–41%; large/small tiles, other warp counts, `DISABLE_INTEGER_DOT_PRODUCT`/`STREAM_K`/`FA_*`, `--no-host`, larger `-ub`: rejected (§4.18).
+- 2026-12-13 — Tuning the GPU's operating point: rejected — a prompt and a token already draw the top clock's power (§4.24).
+- 2026-12-13 — Metal's 64×32 matmul block on Honeykrisp: rejected (§4.25).
+- 2026-12-13 — An untried tile shape must pass `tiles.py test` first — one held the GPU 13 min and cost 1,147 halts (§4.25).
+- 2026-12-14 — Hybrid models use `-t 6`, leaving two performance cores to the desktop: +29% generation when cores are taken, no cost when quiet (§4.27, §4.28).
+- 2026-12-14 — Attention cut in whole rounds (64 workgroups on M1 Max), probed per pipeline; carried-over part counts, sub-round parts, thresholds on dispatch time, round from GPU name: rejected (§4.29, §4.30).
+- 2026-12-14 — 5–11% prompt cost accepted to keep frames at depth (owner, session 12-14; §4.30).
+- 2026-12-14 — The machine in use is the test: never ask the owner to stop working, plug in or repeat a run for a confound; record conditions instead (owner, session 12-14; AGENTS.md Testing).
+- 2026-12-14 — Push as `mercurious` without comment on accounts (git `AGENTS: push as the repository's owner`).
+- 2026-12-16 — omp and Pi configs ship in `harnesses/` and point at the governor (8088), never the server (8080); installed only where no config exists (git 12-16; owner, session 12-17).
+- 2026-12-17 — DFlash2 with the Inco drafts: rejected — Qwen4 generation fell 15.1 → 5.0 t/s; even a free draft would lose (§4.32).
+- 2026-12-17 — Cooperative matrices via omacom/mesa PR #6: not adopted — not ready to merge, crashes compiling cooperative attention (§4.34–4.36).
+- 2026-12-17 — 250 µs gap inside wide-head attention: stopped after the first pair — 81.4 FPS against a ≥105 bar (§4.42).
+- 2026-12-17 — `q8_0` keys/values: not adopted until f16 fails to fit — Gemma generation attention 87–89% of f16, bar 95% (§4.45, §17.4).
+- 2026-12-17 — The 12-16 slowdown was the terminal's working animations, not Mesa 26.3.2; B2 closed; runs need a still terminal / Reduce Motion (§4.48–4.51).
+- 2026-12-17 — Slot cache (B1) ships opt-in, off by default; a saved file is not a backup (§4.52, §13.5).
+- 2026-12-17 — Ollama API front, voice, closed-loop frame pacing: not in B1–B4; dropping them is the owner's call (§12.6).
+- 2026-12-18 — No bench or gate run without the dashboard open and its governor up (owner 12-18; AGENTS.md Testing).
+- 2026-12-18 — Build shippable product over further benchmarking; never A/B a confound that cannot exceed run noise (owner, session 12-18; AGENTS.md Testing).
+- 2026-12-18 — Dashboard served by the governor at `/a3i/dashboard`, with a widget button (B5, §12.7).
+- 2026-12-18 — Auto-update: `a3i-update.timer` runs `install.sh --auto`, which never asks or runs sudo; a release needing manual steps is held back (git 12-18; AGENTS.md Releases).
+- 2026-12-19 — Qwen3.8 speculation: keep the native embedded MTP head, not a separate DFlash2 draft (§4.82).
+- 2026-12-19 — Keep short-graph offload separate from drafting (§4.108).
+- 2026-12-19 — `v2026.12.19` shipped faster Qwen3.8 agent turns despite missing the desktop bar: an owner exception, not a lower bar (§4.101–4.108; CHANGELOG 2026-12-19; AGENTS.md).
+- 2026-12-19 — Choose models for the work, not for a matched Metal row; "parity" meant "competitive with macOS"; Qwen4-35B-A3B is the lead model (§13; owner, session 12-20).
+- 2026-12-19 — Qwen4 generation target: 25 sustained tok/s (40 ms per delivered token), 30 stretch, depth table down to 18 at 60K; 20–22 is a milestone, not the target (§15.3).
+- 2026-12-19 — Recursive Flint 1.1 runs as challenger on every task; decide by mode, not average tok/s (§15).
+- 2026-12-19 — Model-under-test agents run only inside `lab/pi-box` (bubblewrap) (§15.2).
+- 2026-12-20 — Qwen4 `shortlist` candidate (27.58 tok/s, 36.26 ms/token) kept private — missed desktop bars: 98.9 FPS vs ≥118, 8.1% late vs ≤1.1% (§4.147, §15.5).
+- 2026-12-20 — Selective drafting with pauses: rejected as a default — it stands down too long (§4.144).
+- 2026-12-20 — Multi-hit verification rejected at the whole-target gate; the expert panel did not transfer (§4.149).
+- 2026-12-20 — Lower CPU weight (nice +10) for the worker: rejected — did not recover 118 FPS (§4.153).
+- 2026-12-20 — `A3I_QWEN4_SHORT` (offload from 128 positions) ships opt-in only, default 512; never lower the router's global floor (§4.110, §4.113, §13.5).
+- 2026-12-20 — `main` is the release, no tags: agents work on a branch; `install.sh` only moves a checkout along origin's `main` — the checkout is both the working repo and the installation (git `install: main is the release; no tags`; owner, session 12-21).
+- 2026-12-20 — Test bit 48 of `asahi.debug_flags`, never write the argument over other debug bits (git 12-20; AGENTS.md Kernel requirement).
+- 2026-12-20 — Wingsuit: opt-in at install on 64 GB Macs only, experimental, separate `Qwen4-Wingsuit` vision entry; desktop accessibility asked for at install (CHANGELOG 2026-12-20; `wingsuit/README.md`).
+- 2026-12-20 — Hardware calibration C1–C5 is a separate offline-first track; no live qualification (§14).
+- 2026-12-20 — Calibration simplified after the owner found it unusable: one command starts a run, no typed challenge, dashboard opens in Tern picture-in-picture (owner, session 12-21; git 12-20 `calibrate.py run is one command`).
+- 2026-12-21 — Desktop gaps: no driver, compositor, effects or priority workaround; keep ≥118 FPS and ≤1.1% late Chrome reading; never subtract foreground-only misses (§15.6).
+- 2026-12-21 — 3 ms vs 8 ms budget is settled (compared twice); not re-proposed (§4.19, §4.160, §17.4).
+- 2026-12-21 — MiLE: the resident model gets a voice in design, never the judge of its own performance; primary measure is time to verified useful work (§16, §16.1).
+- 2026-12-21 — MiLE-6 gate: retain the verified incumbent unless a proposal preserves behavior and shows a verified gain (§4.166, §16.9).
+- 2026-12-21 — Widget animates whenever any model works, private lab servers included; controls still address only the configured governor (owner, session 12-21; CHANGELOG 2026-12-21).
+- 2026-12-21 — Widget style: frame wall √size/3.4 ≤2 px; comet = model loading, pulse = request, trace = turn complete (owner, session 12-21; git 12-21).
+- 2026-12-21 — Under 12 GB RAM: `A3I_LAZY=1` (`lazy-mode = on`) — 2.1 GiB less committed, same answers and speed (§4.168).
+- 2026-12-21 — Under 12 GB RAM: 32,768 context instead of 16,384 (§4.171).
+- 2026-12-21 — Spine/frames harness for small models: disproved — read 12% more tokens and lost unnoted facts (§4.172, §17.4).
+- 2026-12-21 — Air P-core (`-ngl 0`) route set aside by the owner after an OOM kill (§4.169, §17.3).
+- 2026-12-21 — No browser on the 8 GB Air during runs; `progress.py dash` in a second terminal instead (owner; §17.5, AGENTS.md Testing).
+- 2026-12-21 — Wingsuit desktop state is supplied on request, not up front — upfront state lost two verified results (§4.175).
+- 2026-12-21 — Wingsuit authorization is single-use and ends on revocation; remembered objects must not outlive the owner's instruction (§4.186, §4.187, §16.20–16.21).
+- 2026-12-21 — omp Qwen4 sessions use the `~/.omp/agent/qwen4-a3i.yml` overlay: no subagents, no async compaction, no browser, `mnemopi.llmMode: none` — anything else takes Qwen4's single slot (owner, session 12-21; overlay comments).
+- 2026-12-21 — omp's memory role runs `gemma-4-E4B_q4_0-it` on a3i (omp config; owner).
+- 2026-12-21 — aidevgen-engine reviewed and parked: license terms, x86 focus, nothing a3i lacks; only its token-frequency proposal shortlist idea is kept, parked (owner, session 12-21; §10).
