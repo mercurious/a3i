@@ -10,9 +10,10 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
 
 ## State
 
-- **Deferred memory proof (§4.190):** extension-only retention across exit and native fact recall passed
-  in a disposable bank. No live extension installed. Before deployment: immediate transcript visibility,
-  cursor and duplicate handling, extraction receipts including valid empty results, and crash recovery.
+- **Deferred memory (§4.190–4.191):** `lab/deferred/` on omp 19.8.10. Immediate search, offline retry,
+  empty receipt and crash recovery passed in a disposable bank. Private manual drain only. No live
+  installation, governor scheduling or change to the owner's memory configuration. Before rollout,
+  test real shutdown and retention limits and gate admission on foreground use across sessions.
 
 - **Muse Glimmer 1.5 30B (12-22):** image check passed (§4.188); live challenge interrupted (§4.189).
   Start observers with `--config /path/to/a3i/harnesses/omp/observe.yml` to avoid a memory-job swap.

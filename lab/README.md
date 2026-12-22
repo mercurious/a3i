@@ -1130,6 +1130,34 @@ inference server absent, extract through private Gemma, recall with FTS,
 drain again. The extension invoked the normal retention path with synthetic
 messages. See ../DOSSIER.md §4.190 for the boundary and limitations.
 
+#### Deferred memory receipts (12-22, private)
+
+`deferred/extension.js` uses omp 19.8.10 internals. `before_agent_start`
+and `session_before_shutdown` attach to the main bank. `/drain-memory`
+runs one job for the current bank, not a global scheduler. Only use a
+disposable profile. The completion goes to `127.0.0.1:18735` and names
+`A3I_MEMORY_MODEL`; the priority header is advisory, not an admission gate.
+The pending text and staged answer share the source row's privacy and
+retention limits. No separate queue to clean up when a source is removed.
+
+To reproduce §4.191, copy `deferred/` into a private `mktemp -d /tmp/a3i-outbox.XXXXXXXX`
+directory as `ext/`, then `npm ci --ignore-scripts --prefix "$POC/ext"` with
+`POC` set to that directory. Set `HOME=$POC/home`, `PI_CODING_AGENT_DIR=$POC/agent`
+and work in `$POC/project`. Use a fresh agent config with `memory.backend: mnemopi`,
+`mnemopi.dbPath: $POC/data/mnemopi.db` (expand the path), `scoping: per-project`,
+`noEmbeddings: true`, `autoRecall: false`, `autoRetain: true`, `llmMode: none`
+under `mnemopi`. Select only a local model in the disposable profile.
+Set `A3I_MEMORY_MODEL=gemma-4-E4B_q4_0-it`. Run separate `omp --mode rpc
+--offline --no-extensions -e "$POC/ext/proof.js"` processes with `STEP` set
+to `retain`, `offline`, `crash`, `recover`, `empty`, `reopen` in order.
+Send `{"type":"prompt","message":"/proof"}` on stdin and keep it open
+until `PROOF_DONE` (or process death at `crash`), not just the RPC ack.
+Start the private governor, dashboard and CPU Gemma server only after
+`offline`, with a private slot directory and no other requests. Check
+`/a3i/requests` total completions after `crash`, `recover` and `reopen`:
+1, 1 and 2. Stop the private pair and remove the disposable directory.
+The crash step kills its own omp process; never run it from a live session.
+
 #### omp memory extraction (closed)
 
 2026-12-22, M1 Max. Which model should fill omp's `memory` role: 15 conversation chunks omp had
@@ -1947,6 +1975,7 @@ says where.
 
 | File | Taken | Notes |
 |---|---|---|
+| `results/mnemopi-outbox.json` | 12-22 | Immediate transcript recall, failed and empty extractions distinguished, SIGKILL recovery without repeated inference, ../DOSSIER.md §4.191 |
 | `results/mnemopi-deferred.json` | 12-22 | Native facts recalled after producer exit, one extraction across two drains, ../DOSSIER.md §4.190 |
 | `results/muse-live.json` | 12-22 | Interrupted two-image edit on AC. Memory job switched models; all 12,405 saved tokens reused twice, ../DOSSIER.md §4.189 |
 | `results/muse-vision.json` | 12-22 | Muse Glimmer 1.5 INT4, AC, private vision and chat libraries: correct image read, ../DOSSIER.md §4.188 |

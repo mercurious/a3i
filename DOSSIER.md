@@ -10282,6 +10282,38 @@ before extraction. `flushExtractions` settling is not a success receipt:
 a valid empty answer and a failed call still need distinguishing. No crash
 between write and acknowledgement, concurrent worker or lost-bank test.
 
+### 4.191 Deferred facts without deferring recall
+
+12-22, M1 Max, battery at final reading, desktop in use, other load not
+measured. [Private extension](lab/deferred/extension.js), [result](lab/results/mnemopi-outbox.json).
+Same isolation as §4.190, omp 19.8.10 and its matching npm Mnemopi writer,
+no change to the bank schema. Only the synthetic test project was used.
+
+Store the redacted user-only extraction window as pending metadata in
+the transcript insert. Mnemopi still writes the transcript, FTS index
+and retained-turn cursor immediately. A job lives only as long as the
+source row. The private drain claims one job for 150 s; no SQLite write
+lock spans inference. A stopped completion with four explicit arrays
+is required. A valid result replaces the pending text before publishing.
+Mnemopi's category writer and the counted receipt share one immediate
+transaction. A competing publisher must still find the same pending ID.
+If killed before staging a response the worker may repeat inference after
+the lease expires. It need not repeat an already staged response.
+
+| Disposable process | Observation |
+|---|---|
+| Retain | Port 7283 searchable as transcript with no server; duplicate submission plus a greeting left two rows, cursors 1 and 2 |
+| Offline | New process recalled the port; failed connection left both jobs pending. Empty body, malformed or incomplete JSON and length cutoff rejected |
+| Crash | SIGKILL from a temporary trigger after the first real `memoria_facts` insert, exit 137 |
+| Recover | Zero partial facts; native recall returned the one linked port fact after replay. Governor completion count stayed at one |
+| Empty | “Hi!” received a zero-count receipt; total completions two |
+| Reopen | Nothing pending; one fact, two receipts, no more inference |
+
+Not a scheduling or quality trial. Manual drain on the private governor
+only. No proof of real interactive exit, concurrent access under load,
+long retention, or automatic foreground admission. Do not use this
+extension against an installed bank on the strength of this check.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research

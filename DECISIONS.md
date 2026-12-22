@@ -83,3 +83,4 @@ Append-only, oldest first. One line each: date — decision or rejected approach
 - 2026-12-22 — Preserve both Muse runtime patches in a3i with `lab/b7-server --muse`, not the machine's shared libraries or a change to the release stack (§4.188).
 - 2026-12-22 — Opt observers out of LLM memory extraction per process; don't change the global memory role. A Qwen4 extraction took Muse's slot between turns; disk reuse was complete (§4.189).
 - 2026-12-22 — An omp extension can defer a redacted retention write and recover native facts after exit without patching omp (§4.190). Not a production queue: delaying transcript visibility and treating a drained promise as success are not acceptable defaults.
+- 2026-12-22 — Store pending extraction on the native transcript, stage validated answers and commit facts with a counted receipt (§4.191). Recovery can replay a staged answer without another inference. Deleting the source deletes its pending work.
