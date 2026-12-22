@@ -10577,6 +10577,12 @@ Not reproduced, so untested: the multi-second freezes. `[INFERENCE]` Studio's lo
   beside Chromium fell from 9.3 to 6.0 t/s within half an hour (§4.14). In §4.19 NVMe and
   battery rose from 39 to 62 °C and from 33 to 47 °C over a 30-minute gate run, and a run begun
   warm read gemma's unpaced prompt a third slower; no SoC temperature is exposed.
+- **Parked:** whether a proposal shortlist chosen by token frequency keeps more yield than §4.146's
+  first 49,152 rows plus the last 1,024. That slice went with 3.461 → 3.333 delivered per cycle
+  (§4.140, §4.147). `[INFERENCE]` Recovering all of it at the same row count and 120.89 ms a cycle
+  gives about 28.6 against 27.58 tok/s. Count ids over our own corpus, always keep EOS and the control
+  ids, and gather the scattered rows into one compact copy (about 84 MB at 50,176 Q6_K rows). The
+  target still scores all 248,320. Only if the private drafting build gets past the desktop bar.
 - IQ-quant files: not run; IQ quants are reported slow on stock Mesa. Qwen4-35B-A3B UD-Q4_K_XL: §4.15.
 - Hybrid (§4.16): why the prompt speeds up on gemma and Qwen4 and slows on Inkling, and how much
   of that is `-ub 4096` rather than the offload. Which of clang, `libomp`, the CPU variants and
