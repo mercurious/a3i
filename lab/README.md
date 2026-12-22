@@ -1090,6 +1090,10 @@ and write access to `/dev/uinput`.
 
 ## Runs
 
+Muse vision admission (12-22): send a 640×320 PNG before the text in a
+user message to `/v1/chat/completions` on 8088. See `results/muse-vision.json`
+for the image recipe, prompt and answer. No desktop gate.
+
 Wingsuit private image admission: [supervised procedure](../wingsuit/README.md#supervised-acceptance-only).
 Use the public screenshot, not a live desktop (../DOSSIER.md §4.118).
 
@@ -1910,6 +1914,7 @@ says where.
 
 | File | Taken | Notes |
 |---|---|---|
+| `results/muse-vision.json` | 12-22 | Muse Glimmer 1.5 INT4, AC, private vision and chat libraries: correct image read, ../DOSSIER.md §4.188 |
 | `results/air/l6/air-l6/C-*` | 12-21 18:41–18:51 | MacBook Air, L7's first change (`../DOSSIER.md` §4.182): arm C, arm A with the assistant head, by L6's rules on the owner's word; the Air on the ice pack, AC. Witness C pass (26.0 s). Harbor C **reject**, handed off at 209 s with `station = West Quay` (the display name), its fault reported. Relay C **pass, verified 267 s**, one edit. 15.5–15.7 t/s against A's 10.4–11.7, 60–77% of proposals taken; the first reply's thinking parted from A's at character 839 on an identical request. ≥58.6 FPS in all 82 whole windows; `Unevictable` 5,298 MiB at most, `MemAvailable` 94 at the least |
 | `results/air/l6/air-l6/` (second sitting) | 12-21 18:00–18:38 | MacBook Air, L6's second sitting (`../DOSSIER.md` §4.181), as the row below, on the owner's word. Harbor B on the waiver of witness B: **reject**, 154 calls of an invalid `ctl.py` command until the 160-request limit at 528 s, no edit. Relay B on the waiver: **reject**, handed off at 392 s with a syntax error it reported, four of six edits failed to match. Relay A: **pass, verified 986 s**, 913 s of it generation with 26,362 bytes thought, the die 89–98 °C and the GPU at about 1,140 MHz. ≥58.4 FPS in all 240 whole windows; `MemAvailable` 63 MiB at the least, `Unevictable` 5,231 at most. `interview.json`: 8,890 tokens read, 1,445 written, 230 s; the answer is checked in §4.181 and stays private |
 | `results/air/l6/air-l6/` | 12-21 17:45–18:00 | MacBook Air, L6's first sitting (`../DOSSIER.md` §4.180, §17.3; frozen in `results/air/l6-frozen.md` before the first request). AC, the Air on an ice pack, no browser, the panel widget showing the lab server, 0.29–0.84 other cores. Gemma at 32,768, Pi 1.10.0 in the box. Arm A as installed (thinking on by the server's default), arm B with the assistant head, `air-tools.ts` and thinking off. Witness A pass (32.7 s); Harbor A **pass, verified 268 s** after the brief, 11 requests, die 76→96 °C and the GPU 1,276→1,106 MHz; Aside A 9 of 10 (all correct, the log question 44.3 s), Aside B 10 of 10 (3.6–14.8 s); witness B failed on the reply's form (the tool call executable), so Harbor B is blocked. ≥59.2 FPS in all 59 whole windows; `MemAvailable` 119 MiB at the least, `Unevictable` 5,094 at most. Per trial `result.json`, `aside-A.json`, `aside-B.json`; Pi's events, the wire and the server logs stay in `results/.progress-work/air-l6/` |

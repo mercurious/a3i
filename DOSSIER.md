@@ -10215,6 +10215,20 @@ Reconciled 12 governor records including admission. No new GPU halt,
 fault, timeout or OOM kill. No live change or frame gate. Preview
 stopped, installed services active, router empty. Session closed.
 
+### 4.188 Muse Glimmer 1.5: image admission
+
+12-22, M1 Max 64 GB, AC, Tern dashboard open, other load not sampled.
+Meta INT4 Q4_K and matching projector, installed hybrid preset, 65,536 context,
+no drafter. Private b13019 libraries: mtmd with upstream `b4db4ebf88c5`
+adapted for this revision, then llama-common preserving untouched media
+marks through Jinja `replace`. Without the latter the first request failed
+before inference: zero marked images for one attachment.
+
+[Same image after the fix](lab/results/muse-vision.json): exact lettering,
+both shapes, colors and order correct. Load 6.68 s, 415 prompt tokens in
+39.20 s including image processing, 119 generated in 24.73 s (4.77 t/s).
+One cold image request, not text throughput or a frame gate.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
