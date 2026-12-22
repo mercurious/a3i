@@ -1123,6 +1123,13 @@ for the image recipe, prompt and answer. No desktop gate.
 Wingsuit private image admission: [supervised procedure](../wingsuit/README.md#supervised-acceptance-only).
 Use the public screenshot, not a live desktop (../DOSSIER.md §4.118).
 
+#### Deferred omp memory proof (12-22)
+
+Four disposable omp RPC processes: retain into a private queue with the
+inference server absent, extract through private Gemma, recall with FTS,
+drain again. The extension invoked the normal retention path with synthetic
+messages. See ../DOSSIER.md §4.190 for the boundary and limitations.
+
 #### omp memory extraction (closed)
 
 2026-12-22, M1 Max. Which model should fill omp's `memory` role: 15 conversation chunks omp had
@@ -1940,6 +1947,7 @@ says where.
 
 | File | Taken | Notes |
 |---|---|---|
+| `results/mnemopi-deferred.json` | 12-22 | Native facts recalled after producer exit, one extraction across two drains, ../DOSSIER.md §4.190 |
 | `results/muse-live.json` | 12-22 | Interrupted two-image edit on AC. Memory job switched models; all 12,405 saved tokens reused twice, ../DOSSIER.md §4.189 |
 | `results/muse-vision.json` | 12-22 | Muse Glimmer 1.5 INT4, AC, private vision and chat libraries: correct image read, ../DOSSIER.md §4.188 |
 | `results/air/l6/air-l6/C-*` | 12-21 18:41–18:51 | MacBook Air, L7's first change (`../DOSSIER.md` §4.182): arm C, arm A with the assistant head, by L6's rules on the owner's word; the Air on the ice pack, AC. Witness C pass (26.0 s). Harbor C **reject**, handed off at 209 s with `station = West Quay` (the display name), its fault reported. Relay C **pass, verified 267 s**, one edit. 15.5–15.7 t/s against A's 10.4–11.7, 60–77% of proposals taken; the first reply's thinking parted from A's at character 839 on an identical request. ≥58.6 FPS in all 82 whole windows; `Unevictable` 5,298 MiB at most, `MemAvailable` 94 at the least |

@@ -10250,6 +10250,38 @@ and exited during reading. No edit observed. Not a quality verdict.
 Keep memory inference off in observers and limit reads to the needed
 source region before trying a different backend policy.
 
+### 4.190 Deferred omp extraction across process exit
+
+12-22, M1 Max, desktop in use, AC offline at the final reading. [Result](lab/results/mnemopi-deferred.json).
+omp 19.8.10, disposable project and agent directory, per-project Mnemopi,
+FTS only. Private governor and CPU-only Gemma, no slot shared with the
+installed Qwen4. A storage check, not a throughput or model comparison.
+
+An extension command awaited `settleMemoryBackend()` and `state.opened()`,
+then passed a synthetic user/assistant pair to `state.retainMessages`.
+For that call only it intercepted `state.memory.remember` after redaction.
+It committed the bank path, originating session, transcript and options
+(including the user-only `extractText`) to a separate SQLite file instead
+of writing the bank. The caller ignored the temporary return value.
+Producer exited with one queued job, no working row and no inference
+server running. In a new omp process the extension checked the bank,
+called `rememberScoped` with that payload, drained `flushExtractions()`
+and checked facts linked to the returned ID before clearing the payload.
+
+A third process found the port and format via `ctx.memory.search`, both
+as facts, not just transcript text. The assistant's example port 5891
+was absent from facts. Both facts were `entity` rows; no separate preference
+classification demonstrated. The original session survived in metadata.
+Another drain took no job. One inference total. Neither omp nor its schema
+was modified.
+
+This tests the retention boundary, not automatic capture on shutdown.
+Deferring the whole write delays search and cursor persistence; replaying
+an already stored transcript instead can hit `remember`'s duplicate return
+before extraction. `flushExtractions` settling is not a success receipt:
+a valid empty answer and a failed call still need distinguishing. No crash
+between write and acknowledgement, concurrent worker or lost-bank test.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research

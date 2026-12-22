@@ -10,6 +10,10 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
 
 ## State
 
+- **Deferred memory proof (§4.190):** extension-only retention across exit and native fact recall passed
+  in a disposable bank. No live extension installed. Before deployment: immediate transcript visibility,
+  cursor and duplicate handling, extraction receipts including valid empty results, and crash recovery.
+
 - **Muse Glimmer 1.5 30B (12-22):** image check passed (§4.188); live challenge interrupted (§4.189).
   Start observers with `--config /path/to/a3i/harnesses/omp/observe.yml` to avoid a memory-job swap.
   No quality verdict or lab run. `~/models/Muse-Glimmer-1.5-30B-GGUF` links to the staged pair.
