@@ -8463,6 +8463,15 @@ is deterministic (`lab/results/calibration/small-budget-20261221-000034`,
   its own answer throughout. 3 ms was 9–10% slower than 8 ms in the first
   clean pairs and at most 5% faster in any pair: no budget change selected.
 
+**M1 Max comparison, not the Air run.** 12-21 00:05–00:25, 64 GB, AC,
+120 Hz, Gemma E4B, 65,536 context. All 22 requests completed. Neither
+8 ms nor 3 ms met the 105 FPS presentation bar during prefill in either
+round, clean or scrolling. With scrolling, 3 ms reached 103.45 / 103.37
+FPS against 92.08 / 94.01 at 8 ms. All eight decode cells passed.
+No qualifying candidate, no setting selected. Historical reading only:
+the current policy rejects the saved plan as stale. Private result
+SHA-256 `c7595546358ad2382491ccfb730901ef2238a32dbdbde6a45506d3cdb038f984`.
+
 ### 4.161 MiLE-1: a numerical reasoning limit on Qwen4
 
 12-21 04:26–04:44, `lab/results/work/mile-pilot/`. **One pilot, closed.**
