@@ -94,14 +94,14 @@ verdicts; `aside-A.json`, `aside-B.json` without the answers' text).
   does not help. Asked once of the installed setup (arm A) from an unloaded model, greedy, 2,048
   tokens at most. Its claims are then checked against Pi's events and the results, by hand, and
   the disagreements kept (§16.1 step 4). The prompt and answer stay private; the findings and
-  quotes go into DOSSIER §4.173.
+  quotes go into DOSSIER §4.180.
 
 ## L7, first change: arm C (12-21, before its first request)
 
-The owner's word (12-21), after §4.174: **arm C = arm A with Gemma's assistant head**, one change.
+The owner's word (12-21), after §4.181: **arm C = arm A with Gemma's assistant head**, one change.
 The router's preset gets the same `[gemma-4-E4B_q4_0-it]` section as arm B (draft-mtp, three
 proposals, `~/models/mtp-gemma-4-E4B-it-Q4_0.gguf`); Pi's catalog entry, tools, thinking (the
 server's default, on), sampler, limits and compaction are arm A's. Same rules: witness C first (a
 failed witness blocks C's trials, no waiver unless the owner gives one), then Harbor C, then
 Relay C, 30 minutes each, the same verdicts and stops. Compared against A's single runs of
-§4.173–4.174: a difference is one run against one run on a machine whose heat differs between them.
+§4.180–4.181: a difference is one run against one run on a machine whose heat differs between them.

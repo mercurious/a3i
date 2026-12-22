@@ -104,12 +104,12 @@ without it. Gemma-4-E4B q4_0 on the installed setup:
 | Read a 32,574-token document from cold (in a 65,536 window) | 493 s: 111 t/s over the first 7,609 tokens, 44 over the last 512; 11 of 11 planted facts recalled | 55.4 |
 | Come back to that document after the model left memory | first token in 5.4 s, with the slot cache on | – |
 
-One run each, 2026-12-21, on AC (`DOSSIER.md` §4.171, §4.173, §4.174). The Pi tasks ran
+One run each, 2026-12-21, on AC (`DOSSIER.md` §4.171, §4.180, §4.181). The Pi tasks ran
 Pi 1.10.0 in a sandbox with greedy sampling and Gemma's thinking on (the server's
 default); the Air rested on an ice pack and its die still reached 96–98 °C, which took the GPU's
 clock from 1,278 to about 1,100 MHz during Relay. With thinking off, a capped tool profile and
-the assistant head together, both tasks failed (§4.174). The assistant head alone writes 1.3–1.5
-times as fast but changes the answers; it is not a recommended setting yet (§4.175). The full
+the assistant head together, both tasks failed (§4.181). The assistant head alone writes 1.3–1.5
+times as fast but changes the answers; it is not a recommended setting yet (§4.182). The full
 account is in `DOSSIER.md` §17.
 
 ### Short agent tasks on Qwen3.8

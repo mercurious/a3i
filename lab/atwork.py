@@ -435,7 +435,7 @@ def trial(g,key,mode,root):
                    'After all three real calls, reply with the word in that file followed by the sum '
                    'of the two numbers in the file. Return only those two items.')
     elif t.meta.get('waiver'):
-        # The owner's word (§4.173): a witness that failed only on the reply's form, its tool
+        # The owner's word (§4.180): a witness that failed only on the reply's form, its tool
         # call executable, may stand for the arm. Never a missing or tool-failed witness.
         label=t.meta['waiver']
         failed=json.loads((g.results.parent/label/'result.json').read_text())

@@ -9277,7 +9277,7 @@ loads, 32 minutes.
   before Qwen3.5-4B: heat is in the later arms' seconds. One task of
   lookups. The ledger was fixed: no spine ran on its own findings.
 
-### 4.173 L6 on the Air, first sitting: Gemma finishes Harbor in 4.5 minutes as installed; arm B's witness answered in a sentence
+### 4.180 L6 on the Air, first sitting: Gemma finishes Harbor in 4.5 minutes as installed; arm B's witness answered in a sentence
 
 12-21 17:45–18:00, M1 Air, kernel, Mesa and backend as §4.168, AC, the
 Air resting on an ice pack for the sitting (the owner), 3 h 36 min into
@@ -9366,9 +9366,9 @@ once: what B wins is a lead, not an attribution.
   caps and no compaction was needed in A. The second sitting (Relay B
   then A, the interview) waits for the owner's word.
 
-### 4.174 L6 on the Air, second sitting: arm A does both tasks, arm B neither; the model's own account misses its failures
+### 4.181 L6 on the Air, second sitting: arm A does both tasks, arm B neither; the model's own account misses its failures
 
-12-21 18:00–18:38, the Air as §4.173, AC, on the ice pack, 0.28–0.50
+12-21 18:00–18:38, the Air as §4.180, AC, on the ice pack, 0.28–0.50
 other cores; no new OOM kill, GPU halt or suspend, no stop rule met. The
 owner's word (12-21): run Harbor B on witness B, whose tool checks all
 passed, then Relay B, Relay A and the interview; **spent**. Frozen
@@ -9379,7 +9379,7 @@ checks passed, and records it.
 
 | Trial | Verdict | Time | Requests | Tokens out (t/s) | Proposals taken | Thinking, bytes | FPS reading, generating (windows) | Die, °C | GPU clock, MHz | Least `MemAvailable` / most `Unevictable`, MiB |
 |---|---|---|---:|---|---|---:|---|---|---|---|
-| Harbor A (§4.173) | **pass** | verified 268 s | 11 | 2,842 (11.7) | – | 7,456 | 60.0 (1), 59.4 (39) | 76–96 | 1,106–1,276 | 119 / 4,933 |
+| Harbor A (§4.180) | **pass** | verified 268 s | 11 | 2,842 (11.7) | – | 7,456 | 60.0 (1), 59.4 (39) | 76–96 | 1,106–1,276 | 119 / 4,933 |
 | Harbor B, on the waiver | **reject** | ended at 528 s by the 160-request limit, no edit made | 160 | 4,108 (17.1) | 2,837 of 3,342 | 0 | 60.0 (1), none whole | 62–90 | 814–1,278 | 63 / 5,128 |
 | Relay B, on the waiver | **reject** | handed off at 392 s, `reader.py` with a syntax error | 22 | 4,611 (15.0) | 3,059 of 4,593 | 0 | 59.6 (8), 58.6 (50) | 81–97 | 1,071–1,278 | 89 / 5,231 |
 | Relay A | **pass** | **verified 986 s**; suite first green at 834 s | 12 | 9,528 (10.4) | – | 26,362 | 59.6 (8), 58.4 (173) | 89–98 | 1,093–1,278 | 146 / 5,149 |
@@ -9458,9 +9458,9 @@ thought), 230 s in all. Its answer, checked against Pi's events:
   questions that share only a system prompt. `[INFERENCE]` A cache
   would have had nothing of a previous question to restore.
 
-### 4.175 L7's first change on the Air: the assistant head with thinking on writes 1.3–1.5 times as fast, and takes another path
+### 4.182 L7's first change on the Air: the assistant head with thinking on writes 1.3–1.5 times as fast, and takes another path
 
-12-21 18:41–18:51, the Air as §4.173, AC, on the ice pack, 0.28–0.96
+12-21 18:41–18:51, the Air as §4.180, AC, on the ice pack, 0.28–0.96
 other cores; no new OOM kill, GPU halt or suspend, no stop rule met.
 The owner's word (12-21): arm A with Gemma's assistant head, nothing
 else (arm C), Harbor and Relay by L6's rules; **spent**. Frozen before
@@ -9468,7 +9468,7 @@ its first request (`8078545`, `lab/results/air/l6-frozen.md`). The head
 as in arm B (`draft-mtp`, three proposals, checked in the worker's
 arguments and log); Pi, tools, thinking, sampler and limits as arm A.
 
-| Trial | A (§4.173, §4.174) | C: A with the head | C's tokens out (t/s) | Proposals taken | Thinking, bytes A / C | Die, °C | Least `MemAvailable` / most `Unevictable`, MiB |
+| Trial | A (§4.180, §4.181) | C: A with the head | C's tokens out (t/s) | Proposals taken | Thinking, bytes A / C | Die, °C | Least `MemAvailable` / most `Unevictable`, MiB |
 |---|---|---|---|---|---|---|---|
 | Witness | pass, 32.7 s | **pass, 26.0 s** | 338 (19.3), A 13.4 | 235 of 306 | 905 / 944 | 64–71 | 94 / 5,298 |
 | Harbor | **pass**, verified 268 s | **reject**: handed off at 209 s, the wrong value | 2,970 (15.7), A 11.7 | 1,910 of 3,168 | 7,456 / 8,520 | 75–92 | 149 / 5,180 |
@@ -12141,10 +12141,10 @@ with the installed router left as found.
 | L3 Return | What does coming back from nothing cost? | `b6_return.py`'s eject case set for the Air's models: warm; unloaded with the file's pages cached; unloaded with them dropped (`posix_fadvise`, no root). First useful delta and end with save, load and restore; `MemAvailable` given back | 4 loads, 8 requests, 15 min | **Closed 12-21 (§4.170).** `comeback.py` in `b6_return.py`'s place, Gemma alone. First token 3.7 s from nothing (0.13 warm, 48.5 cold), the warm reply; an unload gives back 4.1 GiB in 0.5 s. Bar met: an idle unload is worth designing in the governor, which must save first: the worker's own `--sleep-idle-seconds` would leave without one |
 | L4 Depth | How deep can this Air read, and does the model keep it? With L1's `--lazy-mode on`: as shipped 65,536 projects to 6.62 of 7.32 GiB (§4.46). The 768 MiB over 16,384 is of the kind that stays in RAM (§4.168): the desktop gives it up | `bench.py depth`'s ladder set for the Air: 8,000, 16,000, 32,000 and 60,000 tokens at a capacity of 65,536, 64 out. At 32,000 the planted facts, and the slot saved and restored (bytes, seconds). §12.5's long-context readings | 1 load, 116,000 tokens read: 30–45 min, most of it waiting | **Closed 12-21 (§4.171), no stop.** `deep.py`: each rung read on from the last, so 59,505 tokens were read once, in 25 minutes with the questions; fifteen facts, asked at every rung; a return at 32,574 and at 59,505. 36 of 36 exact. 21.6 minutes to 59,505 from cold, 4.8 s from a slot. Frames hold to about 50,000 tokens. `Unevictable` 5,452 MiB at most, `MemAvailable` 121 at least. Its stop rules stand for any repeat: `MemAvailable` plus free swap under 1,024 MiB (`calibration_guard.available_mib`), an OOM kill, a GPU fault or a timeout, budget 0 first (§4.29). For the under-12 GiB tier, which §4.46 left without a ladder: 32,768 is supported, the owner's to take |
 | L5 Frames | Can a long task stay in a short window? | Fixed messages, nothing generated fed back (`b7_agent.py`'s rule): a 12-step tool trace as one thread, then as a spine (system, task, ledger) where each step is read in a frame that is dropped once its ≤150-token finding joins the ledger. `b6_context.py` (Gate 4, §4.98–4.100) is the nearest instrument. Peak tokens, tokens read and reused a request, the checkpoint chosen at each drop, wall | 50 short requests, both models, 30 min | **Closed 12-21 (§4.172): disproved by its rule.** `spine.py`, twelve files of 23,000 tokens, 52 requests. The spine read 12% more tokens than the thread: each step returns to the checkpoint at the system message's end and reads the task and ledger again. It took 77% of the seconds on Gemma and 94% on Qwen3.5-4B in a sixth of the window. The model's own findings carried 4 and 8 of 12 facts; the thread listed 10 and 12. The rule was: disproved if frames read more than the thread |
-| L6 Work | Does any of it finish real work? | One MiLE cycle (§16.1). Pi in the lab's box (`lab/pi-box`, `workbox.py`, `atwork.py` taught the Air's models). A: the installed setup. B: what L1–L5 kept, with a small tool profile: capped reads, edits as hunks, a reasoning limit by §16.4's sampler path where the template has the markers, else thinking off. Harbor A then B, Relay B then A, Aside both. Then ask the model what got in its way | 4 trials of ≤30 min and Aside: two sittings | Pass, reject or inconclusive a task. A model that fails both arms on reasoning is a result about the model. **Closed 12-21 (§4.173, §4.174).** A: Harbor pass (268 s), Relay pass (986 s), Aside reject (9 of 10, one 44.3 s answer thinking). B, its tool trials on the owner's waiver of a witness that failed on its reply's form: Harbor reject (a 154-call loop, 528 s), Relay reject (a syntax error handed off at 392 s), Aside pass (10 of 10). Gemma does the work as installed; B's bundle loses it. The interview named the loop but misread its cause and claimed it lacked error types it had |
-| L7 Builds | Only what L1–L6 point at | One copy of the tied embedding; idle unload and named slots in the governor; preset lines by RAM tier | Each its own permission | CPU reference first, then a short trace (§4.25). **First change 12-21 (§4.175)**, a lab arm, not a build: arm A with the assistant head. Harbor reject (wrong value, 209 s), Relay pass (267 s); 1.3–1.5 times A's rate a token, and its greedy answers part from A's, so a run is another path |
+| L6 Work | Does any of it finish real work? | One MiLE cycle (§16.1). Pi in the lab's box (`lab/pi-box`, `workbox.py`, `atwork.py` taught the Air's models). A: the installed setup. B: what L1–L5 kept, with a small tool profile: capped reads, edits as hunks, a reasoning limit by §16.4's sampler path where the template has the markers, else thinking off. Harbor A then B, Relay B then A, Aside both. Then ask the model what got in its way | 4 trials of ≤30 min and Aside: two sittings | Pass, reject or inconclusive a task. A model that fails both arms on reasoning is a result about the model. **Closed 12-21 (§4.180, §4.181).** A: Harbor pass (268 s), Relay pass (986 s), Aside reject (9 of 10, one 44.3 s answer thinking). B, its tool trials on the owner's waiver of a witness that failed on its reply's form: Harbor reject (a 154-call loop, 528 s), Relay reject (a syntax error handed off at 392 s), Aside pass (10 of 10). Gemma does the work as installed; B's bundle loses it. The interview named the loop but misread its cause and claimed it lacked error types it had |
+| L7 Builds | Only what L1–L6 point at | One copy of the tied embedding; idle unload and named slots in the governor; preset lines by RAM tier | Each its own permission | CPU reference first, then a short trace (§4.25). **First change 12-21 (§4.182)**, a lab arm, not a build: arm A with the assistant head. Harbor reject (wrong value, 209 s), Relay pass (267 s); 1.3–1.5 times A's rate a token, and its greedy answers part from A's, so a run is another path |
 
-L0–L6 are closed (§4.168–§4.174). L6 found that Gemma finishes both
+L0–L6 are closed (§4.168–§4.172, §4.180, §4.181). L6 found that Gemma finishes both
 tool tasks as installed, with thinking on, inside 30 minutes on a hot
 Air, and that arm B's bundle (head, tool profile, thinking off) finishes
 neither. What L7 tries next, one change on A, is the owner's. L6 loaded Gemma with
