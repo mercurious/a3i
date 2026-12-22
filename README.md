@@ -234,6 +234,18 @@ holds only the `{}` Pi writes on first start).
 - Uninstall offers to remove only copies a3i created and you have not changed.
 
 
+### Deferred omp memory (opt-in)
+
+The [memory worker](lab/README.md#deferred-memory-service) lets new omp sessions save searchable
+transcripts immediately and extract facts later, even after quitting. The panel shows pending work.
+A memory request waits while a foreground request is active. It can use idle Qwen4 immediately,
+but replacing a different model requires five minutes without foreground work. This is not the
+desktop idle timeout. Inference already admitted runs to completion.
+
+The local setup targets omp 19.8.10 and the default per-project banks. It is not enabled by
+`install.sh`. Existing sessions keep their old behavior until reopened. Requests bypassing the
+governor are not protected.
+
 ### Model downloads
 
 On a first install with no GGUFs under `~/models`, the installer lists the text models it

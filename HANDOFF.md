@@ -10,13 +10,16 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
 
 ## State
 
-- **Deferred memory (§4.190–4.191):** `lab/deferred/` on omp 19.8.10. Immediate search, offline retry,
-  empty receipt and crash recovery passed in a disposable bank. Private manual drain only. No live
-  installation, governor scheduling or change to the owner's memory configuration. Before rollout,
-  test real shutdown and retention limits and gate admission on foreground use across sessions.
+- **Deferred memory (§4.190–4.192):** installed locally from `muse-stage` on the Max, not released.
+  `~/.omp/agent/extensions/a3i-memory.js` links to `~/.local/share/a3i/memory/extension.js`.
+  `a3i-memory.service` drains per-project jobs with Qwen4 low. Reopen older clients. No change to
+  dotfiles or global memory settings. Updated governor at the normal release path; updated Plasma
+  widget includes `model-scroll`. Backup under `~/.local/share/a3i/pre-memory-20261222-175606/`.
+  A rebuild from older main can replace governor and widget. Missing `background_supported`
+  stops worker inference, not retention. Full lab proof used private Gemma; no live fact injected.
 
 - **Muse Glimmer 1.5 30B (12-22):** image check passed (§4.188); live challenge interrupted (§4.189).
-  Start observers with `--config /path/to/a3i/harnesses/omp/observe.yml` to avoid a memory-job swap.
+  `harnesses/omp/observe.yml` still opts out of extraction entirely for controlled observations.
   No quality verdict or lab run. `~/models/Muse-Glimmer-1.5-30B-GGUF` links to the staged pair.
   Runtime-only `a3i-llama.service.d/90-muse-vision.conf` prepends `~/.local/share/a3i/muse-runtime/bin`
   (private mtmd and llama-common, patches alongside `bin`). The link survives logout but the override does not.

@@ -22,10 +22,21 @@ export function categories(response) {
   return result
 }
 
+export class Deferred extends Error {}
+
+const port = process.env.A3I_MEMORY_PORT || '8088'
+if (!/^[0-9]+$/.test(port)) throw new Error('Invalid A3I_MEMORY_PORT')
+const base = `http://127.0.0.1:${port}`
+
 async function extract(input) {
   const model = process.env.A3I_MEMORY_MODEL
-  if (!model) throw new Error('Set A3I_MEMORY_MODEL for the private router')
-  const response = await fetch('http://127.0.0.1:18735/v1/chat/completions', {
+  if (!model) throw new Error('Set A3I_MEMORY_MODEL')
+  // Never submit to an older governor which would ignore the priority header.
+  const status = await fetch(`${base}/a3i/status`, { redirect: 'error', signal: AbortSignal.timeout(3000) })
+  if (!status.ok || (await status.json()).background_supported !== true) {
+    throw new Error('Missing governor background admission')
+  }
+  const response = await fetch(`${base}/v1/chat/completions`, {
     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(120000),
     headers: { 'Content-Type': 'application/json', 'X-A3I-Priority': 'background' },
     body: JSON.stringify({
@@ -37,12 +48,23 @@ async function extract(input) {
       ],
     }),
   })
-  if (!response.ok) throw new Error(`Memory extraction HTTP ${response.status}`)
+  if (!response.ok) {
+    await response.body?.cancel()
+    if (response.status === 429) throw new Deferred('Foreground work has priority')
+    throw new Error(`Memory extraction HTTP ${response.status}`)
+  }
   return categories(await response.json())
 }
 
 const active = `source = 'coding-agent-transcript' AND superseded_by IS NULL
   AND (valid_until IS NULL OR julianday(valid_until) > julianday('now'))`
+
+export function pending(db, bank) {
+  return db.query(`SELECT count(*) AS total,
+    min(coalesce(json_extract(metadata_json,'$.a3iPending.until'),0)) AS earliest
+    FROM working_memory WHERE session_id=? AND ${active}
+    AND json_extract(metadata_json,'$.a3iPending.id') IS NOT NULL`).get(bank)
+}
 
 // The response is durable before projecting it. A crash in the transaction
 // leaves it ready to replay, not a half-written set of facts or a second call.
@@ -92,8 +114,10 @@ export async function drainOne(db, bank) {
     try {
       result = await extract(job.input)
     } catch (error) {
-      db.query(`UPDATE working_memory SET metadata_json=json_remove(metadata_json,
-        '$.a3iPending.lease','$.a3iPending.until') WHERE id=? AND json_extract(metadata_json,'$.a3iPending.lease')=?`).run(id, lease)
+      const retry = error instanceof Deferred ? 0 : 60
+      db.query(`UPDATE working_memory SET metadata_json=json_set(
+        json_remove(metadata_json,'$.a3iPending.lease'),'$.a3iPending.until',unixepoch()+?)
+        WHERE id=? AND json_extract(metadata_json,'$.a3iPending.lease')=?`).run(retry, id, lease)
       throw error
     }
     const ready = JSON.stringify({ id: job.id, digest: job.digest, result })

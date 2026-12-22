@@ -34,7 +34,7 @@ target/release/a3i-governor --ctl $CTL
 ```
 
 Clients then use `http://127.0.0.1:8088` where they used the server's address. Either process can
-start first. Everything is forwarded unchanged, streamed answers included. Start it inside the
+start first. Answers are forwarded unchanged, streamed answers included. Start it inside the
 Wayland session (it needs `WAYLAND_DISPLAY`), or it cannot tell an idle desktop and stays paced.
 
 | Option | Default | Meaning |
@@ -171,6 +171,26 @@ systemctl --user stop a3i-llama             # gives the model's memory back; sta
   model, talk to it, stop an answer. It uses `/models` and `/v1/chat/completions` on the same
   origin, so it works in any browser pointed at the governor. Sending to a model that is not
   loaded loads it.
+
+## Background completions
+
+`GET /a3i/status` advertises `background_supported: true`. For work that can wait, send
+`X-A3I-Priority: background` on a completion POST with an explicit `model`. The governor
+returns HTTP 429 with `Retry-After` before slot preparation if another background request
+or foreground work is in flight, or if it cannot confirm the router's model state. The
+caller keeps the job and retries. Foreground requests never wait for this check; work
+already admitted is not preempted.
+
+A background completion can use the resident model or load one into an empty router.
+Replacing another model requires five minutes since governor startup or the last foreground
+request ended, whichever is later. Foreground includes manual loads and unloads, errors,
+and streamed responses through completion or cancellation. Dashboard polls do not count.
+This is independent of desktop idle detection and covers only requests through this governor.
+Background prompts and answers never appear in `/a3i/live`; timings still appear in `/a3i/requests`.
+
+When the memory worker has updated `a3i-memory.json` beside `--ctl` within 120 seconds,
+status also reports `memory_queue`: `pending` includes a running job, and `state` is
+`waiting`, `running`, `retry` or `idle`. Missing, stale or invalid reports are omitted.
 
 ## Local budget calibration
 

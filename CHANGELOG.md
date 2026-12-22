@@ -39,6 +39,16 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 | 2026-12-12 | 109.1 (118%) / 10.4 | 60.1 (105%) / 9.1 |
 | Before | 92.8 / 12.0 | 57.4 / 9.5 |
 
+## 2026-12-22
+
+### Added
+
+- Optional deferred omp memory extraction keeps transcripts searchable while foreground work has priority. The panel shows pending jobs. A memory job can switch models after five minutes without foreground requests.
+
+### Fixed
+
+- The panel keeps Load and Eject visible when the model list scrolls.
+
 ## 2026-12-21
 
 ### Added

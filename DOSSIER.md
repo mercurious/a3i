@@ -10314,6 +10314,37 @@ only. No proof of real interactive exit, concurrent access under load,
 long retention, or automatic foreground admission. Do not use this
 extension against an installed bank on the strength of this check.
 
+### 4.192 Deferred memory: scheduling and local installation
+
+12-22, M1 Max 64 GB, battery, desktop in use, private dashboard open.
+[Observations](lab/results/mnemopi-scheduler.json). Four disposable project
+banks under omp 19.8.10, FTS only, CPU Gemma through a private single-model
+router. No frame or speed claim. One foreground and seven background
+completions; every receipt count matched its linked fact count.
+
+- Without a governor the first job remained pending. The greeting ran
+  ahead of it while it backed off. After SIGKILL during the retried fact
+  insertion, recovery used the staged answer with no extra request.
+- An interactive terminal turn with both extensions installed followed
+  by `/quit` exited in 0.53 s including 0.25 s before sending Return.
+  The transcript had its cursor and user-only job. Two workers racing
+  that job made one inference, stored one correct fact and left no work.
+- A running service noticed two new jobs in another bank and drained both.
+  A fourth bank's two jobs stayed waiting during a foreground upload.
+  After disconnect both ran without manual intervention. A background
+  request to switch to the other model alias during grace returned 429.
+  The five-minute boundary itself was checked in governor tests.
+- The installed governor and Plasma were restarted, not llama-server.
+  Router and Qwen4 worker PIDs stayed the same. Counts of working rows
+  and extracted facts were unchanged across the nine existing banks.
+  The running service reported zero pending. The private trial did not
+  send synthetic facts to any installed bank.
+
+The header denotes work that can retry. A background attempt checks the
+router before slot handling and loses admission if foreground activity
+occurred during the check. Already admitted inference is not preempted.
+Older omp processes and clients bypassing this path are not reclassified.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research

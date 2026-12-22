@@ -1130,33 +1130,57 @@ inference server absent, extract through private Gemma, recall with FTS,
 drain again. The extension invoked the normal retention path with synthetic
 messages. See ../DOSSIER.md §4.190 for the boundary and limitations.
 
+#### Deferred memory service
+
+Optional on arm64 Linux with omp 19.8.10, npm and the matching governor and widget.
+From the checkout root, after installing this governor, check `/a3i/status` for
+`background_supported: true`. For the default per-project banks and the Qwen4
+memory role, install as the desktop user:
+
+```sh
+dir=$HOME/.local/share/a3i/memory
+mkdir -p -m 700 \"$dir\" ~/.config/systemd/user ~/.omp/agent/extensions
+install -m 600 lab/deferred/{package*.json,extension.js,scheduler.js,worker.js} \"$dir/\"
+npm ci --ignore-scripts --no-audit --no-fund --prefix \"$dir\"
+install -m 600 systemd/a3i-memory.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now a3i-memory.service
+ln -s \"$dir/extension.js\" ~/.omp/agent/extensions/a3i-memory.js
+```
+
+The extension hooks redacted transcript writes, not explicit memory commands. Keep
+`mnemopi.llmMode: smol` for managed extraction. The `none` overlay, nonstandard
+profiles and remote providers are not enrolled. An existing memory-on-quit extension
+can stay: retention uses the same turn cursor. Reopen clients to load or remove
+the extension. To opt out, remove the `a3i-memory.js` link, let pending jobs drain
+and run `systemctl --user disable --now a3i-memory.service`. Stopping the worker
+does not discard pending jobs; deleting the underlying transcript does.
+
+The worker reads only `~/.omp/agent/memories/mnemopi/banks/*/mnemopi.db`.
+Input and staged replies share each transcript's retention and access rules.
+A local wake file notifies the worker of a write. It scans at startup and
+at least once a minute while idle. Busy admission waits 15 s; failed inference
+leaves a job for retry after a minute. No prompt or bank name goes in the
+widget report. Check `journalctl --user -u a3i-memory` for errors. Recheck
+the version-pinned bank and extension APIs before upgrading omp.
+
 #### Deferred memory receipts (12-22, private)
 
-`deferred/extension.js` uses omp 19.8.10 internals. `before_agent_start`
-and `session_before_shutdown` attach to the main bank. `/drain-memory`
-runs one job for the current bank, not a global scheduler. Only use a
-disposable profile. The completion goes to `127.0.0.1:18735` and names
-`A3I_MEMORY_MODEL`; the priority header is advisory, not an admission gate.
-The pending text and staged answer share the source row's privacy and
-retention limits. No separate queue to clean up when a source is removed.
-
-To reproduce §4.191, copy `deferred/` into a private `mktemp -d /tmp/a3i-outbox.XXXXXXXX`
-directory as `ext/`, then `npm ci --ignore-scripts --prefix "$POC/ext"` with
-`POC` set to that directory. Set `HOME=$POC/home`, `PI_CODING_AGENT_DIR=$POC/agent`
-and work in `$POC/project`. Use a fresh agent config with `memory.backend: mnemopi`,
-`mnemopi.dbPath: $POC/data/mnemopi.db` (expand the path), `scoping: per-project`,
-`noEmbeddings: true`, `autoRecall: false`, `autoRetain: true`, `llmMode: none`
-under `mnemopi`. Select only a local model in the disposable profile.
-Set `A3I_MEMORY_MODEL=gemma-4-E4B_q4_0-it`. Run separate `omp --mode rpc
---offline --no-extensions -e "$POC/ext/proof.js"` processes with `STEP` set
-to `retain`, `offline`, `crash`, `recover`, `empty`, `reopen` in order.
-Send `{"type":"prompt","message":"/proof"}` on stdin and keep it open
-until `PROOF_DONE` (or process death at `crash`), not just the RPC ack.
-Start the private governor, dashboard and CPU Gemma server only after
-`offline`, with a private slot directory and no other requests. Check
-`/a3i/requests` total completions after `crash`, `recover` and `reopen`:
-1, 1 and 2. Stop the private pair and remove the disposable directory.
-The crash step kills its own omp process; never run it from a live session.
+For the isolated §4.191 checks use a private `POC=$(mktemp -d /tmp/a3i-outbox.XXXXXXXX)`,
+`HOME=$POC/home`, `PI_CODING_AGENT_DIR=$HOME/.omp/agent`, `XDG_RUNTIME_DIR=$POC/run`,
+`A3I_MEMORY_PORT=18735` and `A3I_MEMORY_MODEL=gemma-4-E4B_q4_0-it`. Create the
+directories and work in `$POC/project`. Put the files from `deferred/` into
+`$POC/ext/`, run `npm ci --ignore-scripts --prefix \"$POC/ext\"`. In the disposable
+agent set `memory.backend: mnemopi` and `mnemopi` options `scoping: per-project`,
+`noEmbeddings: true`, `autoRecall: false`, `autoRetain: true`, `llmMode: smol`.
+Select only a private local model. Use separate `omp --mode rpc --offline
+--no-extensions -e \"$POC/ext/proof.js\"` processes with `STEP` set to `retain`,
+`offline`, `crash`, `recover`, `empty`, `reopen` in order. Send
+`{\"type\":\"prompt\",\"message\":\"/proof\"}` and keep stdin open until `PROOF_DONE`
+(or death at `crash`). Start the private governor, dashboard and CPU Gemma
+router with a private slot directory after `offline`. Verify `/a3i/requests`
+totals 1, 1 and 2 after `crash`, `recover` and `reopen`. Stop the private
+pair and remove the profile. **Never run the crash step in a live session.**
 
 #### omp memory extraction (closed)
 
@@ -1975,6 +1999,7 @@ says where.
 
 | File | Taken | Notes |
 |---|---|---|
+| `results/mnemopi-scheduler.json` | 12-22 | Four disposable banks, interactive quit, concurrent workers, foreground deferral and automatic draining, ../DOSSIER.md §4.192 |
 | `results/mnemopi-outbox.json` | 12-22 | Immediate transcript recall, failed and empty extractions distinguished, SIGKILL recovery without repeated inference, ../DOSSIER.md §4.191 |
 | `results/mnemopi-deferred.json` | 12-22 | Native facts recalled after producer exit, one extraction across two drains, ../DOSSIER.md §4.190 |
 | `results/muse-live.json` | 12-22 | Interrupted two-image edit on AC. Memory job switched models; all 12,405 saved tokens reused twice, ../DOSSIER.md §4.189 |

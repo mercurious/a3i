@@ -71,6 +71,8 @@ server; all actions still address the configured governor.
   writing field while the engine works. Hidden with no model loaded.
 - Activity: tokens read or written and their rate; the desktop's pace (`in use` or `idle`, the
   slice length) and the share of time the GPU spent in paced submissions since the last poll.
+  While memory jobs are pending, the popup and tooltip show how many and whether the worker
+  is waiting, running a job or due to retry. The count includes the running job.
 - **Open Wingsuit**: the microphone button below Activity appears only with Wingsuit installed.
   Load a vision model on the default governor and wait for it to be idle. The button opens
   the consent strip; closing the popup does not end sharing.
@@ -107,7 +109,7 @@ Every `--pollSeconds` (2 s) it asks the governor (`http://127.0.0.1:8088`, setta
 
 | Request | For |
 |---|---|
-| `GET /a3i/status` | The desktop state and the control block's counters (`../governor/README.md`) |
+| `GET /a3i/status` | The desktop state, pacing counters and memory queue when available (`../governor/README.md`) |
 | `GET /models` | The router's models and their status |
 | `GET /slots?model=…&autoload=false` | The loaded model's slot: reading or writing, token counts. Sent only for a loaded model; without `autoload=false` the router would load it |
 

@@ -321,6 +321,7 @@ struct Governor {
     /// The compositor connection for idle notifications is up.
     idle_watching: AtomicBool,
     slots: Option<SlotCache>,
+    admission: Mutex<Admission>,
     /// A std mutex: held for a push or a copy, never across an await, and taken where an answer's
     /// body is dropped, which is not async.
     requests: Mutex<Requests>,
@@ -713,18 +714,121 @@ fn runtime_is_request_local_and_does_not_forward_arbitrary_text() {
     assert!(requests.active[&3].row.get("runtime").is_none());
 }
 
+/// Reserve one background attempt, never the foreground. A foreground request can both
+/// arrive and finish during the router lookup, leaving an apparently idle but stale snapshot.
+struct Admission {
+    foreground: usize,
+    generation: u64,
+    last_end: Instant,
+    background: bool,
+}
+
+impl Admission {
+    fn new() -> Self {
+        // A worker may have been in use just before a governor restart.
+        Self { foreground: 0, generation: 0, last_end: Instant::now(), background: false }
+    }
+
+    fn enter(&mut self, background: bool) -> Option<u64> {
+        if background {
+            if self.background || self.foreground != 0 {
+                return None;
+            }
+            self.background = true;
+        } else {
+            self.foreground += 1;
+            self.generation += 1;
+        }
+        Some(self.generation)
+    }
+
+    fn allows(&self, generation: u64, switching: bool, now: Instant) -> bool {
+        self.foreground == 0 && self.generation == generation
+            && (!switching || now.duration_since(self.last_end) >= Duration::from_secs(300))
+    }
+}
+
+struct Permit {
+    gov: Arc<Governor>,
+    background: bool,
+    generation: u64,
+}
+
+impl Permit {
+    fn enter(gov: &Arc<Governor>, background: bool) -> Option<Self> {
+        let generation = gov.admission.lock().unwrap_or_else(PoisonError::into_inner).enter(background)?;
+        Some(Self { gov: gov.clone(), background, generation })
+    }
+
+    async fn admit(&self, body: &Value) -> bool {
+        let Some(name) = body["model"].as_str().filter(|s| !s.is_empty()) else { return false };
+        let lookup = upstream_json(&self.gov, Method::GET, "/models", None, None);
+        let Ok(Ok((StatusCode::OK, models))) = tokio::time::timeout(Duration::from_secs(5), lookup).await else {
+            return false;
+        };
+        let Some(switching) = model_switch(&models, name) else { return false };
+        self.gov.admission.lock().unwrap_or_else(PoisonError::into_inner)
+            .allows(self.generation, switching, Instant::now())
+    }
+}
+
+impl Drop for Permit {
+    fn drop(&mut self) {
+        let mut state = self.gov.admission.lock().unwrap_or_else(PoisonError::into_inner);
+        if self.background {
+            state.background = false;
+        } else {
+            state.foreground -= 1;
+            state.last_end = Instant::now();
+        }
+    }
+}
+
+/// Unlike best-effort slot restoration, require a complete, stable router snapshot and
+/// an unambiguous target. An unknown or transitional status isn't an empty router.
+fn model_switch(models: &Value, name: &str) -> Option<bool> {
+    let mut found = false;
+    let mut switching = false;
+    for model in models["data"].as_array()? {
+        let id = model["id"].as_str().filter(|s| !s.is_empty())?;
+        let mut target = id == name;
+        if let Some(aliases) = model.get("aliases") {
+            for alias in aliases.as_array()? {
+                target |= alias.as_str()? == name;
+            }
+        }
+        if target && found {
+            return None;
+        }
+        found |= target;
+        match model["status"]["value"].as_str()? {
+            "unloaded" => {}
+            "loaded" | "sleeping" => switching |= !target,
+            _ => return None,
+        }
+    }
+    found.then_some(switching)
+}
+
+fn deferred() -> Response<BoxedBody> {
+    let mut response = plain(StatusCode::TOO_MANY_REQUESTS, "a3i-governor: background request deferred\n".into());
+    response.headers_mut().insert("retry-after", HeaderValue::from_static("15"));
+    response
+}
+
 /// Kept from ingress through the response body. Drop also runs when an upstream connection
 /// fails or a client goes away while waiting in the queue.
 struct Observation {
     gov: Arc<Governor>,
     id: u64,
     found: Option<(Value, Value)>,
+    texts: bool,
     first: bool,
     tool: bool,
 }
 
 impl Observation {
-    fn start(gov: Arc<Governor>, path: &str, headers: &HeaderMap, body: &Value, started: Instant) -> Self {
+    fn start(gov: Arc<Governor>, path: &str, headers: &HeaderMap, body: &Value, started: Instant, background: bool) -> Self {
         let mut requests = gov.requests.lock().unwrap_or_else(PoisonError::into_inner);
         requests.next += 1;
         let id = requests.next;
@@ -740,10 +844,11 @@ impl Observation {
         drop(requests);
         Gpu::watch(&gov);
         gov.ctl_reassess();
-        if gov.cfg.texts {
+        let texts = gov.cfg.texts && !background;
+        if texts {
             gov.live_begin(id, path, prompt_text(body));
         }
-        Self { gov, id, found: None, first: false, tool: false }
+        Self { gov, id, texts, found: None, first: false, tool: false }
     }
 
     fn delta(&mut self, kind: &str) {
@@ -765,7 +870,7 @@ impl Observation {
 
     fn finish(&mut self) {
         let gov = &self.gov;
-        if gov.cfg.texts {
+        if self.texts {
             let mut live = gov.live.lock().unwrap_or_else(PoisonError::into_inner);
             if live.id == self.id {
                 live.done = true;
@@ -831,7 +936,9 @@ fn completion_path(path: &str) -> bool {
 /// done (dropped) it goes into `Governor::requests`.
 struct Watched {
     inner: BoxedBody,
-    observation: Observation,
+    observation: Option<Observation>,
+    // Manual loads and other model operations have no timings, but their bodies still count.
+    _permit: Permit,
     /// The bytes since the last newline.
     line: Vec<u8>,
     /// A line longer than WATCH_LINE_MAX is being passed over to its end.
@@ -839,8 +946,8 @@ struct Watched {
 }
 
 impl Watched {
-    fn new(observation: Observation, inner: BoxedBody) -> Self {
-        Self { inner, observation, line: Vec::new(), skipping: false }
+    fn new(observation: Option<Observation>, inner: BoxedBody, permit: Permit) -> Self {
+        Self { inner, observation, _permit: permit, line: Vec::new(), skipping: false }
     }
 
     fn feed(&mut self, mut data: &[u8]) {
@@ -872,16 +979,16 @@ impl Watched {
     /// A ping, progress event or role alone isn't an answer. Nonstreaming replies have no
     /// observable time to first delta. A tool name can arrive long after reasoning.
     fn read_line(&mut self, line: &[u8]) {
-        let obs = &mut self.observation;
+        let Some(obs) = &mut self.observation else { return };
         let data = line.strip_prefix(b"data:");
         let json = data.map_or(line, |s| s.trim_ascii_start());
         let contains = |key: &[u8]| json.windows(key.len()).any(|w| w == key);
-        if !json.starts_with(b"{") || (!obs.gov.cfg.texts && (obs.first || data.is_none())
+        if !json.starts_with(b"{") || (!obs.texts && (obs.first || data.is_none())
             && !contains(b"\"timings\"") && (obs.tool || data.is_none() || !(contains(b"tool_") || contains(b"partial_json")))) {
             return;
         }
         let Ok(mut event) = serde_json::from_slice::<Value>(json) else { return };
-        let (reasoning, answer) = if obs.gov.cfg.texts || (data.is_some() && !obs.first) {
+        let (reasoning, answer) = if obs.texts || (data.is_some() && !obs.first) {
             answer_text(&event)
         } else {
             Default::default()
@@ -901,7 +1008,7 @@ impl Watched {
                 obs.delta("text");
             }
         }
-        if obs.gov.cfg.texts {
+        if obs.texts {
             obs.gov.live_said(obs.id, &reasoning, true);
             obs.gov.live_said(obs.id, &answer, false);
         }
@@ -918,7 +1025,7 @@ impl Body for Watched {
     fn poll_frame(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Result<Frame<Bytes>, hyper::Error>>> {
         let this = &mut *self;
         let polled = Pin::new(&mut this.inner).poll_frame(cx);
-        if let Poll::Ready(Some(Ok(frame))) = &polled
+        if this.observation.is_some() && let Poll::Ready(Some(Ok(frame))) = &polled
             && let Some(data) = frame.data_ref()
         {
             this.feed(data);
@@ -1754,6 +1861,26 @@ fn plain(status: StatusCode, message: String) -> Response<BoxedBody> {
     response
 }
 
+/// Only publish the worker's count and state. A stopped worker's last heartbeat expires.
+fn memory_queue(ctl: &Path) -> Option<String> {
+    let path = ctl.with_file_name("a3i-memory.json");
+    let metadata = path.symlink_metadata().ok()?;
+    let mut buf = [0; 4096];
+    if !metadata.is_file() || metadata.len() > buf.len() as u64
+        || metadata.modified().ok()?.elapsed().ok()? > Duration::from_secs(120)
+    {
+        return None;
+    }
+    let n = File::open(path).ok()?.read_at(&mut buf, 0).ok()?;
+    let queue: Value = serde_json::from_slice(&buf[..n]).ok()?;
+    let pending = queue["pending"].as_u64()?;
+    let state = queue["state"].as_str()?;
+    if !matches!(state, "waiting" | "running" | "retry" | "idle") {
+        return None;
+    }
+    Some(format!(",\"memory_queue\":{{\"pending\":{pending},\"state\":\"{state}\"}}"))
+}
+
 /// The desktop state, the budgets the governor was given, and what the control block holds now.
 /// Reads the block only: a status poll does not write the pattern.
 fn status(gov: &Governor) -> Response<BoxedBody> {
@@ -1787,8 +1914,9 @@ fn status(gov: &Governor) -> Response<BoxedBody> {
         Some(format!(",\"calibration\":{{\"model\":\"{model}\",\"budget_us\":{CALIBRATED_BUDGET_US},\"profile_sha256\":\"{}\"}}",
                      rule.profile_sha256))
     }).unwrap_or_default();
+    let queue = memory_queue(&cfg.ctl).unwrap_or_default();
     let body = format!(
-        "{{\"desktop\":\"{desktop}\",\"budget_us\":{},\"gap_us\":{},\"idle_s\":{},\"idle_budget_us\":{},\
+        "{{\"background_supported\":true{queue},\"desktop\":\"{desktop}\",\"budget_us\":{},\"gap_us\":{},\"idle_s\":{},\"idle_budget_us\":{},\
          \"pace\":{{\"budget_us\":{},\"gap_us\":{},\"flags\":{},\"submits\":{},\"busy_us\":{},\"idle_us\":{},\"max_us\":{},\
          \"hist\":{}}},\"slot_cache\":{slot_cache}{calibration}}}\n",
         cfg.budget_us,
@@ -1933,6 +2061,16 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
     let autoload = query_param(&parts.uri, "autoload").is_none_or(|a| a == "true" || a == "1");
     let enabled = gov.slots.as_ref().filter(|cache| cache.on());
     let cache = enabled.filter(|_| autoload);
+    let background = watch && parts.headers.remove("x-a3i-priority")
+        .is_some_and(|value| value.as_bytes().eq_ignore_ascii_case(b"background"));
+    let query_model = (parts.method == Method::GET && autoload).then(|| query_param(&parts.uri, "model")).flatten();
+    // Count even slow uploads and failed requests. Metadata polls never reserve the worker.
+    let permit = if parts.method == Method::POST || query_model.is_some() {
+        let Some(permit) = Permit::enter(&gov, background) else { return Ok(deferred()) };
+        Some(permit)
+    } else {
+        None
+    };
     // The original bytes go upstream. Only the optional text view retains the prompt.
     let mut sent = None;
     let model_change = matches!(parts.uri.path(), "/models/load" | "/models/unload");
@@ -1944,18 +2082,19 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
         sent = serde_json::from_slice::<Value>(&bytes).ok();
         body = full(bytes);
     }
+    let payload = sent.as_ref().unwrap_or(&Value::Null);
+    if let Some(permit) = &permit && permit.background && !permit.admit(payload).await {
+        return Ok(deferred());
+    }
     let watch = watch.then(|| Observation::start(gov.clone(), parts.uri.path(), &parts.headers,
-                                                 sent.as_ref().unwrap_or(&Value::Null), started));
+                                                 payload, started, background));
     let id = watch.as_ref().map(|obs| obs.id);
     parts.headers.remove("x-a3i-session");
     let mut disk_restore = if enabled.is_some() { "skipped" } else { "disabled" };
-    if let Some(cache) = cache {
-        let model = (parts.method == Method::GET).then(|| query_param(&parts.uri, "model")).flatten();
-        if let Some(name) = model.as_deref().or_else(|| sent.as_ref()?.get("model")?.as_str()) {
-            disk_restore = cache.before(&gov, &parts.method, parts.uri.path(), name, id).await;
-            // A restore can load a worker before the actual request is dispatched.
-            gov.ctl_reassess();
-        }
+    if let Some(cache) = cache && let Some(name) = query_model.as_deref().or_else(|| payload["model"].as_str()) {
+        disk_restore = cache.before(&gov, &parts.method, parts.uri.path(), name, id).await;
+        // A restore can load a worker before the actual request is dispatched.
+        gov.ctl_reassess();
     }
     if let Some(id) = id {
         gov.update(id, |f| f.row["disk_restore"] = json!(disk_restore));
@@ -1978,13 +2117,14 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
     match gov.client.request(Request::from_parts(parts, body)).await {
         Ok(mut response) => {
             strip_hop_headers(response.headers_mut());
-            match watch {
-                Some(obs) => Ok(response.map(|body| Watched::new(obs, body.boxed()).boxed())),
+            match permit {
+                Some(permit) => Ok(response.map(|body| Watched::new(watch, body.boxed(), permit).boxed())),
                 None => Ok(response.map(BodyExt::boxed)),
             }
         }
         Err(e) => {
-            if gov.cfg.texts && let Some(id) = id {
+            if let Some(obs) = &watch && obs.texts {
+                let id = obs.id;
                 gov.live_said(id, &format!("(no answer: {e})"), false);
             }
             Ok(plain(StatusCode::BAD_GATEWAY, format!("a3i-governor: {}: {e}\n", gov.cfg.upstream)))
@@ -2039,6 +2179,7 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
         user_idle: AtomicBool::new(false),
         idle_watching: AtomicBool::new(false),
         slots,
+        admission: Mutex::new(Admission::new()),
         requests: Mutex::new(Requests::default()),
         instance: (now() * 1e6) as u64,
         events: event_socket()?,
@@ -2159,9 +2300,108 @@ mod tests {
         serde_json::from_slice(&body).unwrap()
     }
 
+    // No listener, upstream traffic, Wayland, or user runtime directory.
+    fn test_governor(ctl: PathBuf, calibration: Option<Calibration>, texts: bool) -> Arc<Governor> {
+        Arc::new(Governor {
+            calibration,
+            stopped: AtomicBool::new(false),
+            cfg: Config {
+                ctl, listen: "127.0.0.1:0".parse().unwrap(), upstream: String::new(),
+                budget_us: 8000, gap_us: 10, idle_ms: 1000, idle_budget_us: 16000, slots: None, texts,
+            },
+            client: Client::builder(TokioExecutor::new()).build(HttpConnector::new()),
+            started: Instant::now(),
+            user_idle: AtomicBool::new(false),
+            idle_watching: AtomicBool::new(false),
+            slots: None,
+            admission: Mutex::new(Admission::new()),
+            requests: Mutex::new(Requests::default()),
+            instance: 0,
+            events: None,
+            live: Mutex::new(Live::default()),
+            gpu: None,
+        })
+    }
+
+    #[test]
+    fn background_requires_a_stable_snapshot() {
+        let mut models = json!({"data":[
+            {"id":"a", "aliases":["alias"], "status":{"value":"loaded"}},
+            {"id":"b", "status":{"value":"unloaded"}}
+        ]});
+        assert_eq!(model_switch(&models, "a"), Some(false));
+        assert_eq!(model_switch(&models, "alias"), Some(false));
+        assert_eq!(model_switch(&models, "b"), Some(true));
+        assert_eq!(model_switch(&models, "missing"), None);
+        models["data"][0]["status"]["value"] = json!("unloaded");
+        assert_eq!(model_switch(&models, "b"), Some(false));
+        for status in [json!("loading"), json!("unknown"), Value::Null] {
+            models["data"][0]["status"]["value"] = status;
+            assert_eq!(model_switch(&models, "b"), None);
+        }
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn background_yields_through_cancel_and_rejects_stale_lookup() {
+        let gov = test_governor(PathBuf::new(), None, true);
+        let pending = Permit::enter(&gov, true).unwrap();
+        assert!(Permit::enter(&gov, true).is_none());
+        let manual = Permit::enter(&gov, false).unwrap();
+        let stream = Watched::new(None, full("still loading"), manual);
+        let failed = Permit::enter(&gov, false).unwrap();
+        drop(failed);
+        drop(stream);
+        {
+            let state = gov.admission.lock().unwrap();
+            assert!(!state.allows(pending.generation, false, state.last_end));
+        }
+        drop(pending);
+        let permit = Permit::enter(&gov, false).unwrap();
+        let obs = Observation::start(gov.clone(), "/completion", &HeaderMap::new(),
+                                     &json!({"prompt":"public"}), Instant::now(), false);
+        let stream = Watched::new(Some(obs), full("in progress"), permit);
+        assert!(Permit::enter(&gov, true).is_none());
+        drop(stream);
+        let permit = Permit::enter(&gov, true).unwrap();
+        {
+            let state = gov.admission.lock().unwrap();
+            let end = state.last_end;
+            assert!(state.allows(permit.generation, false, end));
+            assert!(!state.allows(permit.generation, true, end + Duration::from_secs(299)));
+            assert!(state.allows(permit.generation, true, end + Duration::from_secs(300)));
+        }
+        let obs = Observation::start(gov.clone(), "/completion", &HeaderMap::new(),
+                                     &json!({"prompt":"private"}), Instant::now(), true);
+        let stream = Watched::new(Some(obs), full("data: {\"content\":\"private\"}\n"), permit);
+        assert!(Permit::enter(&gov, true).is_none());
+        stream.collect().await.unwrap();
+        let live = gov.live.lock().unwrap();
+        assert_eq!(live.prompt, "public");
+        assert!(live.answer.is_empty());
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn background_status_only_publishes_fresh_queue_counts() {
+        let dir = std::env::current_exe().unwrap().with_extension(format!("queue-{}", std::process::id()));
+        DirBuilder::new().mode(0o700).create(&dir).unwrap();
+        let gov = test_governor(dir.join("pace"), None, false);
+        let path = dir.join("a3i-memory.json");
+        let status = read_status(&gov).await;
+        assert_eq!(status["background_supported"], true);
+        assert!(status.get("memory_queue").is_none());
+        for invalid in [r#"{"pending":-1,"state":"waiting"}"#, r#"{"pending":1,"state":"private"}"#, "{"] {
+            std::fs::write(&path, invalid).unwrap();
+            assert!(read_status(&gov).await.get("memory_queue").is_none());
+        }
+        std::fs::write(&path, r#"{"pending":1,"state":"running","path":"private"}"#).unwrap();
+        assert_eq!(read_status(&gov).await["memory_queue"], json!({"pending":1,"state":"running"}));
+        File::open(&path).unwrap().set_modified(UNIX_EPOCH).unwrap();
+        assert!(read_status(&gov).await.get("memory_queue").is_none());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[tokio::test(flavor = "current_thread")]
     async fn budget_follows_receipt_and_all_active_completions() {
-        // No listener, upstream traffic, Wayland, or user runtime directory.
         let dir = std::env::current_exe().unwrap().with_extension(format!("budget-{}", std::process::id()));
         DirBuilder::new().mode(0o700).create(&dir).unwrap();
         let ctl = dir.join("pace");
@@ -2171,25 +2411,9 @@ mod tests {
         let line = format!("; a3i-calibration {sha} budget_us=3000 {model}");
         assert!(Calibration::new(&ctl, sha.to_uppercase()).is_none());
         assert!(Calibration::new(&ctl, "a".repeat(63)).is_none());
-        let gov = Arc::new(Governor {
-            calibration: Calibration::new(&ctl, sha.clone()),
-            stopped: AtomicBool::new(false),
-            cfg: Config {
-                ctl, listen: "127.0.0.1:0".parse().unwrap(), upstream: String::new(),
-                budget_us: 8000, gap_us: 10, idle_ms: 1000, idle_budget_us: 16000, slots: None, texts: false,
-            },
-            client: Client::builder(TokioExecutor::new()).build(HttpConnector::new()),
-            started: Instant::now(),
-            user_idle: AtomicBool::new(false),
-            idle_watching: AtomicBool::new(false),
-            slots: None,
-            requests: Mutex::new(Requests::default()),
-            instance: 0,
-            events: None,
-            live: Mutex::new(Live::default()),
-            gpu: None,
-        });
-        let watch = |body: Value| Observation::start(gov.clone(), "/completion", &HeaderMap::new(), &body, Instant::now());
+        let calibration = Calibration::new(&ctl, sha.clone());
+        let gov = test_governor(ctl, calibration, false);
+        let watch = |body: Value| Observation::start(gov.clone(), "/completion", &HeaderMap::new(), &body, Instant::now(), false);
         let expect = |budget, gap| assert_eq!(ctl_read(&gov.cfg.ctl).unwrap(), pattern(budget, gap));
 
         let first = watch(json!({"model": model}));

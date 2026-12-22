@@ -218,6 +218,22 @@ PlasmoidItem {
         : lab.phase === "loading" ? i18n("Private lab · loading a model")
         : lab.phase === "reading" ? i18n("Private lab · reading the prompt")
         : i18n("Private lab · generating")
+    readonly property string memoryLine: {
+        var queue = root.pace && root.pace.memory_queue;
+        if (!queue || !queue.pending) {
+            return "";
+        }
+        switch (queue.state) {
+        case "waiting":
+            return i18np("%1 memory job waiting", "%1 memory jobs waiting", queue.pending);
+        case "running":
+            return i18np("%1 memory job running", "%1 memory jobs pending · 1 running", queue.pending);
+        case "retry":
+            return i18np("%1 memory job pending · will retry", "%1 memory jobs pending · will retry", queue.pending);
+        default:
+            return "";
+        }
+    }
     readonly property string headline: root.updating ? root.updateLine : root.stateInfo.headline
     readonly property bool busy: root.phase === "reading" || root.phase === "writing"
 
@@ -249,7 +265,8 @@ PlasmoidItem {
         : ["loading", "reading", "writing"].indexOf(lab.phase) !== -1 ? PlasmaCore.Types.ActiveStatus
         : PlasmaCore.Types.PassiveStatus
     toolTipMainText: "a3i"
-    toolTipSubText: [root.labLine, root.headline, root.updating ? "" : root.updateLine, root.activityLine(), root.paceLine(), root.gpuLine()].filter(function (line) {
+    toolTipSubText: [root.labLine, root.headline, root.updating ? "" : root.updateLine,
+        root.activityLine(), root.memoryLine, root.paceLine(), root.gpuLine()].filter(function (line) {
         return line.length > 0;
     }).join("\n")
 
@@ -1066,7 +1083,7 @@ PlasmoidItem {
                 readonly property string gpuText: root.gpuLine()
                 Layout.fillWidth: true
                 spacing: 2
-                visible: activityText.length > 0 || paceText.length > 0 || gpuText.length > 0
+                visible: activityText.length > 0 || root.memoryLine.length > 0 || paceText.length > 0 || gpuText.length > 0
 
                 QQC2.Label {
                     Layout.fillWidth: true
@@ -1074,6 +1091,13 @@ PlasmoidItem {
                     text: activity.activityText
                     font.pixelSize: 12
                     elide: Text.ElideRight
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    visible: text.length > 0
+                    text: root.memoryLine
+                    font.pixelSize: 12
+                    wrapMode: Text.WordWrap
                 }
                 QQC2.Label {
                     Layout.fillWidth: true
@@ -1123,7 +1147,9 @@ PlasmoidItem {
             }
 
             QQC2.ScrollView {
+                id: modelList
                 Layout.fillWidth: true
+                contentWidth: availableWidth
                 // The rows are all the same height, so six of them are this share of the list.
                 Layout.preferredHeight: root.models.length > 6
                     ? rows.implicitHeight * 6 / root.models.length : rows.implicitHeight
@@ -1132,7 +1158,7 @@ PlasmoidItem {
 
                 ColumnLayout {
                     id: rows
-                    width: popup.width - 32
+                    width: modelList.availableWidth
                     spacing: 6
 
                     Repeater {

@@ -1,7 +1,8 @@
-// Private omp 19.8.10 extension. Only automatic transcript extraction is deferred.
-import { Database } from 'bun:sqlite'
+// omp 19.8.10. The service, not the interactive client, owns inference.
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { homedir } from 'node:os'
 import { clipToWindow, DEFAULT_INPUT_CHARS } from '@oh-my-pi/pi-mnemopi/core/text-window'
-import { drainOne } from './worker.js'
 
 const installed = new WeakSet()
 
@@ -9,9 +10,12 @@ export async function attach(pi) {
   const session = pi.pi.AgentRegistry.global().get('Main').session
   await session.settleMemoryBackend()
   const state = session.getMnemopiSessionState()
-  if (!state || state.aliasOf) throw new Error('Expected a main Mnemopi session')
+  if (!state || state.aliasOf || state.config.llmMode !== 'smol') return
   await state.opened()
   const bank = state.memory
+  // Never enqueue a profile or custom bank that this user's worker cannot see.
+  const root = join(homedir(), '.omp/agent/memories/mnemopi/banks')
+  if (bank.dbPath !== join(root, state.getScopedRetainTarget().bank, 'mnemopi.db')) return
   if (installed.has(bank)) return state
 
   // Below rememberScoped's redaction and above the SQLite worker. Native remember
@@ -28,6 +32,16 @@ export async function attach(pi) {
     }
     return remember.call(this, content, {
       ...options, extract: false, metadata: { ...options.metadata, a3iPending: job },
+    }).then(id => {
+      // Only a wakeup. A missed notification is covered by the periodic scan.
+      if (process.env.XDG_RUNTIME_DIR) {
+        try {
+          writeFileSync(join(process.env.XDG_RUNTIME_DIR, 'a3i-memory.wake'), '', { mode: 0o600 })
+        } catch (error) {
+          console.warn(`a3i memory: wakeup failed (${error.code}); pending scan will retry`)
+        }
+      }
+      return id
     })
   }
   installed.add(bank)
@@ -41,19 +55,6 @@ export default function (pi) {
   pi.on('session_before_shutdown', async (_, ctx) => {
     if (ctx.agent.kind !== 'main') return
     const state = await attach(pi)
-    if (state.config.autoRetain) await state.consolidate({ retain: true, extract: true, sleep: false })
-  })
-  pi.registerCommand('drain-memory', {
-    description: 'Extract one pending transcript in this bank through the private a3i governor',
-    async handler(_, ctx) {
-      const state = await attach(pi)
-      const db = new Database(state.memory.dbPath, { readwrite: true })
-      try {
-        const result = await drainOne(db, state.getScopedRetainTarget().bank)
-        ctx.ui.notify(`Memory: ${result}`, 'info')
-      } finally {
-        db.close()
-      }
-    },
+    if (state?.config.autoRetain) await state.consolidate({ retain: true, extract: true, sleep: false })
   })
 }

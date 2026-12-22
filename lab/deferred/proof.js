@@ -11,7 +11,7 @@ export default function (pi) {
       assert(POC?.startsWith('/tmp/a3i-outbox.') && process.env.HOME === `${POC}/home`)
       const state = await attach(pi)
       const bank = state.getScopedRetainTarget().bank
-      assert(state.memory.dbPath.startsWith(`${POC}/data/banks/`))
+      assert(state.memory.dbPath.startsWith(`${POC}/home/.omp/agent/memories/mnemopi/banks/`))
       const db = new Database(state.memory.dbPath, { readwrite: true })
       const jobs = () => db.query(`SELECT id,json_extract(metadata_json,'$.a3iPending') AS pending,
         json_extract(metadata_json,'$.a3iReceipt.count') AS count,
@@ -35,7 +35,11 @@ export default function (pi) {
         assert((await search()).some(item => item.content.includes('7283')))
         const before = jobs()
         await assert.rejects(drainOne(db, bank), /connect|fetch|HTTP/i)
-        assert.deepEqual(jobs(), before)
+        assert.equal(JSON.parse(jobs()[0].pending).input, JSON.parse(before[0].pending).input)
+        assert.equal(jobs()[0].count, null)
+        assert(!JSON.parse(jobs()[0].pending).lease)
+        // Advance just this disposable retry, without waiting a minute.
+        db.exec(`UPDATE working_memory SET metadata_json=json_remove(metadata_json,'$.a3iPending.until')`)
         for (const [finish_reason, content] of [['stop', ''], ['stop', '{}'], ['stop', 'not JSON'],
           ['length', '{"facts":[],"instructions":[],"preferences":[],"timelines":[]}']]) {
           assert.throws(() => categories({ choices: [{ finish_reason, message: { content } }] }))
