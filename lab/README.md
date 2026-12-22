@@ -1093,6 +1093,29 @@ and write access to `/dev/uinput`.
 Wingsuit private image admission: [supervised procedure](../wingsuit/README.md#supervised-acceptance-only).
 Use the public screenshot, not a live desktop (../DOSSIER.md §4.118).
 
+#### omp memory extraction (closed)
+
+2026-12-22, M1 Max. Which model should fill omp's `memory` role: 15 conversation chunks omp had
+stored were replayed once with its extraction prompt, the local models through the installed
+governor at temperature 0, Haiku 5.5 through omp at medium effort. Facts were read by hand, not
+scored. The chunks are private conversations, so neither they nor the outputs are kept here.
+
+| Model | Median s a chunk | All 15, s | Chunks with no facts |
+|---|---|---|---|
+| Qwen4-35B-A3B, `low` | 14.8 | 266 | 4 |
+| Qwen4-35B-A3B, thinking off | 6.8 | 114 | 5 |
+| Gemma-4-E4B, thinking on | 29.5 | 495 | 1 |
+| Gemma-4-E4B, thinking off | 1.7 | 27 | 8 |
+| Claude Haiku 5.5, medium | not comparable (15 at once) | 5.2 | 12, and one answered instead of extracted |
+
+- Qwen4 `low` had the best facts, with slips: it took a project's name for the owner's handle.
+  With thinking off it invented one (Mercurial, from the account name `mercurious`). Gemma with
+  thinking on kept mostly clutter, 65 lines from one chunk.
+- No facts is sometimes the right answer: a count of empty chunks is not a score.
+- Desktop frames and memory use were not measured. Qwen4 is 36.2 GB against Gemma's 5.2.
+- omp 19.8.9 extracts nothing from the chunk it saves on exit. In a throwaway profile, `/quit` alone
+  sent no job; `/memory enqueue` and then `/quit` sent one and stored both facts of the message.
+
 #### MiLE-W1 Wingsuit interview (closed)
 
 After image admission, one independent question each on KDE's public
