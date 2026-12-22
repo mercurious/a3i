@@ -10,6 +10,13 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
 
 ## State
 
+- **Muse Glimmer 1.5 30B (12-22):** owner requires vision. Keep `~/.local/share/a3i/staging/Muse-Glimmer-1.5-30B-GGUF/`
+  out of the router until the owner gives the clear. Meta INT4 Q4_K and matching INT4 projector (DECISIONS).
+  Private b13019 backport of upstream `b4db4ebf88c5` under `~/.local/share/a3i/muse-runtime/`
+  (`b13019-vision.patch`, `bin/libmtmd.so.1`); prepend that `bin` to the paced library path for the trial only.
+  Linkage and projector metadata passed; no inference yet. After clearance check actual image reading, then
+  watch the owner's live challenge in another session. Keep Qwen4 memory jobs off the trial slot. Lab only if promising.
+
 - **Release = `main`** (no tags since `v2026.12.21`; older tags are historical). Newest CHANGELOG entry
   2026-12-21. Installations follow origin's `main` through `a3i-update.timer`.
 - **Shipping:** paced llama.cpp `b13019` (5 patches in `patch/`), `a3i-governor` on 8088 in front of the
