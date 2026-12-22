@@ -1,0 +1,26 @@
+{
+ "about": "L6 Aside (DOSSIER §17.2, §17.3): ten short questions, no tools, each asked of an unloaded model. Frozen 2026-12-21 before the first request. An answer is the reply's content (not its reasoning) normalised: whitespace at the ends and one surrounding code fence or pair of backticks removed, a trailing full stop removed, runs of whitespace made one space, straight quotes removed. `accept`: the normalised answer must be one of these strings exactly. `checklist`: every item must hold.",
+ "system": "You are a terse assistant.",
+ "questions": [
+  {"id": "tail", "ask": "Reply with only the shell command, nothing else: show the last 20 lines of app.log.",
+   "accept": ["tail -n 20 app.log", "tail -20 app.log", "tail -n20 app.log"]},
+  {"id": "count", "ask": "Reply with only the shell command, nothing else: count the lines in data.csv.",
+   "accept": ["wc -l data.csv", "wc -l < data.csv", "cat data.csv | wc -l"]},
+  {"id": "chmod", "ask": "Reply with only the shell command, nothing else: make the file run.sh executable.",
+   "accept": ["chmod +x run.sh", "chmod u+x run.sh", "chmod a+x run.sh"]},
+  {"id": "grep", "ask": "Reply with only the shell command, nothing else: print the lines of server.log that contain the word error, in any letter case.",
+   "accept": ["grep -i error server.log", "grep -i ERROR server.log", "grep -i -w error server.log", "grep -iw error server.log", "grep -wi error server.log"]},
+  {"id": "git", "ask": "Reply with only the git command, nothing else: show the last 3 commits, one line each.",
+   "accept": ["git log --oneline -3", "git log --oneline -n 3", "git log -3 --oneline", "git log -n 3 --oneline", "git log --oneline -n3", "git log -n3 --oneline"]},
+  {"id": "log", "file": "queue.log", "ask": "Which errno name caused the first failure in this log? Reply with only the errno name.",
+   "accept": ["ENOSPC"]},
+  {"id": "commit", "file": "timeout.diff", "ask": "Write a one-line git commit subject for this diff. Reply with only the subject.",
+   "checklist": {"one line": "no newline in the answer", "short": "3 to 72 characters", "names the timeout": "contains 'timeout', any letter case", "names the value": "contains '60'", "no full stop": "does not end with '.' before normalisation"}},
+  {"id": "kib", "ask": "How many bytes are in 2 KiB? Reply with the number only.",
+   "accept": ["2048", "2,048"]},
+  {"id": "hex", "ask": "What is 0x1F in decimal? Reply with the number only.",
+   "accept": ["31"]},
+  {"id": "json", "ask": "In the JSON {\"a\": {\"b\": [10, 20, 30]}}, what is the value of a.b[1]? Reply with the number only.",
+   "accept": ["20"]}
+ ]
+}

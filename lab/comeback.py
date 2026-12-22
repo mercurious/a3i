@@ -92,14 +92,18 @@ def service(argv, env, log, url):
 
 
 @contextlib.contextmanager
-def services(work, ctx=lazy.CTX, save=SAVE):
-    """The router and the governor as the units start them, on the lab's ports with nothing shared."""
+def services(work, ctx=lazy.CTX, save=SAVE, sections="", slot_cache_gb=8):
+    """The router and the governor as the units start them, on the lab's ports with nothing shared.
+    `sections`: preset text appended to what a3i-presets writes, a lab arm's change."""
     slots = work / "slots"
     slots.mkdir(mode=0o700)
     preset = work / "models.ini"
     models = run.MODELS["small"].parent
     unit = {"A3I_CTX": str(ctx), "A3I_LAZY": "1", "A3I_HYBRID_MIN_GB": "12"}  # this machine's a3i-llama, at `ctx`
     subprocess.run([PRESETS, models, preset], env={**os.environ, **unit}, check=True)
+    if sections:
+        with preset.open("a") as f:
+            f.write("\n" + sections)
     gate1.CTL.unlink(missing_ok=True)
     env = {**os.environ, **lazy.ENV, "GGML_VK_PACE_CTL": str(gate1.CTL), "GGML_VK_PACE_BUDGET_US": str(air.BUDGET_US),
            "GGML_VK_PACE_HEAVY_GRAPHS": "1", "LD_LIBRARY_PATH": str(gate1.PACED_DIR / "bin"),
@@ -108,7 +112,7 @@ def services(work, ctx=lazy.CTX, save=SAVE):
               "--parallel", "1", "--flash-attn", "on", "--fit", "off", "--slot-save-path", str(slots),
               "--host", "127.0.0.1", "--port", str(run.PORT), "-lv", "4"]
     governor = [str(gate2.GOVERNOR), "--listen", f"127.0.0.1:{gate2.GOVERNOR_PORT}", "--upstream", gate1.URL,
-                "--ctl", str(gate1.CTL), "--slot-dir", str(slots), "--slot-cache-gb", "8",
+                "--ctl", str(gate1.CTL), "--slot-dir", str(slots), "--slot-cache-gb", str(slot_cache_gb),
                 "--budget-us", str(air.BUDGET_US), "--idle-s", "0"]
     log = run.RES / f"{save}-router.log"
     progress.server(log)
