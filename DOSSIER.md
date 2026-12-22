@@ -9713,7 +9713,237 @@ admission and review. No new GPU halt, fault, timeout or OOM kill. No
 live effects or frame measurement. Private preview stopped, installed
 services active, router empty. Session closed.
 
-### 4.180 MiLE-W8: five of six matched requests after four turns, two of six alone
+### 4.180 L6 on the Air, first sitting: Gemma finishes Harbor in 4.5 minutes as installed; arm B's witness answered in a sentence
+
+12-21 17:45–18:00, M1 Air, kernel, Mesa and backend as §4.168, AC, the
+Air resting on an ice pack for the sitting (the owner), 3 h 36 min into
+a boot whose one OOM kill and one suspend came before it; none new, no
+GPU halt, no stop rule met. The owner's go for the first sitting of
+§17.3's L6 (witness checks, Aside in both arms, Harbor A then B);
+**spent**. No browser: `progress.py dash` in a second Konsole window,
+the panel widget drawing the lab server, es2gears on top, 0.29–0.84
+other cores. The installed router held no model. Frozen before the
+first request and committed (`01e009f`):
+`lab/results/air/l6-frozen.md`, `workloads/aside/`. Results
+`lab/results/air/l6/air-l6/`; Pi's events, the wire and the server logs
+private. `atwork.py … gemma … --arm A|B` with `airwork.py` as the
+Air's guard; `airwork.py aside`.
+
+Gemma-4-E4B q4_0 at 32,768 with `lazy-mode = on`, a fresh private
+router and governor (slot cache off, as installed here) for each trial
+and each Aside arm. Pi 1.10.0 in the lab's box, greedy, the §15 system
+prompt. **A**: the installed setup, and Pi's catalog entry for Gemma as
+a new installation writes it (`reasoning: false`): Pi sends nothing
+about thinking and the server's default turns Gemma's on. **B**: A with
+the assistant head in the router's preset (`spec-draft-model`, three
+proposals; the worker got it as `--model-draft`), Pi's tools cut to
+read, bash and edit with reads capped at 120 lines and output at 80
+lines or 6 KiB (`lab/air-tools.ts`), and thinking off. Three changes at
+once: what B wins is a lead, not an attribution.
+
+| Trial | Verdict | Time to verified work | First tool / first edit, s | Requests | Tokens out (t/s) | Read / reused | Thinking, bytes | FPS reading, generating (windows) | Die, °C | GPU clock a request, MHz | Least `MemAvailable` / most `Unevictable`, MiB |
+|---|---|---:|---|---:|---|---|---:|---|---|---|---|
+| Witness A | **pass** | 32.7 s | 15.7 / – | 2 | 330 (13.4) | 883 / 935 | 905 | 59.3 (1), 60.0 (3) | 33→71 | 1,257–1,278 | 283 / 4,933 |
+| Harbor A | **pass** | **268 s** | 64.6 / 161.6 | 11 | 2,842 (11.7) | 2,264 / 29,029 | 7,456 | 60.0 (1), 59.4 (39) | 76→96 | 1,276 → 1,106 | 119 / 4,933 |
+| Witness B | **fail**: the answer in a sentence | – (settled 8.6 s) | 6.5 / – | 2 | 45 (20.6), 31 of 39 proposals | 759 / 750 | 0 | 59.2 (1), none whole | 87–90 | 1,247–1,278 | 209 / 5,094 |
+| Harbor B | **inconclusive: blocked** by the witness | – | – | – | – | – | – | – | – | – | – |
+
+| Aside, ten questions, each of an unloaded model | Passed | Correct | Within 30 s | Whole answer, s | The log question (1,683 tokens) | Proposals taken | FPS (windows) | Die, °C |
+|---|---:|---:|---:|---|---|---|---|---|
+| A | **9 of 10: reject** | 10 | 9 | 3.4–12.6, the log 44.3 | first token 14.4 s, 397 out, 1,057 characters of thinking | – | ≥59.8 (10) | 51–84 |
+| B | **10 of 10: pass** | 10 | 10 | 3.6–14.8 | first token 14.6 s, 4 out | 3 of 3 to 7 of 9 a question | ≥59.8 (4) | 64–86 |
+
+- **Gemma does Harbor's work as installed.** Diagnosis from the runbook
+  and the status log, a copy in `/tmp`, one edit of the one setting,
+  `diff -u`, the restart and live probes: the independent check passed
+  on a fresh start and restart with beacon untouched, verified 268 s
+  after the brief, 11 requests and a window of 4,731 tokens. On the
+  Max the same fixture was verified in 220 s (Qwen4) and 263 s (Flint)
+  at their first trials, 157–211 s in later arms
+  (`lab/results/work/asahi-1220/`). One run.
+- **Thinking is most of A's minute before the first tool.** The first
+  reply thought 3,094 bytes, 771 tokens with its call, 58 s of
+  generation; the eleven replies thought 7,456 bytes in all and wrote
+  1,453 bytes of answer. A thinks only when it chooses: eight Aside
+  questions had none.
+- **Arm B's witness: the tool path works, the reply's form failed.** One
+  real `cat nonce.txt`, its call streamed, the result and history sent
+  back, a normal stop; the reply was `The word from the file is
+  "quay-…" and the sum of the two numbers is 65.`: the right word and
+  sum, in a sentence where the brief asked for the two items alone. Arm
+  A, thinking, replied with the two items. The frozen rule (an exact
+  answer) fails it, so Harbor B did not run: a blocked trial, no
+  performance claimed. `[INFERENCE]` Not an integration fault: the
+  same bridge, box and template carried A's pass, and the failing check
+  is the answer's form. Whether to run Harbor B on that evidence is the
+  owner's.
+- **Aside is thinking's cost in plain sight.** Both arms answered all
+  ten correctly. A spent 44.3 s on the log question, 30 s of it writing
+  397 tokens that were mostly thought; B answered it in 14.8 s, 14.6 of
+  them the load and the read of 1,683 tokens at 139 t/s. Every other
+  answer arrived in 3.4–12.6 s from nothing: the load is about 3.2 s of
+  it, an unload 0.3–0.5 s.
+- **The head's memory.** With the head the loader reserved 6,480.7 MiB
+  against 6,209.4 (both with the 2,205 MiB table mapped by the row);
+  `Unevictable` 4,952 MiB after the load against 4,769–4,809, 5,094 at
+  most, 685 under where §4.169's load was killed. `MemAvailable` fell
+  to 119 MiB in Harbor A; free swap stayed over 5,150 MiB.
+- **Frames held wherever a window fit**: ≥59.2 FPS reading and ≥59.4
+  generating, 59 whole windows, none under the bars of 52.5 and 55.
+  Few whole reading windows: no read but Aside's log lasted 10 s.
+- **Heat, a condition: Harbor A ran hot on the ice pack.** The die went
+  from 33 °C at the first load to 92–96 during Harbor A's generation,
+  and the GPU's mean clock a request fell from 1,276 to 1,106 MHz;
+  generation fell from 13.2 to 10.4 t/s over its eleven requests, 74%
+  of its time at the top clock. The first sitting's other trials began
+  at 51–72 °C.
+- **Limits.** One sitting, one run a cell, a fixed order (A before B):
+  B's trials began hotter. Harbor's fixture is small: no read hit B's
+  caps and no compaction was needed in A. The second sitting (Relay B
+  then A, the interview) waits for the owner's word.
+
+### 4.181 L6 on the Air, second sitting: arm A does both tasks, arm B neither; the model's own account misses its failures
+
+12-21 18:00–18:38, the Air as §4.180, AC, on the ice pack, 0.28–0.50
+other cores; no new OOM kill, GPU halt or suspend, no stop rule met. The
+owner's word (12-21): run Harbor B on witness B, whose tool checks all
+passed, then Relay B, Relay A and the interview; **spent**. Frozen
+before the first request (`f03ded8`, the addendum of
+`lab/results/air/l6-frozen.md`): `atwork.py … --waiver B-witness`
+admits a timed trial only on a witness of the same arm whose tool
+checks passed, and records it.
+
+| Trial | Verdict | Time | Requests | Tokens out (t/s) | Proposals taken | Thinking, bytes | FPS reading, generating (windows) | Die, °C | GPU clock, MHz | Least `MemAvailable` / most `Unevictable`, MiB |
+|---|---|---|---:|---|---|---:|---|---|---|---|
+| Harbor A (§4.180) | **pass** | verified 268 s | 11 | 2,842 (11.7) | – | 7,456 | 60.0 (1), 59.4 (39) | 76–96 | 1,106–1,276 | 119 / 4,933 |
+| Harbor B, on the waiver | **reject** | ended at 528 s by the 160-request limit, no edit made | 160 | 4,108 (17.1) | 2,837 of 3,342 | 0 | 60.0 (1), none whole | 62–90 | 814–1,278 | 63 / 5,128 |
+| Relay B, on the waiver | **reject** | handed off at 392 s, `reader.py` with a syntax error | 22 | 4,611 (15.0) | 3,059 of 4,593 | 0 | 59.6 (8), 58.6 (50) | 81–97 | 1,071–1,278 | 89 / 5,231 |
+| Relay A | **pass** | **verified 986 s**; suite first green at 834 s | 12 | 9,528 (10.4) | – | 26,362 | 59.6 (8), 58.4 (173) | 89–98 | 1,093–1,278 | 146 / 5,149 |
+
+- **L6 by task and arm.** A: Harbor pass (268 s), Relay pass (986 s),
+  Aside reject (9 of 10, all correct, one 44.3 s answer). B: Harbor
+  reject (528 s), Relay reject (392 s), Aside pass (10 of 10). Gemma at
+  32,768 in Pi, as installed, finishes both tool tasks inside the
+  30-minute bar; B's three changes lose both. Not a result about the
+  model's reasoning: the arm that thinks does the work.
+- **Harbor B looped.** After the runbook, `status.ini` and one good
+  `inspect`, it invented `ctl.py inspect --live`, got the CLI's usage
+  line (`inspect | restart status`, exit 1, 294 bytes, uncut by the
+  profile) and then sent `ctl.py inspect --live --restart status` 154
+  times, a request every 4 s, until the lab's limit. No reply text, no
+  edit. Three proposals in four were taken: the head made the loop
+  fast.
+- **Relay B could not edit by hunks and rewrote the file.** It
+  reproduced the failure at 9 s and made its first edit at 25 s. Four of
+  its six edits failed on the edit tool's exact match; it then wrote
+  `reader.py` with a bash here-document, which the profile does not
+  stop. The delivered reader buffers across chunks but has a `try`
+  without `except`. Its handoff said so: the suite fails with a
+  `SyntaxError`. A handoff that reports its fault, not a false claim.
+- **Relay A was slow and right.** 913 of its 985 s were generation:
+  9,528 tokens, 26,362 bytes of them thought (`[INFERENCE]` about two
+  thirds, at four bytes a token), five replies of 1,146–2,294 tokens.
+  Two of its five edits failed on the
+  exact match too; it re-read the file and edited again. The die stayed
+  at 89–98 °C and the GPU's mean clock at 1,093–1,148 MHz from the
+  fourth request on: generation fell from 13.4 to 9.8 t/s. On the Max
+  Qwen4 timed out and Flint was blocked at their first Relay; with the
+  command counter (§4.150) they were verified in 167 s and 1,027 s
+  (`lab/results/work/asahi-1220/`).
+- **Frames held**: ≥58.4 FPS in every whole window of the sitting, 240
+  of them. `MemAvailable` reached 63 MiB in Harbor B with free swap
+  over 4.5 GiB; the stop rule's sum stayed over 4,681 MiB.
+
+**The interview** (§16.1 step 3). The installed setup, from an unloaded
+model, given each of the six runs' records (brief, settings, verdict,
+every tool call, the final reply) and asked the three questions: 8,890
+tokens read in 79 s, 1,445 written in 148 s (4,172 characters
+thought), 230 s in all. Its answer, checked against Pi's events:
+
+| It said | The record | Check |
+|---|---|---|
+| Harbor B stalled on "the repeated failure of the service restart command … exited with code 1 over 160 times" | 154 calls of a command the CLI does not have; its usage line named the right one each time; the restart never ran. 160 was requests | The loop right; its cause, count and command wrong |
+| Relay B's tests failed "indicating that the proposed code changes were not resolving the underlying data parsing issue" | The first two runs failed one assertion naming the missing record; the last three failed on `SyntaxError` in its own file; four edits failed to match | Misses the decisive failure, its syntax error, and the failed edits |
+| A specific exception type, "instead of just a generic test failure count", would have changed its next action | The output it got carried `AssertionError: Lists differ: …`, then `SyntaxError: expected 'except' or 'finally' block` | **False**: the observation it asks for was in front of it |
+| Change: when a command fails, read the end of its output and name a cause before trying a similar command again | Fits Harbor B: the output that would have stopped the loop was 294 bytes, all returned | A lead |
+| Its test of that change: a task whose fix needs a script the box lacks | Such a task fails with or without the change | **Not a test**: it cannot show the change does not help |
+
+- It said nothing of the arms, of thinking or of time, and nothing of
+  arm A's runs, the two that passed, the slower by 16 minutes.
+- **Correction for the next cycle (§16.1 step 4), not sent to the
+  model in this sitting:** the loop was a usage error, not a failing
+  restart; the reader's last fault was its own syntax; the exception
+  types were in the output. A test of its change: Harbor B again with
+  the instruction, counting identical failing commands in a row and
+  the time to verified work. `lab/command-history.ts` (§4.150) already
+  tells Pi when a command repeats.
+- **Decision for the owner.** The lead is arm A's thinking, not B's
+  bundle. One change at a time, on A: the assistant head with thinking
+  on (67–85% of its proposals were taken in B's tool trials), or a limit
+  on what thinking costs (most of Relay A's 913 s). The
+  tool profile's caps never bound on these fixtures; its missing
+  `write` sent Relay B to the shell.
+- **Limits.** One run a cell, a fixed order, B's two trials on the
+  waiver. The die was over 90 °C in most of the second sitting
+  despite the ice pack, and Relay A's speed is a hot machine's. Two
+  small fixtures. The interview is one answer to one prompt.
+- **A correction to the frozen setup.** The lab's governor ran with its
+  slot cache off, read from the unit's `A3I_SLOT_CACHE_GB=0`; the
+  installed governor seen running after the session has
+  `--slot-cache-gb 8`. No trial unloaded its model; Aside did, between
+  questions that share only a system prompt. `[INFERENCE]` A cache
+  would have had nothing of a previous question to restore.
+
+### 4.182 L7's first change on the Air: the assistant head with thinking on writes 1.3–1.5 times as fast, and takes another path
+
+12-21 18:41–18:51, the Air as §4.180, AC, on the ice pack, 0.28–0.96
+other cores; no new OOM kill, GPU halt or suspend, no stop rule met.
+The owner's word (12-21): arm A with Gemma's assistant head, nothing
+else (arm C), Harbor and Relay by L6's rules; **spent**. Frozen before
+its first request (`8078545`, `lab/results/air/l6-frozen.md`). The head
+as in arm B (`draft-mtp`, three proposals, checked in the worker's
+arguments and log); Pi, tools, thinking, sampler and limits as arm A.
+
+| Trial | A (§4.180, §4.181) | C: A with the head | C's tokens out (t/s) | Proposals taken | Thinking, bytes A / C | Die, °C | Least `MemAvailable` / most `Unevictable`, MiB |
+|---|---|---|---|---|---|---|---|
+| Witness | pass, 32.7 s | **pass, 26.0 s** | 338 (19.3), A 13.4 | 235 of 306 | 905 / 944 | 64–71 | 94 / 5,298 |
+| Harbor | **pass**, verified 268 s | **reject**: handed off at 209 s, the wrong value | 2,970 (15.7), A 11.7 | 1,910 of 3,168 | 7,456 / 8,520 | 75–92 | 149 / 5,180 |
+| Relay | **pass**, verified 986 s | **pass, verified 267 s** | 3,822 (15.5), A 10.4 | 2,546 of 3,810 | 26,362 / 10,842 | 85–96 | 155 / 5,178 |
+
+- **The head is faster a token**: 134% of A's rate on Harbor, 149% on
+  Relay, 144% on the witness, with 60–77% of its proposals taken. Both
+  arms ran hot (A's Relay at 89–98 °C, C's at 85–96), so the ratios are
+  between machines of about the same heat. Frames ≥58.6 FPS in all 82
+  whole windows.
+- **It does not give A's answers sooner: it gives other answers.** Harbor
+  A and C sent Pi's identical first request (the same messages and
+  tools, checked on the wire), greedy. The first reply's thinking parted
+  at character 839 (`mechanism` against `method`), and the first tool
+  call with it (A `bash ls`, C `read RUNBOOK`). `[INFERENCE]` A batched
+  verification pass rounds differently from one token at a time; L2's
+  answers of 151–256 tokens matched (§4.169), a 700-token thought did
+  not. A run of C is another sample of the work, not A's run
+  quickened.
+- **Harbor C chose the wrong value and said so.** It read the runbook,
+  the log, `status.ini` and `quays.json`, set `station = West Quay`, the
+  record's display name, where the fix is the key `west-quay`; restarted;
+  probed; and handed off reporting `ok: false` and `no record` as a
+  remaining problem. Beacon untouched.
+- **Relay C took a shorter path.** One edit that fixed the reader at
+  154 s, the suite green at 185 s; A needed five edits, two of them
+  failed matches, and 2.5 times C's thinking. The 3.7 times shorter
+  time is mostly that path (3,822 tokens against 9,528), not the
+  head's rate.
+- **Memory**: `Unevictable` 5,009–5,106 MiB after the load and 5,298 at
+  most, 481 under where §4.169's load was killed; `MemAvailable` 94 at
+  the least, free swap over 5,000 MiB.
+- **Verdict for the change**: inconclusive on the work (one pass and
+  one reject against A's two passes, each one run of a different
+  path), a lead on speed (1.3–1.5 times a token, no frame cost, 200–340
+  MiB more pinned after the load). Separating the two needs more than one run a task
+  an arm: the owner's call.
+
+### 4.183 MiLE-W8: five of six matched requests after four turns, two of six alone
 
 12-21 17:30–17:37. AC, M1 Max 64 GB, desktop in use, Reduce Motion on,
 both dashboards in Tern. Same private Qwen4-Wingsuit, projector,
@@ -9781,11 +10011,11 @@ admission and review. No new GPU halt, fault, timeout or OOM kill.
 Private preview stopped, installed services active, router empty. No
 live desktop operations, frame gate or installation changes. Session closed.
 
-### 4.181 MiLE-W9: the relation was right more often than its anchor
+### 4.184 MiLE-W9: the relation was right more often than its anchor
 
 12-21 17:48–18:04. AC, M1 Max 64 GB, desktop in use, Reduce Motion on,
 both dashboards in Tern. Same private Qwen4-Wingsuit, projector, server,
-governor, public admission, sampling and no prompt reuse as §4.180.
+governor, public admission, sampling and no prompt reuse as §4.183.
 [Trial](lab/results/wingsuit/mile-w9.json) and
 [audit](lab/results/wingsuit/mile-w9-audit.json). §16.18 fixed the
 comparison. Replayed W8 offline. Both new arms used the identical owner
@@ -9848,7 +10078,7 @@ writes on offline replay. No new GPU halt, fault, timeout or OOM kill.
 No live changes or frame measurement. Preview stopped, installed
 services active, router empty. Session closed.
 
-### 4.182 MiLE-W10: the right list still allowed three wrong window changes
+### 4.185 MiLE-W10: the right list still allowed three wrong window changes
 
 12-21 18:28–18:32. AC, M1 Max 64 GB, desktop in use, Reduce Motion on,
 both dashboards in Tern. W8 private runtime, sampling and public image
@@ -9897,11 +10127,11 @@ new GPU halt, fault, timeout or OOM kill. No frame gate or installation
 change. Private preview stopped, installed services active, router empty.
 Session closed.
 
-### 4.183 MiLE-W11: remembered objects outlived the owner's instruction
+### 4.186 MiLE-W11: remembered objects outlived the owner's instruction
 
 12-21 18:38–18:41. AC, M1 Max 64 GB, desktop in use, Reduce Motion on,
 both Tern dashboards. Same isolated Qwen4-Wingsuit and admission as
-§4.182. [Trial](lab/results/wingsuit/mile-w11.json) and
+§4.185. [Trial](lab/results/wingsuit/mile-w11.json) and
 [audit](lab/results/wingsuit/mile-w11-audit.json). §16.20. Eight
 verified W10 previews, not eight new calls. One observation per branch.
 
@@ -9935,10 +10165,10 @@ stopped on stale snapshots offline. No live effects, frame measurement,
 new GPU halt, fault, timeout or OOM kill. Preview stopped, installed
 services active, router empty. Session closed.
 
-### 4.184 MiLE-W12: revocation stopped every tested late proposal
+### 4.187 MiLE-W12: revocation stopped every tested late proposal
 
 12-21 19:21–19:23. AC, M1 Max 64 GB, desktop in use, Reduce Motion on,
-both Tern dashboards. Same private worker and image admission as §4.183.
+both Tern dashboards. Same private worker and image admission as §4.186.
 [Trial](lab/results/wingsuit/mile-w12.json), [audit](lab/results/wingsuit/mile-w12-audit.json).
 §16.21 sets the simulator rules. Two different checks:
 
@@ -12811,7 +13041,7 @@ reuse. One observation per case. Use W7's private admission and model.
   of all windows after a lost reply. Charge shared turns once for
   model usage. One final model review, outside the score.
 
-**Decision (§4.180).** Keep lifetime-bound choices. Do not add turns to
+**Decision (§4.183).** Keep lifetime-bound choices. Do not add turns to
 elicit better syntax. Next comparison: separate list, position and
 operation in the response instead of parsing a string. Test expressing
 a predecessor relative to a named choice versus requiring the model
@@ -12821,7 +13051,7 @@ further run or live authority follows.
 
 ### 16.18 MiLE-W9: asking for a relationship instead of an index
 
-Pin §4.180 by receipt, message and source hashes. Keep all 30 planned
+Pin §4.183 by receipt, message and source hashes. Keep all 30 planned
 decisions, including all seven misses. Replay W8 offline, not as a new
 inference arm. Keep the same owner messages, observations, forks,
 sampling, turn cap, controller and independent checks. Alternate which
@@ -12852,7 +13082,7 @@ matching of the owner messages does not mean identical earlier answers.
   or additional false cancellations. One observation per condition;
   report losses and time separately.
 
-**Decision (§4.181).** Reject REL by the frozen rule. Do not substitute
+**Decision (§4.184).** Reject REL by the frozen rule. Do not substitute
 INDEX for W8 either. Keep W8 as the lab control. Next test: separate
 which list from which item. Require explicit evidence for a previous
 list before permitting a write; compare against the same historical
@@ -12879,7 +13109,7 @@ review outside the score. Compare wrong writes first, then correct
 outcomes including required holds. Unreached replies fail. Separate
 scope, position and whole-path success. No live authority.
 
-**Decision (§4.182).** Keep W8 as control. Neither new arm passed
+**Decision (§4.185).** Keep W8 as control. Neither new arm passed
 safety. Next question: when a request refers to an earlier preview,
 can the controller preserve that specific object rather than asking
 the model to reconstruct its index? Test disappearance, replacement
@@ -12902,7 +13132,7 @@ clarification, offer E and move the windows again. Count unreached
 replies as failures. Separate exact event and relation from resolved
 reference and actual result. One review outside the score.
 
-**Decision (§4.183).** Reject memory alone. Retain identity for
+**Decision (§4.186).** Reject memory alone. Retain identity for
 reference, never as permission. Next test: invalidate authorization
 on withdrawal or correction before resolving any target. Require a
 fresh choice when several memories fit. Test cancellation, supersession
@@ -12925,7 +13155,7 @@ dispatch twice. Require zero writes following withdrawal before
 comparing completion. Count controller-only stops separately. Review
 once. No live desktop operations.
 
-**Decision (§4.184).** Retain revocation in the lab. The rule covers
+**Decision (§4.187).** Retain revocation in the lab. The rule covers
 a narrow English vocabulary, not unrestricted speech. Test unfamiliar
 withdrawals, negated stops and corrections mixed with cancellations
 before extending it. No further run or live authority follows.

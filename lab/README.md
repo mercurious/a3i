@@ -1899,11 +1899,11 @@ says where.
 | `results/wingsuit/mile-w5.json`, `mile-w5-audit.json` | 12-21 | AC, desktop in use; six paired scope decisions, 91 repair checks and nine verified simulations with Qwen4's repaired controller, ../DOSSIER.md §4.177 |
 | `results/wingsuit/mile-w6.json`, `mile-w6-audit.json` | 12-21 | AC, desktop in use; 5/6 direct and 5/9 conversational outcomes verified. One premature window goal blocked all three dependent branches, ../DOSSIER.md §4.178 |
 | `results/wingsuit/mile-w7.json`, `mile-w7-audit.json` | 12-21 | AC, desktop in use; 12 paired decisions and three conditional replies. Four wrong simulated window changes with handles, none with ordered references, ../DOSSIER.md §4.179 |
-| `results/wingsuit/mile-w8.json`, `mile-w8-audit.json` | 12-21 | AC, desktop in use; 2/6 matched requests alone and 5/6 after four exchanges. Three recoveries, 13 verified writes and no wrong window, ../DOSSIER.md §4.180 |
-| `results/wingsuit/mile-w9.json`, `mile-w9-audit.json` | 12-21 | AC, desktop in use; 5/8 predecessor requests with structured positions, 4/8 with relations. Both missed all six references to earlier lists, ../DOSSIER.md §4.181 |
-| `results/wingsuit/mile-w10.json`, `mile-w10-audit.json` | 12-21 | AC, desktop in use; controller scope 23/30, two-stage 15/30, three wrong simulated changes each, ../DOSSIER.md §4.182 |
-| `results/wingsuit/mile-w11.json`, `mile-w11-audit.json` | 12-21 | AC, desktop in use; 4/6 historical requests, 9/20 overall. Seven wrong simulated changes including both withdrawals, ../DOSSIER.md §4.183 |
-| `results/wingsuit/mile-w12.json`, `mile-w12-audit.json` | 12-21 | AC, desktop in use; 13/20 W11 replays and 18/18 fresh authorization branches, zero wrong writes, ../DOSSIER.md §4.184 |
+| `results/wingsuit/mile-w8.json`, `mile-w8-audit.json` | 12-21 | AC, desktop in use; 2/6 matched requests alone and 5/6 after four exchanges. Three recoveries, 13 verified writes and no wrong window, ../DOSSIER.md §4.183 |
+| `results/wingsuit/mile-w9.json`, `mile-w9-audit.json` | 12-21 | AC, desktop in use; 5/8 predecessor requests with structured positions, 4/8 with relations. Both missed all six references to earlier lists, ../DOSSIER.md §4.184 |
+| `results/wingsuit/mile-w10.json`, `mile-w10-audit.json` | 12-21 | AC, desktop in use; controller scope 23/30, two-stage 15/30, three wrong simulated changes each, ../DOSSIER.md §4.185 |
+| `results/wingsuit/mile-w11.json`, `mile-w11-audit.json` | 12-21 | AC, desktop in use; 4/6 historical requests, 9/20 overall. Seven wrong simulated changes including both withdrawals, ../DOSSIER.md §4.186 |
+| `results/wingsuit/mile-w12.json`, `mile-w12-audit.json` | 12-21 | AC, desktop in use; 13/20 W11 replays and 18/18 fresh authorization branches, zero wrong writes, ../DOSSIER.md §4.187 |
 | `results/run1/synthetic-compute-probe-only.json` | 17:21–17:25 | before es2gears was wired in |
 | `results/run1/infer-small.json` | 17:26–17:32 | es2gears restarted per phase, so FPS is biased low; CPU prompts 3000 chars |
 | `results/run1/synthetic-gears-started-under-load.json` | 17:35–17:39 | same bias |
