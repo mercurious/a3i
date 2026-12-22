@@ -1,6 +1,6 @@
 # Handoff
 
-Overwritten each session; history lives in git, `DECISIONS.md` and `DOSSIER.md`. Updated 2026-12-21.
+Overwritten each session; history lives in git, `DECISIONS.md` and `DOSSIER.md`. Updated 2026-12-22.
 
 ## Mission
 
@@ -78,8 +78,9 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
   `harnesses/omp/models.yml` (installed only when no config exists, so the live copy can drift). Qwen4
   sessions use the overlay `~/.omp/agent/qwen4-a3i.yml` (+ `qwen4-a3i.md` digest replacing AGENTS.md;
   shell alias `omp-qwen`): no subagents, no async compaction, no browser, `mnemopi.llmMode: none`.
-  omp's memory role is `llama.cpp/gemma-4-E4B_q4_0-it` on a3i; the overlay keeps memory extraction off
+  omp's memory role is `llama.cpp/Qwen4-35B-A3B-GGUF:low` on a3i; the overlay keeps memory extraction off
   so it never takes Qwen4's single slot (`--parallel 1`, `--models-max 1`: a second model evicts the first).
+  omp extracts no facts from the chunk it saves on exit; `/memory enqueue` before quitting does.
 - **Run rules:** dashboard open in Tern for every Max run; on the Air `python3 lab/progress.py dash`
   instead, no browser. Terminal working animations cost frames: Reduce Motion on. Never run lab inputs on
   the owner's loaded conversation; private router/governor/slot dir only. The widget must animate for

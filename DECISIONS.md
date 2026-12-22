@@ -75,5 +75,6 @@ Append-only, oldest first. One line each: date — decision or rejected approach
 - 2026-12-21 — Wingsuit desktop state is supplied on request, not up front — upfront state lost two verified results (§4.175).
 - 2026-12-21 — Wingsuit authorization is single-use and ends on revocation; remembered objects must not outlive the owner's instruction (§4.186, §4.187, §16.20–16.21).
 - 2026-12-21 — omp Qwen4 sessions use the `~/.omp/agent/qwen4-a3i.yml` overlay: no subagents, no async compaction, no browser, `mnemopi.llmMode: none` — anything else takes Qwen4's single slot (owner, session 12-21; overlay comments).
-- 2026-12-21 — omp's memory role runs `gemma-4-E4B_q4_0-it` on a3i (omp config; owner).
+- 2026-12-21 — omp's memory role runs `gemma-4-E4B_q4_0-it` on a3i (omp config; owner). Superseded 12-22.
+- 2026-12-22 — omp's memory role runs `Qwen4-35B-A3B-GGUF:low` on a3i, replacing Gemma — better facts on 15 stored chunks replayed (read by hand, one run), median 14.8 s against 29.5 s; costs a 36 GB model in place of 5 GB (owner, session 12-22).
 - 2026-12-21 — aidevgen-engine reviewed and parked: license terms, x86 focus, nothing a3i lacks; only its token-frequency proposal shortlist idea is kept, parked (owner, session 12-21; §10).
