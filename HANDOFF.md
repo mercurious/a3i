@@ -10,10 +10,12 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
 
 ## State
 
-- **Muse Glimmer 1.5 30B (12-22):** cleared and loaded. Image check passed (§4.188). Next: watch the
-  owner's live challenge; lab only if promising. `~/models/Muse-Glimmer-1.5-30B-GGUF` links to the staged pair.
+- **Muse Glimmer 1.5 30B (12-22):** image check passed (§4.188); live challenge interrupted (§4.189).
+  Start observers with `--config /path/to/a3i/harnesses/omp/observe.yml` to avoid a memory-job swap.
+  No quality verdict or lab run. `~/models/Muse-Glimmer-1.5-30B-GGUF` links to the staged pair.
   Runtime-only `a3i-llama.service.d/90-muse-vision.conf` prepends `~/.local/share/a3i/muse-runtime/bin`
   (private mtmd and llama-common, patches alongside `bin`). The link survives logout but the override does not.
+  Rebuild from source with `lab/b7-server --muse` (lab/README.md, “Muse Glimmer 1.5 vision”).
   Keep Qwen4 memory jobs off the single slot. No release change.
 
 - **Release = `main`** (no tags since `v2026.12.21`; older tags are historical). Newest CHANGELOG entry

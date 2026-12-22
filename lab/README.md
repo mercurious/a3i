@@ -1090,6 +1090,32 @@ and write access to `/dev/uinput`.
 
 ## Runs
 
+#### Muse Glimmer 1.5 vision (private)
+
+From `lab/`, `./b7-server --muse` builds the shipped b13019 stack with
+`perop/muse-glimmer-vision.patch` ([llama.cpp #35153](https://github.com/ggml-org/llama.cpp/pull/35153),
+`b4db4ebf88c5`, mtmd only, adapted to b13019's warmup and token count) and
+`perop/muse-glimmer-media.patch` (keep media marks through Jinja escaping).
+Use `../deps/b7/muse/bin/llama-server` with `LD_LIBRARY_PATH` set to that
+absolute `bin` directory for the private server only. The build records
+hashes in `../deps/b7/muse/build.txt`; it neither installs nor loads a model.
+Inside an ovnfs checkout of a3i, use `B7_LLAMA_SRC="$HOME/a3i/build-src" ./b7-server --muse`
+so ovnfs resolves the pinned revision in llama.cpp rather than the outer checkout.
+
+Pair `Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` (`--model`) with
+`mmproj-Muse-Glimmer-1.5-30B-INT4.gguf` (`--mmproj`) from
+[Meta's pinned revision](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/tree/916bf4e6737f6e99751310a7d4c569f21da516aa).
+The original Glimmer projector uses different positions. The live trial
+used only the two replacement libraries with the installed paced server
+(../DOSSIER.md §4.188). Video and drafting were not tested.
+
+For live observation, start the **observer** with
+`omp --config /path/to/a3i/harnesses/omp/observe.yml` as well as disabling
+LLM memory extraction in the worker. This overlay affects only the new
+process, not other open sessions. A dashboard alone sends no inference.
+Keep project instructions but bound file reads to the relevant lines:
+a tool reply can cost minutes even with full prefix reuse (../DOSSIER.md §4.189).
+
 Muse vision admission (12-22): send a 640×320 PNG before the text in a
 user message to `/v1/chat/completions` on 8088. See `results/muse-vision.json`
 for the image recipe, prompt and answer. No desktop gate.
@@ -1914,6 +1940,7 @@ says where.
 
 | File | Taken | Notes |
 |---|---|---|
+| `results/muse-live.json` | 12-22 | Interrupted two-image edit on AC. Memory job switched models; all 12,405 saved tokens reused twice, ../DOSSIER.md §4.189 |
 | `results/muse-vision.json` | 12-22 | Muse Glimmer 1.5 INT4, AC, private vision and chat libraries: correct image read, ../DOSSIER.md §4.188 |
 | `results/air/l6/air-l6/C-*` | 12-21 18:41–18:51 | MacBook Air, L7's first change (`../DOSSIER.md` §4.182): arm C, arm A with the assistant head, by L6's rules on the owner's word; the Air on the ice pack, AC. Witness C pass (26.0 s). Harbor C **reject**, handed off at 209 s with `station = West Quay` (the display name), its fault reported. Relay C **pass, verified 267 s**, one edit. 15.5–15.7 t/s against A's 10.4–11.7, 60–77% of proposals taken; the first reply's thinking parted from A's at character 839 on an identical request. ≥58.6 FPS in all 82 whole windows; `Unevictable` 5,298 MiB at most, `MemAvailable` 94 at the least |
 | `results/air/l6/air-l6/` (second sitting) | 12-21 18:00–18:38 | MacBook Air, L6's second sitting (`../DOSSIER.md` §4.181), as the row below, on the owner's word. Harbor B on the waiver of witness B: **reject**, 154 calls of an invalid `ctl.py` command until the 160-request limit at 528 s, no edit. Relay B on the waiver: **reject**, handed off at 392 s with a syntax error it reported, four of six edits failed to match. Relay A: **pass, verified 986 s**, 913 s of it generation with 26,362 bytes thought, the die 89–98 °C and the GPU at about 1,140 MHz. ≥58.4 FPS in all 240 whole windows; `MemAvailable` 63 MiB at the least, `Unevictable` 5,231 at most. `interview.json`: 8,890 tokens read, 1,445 written, 230 s; the answer is checked in §4.181 and stays private |

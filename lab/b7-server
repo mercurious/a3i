@@ -41,6 +41,12 @@ case "$*" in
             patches+=(lab/perop/b3-local.patch)
         fi
         ;;
+    --muse)
+        variant=muse
+        targets=(llama-server)
+        undo=()
+        patches=(patch/ggml-cpu-arm.patch lab/perop/muse-glimmer-{vision,media}.patch)
+        ;;
     --dense) variant=dense; targets=(llama-server); patches=() ;;
     --arm|--arm6|--preview|--mtp)
         variant=${1#--}
@@ -56,14 +62,14 @@ case "$*" in
             patches+=(lab/spec/{timing,b8-passes}.patch)
         fi
         ;;
-    *)       echo "usage: $0 [--trace|--vectors|--q5|--qualify|--route|--dense|--arm|--arm6|--preview|--mtp|--agent|--continuity|--b3|--experts|--local]" >&2; exit 2 ;;
+    *)       echo "usage: $0 [--trace|--vectors|--q5|--qualify|--route|--dense|--arm|--arm6|--preview|--mtp|--agent|--continuity|--b3|--experts|--local|--muse]" >&2; exit 2 ;;
 esac
 case $variant in
     server|trace|vectors|q5|qualify|route) undo+=(lab/perop/b7-dense.patch) ;;
 esac
 dir=deps/b7/$variant
 out=$PWD/$dir
-src=$(ovnfs new build-src --rev "$rev" --name "a3i-b7-$variant")
+src=$(ovnfs new "${B7_LLAMA_SRC:-build-src}" --rev "$rev" --name "a3i-b7-$variant")
 trap 'ovnfs rm "a3i-b7-$variant"' EXIT
 for p in "${base[@]}"; do
     patch -d "$src" -p1 --batch --forward --fuzz=0 < "$p"
@@ -83,6 +89,7 @@ nice -n 12 cmake --build "$out" -j6 --target "${targets[@]}"
 files=("$dir"/bin/{llama-server,libllama-server-impl.so})
 case $variant in
     server) files+=("$dir"/bin/{test-backend-ops,test-export-graph-ops}) ;;
+    muse) files+=("$dir"/bin/{libmtmd.so,libllama-common.so,libllama.so,libggml-cpu-*.so}) ;;
     trace)
         gcc -O2 -DWLV_TRACE -Ilab/proto -o "$out/frames" lab/wlvsync.c \
             lab/proto/{xdg-shell,presentation-time}-protocol.c -lwayland-client -lpthread

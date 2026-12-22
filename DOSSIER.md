@@ -10229,6 +10229,27 @@ both shapes, colors and order correct. Load 6.68 s, 415 prompt tokens in
 39.20 s including image processing, 119 generated in 24.73 s (4.77 t/s).
 One cold image request, not text throughput or a frame gate.
 
+### 4.189 Muse Glimmer 1.5: interrupted two-image edit
+
+12-22, M1 Max 64 GB on AC, dashboard open, desktop in use, other CPU
+load not sampled. [Live request observations](lab/results/muse-live.json).
+An omp client with read and edit, low effort and a 720 s limit took
+450 s to first token on 12,193 tokens, then generated 213 at 3.12 t/s.
+The first turn took 517 s. A Qwen4 memory extraction from the observing
+session switched models before the tool result. About 45 s to get back
+to Muse (20.0 s waiting for cache work, 16.8 s router queue, 7.7 s load).
+The 230 s Muse save included waiting for the first turn; only 0.17 s
+went to disk. Do not charge that wait twice.
+
+All 12,405 saved tokens were reused. The tool result turn still needed
+8,114 new tokens. At the first turn's mixed rate that would take 294 s
+[INFERENCE], more than the remaining time even without the switch.
+Plasma requested a restart while the worker was reading. The client
+retried after both services returned, reused all 12,405 tokens again
+and exited during reading. No edit observed. Not a quality verdict.
+Keep memory inference off in observers and limit reads to the needed
+source region before trying a different backend policy.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
