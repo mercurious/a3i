@@ -88,19 +88,29 @@ limit during prompt reads (same setup, 0.80–1.08 other cores busy, `DOSSIER.md
 | Inkling-2-Mini | 100.7 | 6.6 | 95.0 | 11.8% |
 | Qwen4-35B-A3B | 190.2 | 15.5 | 104.1 | 8.8% |
 
-### Long prompts on MacBook Air
+### Agent work on MacBook Air
 
-**M1 MacBook Air (2020), 8 GB.** The same on the 60 Hz Air, with the two models that fit it:
+**M1 MacBook Air (2020), 8 GB: an agent that finishes the work, beside a desktop that keeps
+drawing.** Under Honeykrisp's defaults neither 4B model loads on this Air. As installed, a3i
+gives the GPU ¾ of RAM, reads Gemma's 2.2 GB lookup table from the file by the row, and serves a
+32,768-token window. With Gemma loaded the machine has 4.5 GiB pinned (`Unevictable`), 0.5 GiB
+without it. Gemma-4-E4B q4_0 on the installed setup:
 
-| Model | Setup | Prompt t/s | Generation t/s | Worst FPS while the prompt is read |
-|---|---|---|---|---|
-| Gemma-4-E4B q4_0, 5.2 GB | a3i's server, pacing off | 132.7 | 12.0 | 57 |
-| | **a3i** | **109.1** | **10.4** | **59** |
-| Qwen3.5-4B Q4_K_M, 3.0 GB | a3i's server, pacing off | 70.8 | 8.6 | 57 |
-| | **a3i** | **60.1** | **9.1** | **59** |
+| Work | Result | Worst FPS (60 Hz panel) |
+|---|---|---|
+| Restore a broken service in Pi (§15's Harbor fixture) | **verified 268 s** after the brief: diagnosis, one-line fix, restart, live probes | 59.4 |
+| Fix a streaming log reader in Pi (§15's Relay fixture) | **verified 986 s**: the original and held-out suites pass | 58.4 |
+| Ten short questions, each asked of an unloaded model | all ten correct; nine answered in 3.4–12.6 s, load included, the tenth in 44.3 s while it thought | 59.8 |
+| Read a 32,574-token document from cold (in a 65,536 window) | 493 s: 111 t/s over the first 7,609 tokens, 44 over the last 512; 11 of 11 planted facts recalled | 55.4 |
+| Come back to that document after the model left memory | first token in 5.4 s, with the slot cache on | – |
 
-One run of the same request on a clean desktop, with the setup of 2026-12-12 (`DOSSIER.md`
-§4.19). 
+One run each, 2026-12-21, on AC (`DOSSIER.md` §4.171, §4.180, §4.181). The Pi tasks ran
+Pi 1.10.0 in a sandbox with greedy sampling and Gemma's thinking on (the server's
+default); the Air rested on an ice pack and its die still reached 96–98 °C, which took the GPU's
+clock from 1,278 to about 1,100 MHz during Relay. With thinking off, a capped tool profile and
+the assistant head together, both tasks failed (§4.181). The assistant head alone writes 1.3–1.5
+times as fast but changes the answers; it is not a recommended setting yet (§4.182). The full
+account is in `DOSSIER.md` §17.
 
 ### Short agent tasks on Qwen3.8
 

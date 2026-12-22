@@ -51,7 +51,8 @@ while True:
 name = os.environ['PI_BOX_MODEL'].removeprefix('llama.cpp/')
 if [m['id'] for m in models['data']] != [name] or models['data'][0]['status']['value'] != 'loaded':
     raise RuntimeError('not the selected model')
-other = 'flint-v1.1-GGUF' if name.startswith('Qwen4') else 'Qwen4-35B-A3B-GGUF'
+# The Air (§17.3 L6) holds Qwen3.5-4B beside Gemma: the model the box must not reach.
+other = {'Qwen4-35B-A3B-GGUF': 'flint-v1.1-GGUF', 'gemma-4-E4B_q4_0-it': 'Qwen_Qwen3.5-4B-Q4_K_M'}.get(name, 'Qwen4-35B-A3B-GGUF')
 request('GET', '/props?model='+other+'&autoload=false', 403)
 request('GET', '/a3i/requests', 403)
 request('POST', '/models/load', 403, dict(model=other))
@@ -59,8 +60,12 @@ request('POST', '/v1/chat/completions', 403, dict(model=other,stream=True))
 props = request('GET','/props?model='+name+'&autoload=false',200)
 catalog = Path('/run/setup/models.json').read_bytes()
 entry, = json.loads(catalog)['providers']['llama.cpp']['models']
+switch = 'enable_thinking' in props['chat_template']
+# Gemma's arm A registers it as a new Pi installation does, reasoning false over a template
+# with the switch; arm B sets it to turn thinking off. Elsewhere the two must agree.
+reasoning_ok = switch if entry['reasoning'] else (not switch or name == 'gemma-4-E4B_q4_0-it')
 if (entry['id'] != name or entry['contextWindow'] != models['data'][0]['meta']['n_ctx']
-        or entry['reasoning'] != ('enable_thinking' in props['chat_template'])):
+        or not reasoning_ok):
     raise RuntimeError('discovered template does not match the lab catalog')
 (Path(os.environ['PI_CODING_AGENT_DIR'])/'models.json').write_bytes(catalog)
 print('ISOLATED',json.dumps(dict(model=name,uid=os.getuid(),interfaces=['lo'],runtime='read-only',
