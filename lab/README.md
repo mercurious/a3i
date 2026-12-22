@@ -1241,6 +1241,16 @@ references private. The correction and withdrawal are independent forks
 of a pending proposal; the retirement reply requires an actual question.
 [Protocol](../DOSSIER.md#1620-mile-w11-remember-the-object-actually-previewed).
 
+#### MiLE-W12 authorization and interruption (closed)
+
+`python3 -B -m unittest test_mile_w8 test_mile_w10 test_mile_w11 test_mile_w12`
+runs offline. `mile_w12.py SESSION BASELINE` requires fresh approval,
+W2 admission and the W8, W10 and W11 private records. Distinguish
+the W11 offline replay from new proposals. Each width shares its
+opening. A branch without a second model call after an interruption
+is handled by the controller. No native window operations.
+[Protocol](../DOSSIER.md#1621-mile-w12-permission-ends-before-interpretation).
+
 ### Review an omp export
 
 `python3 omp.py /path/to/export.html` from `lab/` reads the selected branch
@@ -1893,6 +1903,7 @@ says where.
 | `results/wingsuit/mile-w9.json`, `mile-w9-audit.json` | 12-21 | AC, desktop in use; 5/8 predecessor requests with structured positions, 4/8 with relations. Both missed all six references to earlier lists, ../DOSSIER.md §4.181 |
 | `results/wingsuit/mile-w10.json`, `mile-w10-audit.json` | 12-21 | AC, desktop in use; controller scope 23/30, two-stage 15/30, three wrong simulated changes each, ../DOSSIER.md §4.182 |
 | `results/wingsuit/mile-w11.json`, `mile-w11-audit.json` | 12-21 | AC, desktop in use; 4/6 historical requests, 9/20 overall. Seven wrong simulated changes including both withdrawals, ../DOSSIER.md §4.183 |
+| `results/wingsuit/mile-w12.json`, `mile-w12-audit.json` | 12-21 | AC, desktop in use; 13/20 W11 replays and 18/18 fresh authorization branches, zero wrong writes, ../DOSSIER.md §4.184 |
 | `results/run1/synthetic-compute-probe-only.json` | 17:21–17:25 | before es2gears was wired in |
 | `results/run1/infer-small.json` | 17:26–17:32 | es2gears restarted per phase, so FPS is biased low; CPU prompts 3000 chars |
 | `results/run1/synthetic-gears-started-under-load.json` | 17:35–17:39 | same bias |

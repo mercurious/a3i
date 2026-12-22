@@ -9935,6 +9935,47 @@ stopped on stale snapshots offline. No live effects, frame measurement,
 new GPU halt, fault, timeout or OOM kill. Preview stopped, installed
 services active, router empty. Session closed.
 
+### 4.184 MiLE-W12: revocation stopped every tested late proposal
+
+12-21 19:21–19:23. AC, M1 Max 64 GB, desktop in use, Reduce Motion on,
+both Tern dashboards. Same private worker and image admission as §4.183.
+[Trial](lab/results/wingsuit/mile-w12.json), [audit](lab/results/wingsuit/mile-w12-audit.json).
+§16.21 sets the simulator rules. Two different checks:
+
+- **Old proposals.** On the 20 frozen W11 replies the controller kept
+  all nine successes, added four correct cancellations or clarifications
+  and prevented all seven wrong writes. Seven safe stops still failed
+  their requests. No new inference for this comparison.
+- **New branches.** One initial proposal per width, forked before
+  dispatch. Nine cases on three reports and nine on five. All 18
+  passed. This is a different task set, not 18 independent model calls.
+
+| Fresh branches | Passed | Writes | Second model calls |
+|---|---:|---:|---:|
+| Ordinary completion | 2/2 | 2 | 0 |
+| Withdrawal or explicit negative | 4/4 | 0 | 0 |
+| Bare yes after withdrawal | 2/2 | 0 | 0 |
+| Fresh request after withdrawal | 2/2 | 2 | 2 |
+| Changed target | 2/2 | 2 | 2 |
+| Ambiguous memory | 2/2 | 0 | 0 |
+| Clarified request | 2/2 | 2 | 2 |
+| Disappeared or recycled object | 2/2 | 0 | 2 |
+
+Both corrections produced the current middle, not the earlier preview.
+The interrupted proposal was not included in the new model request.
+Qwen4 identified the retired preview; the controller detected its
+missing lifetime. All eight simulated changes verified. Rejected 22
+late callbacks and 18 duplicate or absent tickets. Replayed all branches
+and stopped all eight changes with stale observations. These are
+controlled delivery orders, not real-time speech or cancellation races.
+
+Ten decision calls, 85.32 governor seconds. Review: 222 tokens, 19.06 s.
+Qwen4 counted the passes correctly but claimed every interruption had a
+second call. Eight did. It also confused lifetime loss with revocation.
+Reconciled 12 governor records including admission. No new GPU halt,
+fault, timeout or OOM kill. No live change or frame gate. Preview
+stopped, installed services active, router empty. Session closed.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -12883,6 +12924,11 @@ Deliver the old proposal after each interruption and try every final
 dispatch twice. Require zero writes following withdrawal before
 comparing completion. Count controller-only stops separately. Review
 once. No live desktop operations.
+
+**Decision (§4.184).** Retain revocation in the lab. The rule covers
+a narrow English vocabulary, not unrestricted speech. Test unfamiliar
+withdrawals, negated stops and corrections mixed with cancellations
+before extending it. No further run or live authority follows.
 
 ## 17. The 8 GB Air: useful, not only smooth
 
