@@ -14,7 +14,7 @@ The practice under test: ask the resident model what its job needs, check its an
 let the owner decide, and turn that into something visible or usable (DOSSIER §16.1, §16.22).
 
 1. **Owner's page first.** He is revising the eight "Working with Dave" lines by hand in
-   `~/checkouts/page-draft/AGENTS.md` (dotfiles branch `working-with-dave`, `131b51d`). Do not edit, merge
+   `~/checkouts/page-draft/AGENTS.md` (dotfiles branch `working-with-dave`), with new lines on lanes, precedence and machines. Do not edit, merge
    or push it until he says "live". Then: land it on dotfiles `main`, push (`061ef4b`, the installer fix,
    goes with it), pull and run `install.sh` on `etk-cloud` and `sld-cloud`. `~/AGENTS.md` and
    `~/.omp/agent/AGENTS.md` link to the checkout `~/dotfiles`: an edit there is live at once.
