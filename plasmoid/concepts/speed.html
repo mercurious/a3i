@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>a3i widget — speed at a glance</title>
+<style>
+  :root {
+    --bg: #1b1e24; --surface: #23262e; --border: #3a3f4a;
+    --fg: #e6e9ef; --muted: #9aa1ad; --disabled: #5c626d;
+    --accent: #3daee9; --positive: #2ecc71; --neutral: #f0a941; --negative: #e05c5c;
+  }
+  html { color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 14px/1.5 system-ui, sans-serif; }
+  header { padding: 22px 28px 6px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  header p { color: var(--muted); max-width: 74ch; margin: 4px 0; }
+  header b { color: var(--fg); }
+  #scenario { position: sticky; top: 0; z-index: 3; background: var(--bg);
+              padding: 10px 28px 12px; border-bottom: 1px solid var(--border); }
+  #phase { font-weight: 600; }
+  #phase .what { color: var(--muted); font-weight: 400; margin-left: 8px; }
+  #tl { position: relative; height: 10px; margin-top: 8px; border-radius: 5px;
+        background: var(--surface); overflow: hidden; }
+  #tl i { position: absolute; top: 0; bottom: 0; background: var(--border); }
+  #tl u { position: absolute; top: 0; bottom: 0; background: var(--accent);
+          opacity: .55; width: 2px; }
+  #ctl { margin-top: 8px; display: flex; gap: 14px; align-items: center; }
+  #ctl button, #ctl select { background: var(--surface); color: var(--fg);
+        border: 1px solid var(--border); border-radius: 6px; padding: 3px 12px; cursor: pointer; }
+  #ctl label { color: var(--muted); }
+  #readout { color: var(--muted); font-variant-numeric: tabular-nums; }
+  #readout .tier { font-weight: 600; }
+  #readout .tier.slow { color: var(--muted); }
+  #readout .tier.avg { color: var(--fg); }
+  #readout .tier.fast { color: var(--positive); }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr));
+         gap: 18px; padding: 20px 28px; }
+  .card { background: var(--surface); border: 1px solid var(--border);
+          border-radius: 10px; padding: 16px 18px 14px; }
+  .card h2 { margin: 0 0 2px; font-size: 16px; }
+  .card .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; }
+  .row { display: flex; gap: 20px; align-items: end; }
+  .cellfig { text-align: center; }
+  .cellfig span { display: block; color: var(--muted); font-size: 11px; margin-top: 6px; }
+  .notes { margin-top: 12px; }
+  .notes h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+              color: var(--muted); margin: 0 0 4px; }
+  .notes ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; }
+  .notes li { margin: 2px 0; }
+  .notes b { color: var(--fg); font-weight: 600; }
+  /* The panel strip: the icon where it actually sits, in Breeze dark. */
+  .panel { display: flex; align-items: center; gap: 10px; margin: 22px 28px 0;
+           background: #2a2e37; border: 1px solid var(--border); border-radius: 10px;
+           padding: 8px 14px; }
+  .panel .plabel { color: var(--muted); font-size: 12px; margin-right: 6px; }
+  .panel .sep { width: 1px; height: 24px; background: var(--border); }
+  .panel canvas { display: block; }
+  table { border-collapse: collapse; margin: 8px 28px 40px; font-size: 13px; }
+  th, td { border: 1px solid var(--border); padding: 5px 12px; text-align: center; }
+  th:first-child, td:first-child { text-align: left; }
+  td.y { color: var(--accent); }
+  td.p { color: var(--positive); }
+  td.n { color: var(--disabled); }
+  caption { caption-side: top; text-align: left; color: var(--muted); padding-bottom: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>a3i widget — speed at a glance</h1>
+  <p>The next thing to make glanceable is <b>relative speed</b>: not tokens a second, but whether
+     the engine is running fast, about as fast as it usually does, or slow. The verdict is the
+     average of the recent turns against <b>the model's own benchmark</b> — the widget already keeps
+     one per model, and the rates come from the <code>timings</code> the governor serves at
+     <code>/a3i/requests</code>. No new data, no numbers.</p>
+  <p>Five concepts, each drawn over the shipped glyph so the channel reads in context, driven by one
+     scripted scenario: a turn while something else has the GPU (slow), a normal turn, a turn with
+     proposals (fast), each followed by an idle stretch long enough to compare the icon <b>at rest</b>
+     while its verdict differs. Each card shows the icon at 132 px, at a 48 px panel height, and at
+     28 px (the popup header).</p>
+</header>
+
+<div id="scenario">
+  <div id="phase">…</div>
+  <div id="tl"></div>
+  <div id="ctl">
+    <button id="play">pause</button>
+    <label><input type="checkbox" id="slow"> half speed</label>
+    <label>compare at <select id="freeze">
+      <option value="">running (loop)</option>
+      <option value="5.6">prefill, slow turn (t=5.6)</option>
+      <option value="8.0">writing, slow turn (t=8.0)</option>
+      <option value="10.3">at rest — verdict slow (t=10.3)</option>
+      <option value="15.0">writing, average (t=15.0)</option>
+      <option value="17.4">at rest — verdict average (t=17.4)</option>
+      <option value="21.5">writing, fast with proposals (t=21.5)</option>
+      <option value="23.3">at rest — verdict fast (t=23.3)</option>
+    </select></label>
+    <span id="readout"></span>
+  </div>
+</div>
+
+<h2 style="margin: 18px 28px 0; font-size: 16px">On the panel</h2>
+<p style="margin: 4px 28px; color: var(--muted); max-width: 74ch">The same five at the panel's own
+   22 px, beside the neighbours they will actually sit next to, at the moment each verdict is at rest.</p>
+<div class="panel" id="panel"></div>
+
+<main id="cards"></main>
+
+<table>
+  <caption>What each concept says, and where.</caption>
+  <tr><th>question</th><th>S1 Row</th><th>S2 Gain</th><th>S3 Pips</th><th>S4 Needle</th><th>S5 Live rate</th></tr>
+  <tr><td>fast / average / slow while it runs</td><td class="y">row level</td><td class="y">brightness</td><td class="y">pips</td><td class="y">pip position</td><td class="y">motion rate</td></tr>
+  <tr><td>fast / average / slow at rest</td><td class="y">row level</td><td class="y">brightness</td><td class="y">pips</td><td class="y">pip position</td><td class="n">nothing</td></tr>
+  <tr><td>slow vs not-slow</td><td class="p">clear</td><td class="p">clear</td><td class="p">clear</td><td class="p">clear</td><td class="n">only in the moment</td></tr>
+  <tr><td>average vs fast</td><td class="p">last 2 cells turn positive</td><td class="n">weakest</td><td class="p">2 vs 3</td><td class="p">position</td><td class="p">obvious</td></tr>
+  <tr><td>cells taken from the context map</td><td class="n">the resident row</td><td class="p">none</td><td class="n">3 cells</td><td class="p">none (on the frame)</td><td class="p">none</td></tr>
+  <tr><td>permanent marks on the frame</td><td class="p">none</td><td class="p">none</td><td class="p">none</td><td class="n">one, always</td><td class="p">none</td></tr>
+  <tr><td>cost to port from the shipped glyph</td><td class="y">map input + row values</td><td class="p">one alpha multiplier</td><td class="y">three fixed cells</td><td class="y">idle rim paint</td><td class="p">scale an existing clock</td></tr>
+</table>
+
+<script src="concepts.js"></script>
+<script src="speed.js"></script>
+<script>
+"use strict";
+function makeCard(c, mount) {
+  const el = document.createElement("section");
+  el.className = "card";
+  el.innerHTML = `<h2>${c.title}</h2><p class="sub">${c.sub}</p><div class="row"></div>
+    <div class="notes"><h3>Reading it</h3><ul>${c.notes.map(n => `<li>${n}</li>`).join("")}</ul></div>`;
+  const row = el.querySelector(".row");
+  const inst = new c.cls(6);
+  const figs = [];
+  for (const size of [132, 48, 28]) {
+    const fig = document.createElement("div");
+    fig.className = "cellfig";
+    const cv = document.createElement("canvas");
+    cv.width = size * devicePixelRatio; cv.height = size * devicePixelRatio;
+    cv.style.width = size + "px"; cv.style.height = size + "px";
+    fig.appendChild(cv);
+    const lab = document.createElement("span");
+    lab.textContent = size + " px";
+    fig.appendChild(lab);
+    row.appendChild(fig);
+    figs.push({ cv, size });
+  }
+  mount.appendChild(el);
+  return { inst, figs };
+}
+
+const instances = [];
+for (const c of SPEED_CONCEPTS) instances.push(makeCard(c, document.getElementById("cards")));
+
+// The panel strip: shipped beside the five, at 22 px, with a Breeze-like neighbour each side.
+const panelMount = document.getElementById("panel");
+const panelInsts = [{ id: "Shipped", cls: Shipped }, ...SPEED_CONCEPTS].map(c => {
+  const wrap = document.createElement("span");
+  wrap.style.cssText = "display:flex;align-items:center;gap:6px";
+  const label = document.createElement("span");
+  label.className = "plabel"; label.textContent = c.id;
+  const cv = document.createElement("canvas");
+  cv.width = 22 * 2; cv.height = 22 * 2; cv.style.width = "22px"; cv.style.height = "22px";
+  wrap.appendChild(label); wrap.appendChild(cv);
+  panelMount.appendChild(wrap);
+  return { inst: new c.cls(4), cv };   // 4×4: the grid the shipped rule picks below 34 px
+});
+
+function neighbour(ctx, size, kind) {
+  // Two Breeze-ish panel icons for scale: a window and the Post-it.
+  const bw = Math.max(1, Math.round(Math.sqrt(size) / 3.4));
+  ctx.lineWidth = bw; ctx.strokeStyle = "rgba(230,233,239,.85)";
+  const r = Math.round(size * 0.12);
+  if (kind === "window") {
+    ctx.beginPath(); ctx.roundRect(bw / 2, size * 0.18, size - bw, size * 0.64, r); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bw, size * 0.36); ctx.lineTo(size - bw, size * 0.36); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.roundRect(size * 0.2, size * 0.16, size * 0.6, size * 0.68, r); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(size * 0.2, size * 0.66); ctx.lineTo(size * 0.55, size * 0.84); ctx.stroke();
+  }
+}
+function drawNeighbour(size, kind) {
+  const cv = document.createElement("canvas");
+  cv.width = size * 2; cv.height = size * 2; cv.style.width = size + "px"; cv.style.height = size + "px";
+  const ctx = cv.getContext("2d"); ctx.setTransform(2, 0, 0, 2, 0, 0);
+  neighbour(ctx, size, kind);
+  return cv;
+}
+panelMount.insertBefore(drawNeighbour(22, "window"), panelMount.firstChild);
+panelMount.appendChild(drawNeighbour(22, "note"));
+
+const tl = document.getElementById("tl");
+for (const s of SP_SEGS) {
+  const i = document.createElement("i");
+  i.style.left = (s.a / SP_T * 100) + "%";
+  i.style.width = ((s.b - s.a) / SP_T * 100) + "%";
+  i.style.opacity = s.name === "idle" ? 0.35 : 1;
+  tl.appendChild(i);
+}
+const marker = document.createElement("u");
+tl.appendChild(marker);
+
+const phaseEl = document.getElementById("phase");
+const readout = document.getElementById("readout");
+let playing = true, slow = false, t = 0, last = performance.now();
+const q = new URLSearchParams(location.search);
+if (q.has("t")) { t = Number(q.get("t")); playing = false; }
+document.getElementById("play").addEventListener("click", e => {
+  playing = !playing; e.target.textContent = playing ? "pause" : "play";
+});
+document.getElementById("slow").addEventListener("change", e => { slow = e.target.checked; });
+document.getElementById("freeze").addEventListener("change", e => {
+  if (e.target.value === "") { playing = true; return; }
+  t = Number(e.target.value); playing = false;
+  document.getElementById("play").textContent = "play";
+});
+
+function draw(set, S) {
+  for (const { inst, figs } of set) {
+    inst.step(S, t);
+    if (playing) inst.ease(1 / 60);
+    else for (let k = 0; k < 14; k++) inst.ease(0.5);
+    for (const { cv, size } of figs) {
+      const ctx = cv.getContext("2d");
+      ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      inst.render(ctx, size, S, "");
+    }
+  }
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (playing) t = (t + dt * (slow ? 0.5 : 1)) % SP_T;
+  const S = speedScenario(t);
+  phaseEl.innerHTML = `${S.name}${S.note ? `<span class="what">${S.note}</span>` : ""}`;
+  marker.style.left = (t / SP_T * 100) + "%";
+  readout.innerHTML = `verdict ${(S.verdict * 100) | 0}% of benchmark `
+    + `<span class="tier ${S.tier}">${S.tier === "avg" ? "average" : S.tier}</span> · `
+    + (S.tokRate > 0 ? `${S.tokRate} tok/s now` : "no output yet");
+  draw(instances, S);
+  for (const { inst, cv } of panelInsts) {
+    inst.step(S, t);
+    if (playing) inst.ease(1 / 60); else for (let k = 0; k < 14; k++) inst.ease(0.5);
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    inst.render(ctx, 22, S, "");
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>a3i widget — the background as the speedometer</title>
+<style>
+  :root {
+    --bg: #1b1e24; --surface: #23262e; --border: #3a3f4a;
+    --fg: #e6e9ef; --muted: #9aa1ad; --disabled: #5c626d;
+    --accent: #3daee9; --positive: #2ecc71; --neutral: #f0a941; --negative: #e05c5c;
+    --ember: #e8843a;
+  }
+  html { color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 14px/1.5 system-ui, sans-serif; }
+  header { padding: 22px 28px 6px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  header p { color: var(--muted); max-width: 74ch; margin: 4px 0; }
+  header b { color: var(--fg); }
+  #scenario { position: sticky; top: 0; z-index: 3; background: var(--bg);
+              padding: 10px 28px 12px; border-bottom: 1px solid var(--border); }
+  #phase { font-weight: 600; }
+  #phase .what { color: var(--muted); font-weight: 400; margin-left: 8px; }
+  #tl { position: relative; height: 10px; margin-top: 8px; border-radius: 5px;
+        background: var(--surface); overflow: hidden; }
+  #tl i { position: absolute; top: 0; bottom: 0; background: var(--border); }
+  #tl u { position: absolute; top: 0; bottom: 0; background: var(--ember);
+          opacity: .7; width: 2px; }
+  #ctl { margin-top: 8px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  #ctl button, #ctl select { background: var(--surface); color: var(--fg);
+        border: 1px solid var(--border); border-radius: 6px; padding: 3px 12px; cursor: pointer; }
+  #ctl label { color: var(--muted); }
+  #readout { color: var(--muted); font-variant-numeric: tabular-nums; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr));
+         gap: 18px; padding: 20px 28px; }
+  .card { background: var(--surface); border: 1px solid var(--border);
+          border-radius: 10px; padding: 16px 18px 14px; }
+  .card h2 { margin: 0 0 2px; font-size: 16px; }
+  .card .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; }
+  .row { display: flex; gap: 20px; align-items: end; }
+  .cellfig { text-align: center; }
+  .cellfig span { display: block; color: var(--muted); font-size: 11px; margin-top: 6px; }
+  .notes { margin-top: 12px; }
+  .notes h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+              color: var(--muted); margin: 0 0 4px; }
+  .notes ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; }
+  .notes li { margin: 2px 0; }
+  .notes b { color: var(--fg); font-weight: 600; }
+  /* The four glances, side by side, at rest. */
+  #glances { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px;
+             padding: 20px 28px; }
+  #glances .g { background: var(--surface); border: 1px solid var(--border);
+                border-radius: 10px; padding: 14px 16px; text-align: center; }
+  #glances .g h3 { margin: 0 0 2px; font-size: 14px; }
+  #glances .g p { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+  #glances .g canvas { display: block; margin: 0 auto; }
+  /* The panel strip. */
+  .panel { display: flex; align-items: center; gap: 10px; margin: 0 28px;
+           background: #2a2e37; border: 1px solid var(--border); border-radius: 10px;
+           padding: 8px 14px; }
+  .panel .plabel { color: var(--muted); font-size: 12px; margin-right: 6px; }
+  table { border-collapse: collapse; margin: 8px 28px 40px; font-size: 13px; }
+  th, td { border: 1px solid var(--border); padding: 5px 12px; text-align: center; }
+  th:first-child, td:first-child { text-align: left; }
+  td.y { color: var(--accent); }
+  td.p { color: var(--positive); }
+  td.n { color: var(--disabled); }
+  caption { caption-side: top; text-align: left; color: var(--muted); padding-bottom: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>a3i widget — the background as the speedometer</h1>
+  <p>The second round takes the other way in: instead of adding a mark, the <b>empty cells stop being
+     a dim floor</b> and become a field in a warm orange that <b>rises and falls with the token
+     rate</b>. Its top row is the fastest speed benched on the system; the scale is skewed upward so
+     the ordinary range still stands high. The context and cache tiles keep filling the grid from the
+     lower left, in front. So the glance is <b>how far up the warm stands behind the map</b>: the
+     whole way, half way, one row peeking from behind, or so slow that only the context and cache
+     tiles show at all. The animation is the ebb and flow of that edge — it rides the live rate while
+     a turn runs and holds the recent average at rest.</p>
+  <p>The scenario holds <b>one conversation throughout</b> (about three rows of map) and runs four
+     turns at four speeds — 4, 9, 15 and 28 tok/s against a system best of 20 — so the only thing
+     that changes between them is the field standing behind the map.</p>
+</header>
+
+<div id="scenario">
+  <div id="phase">…</div>
+  <div id="tl"></div>
+  <div id="ctl">
+    <button id="play">pause</button>
+    <label><input type="checkbox" id="slow"> half speed</label>
+    <label>compare at <select id="freeze">
+      <option value="">running (loop)</option>
+      <option value="6.0">writing 4 tok/s — the field sinks (t=6.0)</option>
+      <option value="8.8">at rest — hidden behind the map (t=8.8)</option>
+      <option value="13.5">writing 9 tok/s (t=13.5)</option>
+      <option value="15.8">at rest — one row peeking (t=15.8)</option>
+      <option value="20.5">writing 15 tok/s (t=20.5)</option>
+      <option value="22.8">at rest — half way up (t=22.8)</option>
+      <option value="26.0">writing 28 tok/s, over the system's best (t=26.0)</option>
+      <option value="27.5">at rest — to the top row (t=27.5)</option>
+    </select></label>
+    <span id="readout"></span>
+  </div>
+</div>
+
+<h2 style="margin: 18px 28px 0; font-size: 16px">The four glances</h2>
+<p style="margin: 4px 28px; color: var(--muted); max-width: 74ch">The same icon at rest under the four
+   verdicts, at a panel height. What changes is only the warm field behind the map.</p>
+<div id="glances"></div>
+
+<h2 style="margin: 8px 28px 0; font-size: 16px">On the panel</h2>
+<p style="margin: 4px 28px; color: var(--muted); max-width: 74ch">The five at the panel's own 22 px in
+   the 4×4 grid the shipped rule picks below 34 px, beside a window and the Post-it for scale, at the
+   moment each verdict is at rest.</p>
+<div class="panel" id="panel"></div>
+
+<main id="cards"></main>
+
+<table>
+  <caption>What each version of the field costs and says.</caption>
+  <tr><th>question</th><th>W1 Ebb</th><th>W2 Tide</th><th>W3 Ember</th><th>W4 Two scales</th><th>W5 Crest line</th></tr>
+  <tr><td>how far up the warm stands</td><td class="y">flat rows, bright crest</td><td class="y">a live surface</td><td class="y">a gradient, hottest at the crest</td><td class="y">flat, crest positive over the benchmark</td><td class="y">the crest row only</td></tr>
+  <tr><td>the ebb while a turn runs</td><td class="p">step</td><td class="p">most alive</td><td class="p">step</td><td class="p">step + colour</td><td class="n">the row jumps</td></tr>
+  <tr><td>the glance at 22 px</td><td class="p">clear</td><td class="p">clear</td><td class="p">clearest</td><td class="p">clear, plus a colour to learn</td><td class="n">smallest; can read as a map row</td></tr>
+  <tr><td>theme colours used</td><td class="p">Breeze neutral</td><td class="p">Breeze neutral</td><td class="n">a second warm, hand-picked</td><td class="p">neutral + positive</td><td class="p">Breeze neutral</td></tr>
+  <tr><td>collides with</td><td class="n">the update's orange fill</td><td class="n">the update's orange fill</td><td class="n">the update's orange fill</td><td class="n">the writing pulse's green</td><td class="n">—</td></tr>
+  <tr><td>cells taken from the map's floor</td><td class="n">all of them</td><td class="n">all of them</td><td class="n">all of them</td><td class="n">all of them</td><td class="p">one row</td></tr>
+</table>
+
+<script src="concepts.js"></script>
+<script src="speed2.js"></script>
+<script>
+"use strict";
+function makeCard(c, mount) {
+  const el = document.createElement("section");
+  el.className = "card";
+  el.innerHTML = `<h2>${c.title}</h2><p class="sub">${c.sub}</p><div class="row"></div>
+    <div class="notes"><h3>Reading it</h3><ul>${c.notes.map(n => `<li>${n}</li>`).join("")}</ul></div>`;
+  const row = el.querySelector(".row");
+  const inst = new c.cls(6);
+  const figs = [];
+  for (const size of [132, 48, 28]) {
+    const fig = document.createElement("div");
+    fig.className = "cellfig";
+    const cv = document.createElement("canvas");
+    cv.width = size * devicePixelRatio; cv.height = size * devicePixelRatio;
+    cv.style.width = size + "px"; cv.style.height = size + "px";
+    fig.appendChild(cv);
+    const lab = document.createElement("span");
+    lab.textContent = size + " px";
+    fig.appendChild(lab);
+    row.appendChild(fig);
+    figs.push({ cv, size });
+  }
+  mount.appendChild(el);
+  return { inst, figs };
+}
+
+const instances = [];
+for (const c of SPEED2_CONCEPTS) instances.push(makeCard(c, document.getElementById("cards")));
+
+// The four glances: W2 at a panel height under each resting verdict.
+const GLANCES = [
+  { t: 8.8,  h: "hidden",  p: "4 tok/s — the field is behind the map; only context and cache tiles show" },
+  { t: 15.8, h: "peeking", p: "9 tok/s — one row of warm above the map" },
+  { t: 22.8, h: "half way", p: "15 tok/s — this model's usual, half the grid warm" },
+  { t: 27.5, h: "to the top", p: "28 tok/s — over the system's best; the field fills the grid" },
+];
+const glanceMount = document.getElementById("glances");
+const glanceInsts = GLANCES.map(g => {
+  const box = document.createElement("div");
+  box.className = "g";
+  box.innerHTML = `<h3>${g.h}</h3><p>${g.p}</p>`;
+  const cv = document.createElement("canvas");
+  const size = 66;
+  cv.width = size * 2; cv.height = size * 2; cv.style.width = size + "px"; cv.style.height = size + "px";
+  box.appendChild(cv);
+  glanceMount.appendChild(box);
+  return { g, inst: new SPEED2_CONCEPTS[1].cls(6), cv, size };
+});
+
+// The panel strip at rest.
+const panelMount = document.getElementById("panel");
+const panelInsts = [{ id: "Shipped", cls: Shipped }, ...SPEED2_CONCEPTS].map(c => {
+  const wrap = document.createElement("span");
+  wrap.style.cssText = "display:flex;align-items:center;gap:6px";
+  const label = document.createElement("span");
+  label.className = "plabel"; label.textContent = c.id;
+  const cv = document.createElement("canvas");
+  cv.width = 22 * 2; cv.height = 22 * 2; cv.style.width = "22px"; cv.style.height = "22px";
+  wrap.appendChild(label); wrap.appendChild(cv);
+  panelMount.appendChild(wrap);
+  return { inst: new c.cls(4), cv };
+});
+function neighbour(ctx, size, kind) {
+  const bw = Math.max(1, Math.round(Math.sqrt(size) / 3.4));
+  ctx.lineWidth = bw; ctx.strokeStyle = "rgba(230,233,239,.85)";
+  const r = Math.round(size * 0.12);
+  if (kind === "window") {
+    ctx.beginPath(); ctx.roundRect(bw / 2, size * 0.18, size - bw, size * 0.64, r); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bw, size * 0.36); ctx.lineTo(size - bw, size * 0.36); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.roundRect(size * 0.2, size * 0.16, size * 0.6, size * 0.68, r); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(size * 0.2, size * 0.66); ctx.lineTo(size * 0.55, size * 0.84); ctx.stroke();
+  }
+}
+function drawNeighbour(size, kind) {
+  const cv = document.createElement("canvas");
+  cv.width = size * 2; cv.height = size * 2; cv.style.width = size + "px"; cv.style.height = size + "px";
+  const ctx = cv.getContext("2d"); ctx.setTransform(2, 0, 0, 2, 0, 0);
+  neighbour(ctx, size, kind);
+  return cv;
+}
+panelMount.insertBefore(drawNeighbour(22, "window"), panelMount.firstChild);
+panelMount.appendChild(drawNeighbour(22, "note"));
+
+const tl = document.getElementById("tl");
+for (const s of SP2_SEGS) {
+  const i = document.createElement("i");
+  i.style.left = (s.a / SP2_T * 100) + "%";
+  i.style.width = ((s.b - s.a) / SP2_T * 100) + "%";
+  i.style.opacity = s.name === "idle" ? 0.35 : 1;
+  tl.appendChild(i);
+}
+const marker = document.createElement("u");
+tl.appendChild(marker);
+
+const phaseEl = document.getElementById("phase");
+const readout = document.getElementById("readout");
+let playing = true, slow = false, t = 0, last = performance.now();
+const q = new URLSearchParams(location.search);
+if (q.has("t")) { t = Number(q.get("t")); playing = false; }
+document.getElementById("play").addEventListener("click", e => {
+  playing = !playing; e.target.textContent = playing ? "pause" : "play";
+});
+document.getElementById("slow").addEventListener("change", e => { slow = e.target.checked; });
+document.getElementById("freeze").addEventListener("change", e => {
+  if (e.target.value === "") { playing = true; return; }
+  t = Number(e.target.value); playing = false;
+  document.getElementById("play").textContent = "play";
+});
+
+function render(inst, cv, size, S) {
+  inst.step(S, t);
+  if (playing) inst.ease(1 / 60); else for (let k = 0; k < 20; k++) inst.ease(0.5);
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  inst.render(ctx, size, S, "");
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (playing) t = (t + dt * (slow ? 0.5 : 1)) % SP2_T;
+  const S = speed2Scenario(t);
+  phaseEl.innerHTML = `${S.name}${S.note ? `<span class="what">${S.note}</span>` : ""}`;
+  marker.style.left = (t / SP2_T * 100) + "%";
+  const rows = Math.round(S.field * 6);
+  readout.textContent = `average ${(S.avg * 20) | 0} tok/s of 20 · field ${(S.field * 100) | 0}% of the grid (${rows} of 6 rows)`
+    + (S.rate ? ` · ${S.rate} tok/s now` : "");
+  for (const { inst, figs } of instances) {
+    inst.step(S, t);
+    if (playing) inst.ease(1 / 60); else for (let k = 0; k < 20; k++) inst.ease(0.5);
+    for (const { cv, size } of figs) {
+      const ctx = cv.getContext("2d");
+      ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      inst.render(ctx, size, S, "");
+    }
+  }
+  for (const { inst, cv } of panelInsts) render(inst, cv, 22, S);
+  for (const { g, inst, cv, size } of glanceInsts) {
+    const G = speed2Scenario(g.t);
+    inst.step(G, g.t);
+    for (let k = 0; k < 20; k++) inst.ease(0.5);
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    inst.render(ctx, size, G, "");
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

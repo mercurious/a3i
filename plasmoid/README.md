@@ -29,7 +29,22 @@ the model is resident, and the tokens it holds fill the map upward, the ones the
 already keeps in the theme's accent colour and the rest in the text colour. So at rest the icon
 shows how much context the model is holding and how much of the last request was taken from the
 cache rather than read; across turns the accent stretch grows as the conversation settles into
-the cache, and the map grows with the conversation. While the engine works the grid shimmers:
+the cache, and the map grows with the conversation.
+
+Behind the map, the cells the context has not reached stand as a **speedometer**: a warm amber
+field whose height follows how fast the engine is answering, measured against the fastest model
+benchmarked on this machine (the best of the saved benchmarks; 30 tokens a second until there is
+one). The glance is how far up the amber stands behind the blue and green tiles: the whole grid is
+the fastest thing this machine does, half way is fast, a row or two above the map is the model's
+usual, and hidden behind the map is slow — a model at its own best with something else using the
+GPU, or one much slower than the fastest here. While a turn is being written the edge rides the
+live rate too, so it ebts and flows with the work; at rest it holds the average of the last dozen
+answers of the loaded model. It is a colour of its own, not the update states' orange: the field is
+bright amber in a dark theme and deep amber in a light one. Nothing new is asked for beyond the
+request log the dashboard already reads (`/a3i/requests`); the popup and tooltip say the figure
+the field stands for.
+
+While the engine works the grid shimmers:
 reading a prompt sends a band of light across it diagonally, writing sets the filled cells
 shimmering as one moving field that peaks on the newest token, which breathes brighter and
 larger — three together under `A3I_MTP`. Motion is stepped, ten frames a second, with short
@@ -42,7 +57,7 @@ The prototypes behind this design and the concepts they compare are in `concepts
 |---|---|
 | No model loaded | empty |
 | Loading a model | filling from the lower left, a band of accent light circling the frame |
-| Ready | the model's context: bottom row resident, the rest the map — accent for tokens the last request took from the cache, text colour for the ones read or written |
+| Ready | the model's context: bottom row resident, the rest the map — accent for tokens the last request took from the cache, text colour for the ones read or written; behind them, amber up to the speed the engine is answering at |
 | Reading the prompt | the map under a band of light crossing the grid one diagonal a frame; the frame in the accent colour, two arcs running down its sides to meet at the bottom, over and over |
 | Writing | the filled cells shimmer as one moving field, brightest toward the newest token, which pulses in the theme's positive colour — brighter and a size larger, three together when the slot decodes speculatively (`A3I_MTP`); the frame in the same positive colour, breathing slowly; when the turn completes it redraws itself around in that colour and fades (see `concepts/` F1–F5) |
 | a3i starting | rings opening outward from the centre, in the text colour |
@@ -54,8 +69,9 @@ The prototypes behind this design and the concepts they compare are in `concepts
 | An update is built and waits for a quiet moment to restart | as the state underneath; the tooltip and the popup say so |
 | An update needs your password | as the state underneath, orange frame, not dimmed |
 
-The map reads `/slots` (`n_ctx`, `n_prompt_tokens`, `n_prompt_tokens_cache`, `speculative`),
-which the widget already polls; nothing new is asked of the governor.
+The map reads `/slots` (`n_ctx`, `n_prompt_tokens`, `n_prompt_tokens_cache`, `speculative`) and
+the speedometer's average the request log at `/a3i/requests` (the `timings` the dashboard reads),
+asking only for what is new since the last poll; nothing else is asked of the governor.
 
 Private lab work uses the same animations, labelled **Private lab** in the
 tooltip and popup. The session bus carries only the phase. The grid shows
@@ -74,7 +90,8 @@ server; all actions still address the configured governor.
 - The map: under the header, the icon's context map at ~15 px cells across the popup's whole
   width — resident row, context upward, cached tokens in accent, the reading sweep and the
   writing field while the engine works. Hidden with no model loaded.
-- Activity: tokens read or written and their rate; the desktop's pace (`in use` or `idle`, the
+- Activity: tokens read or written and their rate; the answer rate the icon's speedometer stands
+  for and the ceiling it measures against; the desktop's pace (`in use` or `idle`, the
   slice length) and the share of time the GPU spent in paced submissions since the last poll.
   While memory jobs are pending, the popup and tooltip show how many and whether the worker
   is waiting, running a job, waiting for power or paused because omp has changed. The count
@@ -121,6 +138,7 @@ Every `--pollSeconds` (2 s) it asks the governor (`http://127.0.0.1:8088`, setta
 | `GET /a3i/status` | The desktop state, pacing counters and memory queue when available (`../governor/README.md`) |
 | `GET /models` | The router's models and their status |
 | `GET /slots?model=…&autoload=false` | The loaded model's slot: reading or writing, token counts. Sent only for a loaded model; without `autoload=false` the router would load it |
+| `GET /a3i/requests?since=<id>` | The answer rates the icon's speedometer averages, from the `timings` of the loaded model's recent completions. Sent only for a loaded model; `since=` asks for what the last poll has not seen |
 
 `systemctl --user show` on both units and `a3i-update.timer` every 10 s (2 s while a3i starts or
 updates), when the governor or the router does not answer, and when the popup opens, with `~/.local/state/a3i/update`, which `install.sh` writes (`state`, `release`, `from`,

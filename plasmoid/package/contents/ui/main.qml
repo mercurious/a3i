@@ -118,6 +118,59 @@ PlasmoidItem {
     property int ctxCap: 0
     // The slot decodes with draft proposals (`A3I_MTP`, `../DOSSIER.md` §4.31), so a verified group is three tokens.
     readonly property bool slotSpeculative: !!(root.currentSlot && root.currentSlot.speculative)
+    // The speedometer behind the icon's map: the recent answer rates of the loaded
+    // model against the fastest rate benched on this machine. The average rides the
+    // governor's request log (`/a3i/requests`, the same `timings` the dashboard
+    // reads); the ceiling is the best written rate of the benchmarks the widget has
+    // kept, or 30 tok/s until the first benchmark teaches it a number.
+    property real speedAvg: -1
+    property string speedModelId: ""
+    // The kept answer rates of the loaded model, {tok, ms}, newest last, at most 12.
+    property var speedRates: []
+    // The last `/a3i/requests` id read, and the governor instance it belongs to; a
+    // restarted governor numbers its requests again.
+    property int requestsSeen: -1
+    property string requestsInstance: ""
+    readonly property real speedTop: {
+        var best = 0;
+        for (var id in root.benchmarks) {
+            var write = Number((root.benchmarks[id] || {}).write);
+            if (write > best) {
+                best = write;
+            }
+        }
+        return best > 0 ? best : 30;
+    }
+    // Height of the ember field behind the map, 0..1: the share of the ceiling,
+    // the live rate riding it while a turn is written. Proportional, with a floor
+    // so the field is never quite gone. Calibrated on the benchmarks the widget
+    // keeps here — Gemma and flint ~23, Qwen4 ~16, Inkling 9.6, Qwen3.8 6.5 tok/s
+    // written, against a context map that stands about three rows tall — so that
+    // at the model's usual the field stands half to two-thirds up and a row or
+    // two clear of the map, at a third of the ceiling it sinks to the map's edge,
+    // below that it hides behind the map, and a model at the ceiling, or one
+    // decoding on proposals past it, fills the grid to the top row.
+    readonly property real speed: {
+        if (!root.currentSlot) {
+            return 0;
+        }
+        // Until the governor has seen an answer from this model (just loaded, or a
+        // governor restarted), the model's own saved benchmark stands in: the
+        // field shows its usual rather than looking slow while nothing has run.
+        var avg = root.speedAvg;
+        if (avg < 0 || root.speedModelId !== root.slotModelId) {
+            var saved = Number((root.benchmarks[String(root.slotModelId)] || {}).write);
+            if (!(saved > 0)) {
+                return 0;
+            }
+            avg = saved;
+        }
+        var share = (root.phase === "writing" && root.tokRate > 0)
+            ? (0.35 * avg + 0.65 * root.tokRate) / root.speedTop
+            : avg / root.speedTop;
+        share = Math.max(0, Math.min(1, share));
+        return Math.max(0.1, share);
+    }
 
     readonly property var llamaUnit: root.units["a3i-llama.service"] || null
     readonly property var governorUnit: root.units["a3i-governor.service"] || null
@@ -290,7 +343,7 @@ PlasmoidItem {
         : PlasmaCore.Types.PassiveStatus
     toolTipMainText: "a3i"
     toolTipSubText: [root.labLine, root.headline, root.updating ? "" : root.updateLine,
-        root.activityLine(), root.memoryLine, root.paceLine(), root.gpuLine()].filter(function (line) {
+        root.activityLine(), root.speedLine(), root.memoryLine, root.paceLine(), root.gpuLine()].filter(function (line) {
         return line.length > 0;
     }).join("\n")
 
@@ -330,6 +383,21 @@ PlasmoidItem {
             return i18n("%1 tokens", root.formatCount(root.tokCount)) + rate;
         }
         return "";
+    }
+
+    // The speedometer's words, for the popup and the tooltip: what the icon's
+    // field height stands for.
+    function speedLine() {
+        var avg = root.speedAvg;
+        if (avg < 0 || root.speedModelId !== root.slotModelId) {
+            avg = Number((root.benchmarks[String(root.slotModelId)] || {}).write);
+        }
+        if (!root.currentSlot || !(avg > 0)) {
+            return "";
+        }
+        return i18n("speed %1 tok/s · the meter tops at %2 (the best benchmarked here)",
+            Number(avg).toLocaleString(Qt.locale(), 'f', 1),
+            Number(root.speedTop).toLocaleString(Qt.locale(), 'f', 0));
     }
 
     function formatGiB(bytes) {
@@ -446,10 +514,73 @@ PlasmoidItem {
                     root.acceptSlots(id, code, text);
                 }, "slots");
             }
+            if (!root.pending["requests"]) {
+                // The answer rates the icon's speedometer averages. since= only asks
+                // for what is new; the first read of a governor (or after its restart,
+                // marked by `instance`) takes the whole retained list.
+                var path = "/a3i/requests";
+                if (root.requestsSeen >= 0) {
+                    path += "?since=" + root.requestsSeen;
+                }
+                root.http("GET", path, null, root.acceptRequests, "requests");
+            }
         } else if (!loaded) {
             root.slot = null;
             root.tokRate = -1;
             root.prevTok = null;
+        }
+    }
+
+    // The icon's speedometer: tokens written per second over the recent
+    // completions of the loaded model, from the governor's retained answers.
+    // Weighted by tokens, so a short answer does not outvote a long one.
+    function acceptRequests(code, text) {
+        if (code !== 200) {
+            return;
+        }
+        var parsed;
+        try {
+            parsed = JSON.parse(text);
+        } catch (error) {
+            return;
+        }
+        if (parsed.instance && parsed.instance !== root.requestsInstance) {
+            root.requestsInstance = String(parsed.instance);
+            root.requestsSeen = -1;
+        }
+        if (typeof parsed.last === "number") {
+            root.requestsSeen = parsed.last;
+        }
+        var loaded = root.loadedModel;
+        var id = loaded ? String(loaded.id) : "";
+        var rows = Array.isArray(parsed.requests) ? parsed.requests : [];
+        // The rates kept, oldest first: the list is bounded and the average rides
+        // the recent ones, so the token weights are capped at the newest dozen.
+        // A different model starts the ring again: a faster model's turns are not
+        // this one's slowness.
+        var rates = id === root.speedModelId ? root.speedRates : [];
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            var t = r.timings || {};
+            var tok = Number(t.predicted_n) || 0;
+            var ms = Number(t.predicted_ms) || 0;
+            if (String(r.model || "") !== id || tok <= 0 || ms <= 0) {
+                continue;
+            }
+            rates.push({ tok: tok, ms: ms });
+        }
+        while (rates.length > 12) {
+            rates.shift();
+        }
+        root.speedRates = rates;
+        if (rates.length > 0) {
+            var tokens = 0, millis = 0;
+            for (var k = 0; k < rates.length; k++) {
+                tokens += rates[k].tok;
+                millis += rates[k].ms;
+            }
+            root.speedAvg = tokens * 1000 / millis;
+            root.speedModelId = id;
         }
     }
 
@@ -996,6 +1127,7 @@ PlasmoidItem {
         ctxCached: lab.active ? 0 : root.ctxCached
         ctxCap: lab.active ? 0 : root.ctxCap
         speculative: !lab.active && root.slotSpeculative
+        speed: lab.active ? 0 : root.speed
     }
 
     compactRepresentation: Item {
@@ -1128,17 +1260,26 @@ PlasmoidItem {
             ColumnLayout {
                 id: activity
                 readonly property string activityText: root.activityLine()
+                readonly property string speedText: root.speedLine()
                 readonly property string paceText: root.paceLine()
                 readonly property string gpuText: root.gpuLine()
                 Layout.fillWidth: true
                 spacing: 2
-                visible: activityText.length > 0 || root.memoryLine.length > 0 || paceText.length > 0 || gpuText.length > 0
+                visible: activityText.length > 0 || speedText.length > 0 || root.memoryLine.length > 0 || paceText.length > 0 || gpuText.length > 0
 
                 QQC2.Label {
                     Layout.fillWidth: true
                     visible: text.length > 0
                     text: activity.activityText
                     font.pixelSize: 12
+                    elide: Text.ElideRight
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    visible: text.length > 0
+                    text: activity.speedText
+                    color: Kirigami.Theme.disabledTextColor
+                    font.pixelSize: 11
                     elide: Text.ElideRight
                 }
                 RowLayout {
