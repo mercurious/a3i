@@ -141,13 +141,15 @@ PlasmoidItem {
         }
         return best > 0 ? best : 30;
     }
-    // Height of the ember field behind the map, 0..1: the average share of the
-    // ceiling with the share lifted, while a turn is being written also the live
-    // rate. The lift is tuned to this machine's real range — the benchmarks kept
-    // here span an order of magnitude (Gemma 316, Inkling 106, Qwen4 27 tok/s) —
-    // so that the model in daily use stands at the map's top edge at its usual,
-    // rises with proposals, and sinks behind the map when something else has the
-    // GPU; the model that owns the ceiling fills the grid to the top row.
+    // Height of the ember field behind the map, 0..1: the share of the ceiling,
+    // the live rate riding it while a turn is written. Proportional, with a floor
+    // so the field is never quite gone. Calibrated on the benchmarks the widget
+    // keeps here — Gemma and flint ~23, Qwen4 ~16, Inkling 9.6, Qwen3.8 6.5 tok/s
+    // written, against a context map that stands about three rows tall — so that
+    // at the model's usual the field stands half to two-thirds up and a row or
+    // two clear of the map, at a third of the ceiling it sinks to the map's edge,
+    // below that it hides behind the map, and a model at the ceiling, or one
+    // decoding on proposals past it, fills the grid to the top row.
     readonly property real speed: {
         if (!root.currentSlot) {
             return 0;
@@ -167,7 +169,7 @@ PlasmoidItem {
             ? (0.35 * avg + 0.65 * root.tokRate) / root.speedTop
             : avg / root.speedTop;
         share = Math.max(0, Math.min(1, share));
-        return Math.max(0.12, Math.min(1, 0.12 + 0.88 * Math.pow(share, 0.45)));
+        return Math.max(0.1, share);
     }
 
     readonly property var llamaUnit: root.units["a3i-llama.service"] || null
