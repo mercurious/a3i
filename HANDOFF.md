@@ -10,15 +10,16 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
 
 ## State
 
-- **Deferred memory (§4.190–4.192):** installed locally from `muse-stage` on the Max, not released.
+- **Deferred memory (§4.190–4.192):** released 12-22 on `main`; the worker is opt-in and
+  installed by hand on the Max (`install.sh` does not set it up; lab/README.md "Deferred memory service").
   `~/.omp/agent/extensions/a3i-memory.js` links to `~/.local/share/a3i/memory/extension.js`.
   `a3i-memory.service` drains per-project jobs with Qwen4 low. Reopen older clients. No change to
   dotfiles or global memory settings. Updated governor at the normal release path; updated Plasma
   widget includes `model-scroll`. Backup under `~/.local/share/a3i/pre-memory-20261222-175606/`.
-  A rebuild from older main can replace governor and widget. Missing `background_supported`
+  A governor older than this release lacks `background_supported`, which
   stops worker inference, not retention. First live Qwen4 job passed 12-22: quit in about 1 s, Muse kept
   until 5 min idle, fact recalled. Extraction prompt then fixed for "remember that…" duplicates and
-  reinstalled. Merging `muse-stage` into `main` is the release and waits for the owner's word.
+  reinstalled.
 
 - **Muse Glimmer 1.5 30B (12-22):** image check passed (§4.188); live challenge interrupted (§4.189).
   `harnesses/omp/observe.yml` still opts out of extraction entirely for controlled observations.
@@ -29,7 +30,7 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
   Keep Qwen4 memory jobs off the single slot. No release change.
 
 - **Release = `main`** (no tags since `v2026.12.21`; older tags are historical). Newest CHANGELOG entry
-  2026-12-21. Installations follow origin's `main` through `a3i-update.timer`.
+  2026-12-22. Installations follow origin's `main` through `a3i-update.timer`.
 - **Shipping:** paced llama.cpp `b13019` (5 patches in `patch/`), `a3i-governor` on 8088 in front of the
   router on 8080, systemd user units, Plasma widget (context-map icon, turn animations, GPU line),
   dashboard at `/a3i/dashboard`, opt-in slot cache, optional model downloads, omp/Pi configs in `harnesses/`.
