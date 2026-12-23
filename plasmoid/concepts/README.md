@@ -85,3 +85,35 @@ average and fast are the same icon at panel size. **S4's pip must not be drawn i
 colour** — at slow and average it was invisible against the border; it is accent, positive past the
 benchmark. At 22 px the pip is also only two pixels of the wall: legible, but the faintest of the five.
 `Glyph.qml` never paints its rim canvas while the icon is at rest, so S4 needs that to hold a verdict.
+
+## The fourth round: the background as the speedometer — `speed2.html`
+
+Open `speed2.html` in a browser. The owner's direction for the second idea: don't add a mark — make
+the **grey background tiles** themselves the meter. They take a contrasting warm hue and **stand at a
+height proportional to the token rate**, the top row the fastest speed benched on the system, the
+scale skewed upward so some warm cells always peek from behind the context and cache tiles, which
+keep filling the grid from the lower left in front. The glance is how far up the warm stands behind
+the map: **the whole way, half way, one row peeking, or so slow that only the context and cache tiles
+show**. The animation is the ebb and flow of that edge.
+
+The scenario (`speed2.js`) holds **one conversation throughout** (about three rows of map, 2,400→2,700
+tokens) so the map's height is the same in every turn, and runs four turns at four speeds — 4, 9, 15
+and 28 tok/s against a system best of 20 (the field's top row) — each ending at a rest moment that is
+one of the four glances. The field rides the live rate while a turn runs and holds the recent average
+at rest, so the edge visibly ebts after a turn ends. The freeze selector jumps to all eight moments.
+
+Five treatments of that one field: **W1 Ebb** a flat warm field with a bright crest row; **W2 Tide**
+the same with the crest drifting along a slow wave across the columns (the ebb made liquid); **W3
+Ember** the field cooling downward from a hot crest in a second warm hue (`COL.ember`) to deep amber
+at the bottom; **W4 Two scales** the crest turning positive over the loaded model's own benchmark row,
+so absolute speed and this model's usual read in one edge; **W5 Crest line** only the crest row drawn,
+everything under it left as the shipped dim floor.
+
+At panel size (`snap-speed2-panel.html`, zoomed 4× for the stills): the four glances read at 22 px in
+all five; the map's blue/green tiles stay distinct from the warm field, and W4's positive crest is the
+only one that adds a fourth colour to a grid that already carries three. The open costs the stills
+show: the warm field is the same hue family as the update states' orange (compiling fills the grid in
+orange from the lower left), and W2 means an icon that is never quite still while a model is resident.
+`snap-speed2.png` is the five cards at a rest moment and `speed2-panel.png` the four verdicts at 22 px
+(`google-chrome --headless=new --screenshot=snap-speed2.png --window-size=1044,1560
+"file://…/speed2.html?t=27.5"`, `…--window-size=1400,740 "file://…/snap-speed2-panel.html"`).

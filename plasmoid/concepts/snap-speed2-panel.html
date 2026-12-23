@@ -1,0 +1,64 @@
+<!doctype html><meta charset="utf-8">
+<style>body{background:#1b1e24;margin:0;padding:14px;font:12px system-ui;color:#9aa1ad}
+h3{margin:12px 4px 6px;font-size:12px;color:#e6e9ef}
+.strip{display:flex;gap:10px;align-items:center;background:#2a2e37;border:1px solid #3a3f4a;
+border-radius:8px;padding:10px}
+.cell{text-align:center}.cell div{color:#9aa1ad;font-size:10px;margin-top:3px}
+.sep{width:1px;background:#3a3f4a}
+canvas{display:block}</style>
+<script src="concepts.js"></script>
+<script src="speed2.js"></script>
+<script>
+const ROWS=[
+ {t:8.8,  head:'hidden — 4 tok/s: only the context and cache tiles show'},
+ {t:15.8, head:'one row peeking — 9 tok/s'},
+ {t:22.8, head:'half way up — 15 tok/s, this model\u2019s usual'},
+ {t:27.5, head:'to the top row — 28 tok/s, over the system\u2019s best'},
+];
+const SET=[{id:'Shipped',cls:Shipped},...SPEED2_CONCEPTS];
+const SCALE=4;
+function neighbour(ctx,size,kind){
+  const bw=Math.max(1,Math.round(Math.sqrt(size)/3.4));
+  ctx.lineWidth=bw;ctx.strokeStyle='rgba(230,233,239,.85)';
+  const r=Math.round(size*0.12);
+  if(kind==='window'){
+    ctx.beginPath();ctx.roundRect(bw/2,size*0.18,size-bw,size*0.64,r);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(bw,size*0.36);ctx.lineTo(size-bw,size*0.36);ctx.stroke();
+  }else{
+    ctx.beginPath();ctx.roundRect(size*0.2,size*0.16,size*0.6,size*0.68,r);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(size*0.2,size*0.66);ctx.lineTo(size*0.55,size*0.84);ctx.stroke();
+  }
+}
+function mk(draw){
+  const cv=document.createElement('canvas');
+  cv.width=22*SCALE;cv.height=22*SCALE;
+  cv.style.width=22*SCALE+'px';cv.style.height=22*SCALE+'px';
+  const ctx=cv.getContext('2d');ctx.setTransform(SCALE,0,0,SCALE,0,0);draw(ctx,22);return cv;
+}
+function build(){
+const h=document.createElement('h3');
+h.textContent='the panel\u2019s own 22 px, zoomed 4\u00d7 (the 4\u00d74 grid the shipped rule picks below 34 px); one strip per verdict, Shipped then W1\u2013W5';
+document.body.appendChild(h);
+for(const row of ROWS){
+  const lab=document.createElement('h3');lab.textContent=row.head;document.body.appendChild(lab);
+  const strip=document.createElement('div');strip.className='strip';document.body.appendChild(strip);
+  strip.appendChild(mk((c,s)=>neighbour(c,s,'window')));
+  const sc=speed2Scenario(row.t);
+  for(const c of SET){
+    const box=document.createElement('div');box.className='cell';
+    box.appendChild(mk((ctx,size)=>{
+      const inst=new c.cls(4);inst.step(sc,row.t);
+      for(let k=0;k<26;k++)inst.ease(0.5);
+      inst.render(ctx,size,sc,'');
+    }));
+    const d=document.createElement('div');d.textContent=c.id;box.appendChild(d);
+    strip.appendChild(box);
+    const sep=document.createElement('div');sep.className='sep';
+    sep.style.height=22*SCALE+'px';strip.appendChild(sep);
+  }
+  strip.appendChild(mk((c,s)=>neighbour(c,s,'note')));
+}
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
+else build();
+</script>
