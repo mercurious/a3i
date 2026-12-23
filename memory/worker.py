@@ -46,11 +46,13 @@ OVERLAY = "mnemopi:\n  llmMode: none\n  autoRetain: false\n  autoRecall: false\n
 KEEP = ("durable_fact", "preference", "standing_rule", "dated_event")
 KINDS = KEEP + ("one_off_request", "question_or_idea", "current_status")
 PIECE = 4000      # characters of typed text a request
+BEFORE = 1200     # characters of the assistant's message before one of the user's
 ITEMS = 12        # statements a request may return
 TRIES = 3         # unusable answers before a transcript is given up
 
 PROMPT = """You read what a user typed to a coding assistant and list what is worth remembering in a different session weeks from now.
-Return one item per distinct statement, at most 12, the lasting ones first, each with a kind:
+The user's messages are in <typed>. An <assistant> before one is what the assistant had just said, shortened. Use it only to work out what the user's words mean and refer to. Agreeing to what the assistant offers to do is a one_off_request, never a standing permission.
+Return one item per distinct statement, at most 12, the lasting ones first. Start each with a quote: 3 to 12 words in a row, copied exactly from <typed>, that say it. What cannot be quoted from <typed> is not an item. Then a kind:
 - durable_fact: something that stays true: names, ports, paths, devices, how a project works, a measured result, a decision already made and why.
 - preference: how the user likes things done in general.
 - standing_rule: a rule for every future session. The user must say it holds generally ("always", "never", "from now on", "whenever") or describe a repeated procedure.
@@ -63,8 +65,8 @@ Write each text as one self-contained sentence in the user's language that names
 SCHEMA = {
     "type": "object", "additionalProperties": False, "required": ["items"],
     "properties": {"items": {"type": "array", "maxItems": ITEMS, "items": {
-        "type": "object", "additionalProperties": False, "required": ["kind", "text"],
-        "properties": {"kind": {"type": "string", "enum": list(KINDS)}, "text": {"type": "string"}}}}},
+        "type": "object", "additionalProperties": False, "required": ["quote", "kind", "text"],
+        "properties": {"quote": {"type": "string"}, "kind": {"type": "string", "enum": list(KINDS)}, "text": {"type": "string"}}}}},
 }
 
 
@@ -101,36 +103,64 @@ def read_bank(path):
     return db
 
 
-def typed(transcript):
-    """The user's own messages of a transcript."""
-    found = re.findall(r"\[role: user\]\n(.*?)\n\[user:end\]", transcript, re.S)
+def shorten(text, size, start):
+    """The first `start` characters of a longer text and its end, `size` in all."""
+    return text if len(text) <= size else text[:start] + "\n[…]\n" + text[start + 5 - size:]
+
+
+def typed(transcript, before=""):
+    """The user's own messages of a transcript, each as [what the assistant had just said, message],
+    and what the assistant said last. `before` is that of the session's transcript before this one."""
+    found = re.findall(r"\[role: (user|assistant)\]\n(.*?)\n\[\1:end\]", transcript, re.S)
     if not found and "[role: " not in transcript:
         raise Changed("transcripts have another format")
-    return [text.strip() for text in found if text.strip()]
+    messages = []
+    for role, text in found:
+        text = text.strip()
+        if role == "assistant":
+            # What it did is at the start, what it asks at the end.
+            before = shorten(text, BEFORE, BEFORE // 3) or before
+        elif text:
+            messages.append([before, text])
+            before = ""
+    return messages, before
 
 
 def pieces(messages):
-    """Messages packed into requests of PIECE characters; a longer one keeps its start and end."""
-    out = []
-    for text in messages:
-        if len(text) > PIECE:
-            text = text[:PIECE * 3 // 4] + "\n[…]\n" + text[-(PIECE // 4 - 5):]
-        if out and len(out[-1]) + len(text) + 2 <= PIECE:
-            out[-1] += "\n\n" + text
+    """Messages packed into requests of PIECE typed characters; a longer one keeps its start and end."""
+    out, size = [], PIECE
+    for before, text in messages:
+        text = shorten(text, PIECE, PIECE * 3 // 4)
+        shown = (f"<assistant>\n{before}\n</assistant>\n" if before else "") + f"<typed>\n{text}\n</typed>"
+        size += len(text) + 2
+        if size <= PIECE:
+            out[-1] += "\n\n" + shown
         else:
-            out.append(text)
+            out.append(shown)
+            size = len(text)
     return out
 
 
+def words(text):
+    return " ".join(re.findall(r"\w+", text.lower()))
+
+
+def own(items, text):
+    """The items whose quote the user did type. Told to leave out what only the assistant had said,
+    the model kept it as the user's; a quote can be looked up."""
+    mine = [f" {words(part)} " for part in re.findall(r"<typed>\n(.*?)\n</typed>", text, re.S)]
+    return [item for item in items if words(item["quote"]) and any(f" {words(item['quote'])} " in part for part in mine)]
+
+
 def ask(text, tries):
-    """The statements worth keeping in one piece of typed text."""
+    """The statements worth keeping in one piece of a conversation."""
     body = {
         # Another try at temperature 0 would be the same answer.
         "model": MODEL, "temperature": 0.3 * tries, "max_tokens": 3072, "reasoning_effort": "low",
         "response_format": {"type": "json_schema",
                             "json_schema": {"name": "memory", "strict": True, "schema": SCHEMA}},
         "messages": [{"role": "system", "content": PROMPT},
-                     {"role": "user", "content": f"What the user typed:\n<typed>\n{text}\n</typed>"}],
+                     {"role": "user", "content": text}],
     }
     request = urllib.request.Request(f"{BASE}/v1/chat/completions", json.dumps(body).encode(),
                                      {"Content-Type": "application/json", "X-A3I-Priority": "background"})
@@ -155,7 +185,7 @@ def ask(text, tries):
         if choice["finish_reason"] != "stop":
             raise Unusable(f"answer ended by {choice['finish_reason']}")
         items = json.loads(choice["message"]["content"])["items"]
-        return [item["text"].strip() for item in items if item["kind"] in KEEP and item["text"].strip()]
+        return [item["text"].strip() for item in own(items, text) if item["kind"] in KEEP and item["text"].strip()]
     except (ValueError, LookupError, TypeError):
         raise Unusable("answer does not fit the schema") from None
 
@@ -245,7 +275,7 @@ def qualify(omp):
             if len(banks) != 1:
                 raise Changed("omp keeps its memories elsewhere")
             rows = list(transcripts(banks[0]))
-            if len(rows) != 1 or typed(rows[0]["content"]) != ["The Windlass staging server listens on TCP port 7283."] \
+            if len(rows) != 1 or typed(rows[0]["content"]) != ([["", "The Windlass staging server listens on TCP port 7283."]], "Noted.") \
                     or Path(rows[0]["cwd"] or "") != project:
                 raise Changed("omp does not save transcripts on exit as before")
             asked = StandIn.asked
@@ -263,7 +293,8 @@ def qualify(omp):
 def transcripts(path, since=""):
     db = read_bank(path)
     try:
-        yield from db.execute("""SELECT id, content, timestamp, json_extract(metadata_json, '$.cwd') AS cwd FROM working_memory
+        yield from db.execute("""SELECT id, content, timestamp, json_extract(metadata_json, '$.cwd') AS cwd,
+                json_extract(metadata_json, '$.session_id') AS session FROM working_memory
             WHERE source = 'coding-agent-transcript' AND superseded_by IS NULL AND timestamp > ?
               AND json_extract(metadata_json, '$.a3iReceipt') IS NULL
             ORDER BY timestamp""", (since,))
@@ -291,7 +322,7 @@ class Worker:
         self.db = sqlite3.connect(STATE, isolation_level=None)
         STATE.chmod(0o600)
         # Which transcripts are done, by bank and row, answers not saved yet, and a copy of what
-        # was typed while a job has to wait: omp deletes some transcripts once they are a day old.
+        # was typed, and what it answered, while a job has to wait: omp deletes some transcripts once they are a day old.
         # Answer and copy go when the job ends.
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
@@ -313,13 +344,17 @@ class Worker:
                   self.db.execute("SELECT bank, row, copy FROM jobs WHERE copy IS NOT NULL")}
         jobs = []
         for path in sorted(BANKS.glob("*/mnemopi.db")):
+            said = {}       # by session: omp saves one in several transcripts
             try:
                 for row in transcripts(path, self.meta("since")):
                     where = (path.parent.name, row["id"])
                     copies.pop(where, None)
+                    messages, last = typed(row["content"], said.get(row["session"], ""))
+                    if row["session"]:
+                        said[row["session"]] = last
                     if where not in done:
                         jobs.append((path, {"id": row["id"], "cwd": row["cwd"], "at": row["timestamp"],
-                                            "typed": typed(row["content"])}))
+                                            "typed": messages}))
             except sqlite3.OperationalError as e:
                 # A bank being created or busy is read next time; one without these columns is not.
                 if "no such" in str(e) and path.stat().st_size > 0:
@@ -327,6 +362,8 @@ class Worker:
                 copies = {where: job for where, job in copies.items() if where[0] != path.parent.name}
         day_ago = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - 86400))
         for (bank, row), job in copies.items():
+            # A copy from before the assistant's side was read has the messages alone.
+            job["typed"] = [m if isinstance(m, list) else ["", m] for m in job["typed"]]
             path = BANKS / bank / "mnemopi.db"
             # Gone within a day, or with its whole bank, it was the user who deleted it.
             if job["at"] < day_ago and path.exists():

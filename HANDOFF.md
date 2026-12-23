@@ -18,13 +18,11 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
    or push it until he says "live". Then: land it on dotfiles `main`, push (`061ef4b`, the installer fix,
    goes with it), pull and run `install.sh` on `etk-cloud` and `sld-cloud`. `~/AGENTS.md` and
    `~/.omp/agent/AGENTS.md` link to the checkout `~/dotfiles`: an edit there is live at once.
-2. **MiLE-M2 is run (§16.23); the owner's verdict on the list decides.** Qwen4 now sees the assistant's last
-   message, and every memory must quote words he typed. 23 statements became 32: clearer subjects, some
-   passing remarks. Yes: land branch `mile-m2` (checkout `~/checkouts/mile-m2`) on `main`; the live worker restarts
-   itself when `memory/worker.py` changes. No: drop it, keep the quote rule. Private answers:
-   `~/.local/share/a3i/mile-m1/m2-quotes.json` (`m2.json` is the arm without quotes), script `m2.py`.
-   It found no lessons about working with him. Those need several sessions side by side, not one chunk:
-   the likely next experiment, suggestions only. An arm takes 20 minutes and about 30% of the battery.
+2. **Next experiment, his go first: several sessions side by side.** MiLE-M2 (§16.23) is live and released on
+   his word: Qwen4 sees the assistant's last message, and a memory must quote words he typed. One
+   conversation at a time showed nothing about working with him. Show the model several sessions at once
+   and let it suggest lines for his page, suggestions only. Charge first: an arm of 20 transcripts took
+   20 minutes and about 30% of the battery. Private: `~/.local/share/a3i/mile-m1/` (`m2.py`, `m2-quotes.json`).
 3. **After that, one at a time:** a date and project in what the model sees; whether a memory was ever
    recalled, fed back to it; suggested lines for his page, which he approves one by one. Never let the
    model add a rule itself: it turned one approved push into a standing permission.

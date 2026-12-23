@@ -53,6 +53,7 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Changed
 
+- Memories for omp (optional): the model also sees the end of what the assistant had just said, so memories name what they are about. Only statements that quote your own words are kept (`DOSSIER.md` §16.23).
 - The panel icon's frame tells reading from writing at a glance: two arcs of accent colour running
   down its sides while a prompt is read, a slowly breathing green while an answer is written.
 - An automatic update that changes nothing the services run, such as a README or widget release, no

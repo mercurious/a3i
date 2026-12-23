@@ -13403,7 +13403,7 @@ Gained: statements name their project ("Voxel GT", not "the game"), one judgment
 Also gained: about five passing remarks filed as lasting. Lost: the phone he tests on. No approval became
 a permission, and **no statement about how to work with the owner came out of either arm**, which was the
 model's reason for asking (§16.22). Whether the 32 are better than the 23 is the owner's to say.
-Built on branch `mile-m2`, not released. One request thought for its whole 3,072 tokens in both arms, over
+Released 12-23 on the owner's word. One request thought for its whole 3,072 tokens in both arms, over
 which 12 items to list; the worker's second try answered.
 
 ## 17. The 8 GB Air: useful, not only smooth

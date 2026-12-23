@@ -1,7 +1,7 @@
 # Memories for omp, by a local model
 
 Optional. omp saves each conversation's transcript by itself, as it goes and on quit. This service
-reads what you typed in them, asks a model behind the governor what is worth keeping, and saves that
+reads what you typed in them, each message with the end of what the assistant had just said, asks a model behind the governor what is worth keeping, and saves that
 as memories in the same project, through omp. Foreground work goes first: a job waits while a model
 is in use, and replaces a loaded model only after five minutes without requests.
 
@@ -41,5 +41,5 @@ omp or a3i that fits.
 
 `worker.py --qualify` tries the installed omp by hand. `journalctl --user -u a3i-memory` never holds
 your words. `~/.local/state/a3i/memory.db`, readable by you alone, records which transcripts are done. While a
-job waits it also holds a copy of what you typed, because omp can delete a transcript once it is a day
+job waits it also holds a copy of what you typed and what it answered, because omp can delete a transcript once it is a day
 old; the copy goes when the job ends, or when you delete the transcript yourself within that day.
