@@ -1,6 +1,6 @@
 # Handoff
 
-Overwritten each session; history lives in git, `DECISIONS.md` and `DOSSIER.md`. Updated 2026-12-22.
+Overwritten each session; history lives in git, `DECISIONS.md` and `DOSSIER.md`. Updated 2026-12-23.
 
 ## Mission
 
@@ -28,6 +28,11 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
   (private mtmd and llama-common, patches alongside `bin`). The link survives logout but the override does not.
   Rebuild from source with `lab/b7-server --muse` (lab/README.md, “Muse Glimmer 1.5 vision”).
   Keep Qwen4 memory jobs off the single slot. No release change.
+
+- **Widget update and start animations (12-23):** on branch `widget-update`, not merged or installed.
+  Orange fill = compiling (`progress=` in `~/.local/state/a3i/update`, written by `install.sh`),
+  orange rings = installing, plain rings = starting; a built update waiting to restart shows the
+  model. Driven offscreen with a fake governor; not yet watched on the live panel.
 
 - **Release = `main`** (no tags since `v2026.12.21`; older tags are historical). Newest CHANGELOG entry
   2026-12-22. Installations follow origin's `main` through `a3i-update.timer`.

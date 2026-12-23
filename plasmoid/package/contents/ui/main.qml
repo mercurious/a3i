@@ -129,16 +129,23 @@ PlasmoidItem {
     readonly property bool autoUpdate: root.autoUpdateAsked >= 0 ? root.autoUpdateAsked === 1
         : root.updateInstalled && root.updateTimer.UnitFileState === "enabled"
     // install.sh's update state (state, release, from, reason, alive). An update holds the frame
-    // orange from the moment it changes the checkout until the services are back, over the red
-    // their restart would show; one that needs root holds it orange until someone runs it.
+    // orange while it builds and while it restarts the services, over the red their restart would
+    // show; one that needs root holds it orange until someone runs it. A built update that waits
+    // for a quiet moment to restart can wait all day: the icon goes back to the model, and the
+    // tooltip and the popup say what it waits for.
     readonly property var update: root.units["a3i-update-state"] || {}
-    readonly property bool updating: root.update.alive === "1"
-        && (root.update.state === "applying" || root.update.state === "waiting")
+    readonly property bool updating: root.update.alive === "1" && root.update.state === "applying"
+    readonly property bool updateWaiting: root.update.alive === "1" && root.update.state === "waiting"
+    // Percent of llama-server's build done; -1 while an update does anything else.
+    readonly property int buildProgress: root.updating && root.update.progress ? Number(root.update.progress) : -1
     readonly property bool updateNeedsPermission: root.update.state === "needs-permission"
     readonly property bool updateFailed: root.update.state === "failed" && root.update.alive !== "1"
     readonly property string updateLine: {
-        if (root.updating && root.update.state === "waiting") {
-            return i18n("a3i %1 is built; it restarts once no model is loaded or nobody is at the desktop", root.update.release);
+        if (root.updateWaiting) {
+            return i18n("a3i %1 is ready. It restarts by itself once no model is loaded or nobody is at the desktop; eject the model to finish now", root.update.release);
+        }
+        if (root.buildProgress >= 0) {
+            return i18n("Building a3i %1 · %2%", root.update.release, root.buildProgress);
         }
         if (root.updating) {
             return i18n("Updating a3i to %1…", root.update.release);
@@ -182,6 +189,9 @@ PlasmoidItem {
         if (!root.llamaRunning) {
             return { phase: "offline", headline: i18n("a3i is stopped") };
         }
+        if (startGrace.running && !(root.governorUp && root.routerUp)) {
+            return { phase: "starting", headline: i18n("Starting a3i…") };
+        }
         if (!root.governorUp) {
             return { phase: "offline", headline: i18n("Governor not reachable") };
         }
@@ -214,6 +224,10 @@ PlasmoidItem {
         id: lab
         installedPhase: root.phase
     }
+    // What the icon and the map draw. An update has its own animation, except over a model at
+    // work: the build leaves that running, and the orange frame says the rest.
+    readonly property string glyphPhase: root.updating
+        && ["loading", "reading", "writing"].indexOf(lab.phase) === -1 ? "updating" : lab.phase
     readonly property string labLine: !lab.active ? ""
         : lab.phase === "loading" ? i18n("Private lab · loading a model")
         : lab.phase === "reading" ? i18n("Private lab · reading the prompt")
@@ -262,7 +276,7 @@ PlasmoidItem {
 
     Plasmoid.icon: "cpu"
     Plasmoid.status: root.rim !== "" ? PlasmaCore.Types.NeedsAttentionStatus
-        : ["loading", "reading", "writing"].indexOf(lab.phase) !== -1 ? PlasmaCore.Types.ActiveStatus
+        : ["starting", "loading", "reading", "writing"].indexOf(lab.phase) !== -1 ? PlasmaCore.Types.ActiveStatus
         : PlasmaCore.Types.PassiveStatus
     toolTipMainText: "a3i"
     toolTipSubText: [root.labLine, root.headline, root.updating ? "" : root.updateLine,
@@ -505,6 +519,7 @@ PlasmoidItem {
         root.routerUp = false;
         root.models = [];
         root.slot = null;
+        root.pollServices();
     }
 
     function acceptSlots(id, code, text) {
@@ -577,6 +592,13 @@ PlasmoidItem {
             }
         });
         root.units = found;
+        // A unit systemd restarts after a crash is not a start: that stays "not reachable".
+        if (["a3i-llama.service", "a3i-governor.service"].some(function (id) {
+            var unit = found[id];
+            return !!unit && unit.ActiveState === "activating" && String(unit.SubState).indexOf("auto-restart") !== 0;
+        })) {
+            startGrace.restart();
+        }
         var timer = found["a3i-update.timer"];
         if (root.autoUpdateAsked >= 0 && timer && (timer.UnitFileState === "enabled") === (root.autoUpdateAsked === 1)) {
             root.autoUpdateAsked = -1;
@@ -842,14 +864,14 @@ PlasmoidItem {
             text: root.updateNeedsPermission || root.updateFailed
                 ? i18n("Apply update %1…", root.update.release) : i18n("Update a3i…")
             icon.name: "system-software-update"
-            enabled: !root.updating
+            enabled: !root.updating && !root.updateWaiting
             onTriggered: root.applyUpdate()
         },
         PlasmaCore.Action {
             text: i18n("Check for updates")
             icon.name: "system-software-update"
             visible: root.updateInstalled
-            enabled: !root.updating
+            enabled: !root.updating && !root.updateWaiting
             onTriggered: root.checkForUpdates()
         }
     ]
@@ -920,8 +942,16 @@ PlasmoidItem {
         onTriggered: root.poll()
     }
 
+    // The services are coming up: restarted while systemd has one activating, and run out this
+    // long after, by when both answer or the reason they do not is worth showing.
     Timer {
+        id: startGrace
         interval: 10000
+    }
+
+    Timer {
+        // An update or a start is over in seconds, so its animation ends with it.
+        interval: root.updating || root.phase === "starting" ? 2000 : 10000
         repeat: true
         running: true
         triggeredOnStart: true
@@ -941,8 +971,9 @@ PlasmoidItem {
 
     // The private worker reports activity, never context or model identity.
     component StatusGlyph: Glyph {
-        phase: lab.phase
+        phase: root.glyphPhase
         rim: root.rim
+        buildProgress: root.buildProgress
         ctxUsed: lab.active ? 0 : root.ctxUsed
         ctxCached: lab.active ? 0 : root.ctxCached
         ctxCap: lab.active ? 0 : root.ctxCap
@@ -1070,7 +1101,7 @@ PlasmoidItem {
             // the cached stretch in accent, the same reading sweep and writing
             // field — with as many cells of about 15 px as the width holds.
             StatusGlyph {
-                visible: lab.phase !== "empty"
+                visible: root.glyphPhase !== "empty"
                 Layout.fillWidth: true
                 Layout.preferredHeight: 128
                 field: 15
@@ -1300,7 +1331,7 @@ PlasmoidItem {
                 IconButton {
                     icon.name: "system-software-update"
                     text: i18n("Check for updates")
-                    enabled: !root.updating
+                    enabled: !root.updating && !root.updateWaiting
                     onClicked: root.checkForUpdates()
                 }
             }
@@ -1313,11 +1344,14 @@ PlasmoidItem {
                 QQC2.Label {
                     Layout.fillWidth: true
                     text: root.updateLine
-                    color: root.updateFailed ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.neutralTextColor
+                    color: root.updateFailed ? Kirigami.Theme.negativeTextColor
+                        : root.updateWaiting ? Kirigami.Theme.disabledTextColor
+                        : Kirigami.Theme.neutralTextColor
                     wrapMode: Text.WordWrap
                 }
 
                 QQC2.Button {
+                    visible: !root.updateWaiting
                     icon.name: "system-software-update"
                     text: i18n("Apply update…")
                     onClicked: root.applyUpdate()

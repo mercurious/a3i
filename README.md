@@ -171,7 +171,7 @@ and `~/a3i/uninstall.sh` removes the kit from your system.
 Use `--wingsuit` or `--no-wingsuit` (`A3I_WINGSUIT=1` or `0`) to skip the question. `-y` alone does not opt in. `--check --wingsuit` previews setup. `--no-build` and `--no-models` skip the offer. Automatic updates only rebuild an installed companion and never fetch speech or vision weights. `--local` (`A3I_LOCAL=1`) uses an existing checkout without fetching a different a3i revision. See [Wingsuit setup and limitations](wingsuit/README.md) before sharing a display.
 
 ###  Auto Update
-The a3i Widget turns orange indicating an update is ready. Turn it off auto-updating in the widget's settings, or with `install.sh --no-auto-update`.
+The a3i Widget fills with orange as an update builds, shows orange rings while it installs, and an orange frame when one needs your password. Turn it off auto-updating in the widget's settings, or with `install.sh --no-auto-update`.
 
 - Two minutes after login and once a day, `a3i-update.timer` looks
 whether `main` has moved (every merge into it is a release) and, if it has,

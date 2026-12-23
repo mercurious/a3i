@@ -39,6 +39,19 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 | 2026-12-12 | 109.1 (118%) / 10.4 | 60.1 (105%) / 9.1 |
 | Before | 92.8 / 12.0 | 57.4 / 9.5 |
 
+## 2026-12-23
+
+### Added
+
+- The panel icon has its own animations for a3i itself: rings opening from the centre while it
+  starts, orange rings closing on the centre while it updates. While an update compiles, the grid
+  fills with orange as the build advances, and the tooltip and popup give the percentage.
+
+### Fixed
+
+- The panel icon no longer stays orange for as long as a built update waits for a quiet moment to
+  restart. It goes back to showing the model, and the tooltip and popup say what the update waits for.
+
 ## 2026-12-22
 
 ### Added

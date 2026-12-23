@@ -256,16 +256,52 @@ case "$REF" in v[0-9]*) REF=main ;; esac
 
 # ---- the update -----------------------------------------------------------
 
-# What the panel widget shows (its frame turns orange while state is applying or waiting with
-# the run alive, or needs-permission): state current, applying, waiting, needs-permission,
+# What the panel widget shows (its frame turns orange while state is applying with the run
+# alive, or needs-permission): state current, applying, waiting, needs-permission,
 # failed or skipped; the commit being installed; the one installed before; why, if it did
-# not go through; and the pid of the run, which says whether it is still going.
-update_state() {   # update_state <state> [reason]
+# not go through; the pid of the run, which says whether it is still going; and, only while
+# llama-server compiles, the percentage of its build steps done.
+update_state() {   # update_state <state> [reason] [progress]
     local release=${RELEASE:-$(git -C "$DIR" rev-parse --short HEAD 2>/dev/null || echo)}
     mkdir -p "${UPDATE_STATE%/*}"
-    printf 'state=%s\nrelease=%s\nfrom=%s\nreason=%s\npid=%s\nat=%s\n' "$1" "$release" \
-        "$UPDATE_FROM" "${2:-}" "$$" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$UPDATE_STATE.tmp"
+    printf 'state=%s\nrelease=%s\nfrom=%s\nreason=%s\npid=%s\nat=%s\nprogress=%s\n' "$1" "$release" \
+        "$UPDATE_FROM" "${2:-}" "$$" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${3:-}" >"$UPDATE_STATE.tmp"
     mv -f "$UPDATE_STATE.tmp" "$UPDATE_STATE"
+}
+
+# Passes ninja's output on and keeps the update state at the share of its steps done. The
+# shader generator is a ninja of its own inside the build, with a few steps: only the longest
+# count seen is the build's. On a terminal the steps stay on one line, as ninja has them.
+build_progress() {
+    local line percent last=-1 total=0 open=0 width=80
+    if [ -t 1 ]; then
+        width=$(tput cols 2>/dev/null || echo 80)
+    fi
+    while IFS= read -r line || [ -n "$line" ]; do
+        if [[ "$line" =~ ^\[([0-9]+)/([0-9]+)\]\  ]]; then
+            if [[ "$line" != *'Re-checking globbed'* ]] && (( BASH_REMATCH[2] >= total && BASH_REMATCH[2] > 0 )); then
+                total=${BASH_REMATCH[2]}
+                percent=$(( 100 * BASH_REMATCH[1] / total ))
+                if [ "$percent" != "$last" ]; then
+                    last=$percent
+                    update_state applying '' "$percent"
+                fi
+            fi
+            if [ -t 1 ]; then
+                printf '\r\033[K%s' "${line:0:width-1}"
+                open=1
+                continue
+            fi
+        fi
+        if [ "$open" = 1 ]; then
+            printf '\n'
+            open=0
+        fi
+        printf '%s\n' "$line"
+    done
+    if [ "$open" = 1 ]; then
+        printf '\n'
+    fi
 }
 
 # Once the machine starts to change, a run that fails says so, and the widget shows it red.
@@ -1196,7 +1232,8 @@ if [ "$DO_BUILD" = 1 ]; then
     fi
     cmake -S "$SRC" -B "$BUILT" "${cmake_args[@]}"
     printf '%s\n' "$recipe" >"$BUILT/.a3i-recipe"
-    cmake --build "$BUILT" --target llama-server
+    NINJA_STATUS='[%f/%t] ' cmake --build "$BUILT" --target llama-server 2>&1 | build_progress
+    update_state applying
     # The router starts a llama-server from lab/llama-paced/bin for each model it loads, so new
     # binaries there would meet the old router. An update puts them there when it restarts.
     if [ "$AUTO" = 1 ]; then

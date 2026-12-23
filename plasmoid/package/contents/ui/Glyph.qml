@@ -16,8 +16,13 @@ import org.kde.kirigami as Kirigami
 // the newest breathing brighter and larger — three together when the slot
 // decodes speculatively. The shimmer does not depend on how full the map is:
 // the icon is busy whenever the engine is. Motion is stepped, ten frames a
-// second, with fades between frames, and only while a model loads, reads a
-// prompt or writes; with animations off each state is one still frame.
+// second, with fades between frames, and only while something happens; with
+// animations off each state is one still frame.
+// a3i itself has two motions of its own, in rings about the grid's centre
+// rather than along it: starting, rings open outward in the text colour;
+// updating, rings close inward in orange. While an update compiles the grid
+// is its progress bar instead: orange cells fill it from the lower left, and
+// the one being built pulses.
 // The icon's grid is 6×6 when it is large enough and 4×4 when it is not.
 // With `field` set the item is instead a map: the same drawing over the whole
 // of a wide surface (the popup's map of the engine's work), with as many
@@ -28,7 +33,7 @@ import org.kde.kirigami as Kirigami
 // The frame's wall follows the panel's other icons: Breeze draws its own at
 // one pixel thick at 22 px, so the wall is √(short side)/3.4, never more than
 // two pixels whatever the surface. The frame turns red for an error and
-// orange for an update under way or waiting for a password, and carries two
+// orange for an update under way or needing a password, and carries three
 // turn animations in the theme's accent colour: while a model loads a comet
 // of light circles the frame, when a request arrives the whole frame pulses
 // once (the reading that follows may be mostly cache), and when a turn
@@ -59,6 +64,8 @@ Item {
     property int ctxCap: 0
     // The slot is decoding with draft proposals, so a verified group is three tokens.
     property bool speculative: false
+    // Percent of an update's build done, drawn in the updating phase; -1 when it is not compiling.
+    property int buildProgress: -1
 
     implicitWidth: size
     implicitHeight: size
@@ -66,7 +73,7 @@ Item {
 
     readonly property bool motion: Kirigami.Units.longDuration > 0
     readonly property bool animated: visible && motion
-        && ["loading", "reading", "writing"].indexOf(phase) !== -1
+        && ["starting", "updating", "loading", "reading", "writing"].indexOf(phase) !== -1
     // With animations off each moving phase shows one still frame.
     readonly property int shownFrame: motion ? frame : (phase === "loading" ? Math.ceil(n * n / 2) : 0)
 
@@ -95,7 +102,7 @@ Item {
 
     // Per cell from the bottom left, upward, for the frame shown: `state`
     // picks the colour (0 unlit, 1 resident, 2 held by the prompt cache,
-    // 3 the token just written) and `shine` the opacity. The map is the
+    // 3 the token just written, 4 an update) and `shine` the opacity. The map is the
     // context; the shimmer is the engine: while reading, a band of light
     // crosses the whole grid one cell a frame along its diagonals; while
     // writing, the filled cells shimmer as one moving field that peaks on the
@@ -109,6 +116,33 @@ Item {
         var f = shownFrame;
         var pulse = 0;
         switch (phase) {
+        case "starting":
+        case "updating": {
+            if (phase === "updating" && buildProgress >= 0) {
+                var built = Math.min(total - 1, Math.floor(total * buildProgress / 100));
+                for (var b = 0; b <= built; b++) {
+                    state[b] = 4;
+                    shine[b] = 1;
+                }
+                shine[built] = 0.25 + 0.75 * Math.abs(f % 10 - 5) / 5;
+                break;
+            }
+            // Ring 0 is the centre. The ring at the head is full, the one it left
+            // half, and two dark steps part one sweep from the next.
+            var outward = phase === "starting";
+            var rings = Math.ceil(Math.max(cols, rows) / 2);
+            var head = Math.floor(f / (wide ? 1 : 3)) % (rings + 2);
+            for (var c = 0; c < total; c++) {
+                var ring = Math.floor(Math.max(Math.abs(2 * (c % cols) - cols + 1),
+                    Math.abs(2 * Math.floor(c / cols) - rows + 1)) / 2);
+                var behind = head - (outward ? ring : rings - 1 - ring);
+                if (behind === 0 || behind === 1) {
+                    state[c] = outward ? 1 : 4;
+                    shine[c] = behind === 0 ? 1 : 0.5;
+                }
+            }
+            break;
+        }
         case "loading": {
             var lit = f % (total + 1);
             for (var k = 0; k < total; k++) {
@@ -361,6 +395,7 @@ Item {
             height: glyph.cellH
             color: glyph.map.state[k] === 3 ? Kirigami.Theme.positiveTextColor
                 : glyph.map.state[k] === 2 ? Kirigami.Theme.highlightColor
+                : glyph.map.state[k] === 4 ? Kirigami.Theme.neutralTextColor
                 : Kirigami.Theme.textColor
             opacity: glyph.map.shine[k]
             scale: glyph.map.state[k] === 3

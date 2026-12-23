@@ -45,9 +45,14 @@ The prototypes behind this design and the concepts they compare are in `concepts
 | Ready | the model's context: bottom row resident, the rest the map — accent for tokens the last request took from the cache, text colour for the ones read or written |
 | Reading the prompt | the map under a band of light crossing the grid one diagonal a frame; the frame pulses once as the request arrives |
 | Writing | the filled cells shimmer as one moving field, brightest toward the newest token, which pulses in the theme's positive colour — brighter and a size larger, three together when the slot decodes speculatively (`A3I_MTP`); when the turn completes the frame redraws itself around in the accent colour and fades (see `concepts/` F1–F5) |
+| a3i starting | rings opening outward from the centre, in the text colour |
 | Stopped, or not reachable | empty, dimmed |
 | Error (a unit failed, the kernel argument is missing, a load failed, an update failed) | empty, red frame |
-| Updating, or an update waits for your password | as the state underneath, orange frame, not dimmed |
+| Updating: compiling llama-server | orange cells filling the grid from the lower left, in step with the build, the one being built pulsing; orange frame |
+| Updating: anything else, such as restarting the services | orange rings closing on the centre, orange frame |
+| Updating beside a model at work | the model's own animation in the orange frame; the headline has the build's percentage |
+| An update is built and waits for a quiet moment to restart | as the state underneath; the tooltip and the popup say so |
+| An update needs your password | as the state underneath, orange frame, not dimmed |
 
 The map reads `/slots` (`n_ctx`, `n_prompt_tokens`, `n_prompt_tokens_cache`, `speculative`),
 which the widget already polls; nothing new is asked of the governor.
@@ -85,9 +90,11 @@ server; all actions still address the configured governor.
   switch and the size run `~/a3i/systemd/a3i-slot-cache`, which takes effect at once, without a
   restart, and holds across restarts. Hidden with a governor that has no slot cache.
 - Update: a switch, "Update a3i automatically", which enables or disables `a3i-update.timer` at
-  once, and Check for updates. While an update is built or waits to restart, the headline says
-  so. One that needs your password (new packages, the kernel argument) or failed shows a line
-  with why, and Apply update, which runs `~/a3i/install.sh` in Konsole, where sudo can ask.
+  once, and Check for updates. While an update is building or restarting a3i, the headline says
+  so, with the percentage of the build done. One that is built and waits to restart shows a line here; ejecting the model lets it finish
+  within half a minute. One that needs your password (new packages, the kernel argument) or failed
+  shows a line with why, and Apply update, which runs `~/a3i/install.sh` in Konsole, where sudo can
+  ask.
 - Footer: the state of `a3i-llama` and `a3i-governor`, Restart, and Stop or Start. Stop gives the
   model's memory back.
 - Right-click: Eject, Chat, Open Wingsuit (if installed), Open dashboard, Benchmark, Copy API URL, Restart, Stop or Start, Show log, Update
@@ -113,9 +120,9 @@ Every `--pollSeconds` (2 s) it asks the governor (`http://127.0.0.1:8088`, setta
 | `GET /models` | The router's models and their status |
 | `GET /slots?model=…&autoload=false` | The loaded model's slot: reading or writing, token counts. Sent only for a loaded model; without `autoload=false` the router would load it |
 
-`systemctl --user show` on both units and `a3i-update.timer` every 10 s, and when the popup
-opens, with `~/.local/state/a3i/update`, which `install.sh` writes (`state`, `release`, `from`,
-`reason`, `pid`); `df` on the slot cache's directory then too, while the popup is open. Load and
+`systemctl --user show` on both units and `a3i-update.timer` every 10 s (2 s while a3i starts or
+updates), when the governor or the router does not answer, and when the popup opens, with `~/.local/state/a3i/update`, which `install.sh` writes (`state`, `release`, `from`,
+`reason`, `pid`, `progress`); `df` on the slot cache's directory then too, while the popup is open. Load and
 eject are `POST /models/load` and `/models/unload`; deleting saved conversations is
 `DELETE /a3i/slots`.
 
