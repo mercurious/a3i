@@ -10,7 +10,16 @@ import org.kde.kirigami as Kirigami
 // fill the map upward from it — cells the prompt cache already holds in the
 // accent colour, tokens that must be read in the text colour. So at rest the
 // icon shows how much context the next request rides on and how much of it
-// is already cached. While the engine works the whole grid shimmers: reading
+// is already cached. Behind the map, the cells the context has not reached
+// stand as a speedometer: an ember field whose height follows the engine's
+// speed (`speed`, 0..1, the average of the recent turns divided by the
+// fastest rate benched on this machine, skewed so slow still shows a
+// crest), the context and cache tiles in front. At a glance: the field to
+// the top row is fast, half way is the usual, one row peeking above the
+// map is slow, hidden behind it is very slow. The map's height is the same
+// across turns, so what moves is the field's edge: it rides the live rate
+// while a turn runs and settles to the recent average after it ends.
+// While the engine works the whole grid shimmers: reading
 // a prompt sends a band of light across it diagonally, writing sets the
 // filled map shimmering as one moving field, newest tokens brightest, with
 // the newest breathing brighter and larger — three together when the slot
@@ -67,6 +76,13 @@ Item {
     property int ctxCap: 0
     // The slot is decoding with draft proposals, so a verified group is three tokens.
     property bool speculative: false
+    // The engine's speed as a share of the fastest rate benched on this machine,
+    // skewed upward so slow still shows some crest; 0..1. The height of the
+    // ember field behind the context map.
+    property real speed: 0
+    // Which world the icon is drawn in: the field is bright in a dark theme and
+    // a deep amber in a light one, so it never competes with the frame.
+    readonly property bool onDark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
     // Percent of an update's build done, drawn in the updating phase; -1 when it is not compiling.
     property int buildProgress: -1
 
@@ -104,8 +120,9 @@ Item {
         (areaH - (rows * cellH + (rows - 1) * gap)) / 2)
 
     // Per cell from the bottom left, upward, for the frame shown: `state`
-    // picks the colour (0 unlit, 1 resident, 2 held by the prompt cache,
-    // 3 the token just written, 4 an update) and `shine` the opacity. The map is the
+    // picks the colour (0 unlit, 1 resident, 2 held by the prompt cache, 3 the
+    // token just written, 4 an update, 5 a cell of the speed field behind the
+    // map) and `shine` the opacity. The map is the
     // context; the shimmer is the engine: while reading, a band of light
     // crosses the whole grid one cell a frame along its diagonals; while
     // writing, the filled cells shimmer as one moving field that peaks on the
@@ -171,15 +188,42 @@ Item {
                 state[k2] = k2 < accent ? 2 : 1;
                 shine[k2] = 1;
             }
+            // The field behind the map: the cells the context has not reached,
+            // warm to speed's height — the crest row brightest, the body below
+            // held so the warm reads as the ground, not as more tiles. The ebb
+            // is `speed` itself: it rides the live rate while a turn is written
+            // and settles to the recent average after it, and the cell fades
+            // between the icon's ten-frames-a-second steps carry the movement.
+            if (speed > 0) {
+                var edge = Math.max(0, Math.min(rows, speed * rows));
+                for (var f2 = 0; f2 < total; f2++) {
+                    if (state[f2] !== 0) {
+                        continue;
+                    }
+                    var fy = Math.floor(f2 / cols);
+                    if (fy >= edge) {
+                        continue;
+                    }
+                    state[f2] = 5;
+                    shine[f2] = edge - fy <= 1.001 ? 0.9 : 0.4;
+                }
+            }
             if (animated && phase !== "ready") {
                 for (var m = 0; m < total; m++) {
                     var x = m % cols;
                     var y = Math.floor(m / cols);
                     if (phase === "reading") {
+                        // The sweep crosses the field too, but brightens it instead of
+                        // overwriting it: the meter keeps its level while the reading
+                        // band passes through.
                         var near = Math.abs(x + y - frame % (cols + rows));
-                        shine[m] = near < 2 ? (state[m] === 0 ? 0.45 : 1)
-                            : state[m] === 0 ? 0.15 : state[m] === 2 ? 0.55 : 0.7;
-                    } else if (state[m] !== 0) {
+                        if (state[m] === 5) {
+                            shine[m] = near < 2 ? 0.95 : 0.5;
+                        } else {
+                            shine[m] = near < 2 ? (state[m] === 0 ? 0.45 : 1)
+                                : state[m] === 0 ? 0.15 : state[m] === 2 ? 0.55 : 0.7;
+                        }
+                    } else if (state[m] === 1 || state[m] === 2) {
                         // A wave over the filled map: the phase differs by cell, so the
                         // lit cells shimmer as one moving field rather than at random,
                         // which the fades between frames would wash out.
@@ -404,6 +448,12 @@ Item {
             color: glyph.map.state[k] === 3 ? Kirigami.Theme.positiveTextColor
                 : glyph.map.state[k] === 2 ? Kirigami.Theme.highlightColor
                 : glyph.map.state[k] === 4 ? Kirigami.Theme.neutralTextColor
+                // The speed field: a warm of its own, distinct from the update
+                // states' neutral orange — deep amber in a light theme. The
+                // theme's own background says which world the icon is drawn in.
+                : glyph.map.state[k] === 5
+                ? Qt.hsva(0.07, 0.75,
+                    glyph.onDark ? 0.91 : 0.62, 1)
                 : Kirigami.Theme.textColor
             opacity: glyph.map.shine[k]
             scale: glyph.map.state[k] === 3

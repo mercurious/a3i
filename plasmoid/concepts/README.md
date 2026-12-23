@@ -117,3 +117,14 @@ orange from the lower left), and W2 means an icon that is never quite still whil
 `snap-speed2.png` is the five cards at a rest moment and `speed2-panel.png` the four verdicts at 22 px
 (`google-chrome --headless=new --screenshot=snap-speed2.png --window-size=1044,1560
 "file://…/speed2.html?t=27.5"`, `…--window-size=1400,740 "file://…/snap-speed2-panel.html"`).
+
+**Chosen on 12-23: W1 with a warm of its own.** The owner picked the plain ebb and a distinct ember
+rather than Breeze's neutral orange, so the update states keep theirs. Ported to `Glyph.qml` as cell
+state 5 in `Qt.hsva(0.07, 0.75, …)`, bright amber on a dark theme and deep amber on a light one.
+Porting moved the curve: the benchmarks kept on this machine span an order of magnitude (Gemma 316,
+Inkling 106, Qwen4 27 tok/s written), so a `share^0.6` scale leaves the model in daily use behind the
+map at its own usual, where the glance reads as "very slow" whatever happens. The shipped scale lifts
+the share with `share^0.45`, which puts Qwen4's usual at the map's top edge, its turns with
+proposals a row above, a turn while another job has the GPU behind the map, and the model that owns
+the ceiling at the top row (`main.qml`'s `speed`). The ebb needs no wave of its own in QML: the cells
+fade between the ten-frames-a-second steps, and `speed` itself rides the live rate during a write.

@@ -59,9 +59,14 @@ a real update. 167 facts from before the new worker are unreviewed.
   model. Driven offscreen with a fake governor.
 - **Widget frame (12-23):** reading = two accent arcs running
   down (concept F4), writing = green, breathing, completed turn = green trace.
-- **Widget speed concepts (12-23):** five channels for a glance at relative speed (fast / average /
-  slow against the model's own benchmark), on branch `widget-speed-concepts`, concepts only —
-  `plasmoid/concepts/speed.html`, sheet in `snap-speed.png`. The owner chooses before any port.
+- **Widget speedometer (12-23):** released on the owner's choice (round 2, W1 Ebb, ember hue): the
+  empty cells behind the icon's map fill amber to a height proportional to the answer rate, against
+  the best benchmark kept here (`share^0.45`; the 0.6 of the concepts sheet read too low — see
+  `plasmoid/concepts/README.md`). The average rides `/a3i/requests` (last 12 answers of the loaded
+  model), a saved benchmark stands in after a load, and the live rate rides the edge while writing.
+  `Glyph.qml` state 5, `main.qml`'s `speed`/`speedTop`/`acceptRequests`. On this Mac's panel since
+  12-23 (package upgraded, plasmashell restarted); no hardware gate run — the glance is the owner's
+  to judge. Round 1 concepts (`speed.html`, S1–S5) stayed concepts.
 
 - **Release = `main`** (no tags since `v2026.12.21`; older tags are historical). Newest CHANGELOG entry
   2026-12-23. Installations follow origin's `main` through `a3i-update.timer`.
