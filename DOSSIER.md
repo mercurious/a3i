@@ -13381,6 +13381,31 @@ cases from two projects or his explicit word, not already covered, one sentence 
 against §4.193's run without. It fails if the kept list grows without gaining a line the owner accepts,
 or if words of the assistant turn up as his.
 
+### 16.23 MiLE-M2: the assistant's side of the conversation
+
+12-23, Qwen4-35B-A3B, `low`, temperature 0, one run an arm, the 20 transcripts of §4.193 (66 messages of the
+owner's), on battery (80% to 16% over both arms), desktop in use. Before each message the model sees
+the assistant's last one, cut to 1,200 characters. omp saves a session in several transcripts, so 20 of the
+66 messages open one; carrying the assistant's last message over from the one before leaves 13 without.
+
+| | Statements kept | Only the assistant had said it | Time |
+|---|---:|---|---:|
+| Without the assistant (§4.193) | 23 | – | – |
+| With it, told to list nothing only the assistant said | 52, one request of 21 unusable | about half, over seven transcripts | 1,170 s |
+| With it, each item quoting the user, looked up in code | 32 | none whole; two more dropped by the check | 1,360 s |
+
+Told not to, the model filed commit hashes, token counts and CI results of the assistant's as the owner's:
+§4.193's lesson again, a rule for the model does not hold and a check in code does. The quote also
+costs the model little, but does not check the sentence written from it: a file name the assistant had
+mentioned got into one.
+
+Gained: statements name their project ("Voxel GT", not "the game"), one judgment of a model and one launch.
+Also gained: about five passing remarks filed as lasting. Lost: the phone he tests on. No approval became
+a permission, and **no statement about how to work with the owner came out of either arm**, which was the
+model's reason for asking (§16.22). Whether the 32 are better than the 23 is the owner's to say.
+Built on branch `mile-m2`, not released. One request thought for its whole 3,072 tokens in both arms, over
+which 12 items to list; the worker's second try answered.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates

@@ -96,3 +96,4 @@ Append-only, oldest first. One line each: date — decision or rejected approach
 - 2026-12-23 — Background work on battery: a loaded model only, two minutes a spell, then it waits for power, with Run now; under 20% nothing until 25%, on mains too (owner). Decided in the governor for every background client; waiting jobs are copied, since omp may delete the transcript (§4.194).
 - 2026-12-23 — omp is kept at its newest version on every machine (this Mac, etk-cloud, sld-cloud), without asking (owner, session 12-23).
 - 2026-12-23 — Qwen4 may suggest lines for the owner's page of working rules, never add one: asked, it turned one approved push into a standing permission (§16.22).
+- 2026-12-23 — A memory must quote the user's own words, looked up in code: shown the assistant's messages and told to list nothing from them, Qwen4 filed about 30 of them as the owner's (§16.23). On branch `mile-m2`; release waits for the owner.

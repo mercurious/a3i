@@ -18,13 +18,13 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
    or push it until he says "live". Then: land it on dotfiles `main`, push (`061ef4b`, the installer fix,
    goes with it), pull and run `install.sh` on `etk-cloud` and `sld-cloud`. `~/AGENTS.md` and
    `~/.omp/agent/AGENTS.md` link to the checkout `~/dotfiles`: an edit there is live at once.
-2. **Experiment MiLE-M2: the other half of the conversation.** He called the direction clear; confirm the
-   go before the run (20 to 40 Qwen4 requests, about 15 minutes an arm). Change one thing in `memory/worker.py`:
-   before each message of the owner's, give the assistant's last message, shortened and marked as not his.
-   Same 20 transcripts, temperature 0. Private inputs in `~/.local/share/a3i/mile-m1/`: `transcripts.json`
-   (ids; the rows are in `~/.local/share/a3i/pre-cleanup-20261223/<bank>.db`), `kept-without-assistant.json` (the
-   23 statements to compare with), `interview.md`. Show him before and after. It fails if the list grows
-   without a line he accepts, or if the assistant's words turn up as his.
+2. **MiLE-M2 is run (§16.23); the owner's verdict on the list decides.** Qwen4 now sees the assistant's last
+   message, and every memory must quote words he typed. 23 statements became 32: clearer subjects, some
+   passing remarks. Yes: land branch `mile-m2` (checkout `~/checkouts/mile-m2`) on `main`; the live worker restarts
+   itself when `memory/worker.py` changes. No: drop it, keep the quote rule. Private answers:
+   `~/.local/share/a3i/mile-m1/m2-quotes.json` (`m2.json` is the arm without quotes), script `m2.py`.
+   It found no lessons about working with him. Those need several sessions side by side, not one chunk:
+   the likely next experiment, suggestions only. An arm takes 20 minutes and about 30% of the battery.
 3. **After that, one at a time:** a date and project in what the model sees; whether a memory was ever
    recalled, fed back to it; suggested lines for his page, which he approves one by one. Never let the
    model add a rule itself: it turned one approved push into a standing permission.
