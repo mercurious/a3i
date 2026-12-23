@@ -31,14 +31,12 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
    in `plasmoid/concepts/` are the model. He rates the D12 Qwen's animation work highly: a small,
    well-scoped visual task is worth delegating to it.
 
-Still unseen in real use: unplugging during a memory job, a suspend during one, the build-progress fill on
-a real update. 167 facts from before the new worker are unreviewed.
+Still unseen in real use: a real update's build-progress fill.
 
 ## State
 
 - **Login (12-23):** systemd dropped the governor start job to break a cycle with the memory worker.
-  `fix-governor-login` orders the worker after the graphical session too. Local user drop-in on the Max
-  until release; next cold login not yet observed.
+  The worker now starts after the graphical session and governor. Owner will test the release on cold boot.
 
 - **Memory for omp (§4.190–4.194):** `memory/worker.py`, no code inside omp, opt-in by
   `memory/README.md` "Set up"; installed on the Max 12-23 (`mnemopi.llmMode: none`, unit linked from the
