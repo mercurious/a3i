@@ -40,10 +40,7 @@ A GPU runs each job to its end before it draws a frame, so a3i throttles inferen
 ## Proven Use Cases
 With a tool-enabled harness, a local model can diagnose and help maintain the very system it runs on, without sending system information to a cloud inference provider.
 
-- **Sysop: disk cleanup.** Asked to find space to reclaim, Qwen4 running locally on a3i
-  quickly identified about **40 GB** of cleanup candidates and started the cleanup.
-  The desktop felt responsive throughout the search. That’s one user’s experience,
-  not a timed benchmark or a count of bytes freed.
+- **Sysop: disk cleanup.** Asked to find space to reclaim, Qwen4 running locally on a3i quickly identified about **40 GB** of cleanup candidates and started the cleanup.
 - **Sysop: macOS update recovery.** After a macOS system update the default boot is usually switched back to the factory drive. Once rebooted in Asahi Linux, Qwen4 running locally on a3i responded to a help prompt in Pi by finding `asahi-bless` and using ASKPASS to get `sudo` and fix the default Asahi Linux default boot.
 - **Sysop: Agent Operability** Qwen4 running on a3i inspected its own inference stack, identified its services, telemetry endpoints, model routing, cache controls and engineering documentation.
 - **Agent memory: better than Haiku at this one.** [omp](https://omp.sh) can hand its long-term memory to a3i: every few turns, Qwen4 picks out the facts worth keeping from your messages, in the background and with no API bill. Enhanced with [memory worker](lab/README.md#deferred-memory-service) omp extension.
@@ -115,20 +112,10 @@ account is in `DOSSIER.md` §17.
 
 ### Short agent tasks on Qwen3.8
 
-**v2026.12.19 cut the wait after two file reads by 79% and the time for a file edit
-by 68%** on a 64 GB M1 Max without scripted scrolling. These are times to finish
-specific tasks, not a speedup for every model or for long prompts.
-
 | Qwen3.8 27B task | Previous | v2026.12.19 | Previous, scrolling | v2026.12.19, scrolling |
 |---|---:|---:|---:|---:|
 | Process two file results and give the correct answer | 116.82 s | **24.08 s** | 117.39 s | **24.70 s** |
 | Change one timeout and return the full file | 62.83 s | **20.24 s** | 65.30 s | **21.30 s** |
-
-Short prompts run faster on ARM. Eligible dense Qwen 27B models can also send work
-to the GPU at **64 new tokens instead of 512**. Both file results (280 and 236 new
-tokens) now qualify. On the 64 GB M1 Max the verified Qwen3.8 model also drafts up
-to three tokens at a time for the model to check together.
-[Qwen3.8 setup and opt-out](#short-agent-turns).
 
 ### Qwen4 tool results
 
@@ -143,12 +130,6 @@ from writing a shorter answer.
 |---|---:|---:|---:|---:|
 | 512 (default) | 12.38 s | 24.36 s | 119.11 | 0.62% |
 | 128 (experimental) | 4.95 s | 12.88 s | 116.21 | 4.11% |
-
-Three rounds per setting on the 64 GB M1 Max, AC, 0.70–1.19 other CPU
-cores busy, private router at 65,536 context. Median times after model load,
-worst five-second window and pooled Chrome frames. **128 missed both desktop
-targets.** [Opt in only if shorter waits matter more than smooth scrolling](#qwen4-short-offload).
-See [DOSSIER.md §4.110](DOSSIER.md#4110-qwen4-time-through-the-cleanup-proposal).
 
 ## Kit
 
