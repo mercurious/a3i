@@ -66,7 +66,9 @@ a real update. 167 facts from before the new worker are unreviewed.
   model), a saved benchmark stands in after a load, and the live rate rides the edge while writing.
   `Glyph.qml` state 5, `main.qml`'s `speed`/`speedTop`/`acceptRequests`. On this Mac's panel since
   12-23 (package upgraded, plasmashell restarted); no hardware gate run — the glance is the owner's
-  to judge. Round 1 concepts (`speed.html`, S1–S5) stayed concepts.
+  to judge. Round 1 concepts (`speed.html`, S1–S5) stayed concepts. Merged into `main` 12-23 on the
+  owner's word; **the push is what ships it to the other installations, and is not done yet** —
+  until it is, this checkout's auto-update stays paused on the unpushed commits.
 
 - **Release = `main`** (no tags since `v2026.12.21`; older tags are historical). Newest CHANGELOG entry
   2026-12-23. Installations follow origin's `main` through `a3i-update.timer`.
