@@ -16,7 +16,9 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
   dotfiles or global memory settings. Updated governor at the normal release path; updated Plasma
   widget includes `model-scroll`. Backup under `~/.local/share/a3i/pre-memory-20261222-175606/`.
   A rebuild from older main can replace governor and widget. Missing `background_supported`
-  stops worker inference, not retention. Full lab proof used private Gemma; no live fact injected.
+  stops worker inference, not retention. First live Qwen4 job passed 12-22: quit in about 1 s, Muse kept
+  until 5 min idle, fact recalled. Extraction prompt then fixed for "remember that…" duplicates and
+  reinstalled. Merging `muse-stage` into `main` is the release and waits for the owner's word.
 
 - **Muse Glimmer 1.5 30B (12-22):** image check passed (§4.188); live challenge interrupted (§4.189).
   `harnesses/omp/observe.yml` still opts out of extraction entirely for controlled observations.

@@ -1139,13 +1139,13 @@ memory role, install as the desktop user:
 
 ```sh
 dir=$HOME/.local/share/a3i/memory
-mkdir -p -m 700 \"$dir\" ~/.config/systemd/user ~/.omp/agent/extensions
-install -m 600 lab/deferred/{package*.json,extension.js,scheduler.js,worker.js} \"$dir/\"
-npm ci --ignore-scripts --no-audit --no-fund --prefix \"$dir\"
+mkdir -p -m 700 "$dir" ~/.config/systemd/user ~/.omp/agent/extensions
+install -m 600 lab/deferred/{package*.json,extension.js,scheduler.js,worker.js} "$dir/"
+npm ci --ignore-scripts --no-audit --no-fund --prefix "$dir"
 install -m 600 systemd/a3i-memory.service ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now a3i-memory.service
-ln -s \"$dir/extension.js\" ~/.omp/agent/extensions/a3i-memory.js
+ln -s "$dir/extension.js" ~/.omp/agent/extensions/a3i-memory.js
 ```
 
 The extension hooks redacted transcript writes, not explicit memory commands. Keep

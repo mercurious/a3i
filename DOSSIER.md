@@ -10345,6 +10345,19 @@ router before slot handling and loses admission if foreground activity
 occurred during the check. Already admitted inference is not preempted.
 Older omp processes and clients bypassing this path are not reclassified.
 
+First live job, same day, on the installed setup: one user sentence saved
+on `/quit` at 18:43:23, omp gone about 1 s later. The job waited while
+Muse Glimmer 1.5 answered. Muse's last request ended at 18:51:46; its slot
+was saved and Qwen4 took its place at 18:56:55 (5 min 9 s), loaded in
+about 24 s and stored the facts at 18:57:43. Recall returned the fact first.
+
+It was stored twice: "remember that…" was also filed as an instruction, and
+native storage writes each instruction as a fact too. The worker's prompt now
+gives each item one category and keeps instructions to standing rules. Five
+synthetic inputs through the live Qwen4 (that sentence, a commit rule, a port
+with a rule, a preference, an acknowledgment) came back in the right category
+once each, the last empty; one run each, read by hand.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research

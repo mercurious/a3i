@@ -43,7 +43,7 @@ async function extract(input) {
       model, temperature: 0, max_tokens: 2048, reasoning_effort: model.startsWith('gemma-4-') ? 'none' : 'low',
       response_format: { type: 'json_schema', json_schema: { name: 'memory', strict: true, schema } },
       messages: [
-        { role: 'system', content: 'Extract only persistent facts, preferences, instructions and dated events (timelines) explicitly stated by the user. Preserve exact names, ports, paths and language. Each item is one self-contained statement. Do not repeat items. Ignore greetings, acknowledgments, transient plans and examples. Use empty arrays for all categories with no qualifying information.' },
+        { role: 'system', content: 'Extract only persistent facts, preferences, instructions and dated events (timelines) explicitly stated by the user. Preserve exact names, ports, paths and language. Each item is one self-contained statement. Put each item in exactly one category and never restate it in another. Instructions are only standing rules for how the assistant should behave or work. A request to remember something is not itself an instruction: store what is to be remembered, without "remember that", in the category that fits it. Ignore greetings, acknowledgments, transient plans and examples. Use empty arrays for all categories with no qualifying information.' },
         { role: 'user', content: input },
       ],
     }),

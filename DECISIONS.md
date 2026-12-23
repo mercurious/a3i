@@ -85,4 +85,5 @@ Append-only, oldest first. One line each: date — decision or rejected approach
 - 2026-12-22 — An omp extension can defer a redacted retention write and recover native facts after exit without patching omp (§4.190). Not a production queue: delaying transcript visibility and treating a drained promise as success are not acceptable defaults.
 - 2026-12-22 — Store pending extraction on the native transcript, stage validated answers and commit facts with a counted receipt (§4.191). Recovery can replay a staged answer without another inference. Deleting the source deletes its pending work.
 - 2026-12-22 — One user worker drains project banks. Admit explicit background completions before slot changes, never infer intent from prompts. Five minutes of foreground inactivity to replace another model, independent of desktop idle (§4.192).
+- 2026-12-22 — Memory extraction: one category per item; instructions are standing rules only. "Remember that…" had stored one fact twice (§4.192).
 - 2026-12-22 — Size the panel list to the scroll view's available width so a scrollbar leaves room for Load and Eject; keep six visible rows.
