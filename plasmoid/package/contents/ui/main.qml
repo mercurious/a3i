@@ -232,6 +232,14 @@ PlasmoidItem {
         : lab.phase === "loading" ? i18n("Private lab · loading a model")
         : lab.phase === "reading" ? i18n("Private lab · reading the prompt")
         : i18n("Private lab · generating")
+    // Why background work waits for power, from the governor: mode mains, battery or low.
+    readonly property var power: root.pace && root.pace.power ? root.pace.power : ({})
+    readonly property string powerWhy: root.power.why === "saver" ? " · " + i18n("power saver is on")
+        : root.power.mode !== "low" ? ""
+        : " · " + (root.power.unplugged ? i18n("battery below 20%") : i18n("battery is charging"))
+    // Held jobs may use the battery when asked to, unless it is low.
+    readonly property bool canRunMemory: root.power.mode === "battery" && !root.power.run_now
+        && !!root.pace.memory_queue && root.pace.memory_queue.pending > 0 && root.pace.memory_queue.state === "held"
     readonly property string memoryLine: {
         var queue = root.pace && root.pace.memory_queue;
         if (!queue || !queue.pending) {
@@ -242,6 +250,8 @@ PlasmoidItem {
             return i18np("%1 memory job waiting", "%1 memory jobs waiting", queue.pending);
         case "running":
             return i18np("%1 memory job running", "%1 memory jobs pending · 1 running", queue.pending);
+        case "held":
+            return i18np("%1 memory job waiting for power", "%1 memory jobs waiting for power", queue.pending) + root.powerWhy;
         case "paused":
             return i18np("%1 memory job paused: omp has changed", "%1 memory jobs paused: omp has changed", queue.pending);
         default:
@@ -649,6 +659,14 @@ PlasmoidItem {
     function setSlotCache(gb) {
         root.cacheAsked = gb;
         cacheSource.connectSource(root.slotCacheCommand + " " + gb);
+    }
+
+    function runMemory() {
+        root.http("POST", "/a3i/memory/run", null, function (code, text) {
+            root.showMessage(code === 200 ? i18n("Memory jobs start within 15 seconds")
+                : code === 0 ? i18n("Governor not reachable") : i18n("Not now: HTTP %1", code), code !== 200);
+            root.poll();
+        }, "memory");
     }
 
     function clearSlotCache() {
@@ -1123,12 +1141,25 @@ PlasmoidItem {
                     font.pixelSize: 12
                     elide: Text.ElideRight
                 }
-                QQC2.Label {
+                RowLayout {
                     Layout.fillWidth: true
-                    visible: text.length > 0
-                    text: root.memoryLine
-                    font.pixelSize: 12
-                    wrapMode: Text.WordWrap
+                    visible: root.memoryLine.length > 0
+                    spacing: 8
+
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        text: root.memoryLine
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
+                    }
+                    QQC2.Button {
+                        visible: root.canRunMemory
+                        text: i18n("Run now")
+                        QQC2.ToolTip.text: i18n("Uses the battery: loads the memory model if needed, and may unload another")
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        onClicked: root.runMemory()
+                    }
                 }
                 QQC2.Label {
                     Layout.fillWidth: true

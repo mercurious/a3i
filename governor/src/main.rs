@@ -87,6 +87,8 @@ a3i-governor --ctl FILE [options]
   --slot-cache-gb N     GiB of saved slots kept in --slot-dir; 0: none are saved [0]
                         (POST /a3i/slots/limit {\"gb\": N} changes it while running)
   --no-texts            keep no prompt or answer for the dashboard (GET /a3i/live)
+  --power-supply-dir D  where background work reads mains and charge  [/sys/class/power_supply]
+  --power-profile-file F  the power profile in force                  [/etc/tuned/active_profile]
 ";
 
 /// `sizeof(vk_pace_control)` in ggml-vulkan-types.h. The governor writes the first three fields:
@@ -135,6 +137,8 @@ const WATCH_LINE_MAX: usize = 16 << 20;
 const SLOTS_PATH: &str = "/a3i/slots";
 const SLOTS_SAVE_PATH: &str = "/a3i/slots/save";
 const SLOTS_LIMIT_PATH: &str = "/a3i/slots/limit";
+/// `POST` lets the memory jobs held for power run now (`Power`).
+const MEMORY_RUN_PATH: &str = "/a3i/memory/run";
 /// The most `--slot-cache-gb` and the limit endpoint take.
 const SLOTS_MAX_GB: u64 = 9999;
 const SLOT_NOTICE: &[u8] = b"Private a3i conversation state, NOT downloadable model weights.
@@ -184,6 +188,8 @@ struct Config {
     slots: Option<(PathBuf, u64)>,
     /// The completion in flight is kept for `/a3i/live`; `--no-texts` turns it off.
     texts: bool,
+    power_supplies: PathBuf,
+    power_profile: PathBuf,
 }
 
 impl Config {
@@ -194,6 +200,8 @@ impl Config {
         let (mut budget_us, mut gap_us, mut idle_s, mut idle_budget_us) = (8000u32, 0u32, 10u32, 16000u32);
         let (mut slot_dir, mut slot_cache_gb) = (None, 0u32);
         let mut texts = true;
+        let mut power_supplies = PathBuf::from("/sys/class/power_supply");
+        let mut power_profile = PathBuf::from("/etc/tuned/active_profile");
 
         let mut args = std::env::args().skip(1);
         while let Some(arg) = args.next() {
@@ -210,6 +218,8 @@ impl Config {
                 "--slot-dir" => slot_dir = Some(PathBuf::from(value()?)),
                 "--slot-cache-gb" => slot_cache_gb = number(value()?)?,
                 "--no-texts" => texts = false,
+                "--power-supply-dir" => power_supplies = PathBuf::from(value()?),
+                "--power-profile-file" => power_profile = PathBuf::from(value()?),
                 _ => return Err(format!("unknown argument {arg}")),
             }
         }
@@ -242,6 +252,8 @@ impl Config {
             idle_budget_us,
             slots,
             texts,
+            power_supplies,
+            power_profile,
         })
     }
 }
@@ -322,6 +334,7 @@ struct Governor {
     idle_watching: AtomicBool,
     slots: Option<SlotCache>,
     admission: Mutex<Admission>,
+    power: Mutex<Power>,
     /// A std mutex: held for a push or a copy, never across an await, and taken where an answer's
     /// body is dropped, which is not async.
     requests: Mutex<Requests>,
@@ -748,32 +761,170 @@ impl Admission {
     }
 }
 
+/// What the machine runs on, for background work: foreground requests never ask. On mains it
+/// works as it likes; on battery it may use a model that is there already, for `POWER_ALLOWANCE`
+/// a spell, and loads none; with little charge it waits, on mains too, since a weak charger loses
+/// to a working GPU. Read from sysfs when somebody asks: no daemon, and nothing polled for it.
+#[derive(Default)]
+struct Power {
+    unplugged: bool,
+    /// Mains has been there since, not yet long enough to count.
+    plugged_at: Option<Instant>,
+    low: bool,
+    /// Model time background work has had since the machine last stood on mains.
+    spent: Duration,
+    /// The user asked for the held jobs to run.
+    run_now: Option<Instant>,
+    mode: PowerMode,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+enum PowerMode {
+    #[default]
+    Mains,
+    Battery,
+    Low,
+}
+
+const POWER_ALLOWANCE: Duration = Duration::from_secs(120);
+/// Mains counts after this long without a break, so a loose plug starts nothing.
+const POWER_SETTLE: Duration = Duration::from_secs(120);
+/// Percent of charge below which background work stops, and from which it goes on.
+const POWER_LOW: u8 = 20;
+const POWER_OK: u8 = 25;
+const RUN_NOW_LASTS: Duration = Duration::from_secs(1800);
+
+#[derive(Debug, PartialEq)]
+struct Supplies {
+    mains: bool,
+    /// The machine has a battery of its own; its charge is `None` when it cannot be read.
+    battery: bool,
+    charge: Option<u8>,
+    saver: bool,
+}
+
+impl Supplies {
+    fn read(cfg: &Config) -> Self {
+        let (mut mains, mut battery, mut discharging, mut charge) = (None, false, false, None);
+        for supply in std::fs::read_dir(&cfg.power_supplies).into_iter().flatten().flatten() {
+            let get = |name| std::fs::read_to_string(supply.path().join(name)).map(|s| s.trim().to_string()).unwrap_or_default();
+            match get("type").as_str() {
+                "Mains" => mains = Some(mains == Some(true) || get("online") == "1"),
+                // A mouse has a battery too.
+                "Battery" if get("scope") != "Device" => {
+                    battery = true;
+                    discharging = get("status") == "Discharging";
+                    charge = get("capacity").parse().ok();
+                }
+                _ => {}
+            }
+        }
+        let saver = std::fs::read_to_string(&cfg.power_profile).is_ok_and(|s| s.trim() == "powersave");
+        Self { mains: mains.unwrap_or(!discharging), battery, charge, saver }
+    }
+}
+
+impl Power {
+    /// The mode for a reading, and why it isn't mains.
+    fn update(&mut self, now: &Supplies, at: Instant) -> (PowerMode, Option<&'static str>) {
+        let (mode, why) = if !now.battery {
+            (PowerMode::Mains, None)
+        } else {
+            if !now.mains {
+                self.unplugged = true;
+                self.plugged_at = None;
+            } else if self.unplugged && at.duration_since(*self.plugged_at.get_or_insert(at)) >= POWER_SETTLE {
+                self.unplugged = false;
+                self.plugged_at = None;
+            }
+            if let Some(charge) = now.charge {
+                self.low = charge < POWER_LOW || (self.low && charge < POWER_OK);
+            }
+            if self.low {
+                (PowerMode::Low, Some("charge"))
+            } else if self.unplugged || now.charge.is_none() {
+                (if now.saver { PowerMode::Low } else { PowerMode::Battery }, Some(if now.saver { "saver" } else { "unplugged" }))
+            } else if now.saver {
+                (PowerMode::Battery, Some("saver"))
+            } else {
+                (PowerMode::Mains, None)
+            }
+        };
+        if mode == PowerMode::Mains {
+            self.spent = Duration::ZERO;
+        }
+        if mode != PowerMode::Battery || self.run_now.is_some_and(|t| at.duration_since(t) >= RUN_NOW_LASTS) {
+            self.run_now = None;
+        }
+        self.mode = mode;
+        (mode, why)
+    }
+
+    fn allows(&self, target: Target) -> bool {
+        match self.mode {
+            PowerMode::Mains => true,
+            PowerMode::Battery => self.run_now.is_some() || (target == Target::Resident && self.spent < POWER_ALLOWANCE),
+            PowerMode::Low => false,
+        }
+    }
+}
+
+/// What a background request would do to the router's models.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Target {
+    /// Its model is loaded.
+    Resident,
+    /// Its model has to be loaded, and nothing goes for it.
+    Load,
+    /// Another model goes.
+    Replace,
+}
+
 struct Permit {
     gov: Arc<Governor>,
     background: bool,
     generation: u64,
+    /// Since when this request draws on the battery's allowance.
+    metered: Option<Instant>,
 }
 
 impl Permit {
     fn enter(gov: &Arc<Governor>, background: bool) -> Option<Self> {
         let generation = gov.admission.lock().unwrap_or_else(PoisonError::into_inner).enter(background)?;
-        Some(Self { gov: gov.clone(), background, generation })
+        Some(Self { gov: gov.clone(), background, generation, metered: None })
     }
 
-    async fn admit(&self, body: &Value) -> bool {
-        let Some(name) = body["model"].as_str().filter(|s| !s.is_empty()) else { return false };
+    /// Lets a background request through, or says what holds it: power, or nothing in particular.
+    async fn admit(&mut self, body: &Value) -> Result<(), Option<&'static str>> {
+        let Some(name) = body["model"].as_str().filter(|s| !s.is_empty()) else { return Err(None) };
         let lookup = upstream_json(&self.gov, Method::GET, "/models", None, None);
         let Ok(Ok((StatusCode::OK, models))) = tokio::time::timeout(Duration::from_secs(5), lookup).await else {
-            return false;
+            return Err(None);
         };
-        let Some(switching) = model_switch(&models, name) else { return false };
-        self.gov.admission.lock().unwrap_or_else(PoisonError::into_inner)
-            .allows(self.generation, switching, Instant::now())
+        let Some(target) = model_target(&models, name) else { return Err(None) };
+        let now = Instant::now();
+        self.gov.power();
+        let power = self.gov.power.lock().unwrap_or_else(PoisonError::into_inner);
+        if !power.allows(target) {
+            return Err(Some(if power.mode == PowerMode::Low { "low" } else { "battery" }));
+        }
+        // Asked for by hand, it need not wait for the other model to have been idle for long.
+        let waits = target == Target::Replace && power.run_now.is_none();
+        if !self.gov.admission.lock().unwrap_or_else(PoisonError::into_inner).allows(self.generation, waits, now) {
+            return Err(None);
+        }
+        if power.mode == PowerMode::Battery && power.run_now.is_none() {
+            self.metered = Some(now);
+        }
+        Ok(())
     }
 }
 
 impl Drop for Permit {
     fn drop(&mut self) {
+        if let Some(since) = self.metered {
+            self.gov.power.lock().unwrap_or_else(PoisonError::into_inner).spent += since.elapsed();
+        }
         let mut state = self.gov.admission.lock().unwrap_or_else(PoisonError::into_inner);
         if self.background {
             state.background = false;
@@ -786,8 +937,9 @@ impl Drop for Permit {
 
 /// Unlike best-effort slot restoration, require a complete, stable router snapshot and
 /// an unambiguous target. An unknown or transitional status isn't an empty router.
-fn model_switch(models: &Value, name: &str) -> Option<bool> {
+fn model_target(models: &Value, name: &str) -> Option<Target> {
     let mut found = false;
+    let mut resident = false;
     let mut switching = false;
     for model in models["data"].as_array()? {
         let id = model["id"].as_str().filter(|s| !s.is_empty())?;
@@ -803,15 +955,24 @@ fn model_switch(models: &Value, name: &str) -> Option<bool> {
         found |= target;
         match model["status"]["value"].as_str()? {
             "unloaded" => {}
-            "loaded" | "sleeping" => switching |= !target,
+            // Waking a sleeping model reads its weights again.
+            "sleeping" if target => {}
+            "loaded" if target => resident = true,
+            "loaded" | "sleeping" => switching = true,
             _ => return None,
         }
     }
-    found.then_some(switching)
+    found.then_some(match (switching, resident) {
+        (true, _) => Target::Replace,
+        (false, true) => Target::Resident,
+        (false, false) => Target::Load,
+    })
 }
 
-fn deferred() -> Response<BoxedBody> {
-    let mut response = plain(StatusCode::TOO_MANY_REQUESTS, "a3i-governor: background request deferred\n".into());
+/// `held` names what the caller waits for when that is power: `battery` or `low`.
+fn deferred(held: Option<&str>) -> Response<BoxedBody> {
+    let mut response = json_response(json!({"error": "a3i-governor: background request deferred", "held": held}));
+    *response.status_mut() = StatusCode::TOO_MANY_REQUESTS;
     response.headers_mut().insert("retry-after", HeaderValue::from_static("15"));
     response
 }
@@ -1054,6 +1215,22 @@ impl Drop for Watched {
 impl Governor {
     fn log(&self, message: impl std::fmt::Display) {
         eprintln!("[{:9.3}] {message}", self.started.elapsed().as_secs_f64());
+    }
+
+    /// Reads what the machine runs on, for background work. Returns the mode and why.
+    fn power(&self) -> (PowerMode, Option<&'static str>) {
+        let supplies = Supplies::read(&self.cfg);
+        let mut power = self.power.lock().unwrap_or_else(PoisonError::into_inner);
+        let before = power.mode;
+        let (mode, why) = power.update(&supplies, Instant::now());
+        if mode != before {
+            self.log(format_args!("background work: {}", match mode {
+                PowerMode::Mains => "on mains, no limit".to_string(),
+                PowerMode::Battery => format!("{}, loaded models only, {} s", why.unwrap_or_default(), POWER_ALLOWANCE.as_secs()),
+                PowerMode::Low => format!("waits ({})", why.unwrap_or_default()),
+            }));
+        }
+        (mode, why)
     }
 
     /// One control block for every model. Idle always wins; otherwise only a unanimous
@@ -1862,7 +2039,7 @@ fn plain(status: StatusCode, message: String) -> Response<BoxedBody> {
 }
 
 /// Only publish the worker's count and state. A stopped worker's last heartbeat expires.
-fn memory_queue(ctl: &Path) -> Option<String> {
+fn memory_queue(ctl: &Path) -> Option<(u64, String)> {
     let path = ctl.with_file_name("a3i-memory.json");
     let metadata = path.symlink_metadata().ok()?;
     let mut buf = [0; 4096];
@@ -1875,10 +2052,20 @@ fn memory_queue(ctl: &Path) -> Option<String> {
     let queue: Value = serde_json::from_slice(&buf[..n]).ok()?;
     let pending = queue["pending"].as_u64()?;
     let state = queue["state"].as_str()?;
-    if !matches!(state, "waiting" | "running" | "paused" | "idle") {
+    if !matches!(state, "waiting" | "running" | "held" | "paused" | "idle") {
         return None;
     }
-    Some(format!(",\"memory_queue\":{{\"pending\":{pending},\"state\":\"{state}\"}}"))
+    Some((pending, state.to_string()))
+}
+
+/// Lets the jobs that wait for power load their model and use the battery, until none is left.
+fn memory_run(gov: &Governor) -> Response<BoxedBody> {
+    if gov.power().0 != PowerMode::Battery {
+        return plain(StatusCode::CONFLICT, "a3i-governor: nothing waits for power that could run now\n".into());
+    }
+    gov.power.lock().unwrap_or_else(PoisonError::into_inner).run_now = Some(Instant::now());
+    gov.log("background work: run now");
+    json_response(json!({"run_now": true}))
 }
 
 /// The desktop state, the budgets the governor was given, and what the control block holds now.
@@ -1914,9 +2101,21 @@ fn status(gov: &Governor) -> Response<BoxedBody> {
         Some(format!(",\"calibration\":{{\"model\":\"{model}\",\"budget_us\":{CALIBRATED_BUDGET_US},\"profile_sha256\":\"{}\"}}",
                      rule.profile_sha256))
     }).unwrap_or_default();
-    let queue = memory_queue(&cfg.ctl).unwrap_or_default();
+    let (mode, why) = gov.power();
+    let queue = memory_queue(&cfg.ctl).map(|(pending, state)| {
+        if pending == 0 {
+            gov.power.lock().unwrap_or_else(PoisonError::into_inner).run_now = None;
+        }
+        format!(",\"memory_queue\":{{\"pending\":{pending},\"state\":\"{state}\"}}")
+    }).unwrap_or_default();
+    let power = {
+        let power = gov.power.lock().unwrap_or_else(PoisonError::into_inner);
+        json!({"mode": match mode { PowerMode::Mains => "mains", PowerMode::Battery => "battery", PowerMode::Low => "low" },
+               "why": why, "unplugged": power.unplugged, "run_now": power.run_now.is_some(),
+               "allowance_s": POWER_ALLOWANCE.saturating_sub(power.spent).as_secs()})
+    };
     let body = format!(
-        "{{\"background_supported\":true{queue},\"desktop\":\"{desktop}\",\"budget_us\":{},\"gap_us\":{},\"idle_s\":{},\"idle_budget_us\":{},\
+        "{{\"background_supported\":true{queue},\"power\":{power},\"desktop\":\"{desktop}\",\"budget_us\":{},\"gap_us\":{},\"idle_s\":{},\"idle_budget_us\":{},\
          \"pace\":{{\"budget_us\":{},\"gap_us\":{},\"flags\":{},\"submits\":{},\"busy_us\":{},\"idle_us\":{},\"max_us\":{},\
          \"hist\":{}}},\"slot_cache\":{slot_cache}{calibration}}}\n",
         cfg.budget_us,
@@ -2041,6 +2240,7 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
         (&Method::GET, GPU_PATH) => return Ok(gpu(&gov)),
         (&Method::POST, SLOTS_SAVE_PATH) => return Ok(slots(&gov, SlotsAction::Save).await),
         (&Method::POST, SLOTS_LIMIT_PATH) => return Ok(slots(&gov, SlotsAction::Limit(request)).await),
+        (&Method::POST, MEMORY_RUN_PATH) => return Ok(memory_run(&gov)),
         (&Method::DELETE, SLOTS_PATH) => return Ok(slots(&gov, SlotsAction::Clear).await),
         _ => {}
     }
@@ -2065,8 +2265,8 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
         .is_some_and(|value| value.as_bytes().eq_ignore_ascii_case(b"background"));
     let query_model = (parts.method == Method::GET && autoload).then(|| query_param(&parts.uri, "model")).flatten();
     // Count even slow uploads and failed requests. Metadata polls never reserve the worker.
-    let permit = if parts.method == Method::POST || query_model.is_some() {
-        let Some(permit) = Permit::enter(&gov, background) else { return Ok(deferred()) };
+    let mut permit = if parts.method == Method::POST || query_model.is_some() {
+        let Some(permit) = Permit::enter(&gov, background) else { return Ok(deferred(None)) };
         Some(permit)
     } else {
         None
@@ -2083,8 +2283,8 @@ async fn forward(gov: Arc<Governor>, request: Request<Incoming>) -> Result<Respo
         body = full(bytes);
     }
     let payload = sent.as_ref().unwrap_or(&Value::Null);
-    if let Some(permit) = &permit && permit.background && !permit.admit(payload).await {
-        return Ok(deferred());
+    if let Some(permit) = &mut permit && permit.background && let Err(held) = permit.admit(payload).await {
+        return Ok(deferred(held));
     }
     let watch = watch.then(|| Observation::start(gov.clone(), parts.uri.path(), &parts.headers,
                                                  payload, started, background));
@@ -2180,6 +2380,7 @@ async fn run(cfg: Config) -> Result<(), BoxError> {
         idle_watching: AtomicBool::new(false),
         slots,
         admission: Mutex::new(Admission::new()),
+        power: Mutex::new(Power::default()),
         requests: Mutex::new(Requests::default()),
         instance: (now() * 1e6) as u64,
         events: event_socket()?,
@@ -2308,6 +2509,7 @@ mod tests {
             cfg: Config {
                 ctl, listen: "127.0.0.1:0".parse().unwrap(), upstream: String::new(),
                 budget_us: 8000, gap_us: 10, idle_ms: 1000, idle_budget_us: 16000, slots: None, texts,
+                power_supplies: PathBuf::new(), power_profile: PathBuf::new(),
             },
             client: Client::builder(TokioExecutor::new()).build(HttpConnector::new()),
             started: Instant::now(),
@@ -2315,6 +2517,7 @@ mod tests {
             idle_watching: AtomicBool::new(false),
             slots: None,
             admission: Mutex::new(Admission::new()),
+            power: Mutex::new(Power::default()),
             requests: Mutex::new(Requests::default()),
             instance: 0,
             events: None,
@@ -2329,16 +2532,61 @@ mod tests {
             {"id":"a", "aliases":["alias"], "status":{"value":"loaded"}},
             {"id":"b", "status":{"value":"unloaded"}}
         ]});
-        assert_eq!(model_switch(&models, "a"), Some(false));
-        assert_eq!(model_switch(&models, "alias"), Some(false));
-        assert_eq!(model_switch(&models, "b"), Some(true));
-        assert_eq!(model_switch(&models, "missing"), None);
+        assert_eq!(model_target(&models, "a"), Some(Target::Resident));
+        assert_eq!(model_target(&models, "alias"), Some(Target::Resident));
+        assert_eq!(model_target(&models, "b"), Some(Target::Replace));
+        assert_eq!(model_target(&models, "missing"), None);
+        models["data"][0]["status"]["value"] = json!("sleeping");
+        assert_eq!(model_target(&models, "a"), Some(Target::Load));
         models["data"][0]["status"]["value"] = json!("unloaded");
-        assert_eq!(model_switch(&models, "b"), Some(false));
+        assert_eq!(model_target(&models, "b"), Some(Target::Load));
         for status in [json!("loading"), json!("unknown"), Value::Null] {
             models["data"][0]["status"]["value"] = status;
-            assert_eq!(model_switch(&models, "b"), None);
+            assert_eq!(model_target(&models, "b"), None);
         }
+    }
+
+    #[test]
+    fn power_modes_do_not_flap_and_the_allowance_lasts_a_spell() {
+        let start = Instant::now();
+        let at = |s| start + Duration::from_secs(s);
+        let on = |mains, charge| Supplies { mains, battery: true, charge, saver: false };
+        let mut power = Power::default();
+        assert_eq!(power.update(&on(true, Some(52)), start).0, PowerMode::Mains);
+        assert!(power.allows(Target::Replace));
+
+        assert_eq!(power.update(&on(false, Some(52)), at(1)), (PowerMode::Battery, Some("unplugged")));
+        assert!(power.allows(Target::Resident) && !power.allows(Target::Load) && !power.allows(Target::Replace));
+        power.spent = POWER_ALLOWANCE;
+        assert!(!power.allows(Target::Resident));
+        // A loose plug neither counts as mains nor renews the allowance.
+        for s in [10, 100, 129] {
+            assert_eq!(power.update(&on(true, Some(52)), at(s)).0, PowerMode::Battery);
+        }
+        power.update(&on(false, Some(52)), at(129));
+        assert_eq!(power.update(&on(true, Some(52)), at(140)).0, PowerMode::Battery);
+        assert_eq!(power.update(&on(true, Some(52)), at(259)).0, PowerMode::Battery);
+        assert_eq!(power.update(&on(true, Some(52)), at(260)).0, PowerMode::Mains);
+        assert_eq!(power.spent, Duration::ZERO);
+
+        // Run now loads a model on battery, not with little charge, and ends with the spell.
+        power.update(&on(false, Some(30)), at(300));
+        power.run_now = Some(at(300));
+        assert!(power.allows(Target::Replace));
+        for (charge, low) in [(20, false), (19, true), (20, true), (24, true), (25, false)] {
+            assert_eq!(power.update(&on(true, Some(charge)), at(301)).0 == PowerMode::Low, low, "{charge}");
+        }
+        assert!(power.run_now.is_none());
+        assert_eq!(power.update(&on(true, Some(19)), at(900)), (PowerMode::Low, Some("charge")));
+        assert!(!power.allows(Target::Resident));
+
+        let mut power = Power::default();
+        let saver = |mains| Supplies { saver: true, ..on(mains, Some(80)) };
+        assert_eq!(power.update(&saver(true), start), (PowerMode::Battery, Some("saver")));
+        assert_eq!(power.update(&saver(false), start), (PowerMode::Low, Some("saver")));
+        assert_eq!(Power::default().update(&on(true, None), start).0, PowerMode::Battery);
+        let none = Supplies { mains: false, battery: false, charge: None, saver: true };
+        assert_eq!(Power::default().update(&none, start).0, PowerMode::Mains);
     }
 
     #[tokio::test(flavor = "current_thread")]
@@ -2393,8 +2641,8 @@ mod tests {
             std::fs::write(&path, invalid).unwrap();
             assert!(read_status(&gov).await.get("memory_queue").is_none());
         }
-        std::fs::write(&path, r#"{"pending":1,"state":"running","path":"private"}"#).unwrap();
-        assert_eq!(read_status(&gov).await["memory_queue"], json!({"pending":1,"state":"running"}));
+        std::fs::write(&path, r#"{"pending":1,"state":"held","path":"private"}"#).unwrap();
+        assert_eq!(read_status(&gov).await["memory_queue"], json!({"pending":1,"state":"held"}));
         File::open(&path).unwrap().set_modified(UNIX_EPOCH).unwrap();
         assert!(read_status(&gov).await.get("memory_queue").is_none());
         std::fs::remove_dir_all(dir).unwrap();

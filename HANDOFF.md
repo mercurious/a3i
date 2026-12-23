@@ -10,11 +10,12 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
 
 ## State
 
-- **Memory for omp (§4.190–4.193):** the installed service is still the 12-22 one (extension link
-  `~/.omp/agent/extensions/a3i-memory.js`, Bun worker in `~/.local/share/a3i/memory`). Its replacement,
-  `memory/worker.py`, needs no code inside omp and is on branch `memory-worker` (on top of
-  `widget-frame`), not merged or installed. Switching over: `memory/README.md` "Set up", remove the
-  extension link and the old directory. `memory-on-quit.js` in the dotfiles stays for `/new`.
+- **Memory for omp (§4.190–4.194):** `memory/worker.py`, no code inside omp, opt-in by
+  `memory/README.md` "Set up"; installed on the Max 12-23 (`mnemopi.llmMode: none`, unit linked from the
+  checkout). The governor holds it back on battery. 77 stale facts of the first worker were deleted on the
+  owner's word; the banks as they were are in `~/.local/share/a3i/pre-cleanup-20261223`. 167 older facts are
+  unreviewed. Not yet seen: a real unplug, a suspend during a job. `memory-on-quit.js` in the
+  dotfiles stays for `/new`.
 
 - **Muse Glimmer 1.5 30B (12-22):** image check passed (§4.188); live challenge interrupted (§4.189).
   `harnesses/omp/observe.yml` still opts out of extraction entirely for controlled observations.
@@ -30,8 +31,8 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
   Orange fill = compiling (`progress=` in `~/.local/state/a3i/update`, written by `install.sh`),
   orange rings = installing, plain rings = starting; a built update waiting to restart shows the
   model. Driven offscreen with a fake governor.
-- **Widget frame (12-23):** on branch `widget-frame`, not merged: reading = two accent arcs running
-  down (concept F4), writing = green, breathing, completed turn = green trace. Rendered offscreen only.
+- **Widget frame (12-23):** reading = two accent arcs running
+  down (concept F4), writing = green, breathing, completed turn = green trace.
 
 - **Release = `main`** (no tags since `v2026.12.21`; older tags are historical). Newest CHANGELOG entry
   2026-12-23. Installations follow origin's `main` through `a3i-update.timer`.

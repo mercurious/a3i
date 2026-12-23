@@ -10379,6 +10379,26 @@ main…"), questions turned into statements, or passing status. Its prompt alrea
 transient plans. Asking the model to sort every statement into seven kinds and dropping three of them
 in code gave the after column of the owner's review; same model, low effort, temperature 0, one run.
 
+### 4.194 Background work and the battery
+
+12-23, M1 Max 64 GB, on mains, desktop in use. A memory request took a median 39 s (14–222 s, n = 21).
+At §4.24's wattages (about 73 W for the machine during an answer, 34 W with Qwen4 loaded and idle) that is
+0.42 Wh more than idling, 0.7% of today's 60.3 Wh charge; a cold load is 0.10–0.22 Wh for the whole
+machine. [INFERENCE] A day like 12-22, 67 transcripts, would take about 47% of a charge above idle. The
+answers cost the energy, not the load, so batching saves little and running fewer jobs is what helps.
+
+Mains does not mean charging: during a live Qwen4 answer the machine drew 68.0 W, the charger gave 64.9 W
+and the battery lost 3.2 W while its `status` said `Charging`. So the 20% floor holds on mains too, and
+the mode comes from the mains supply's `online`, not from the battery's status. A mouse is also
+`type=Battery` (`scope=Device`) and is skipped.
+
+The policy is in the governor (`Power`), which checks the router's models in the same step: a worker that
+asked "is it loaded?" first could still load 36 GB on battery after an eject in between. Checked with a private
+governor, a directory of made-up supplies, a stub router, the worker and real omp 19.8.11: each mode,
+two 61 s answers using up the allowance, the 19/20/24/25% edges, a held job finished from its copy
+after omp's row was gone, and foreground passing in every mode. Not checked: a real unplug, and a
+request across a real suspend.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research

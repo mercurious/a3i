@@ -93,3 +93,5 @@ Append-only, oldest first. One line each: date — decision or rejected approach
 - 2026-12-23 — Memory worker must survive omp's near-daily updates (owner: a pinned version is a deal-breaker). No code in the user's omp, no omp library; `llmMode: none`, transcript rows and `ctx.memory.save` only, tried on every new binary, paused on a mismatch (§4.193).
 - 2026-12-23 — Memory extraction classifies every statement and drops one-off requests, questions and status in code; telling the model to ignore them did not work (§4.193).
 - 2026-12-23 — The widget is a core part of a3i, not decoration: a3i can take most of the machine, so it must have a visible presence and express its own state as it happens (owner, session 12-23).
+- 2026-12-23 — Background work on battery: a loaded model only, two minutes a spell, then it waits for power, with Run now; under 20% nothing until 25%, on mains too (owner). Decided in the governor for every background client; waiting jobs are copied, since omp may delete the transcript (§4.194).
+- 2026-12-23 — omp is kept at its newest version on every machine (this Mac, etk-cloud, sld-cloud), without asking (owner, session 12-23).

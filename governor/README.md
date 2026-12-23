@@ -49,6 +49,8 @@ Wayland session (it needs `WAYLAND_DISPLAY`), or it cannot tell an idle desktop 
 | `--slot-dir DIR` | none | The server's `--slot-save-path`, where saved slots go |
 | `--slot-cache-gb N` | 0 | GiB of saved slots kept in `--slot-dir`, at most 9999; 0: none are saved. `POST /a3i/slots/limit {"gb": N}` changes it while running |
 | `--no-texts` | texts kept | Keep no prompt or answer for the dashboard: `GET /a3i/live` answers 404 |
+| `--power-supply-dir DIR` | `/sys/class/power_supply` | Where background work reads mains and charge; for tests |
+| `--power-profile-file FILE` | `/etc/tuned/active_profile` | The power profile in force; for tests |
 
 ## As services
 
@@ -190,7 +192,22 @@ Background prompts and answers never appear in `/a3i/live`; timings still appear
 
 When the memory worker has updated `a3i-memory.json` beside `--ctl` within 120 seconds,
 status also reports `memory_queue`: `pending` includes a running job, and `state` is
-`waiting`, `running`, `paused` or `idle`. Missing, stale or invalid reports are omitted.
+`waiting`, `running`, `held`, `paused` or `idle`. Missing, stale or invalid reports are omitted.
+
+What the machine runs on limits background completions, never foreground ones:
+
+| `power.mode` | When | Background work |
+|---|---|---|
+| `mains` | Plugged in for two minutes without a break, or no battery of its own | No limit beyond the above |
+| `battery` | Unplugged; or plugged in with power saver on | Only a model that is loaded, for two minutes of model time until the machine has been back on mains |
+| `low` | Charge under 20%, plugged in or not, until 25%; or unplugged with power saver on | None |
+
+A request held for power gets the same 429 with `"held": "battery"` or `"low"` in its JSON body.
+A request under way is finished. `POST /a3i/memory/run` (the panel's Run now) lets held work load
+its model and use the battery until the memory queue is empty, for at most half an hour; 409
+outside `battery`. `power` in the status also has `why` (`unplugged`, `charge`, `saver`),
+`unplugged`, `run_now` and `allowance_s`, the seconds left. It is read from
+`/sys/class/power_supply` and tuned's active profile whenever somebody asks (`../DOSSIER.md` §4.194).
 
 ## Local budget calibration
 

@@ -72,6 +72,10 @@ class Deferred(Exception):
     """The governor has foreground work, or is not there: later, nothing is wrong."""
 
 
+class Held(Deferred):
+    """The machine runs on battery, or has little charge."""
+
+
 class Unusable(Exception):
     """The model's answer cannot be used."""
 
@@ -138,6 +142,8 @@ def ask(text, tries):
         with urllib.request.urlopen(request, timeout=600) as answer:
             choice = json.load(answer)["choices"][0]
     except urllib.error.HTTPError as e:
+        if e.code == 429 and b'"held":"' in e.read():
+            raise Held("power") from None
         if e.code in (429, 502, 503):
             raise Deferred(f"HTTP {e.code}") from None
         raise Unusable(f"HTTP {e.code}") from None
@@ -257,7 +263,7 @@ def qualify(omp):
 def transcripts(path, since=""):
     db = read_bank(path)
     try:
-        yield from db.execute("""SELECT id, content, json_extract(metadata_json, '$.cwd') AS cwd FROM working_memory
+        yield from db.execute("""SELECT id, content, timestamp, json_extract(metadata_json, '$.cwd') AS cwd FROM working_memory
             WHERE source = 'coding-agent-transcript' AND superseded_by IS NULL AND timestamp > ?
               AND json_extract(metadata_json, '$.a3iReceipt') IS NULL
             ORDER BY timestamp""", (since,))
@@ -284,10 +290,12 @@ class Worker:
             sys.exit("a3i memory: another worker is running")
         self.db = sqlite3.connect(STATE, isolation_level=None)
         STATE.chmod(0o600)
-        # Which transcripts are done, by bank and row, and answers not saved yet. No transcript.
+        # Which transcripts are done, by bank and row, answers not saved yet, and a copy of what
+        # was typed while a job has to wait: omp deletes some transcripts once they are a day old.
+        # Answer and copy go when the job ends.
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
-            CREATE TABLE IF NOT EXISTS jobs (bank TEXT, row TEXT, answer TEXT, tries INTEGER DEFAULT 0,
+            CREATE TABLE IF NOT EXISTS jobs (bank TEXT, row TEXT, copy TEXT, answer TEXT, tries INTEGER DEFAULT 0,
                 outcome TEXT, at TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (bank, row));""")
         # What was saved before the worker's first start stays as it is.
         self.db.execute("INSERT OR IGNORE INTO meta VALUES ('since', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))")
@@ -299,17 +307,39 @@ class Worker:
         return found and found[0]
 
     def waiting(self):
+        """The transcripts not done yet, as (bank's file, job), kept copies of deleted ones first."""
         done = set(self.db.execute("SELECT bank, row FROM jobs WHERE outcome IS NOT NULL"))
+        copies = {(bank, row): json.loads(copy) for bank, row, copy in
+                  self.db.execute("SELECT bank, row, copy FROM jobs WHERE copy IS NOT NULL")}
         jobs = []
         for path in sorted(BANKS.glob("*/mnemopi.db")):
             try:
-                jobs += [(path, row) for row in transcripts(path, self.meta("since"))
-                         if (path.parent.name, row["id"]) not in done]
+                for row in transcripts(path, self.meta("since")):
+                    where = (path.parent.name, row["id"])
+                    copies.pop(where, None)
+                    if where not in done:
+                        jobs.append((path, {"id": row["id"], "cwd": row["cwd"], "at": row["timestamp"],
+                                            "typed": typed(row["content"])}))
             except sqlite3.OperationalError as e:
                 # A bank being created or busy is read next time; one without these columns is not.
                 if "no such" in str(e) and path.stat().st_size > 0:
                     raise Changed("the memory database has another layout") from None
+                copies = {where: job for where, job in copies.items() if where[0] != path.parent.name}
+        day_ago = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - 86400))
+        for (bank, row), job in copies.items():
+            path = BANKS / bank / "mnemopi.db"
+            # Gone within a day, or with its whole bank, it was the user who deleted it.
+            if job["at"] < day_ago and path.exists():
+                jobs.insert(0, (path, job))
+            else:
+                self.db.execute("DELETE FROM jobs WHERE bank = ? AND row = ?", (bank, row))
         return jobs
+
+    def keep(self, jobs):
+        """Copies what waits, so that omp deleting an old transcript costs no memory."""
+        for path, job in jobs:
+            self.db.execute("""INSERT INTO jobs (bank, row, copy) VALUES (?, ?, ?)
+                ON CONFLICT (bank, row) DO UPDATE SET copy = excluded.copy""", (path.parent.name, job["id"], json.dumps(job)))
 
     def fits(self, omp):
         """Tries an omp once, and again only when the binary or this worker is another."""
@@ -327,38 +357,36 @@ class Worker:
         if self.meta("verdict"):
             raise Changed(self.meta("verdict"))
 
-    def handle(self, path, row, omp):
-        bank = path.parent.name
-        self.db.execute("INSERT OR IGNORE INTO jobs (bank, row) VALUES (?, ?)", (bank, row["id"]))
-        where = (bank, row["id"])
+    def handle(self, path, job, omp):
+        where = (path.parent.name, job["id"])
+        self.db.execute("INSERT OR IGNORE INTO jobs (bank, row) VALUES (?, ?)", where)
         answer, tries = self.db.execute("SELECT answer, tries FROM jobs WHERE bank = ? AND row = ?", where).fetchone()
 
         def finish(outcome):
-            self.db.execute("""UPDATE jobs SET answer = NULL, outcome = ?, at = CURRENT_TIMESTAMP
+            self.db.execute("""UPDATE jobs SET answer = NULL, copy = NULL, outcome = ?, at = CURRENT_TIMESTAMP
                 WHERE bank = ? AND row = ?""", (outcome, *where))
 
-        if not row["cwd"] or not Path(row["cwd"]).is_dir():
+        if not job["cwd"] or not Path(job["cwd"]).is_dir():
             return finish("project gone")
-        if answer is None:
+        # One list a piece, each kept as it comes: a job held or stopped halfway asks for the rest
+        # only, and one stopped before saving saves this answer. Saving a text twice leaves one memory.
+        answer = json.loads(answer or "[]")
+        for piece in pieces(job["typed"])[len(answer):]:
             try:
-                texts = [text for piece in pieces(typed(row["content"])) for text in ask(piece, tries)]
+                answer.append(ask(piece, tries))
             except Unusable as e:
                 self.db.execute("UPDATE jobs SET tries = tries + 1 WHERE bank = ? AND row = ?", where)
                 say(f"{e}, try {tries + 1} of {TRIES}")
                 if tries + 1 >= TRIES:
                     finish("given up")
                 return None
-            # Kept until saved: a worker stopped in between saves this answer, and saving a text
-            # twice leaves one memory.
-            self.db.execute("UPDATE jobs SET answer = ? WHERE bank = ? AND row = ?",
-                            (json.dumps(list(dict.fromkeys(texts))), *where))
-            answer = json.dumps(list(dict.fromkeys(texts)))
-        texts = json.loads(answer)
+            self.db.execute("UPDATE jobs SET answer = ? WHERE bank = ? AND row = ?", (json.dumps(answer), *where))
+        texts = list(dict.fromkeys(text for part in answer for text in part))
         if texts:
             # omp may have replaced itself while the model was at work.
             if omp_binary() != omp:
                 return None
-            if saved(path, save(omp, texts, row["cwd"])) != texts:
+            if saved(path, save(omp, texts, job["cwd"])) != texts:
                 raise Changed("memories arrived in another bank")
         return finish(f"saved {len(texts)}")
 
@@ -381,10 +409,12 @@ class Worker:
                 beat.set()
             self.meta("said", "")
             return 1
-        except Deferred:
-            report(len(jobs), "waiting")
+        except Deferred as e:
+            self.keep(jobs)
+            report(len(jobs), "held" if isinstance(e, Held) else "waiting")
             return 15
         except Changed as e:
+            self.keep(jobs)
             if self.meta("said") != str(e):
                 say(f"paused: {e}")
                 self.meta("said", str(e))

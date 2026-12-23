@@ -47,6 +47,10 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   starts, orange rings closing on the centre while it updates. While an update compiles, the grid
   fills with orange as the build advances, and the tooltip and popup give the percentage.
 
+- Memory jobs follow the power: on battery they use only a model that is already loaded, for two
+  minutes in all, then wait for the charger; under 20% charge they wait until 25%. The panel says so and
+  has **Run now** (`DOSSIER.md` §4.194). Your own requests are never held.
+
 ### Changed
 
 - The panel icon's frame tells reading from writing at a glance: two arcs of accent colour running
