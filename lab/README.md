@@ -1170,13 +1170,13 @@ For the isolated §4.191 checks use a private `POC=$(mktemp -d /tmp/a3i-outbox.X
 `HOME=$POC/home`, `PI_CODING_AGENT_DIR=$HOME/.omp/agent`, `XDG_RUNTIME_DIR=$POC/run`,
 `A3I_MEMORY_PORT=18735` and `A3I_MEMORY_MODEL=gemma-4-E4B_q4_0-it`. Create the
 directories and work in `$POC/project`. Put the files from `deferred/` into
-`$POC/ext/`, run `npm ci --ignore-scripts --prefix \"$POC/ext\"`. In the disposable
+`$POC/ext/`, run `npm ci --ignore-scripts --prefix "$POC/ext"`. In the disposable
 agent set `memory.backend: mnemopi` and `mnemopi` options `scoping: per-project`,
 `noEmbeddings: true`, `autoRecall: false`, `autoRetain: true`, `llmMode: smol`.
 Select only a private local model. Use separate `omp --mode rpc --offline
---no-extensions -e \"$POC/ext/proof.js\"` processes with `STEP` set to `retain`,
+--no-extensions -e "$POC/ext/proof.js"` processes with `STEP` set to `retain`,
 `offline`, `crash`, `recover`, `empty`, `reopen` in order. Send
-`{\"type\":\"prompt\",\"message\":\"/proof\"}` and keep stdin open until `PROOF_DONE`
+`{"type":"prompt","message":"/proof"}` and keep stdin open until `PROOF_DONE`
 (or death at `crash`). Start the private governor, dashboard and CPU Gemma
 router with a private slot directory after `offline`. Verify `/a3i/requests`
 totals 1, 1 and 2 after `crash`, `recover` and `reopen`. Stop the private
