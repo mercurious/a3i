@@ -38,11 +38,9 @@ one). The glance is how far up the amber stands behind the blue and green tiles:
 the fastest thing this machine does, half way is fast, a row or two above the map is the model's
 usual, and hidden behind the map is slow — a model at its own best with something else using the
 GPU, or one much slower than the fastest here. While a turn is being written the edge rides the
-live rate too, so it ebts and flows with the work; at rest it holds the average of the last dozen
-answers of the loaded model. It is a colour of its own, not the update states' orange: the field is
-bright amber in a dark theme and deep amber in a light one. Nothing new is asked for beyond the
-request log the dashboard already reads (`/a3i/requests`); the popup and tooltip say the figure
-the field stands for.
+live rate too. Gold glints travel faster as the rate climbs. While reading, the field uses the
+last dozen answers or a saved benchmark. At the end of the turn the amber shimmers out, leaving
+only the context map. With animations disabled it clears immediately.
 
 While the engine works the grid shimmers:
 reading a prompt sends a band of light across it diagonally, writing sets the filled cells
@@ -57,7 +55,7 @@ The prototypes behind this design and the concepts they compare are in `concepts
 |---|---|
 | No model loaded | empty |
 | Loading a model | filling from the lower left, a band of accent light circling the frame |
-| Ready | the model's context: bottom row resident, the rest the map — accent for tokens the last request took from the cache, text colour for the ones read or written; behind them, amber up to the speed the engine is answering at |
+| Ready | the model's context: bottom row resident, the rest the map — accent for tokens the last request took from the cache, text colour for the ones read or written |
 | Reading the prompt | the map under a band of light crossing the grid one diagonal a frame; the frame in the accent colour, two arcs running down its sides to meet at the bottom, over and over |
 | Writing | the filled cells shimmer as one moving field, brightest toward the newest token, which pulses in the theme's positive colour — brighter and a size larger, three together when the slot decodes speculatively (`A3I_MTP`); the frame in the same positive colour, breathing slowly; when the turn completes it redraws itself around in that colour and fades (see `concepts/` F1–F5) |
 | a3i starting | rings opening outward from the centre, in the text colour |
@@ -90,8 +88,7 @@ server; all actions still address the configured governor.
 - The map: under the header, the icon's context map at ~15 px cells across the popup's whole
   width — resident row, context upward, cached tokens in accent, the reading sweep and the
   writing field while the engine works. Hidden with no model loaded.
-- Activity: tokens read or written and their rate; the answer rate the icon's speedometer stands
-  for and the ceiling it measures against; the desktop's pace (`in use` or `idle`, the
+- Activity: tokens read or written and their rate; the desktop's pace (`in use` or `idle`, the
   slice length) and the share of time the GPU spent in paced submissions since the last poll.
   While memory jobs are pending, the popup and tooltip show how many and whether the worker
   is waiting, running a job, waiting for power or paused because omp has changed. The count

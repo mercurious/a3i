@@ -18,7 +18,7 @@ import org.kde.kirigami as Kirigami
 // the top row is fast, half way is the usual, one row peeking above the
 // map is slow, hidden behind it is very slow. The map's height is the same
 // across turns, so what moves is the field's edge: it rides the live rate
-// while a turn runs and settles to the recent average after it ends.
+// while a turn runs and glints out when it ends.
 // While the engine works the whole grid shimmers: reading
 // a prompt sends a band of light across it diagonally, writing sets the
 // filled map shimmering as one moving field, newest tokens brightest, with
@@ -77,9 +77,12 @@ Item {
     // The slot is decoding with draft proposals, so a verified group is three tokens.
     property bool speculative: false
     // The engine's speed as a share of the fastest rate benched on this machine,
-    // skewed upward so slow still shows some crest; 0..1. The height of the
+    // 0..1. The height of the
     // ember field behind the context map.
     property real speed: 0
+    property real lastSpeed: 0
+    property real drift: 0
+    readonly property bool cooling: phase === "ready" && motion && lastSpeed > 0 && frame < 9
     // Which world the icon is drawn in: the field is bright in a dark theme and
     // a deep amber in a light one, so it never competes with the frame.
     readonly property bool onDark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
@@ -92,7 +95,7 @@ Item {
 
     readonly property bool motion: Kirigami.Units.longDuration > 0
     readonly property bool animated: visible && motion
-        && ["starting", "updating", "loading", "reading", "writing"].indexOf(phase) !== -1
+        && (cooling || ["starting", "updating", "loading", "reading", "writing"].indexOf(phase) !== -1)
     // With animations off each moving phase shows one still frame.
     readonly property int shownFrame: motion ? frame : (phase === "loading" ? Math.ceil(n * n / 2) : 0)
 
@@ -121,8 +124,8 @@ Item {
 
     // Per cell from the bottom left, upward, for the frame shown: `state`
     // picks the colour (0 unlit, 1 resident, 2 held by the prompt cache, 3 the
-    // token just written, 4 an update, 5 a cell of the speed field behind the
-    // map) and `shine` the opacity. The map is the
+    // token just written, 4 an update, 5 the speed field, 6 a glint on it)
+    // and `shine` the opacity. The map is the
     // context; the shimmer is the engine: while reading, a band of light
     // crosses the whole grid one cell a frame along its diagonals; while
     // writing, the filled cells shimmer as one moving field that peaks on the
@@ -188,24 +191,33 @@ Item {
                 state[k2] = k2 < accent ? 2 : 1;
                 shine[k2] = 1;
             }
-            // The field behind the map: the cells the context has not reached,
-            // warm to speed's height — the crest row brightest, the body below
-            // held so the warm reads as the ground, not as more tiles. The ebb
-            // is `speed` itself: it rides the live rate while a turn is written
-            // and settles to the recent average after it, and the cell fades
-            // between the icon's ten-frames-a-second steps carry the movement.
-            if (speed > 0) {
-                var edge = Math.max(0, Math.min(rows, speed * rows));
-                for (var f2 = 0; f2 < total; f2++) {
-                    if (state[f2] !== 0) {
-                        continue;
+            // Only the exposed part of the field catches light. A diagonal
+            // glint runs through the copper body and breaks gold at the crest.
+            var rate = cooling ? lastSpeed : phase === "ready" ? 0 : speed;
+            if (rate > 0) {
+                var level = rate * rows;
+                var limit = Math.ceil(level) * cols;
+                for (var i = filled; i < limit; i++) {
+                    var row = Math.floor(i / cols);
+                    var col = i % cols;
+                    var depth = level - row;
+                    var crest = depth <= 1;
+                    var light = 0;
+                    var fade = 1;
+                    if (cooling) {
+                        // A last catch of light, staggered across the grid.
+                        var age = f - (3 * col + 2 * row) % 5;
+                        light = Math.max(0, 1 - Math.abs(age) / 2);
+                        fade = Math.min(1, (5 - age) / 5);
+                    } else if (animated && phase === "writing") {
+                        var wave = (drift + 1.7 * row - col + cols) % 5;
+                        light = Math.pow(Math.max(0, 1 - Math.abs(wave - 2.5) / 1.45), 2);
                     }
-                    var fy = Math.floor(f2 / cols);
-                    if (fy >= edge) {
-                        continue;
+                    if (fade > 0) {
+                        state[i] = light > 0.38 ? 6 : 5;
+                        var base = crest ? 0.35 + 0.36 * depth : 0.32;
+                        shine[i] = 0.15 + fade * (base - 0.15 + (1 - base) * light);
                     }
-                    state[f2] = 5;
-                    shine[f2] = edge - fy <= 1.001 ? 0.9 : 0.4;
                 }
             }
             if (animated && phase !== "ready") {
@@ -218,7 +230,12 @@ Item {
                         // band passes through.
                         var near = Math.abs(x + y - frame % (cols + rows));
                         if (state[m] === 5) {
-                            shine[m] = near < 2 ? 0.95 : 0.5;
+                            if (near === 0) {
+                                state[m] = 6;
+                                shine[m] = 1;
+                            } else if (near === 1) {
+                                shine[m] = 0.78;
+                            }
                         } else {
                             shine[m] = near < 2 ? (state[m] === 0 ? 0.45 : 1)
                                 : state[m] === 0 ? 0.15 : state[m] === 2 ? 0.55 : 0.7;
@@ -276,6 +293,10 @@ Item {
     readonly property int cometSteps: 20   // one circle a second
 
     onPhaseChanged: {
+        if (phase !== "ready" || !visible || !motion) {
+            lastSpeed = 0;
+            drift = 0;
+        }
         frame = 0;
         if (motion && rim === "") {
             glyph.rimAnim = phase === "ready"
@@ -292,7 +313,15 @@ Item {
         interval: 100
         repeat: true
         running: glyph.animated
-        onTriggered: glyph.frame++
+        onTriggered: {
+            if (glyph.phase === "reading" || glyph.phase === "writing") {
+                glyph.lastSpeed = glyph.speed;
+                if (glyph.phase === "writing") {
+                    glyph.drift = (glyph.drift + 0.2 + glyph.speed * 0.48) % 5;
+                }
+            }
+            glyph.frame++;
+        }
     }
 
     Timer {
@@ -451,9 +480,8 @@ Item {
                 // The speed field: a warm of its own, distinct from the update
                 // states' neutral orange — deep amber in a light theme. The
                 // theme's own background says which world the icon is drawn in.
-                : glyph.map.state[k] === 5
-                ? Qt.hsva(0.07, 0.75,
-                    glyph.onDark ? 0.91 : 0.62, 1)
+                : glyph.map.state[k] === 6 ? (glyph.onDark ? "#ffe594" : "#863507")
+                : glyph.map.state[k] === 5 ? (glyph.onDark ? "#ff993e" : "#c7660b")
                 : Kirigami.Theme.textColor
             opacity: glyph.map.shine[k]
             scale: glyph.map.state[k] === 3

@@ -141,35 +141,18 @@ PlasmoidItem {
         }
         return best > 0 ? best : 30;
     }
-    // Height of the ember field behind the map, 0..1: the share of the ceiling,
-    // the live rate riding it while a turn is written. Proportional, with a floor
-    // so the field is never quite gone. Calibrated on the benchmarks the widget
-    // keeps here — Gemma and flint ~23, Qwen4 ~16, Inkling 9.6, Qwen3.8 6.5 tok/s
-    // written, against a context map that stands about three rows tall — so that
-    // at the model's usual the field stands half to two-thirds up and a row or
-    // two clear of the map, at a third of the ceiling it sinks to the map's edge,
-    // below that it hides behind the map, and a model at the ceiling, or one
-    // decoding on proposals past it, fills the grid to the top row.
+    // Reading uses the recent answer rate, never the much faster prompt rate.
     readonly property real speed: {
-        if (!root.currentSlot) {
+        if (!root.currentSlot || !root.busy) {
             return 0;
         }
-        // Until the governor has seen an answer from this model (just loaded, or a
-        // governor restarted), the model's own saved benchmark stands in: the
-        // field shows its usual rather than looking slow while nothing has run.
-        var avg = root.speedAvg;
-        if (avg < 0 || root.speedModelId !== root.slotModelId) {
-            var saved = Number((root.benchmarks[String(root.slotModelId)] || {}).write);
-            if (!(saved > 0)) {
-                return 0;
-            }
-            avg = saved;
+        var avg = root.speedModelId === root.slotModelId ? root.speedAvg : -1;
+        if (!(avg > 0)) {
+            avg = Number((root.benchmarks[String(root.slotModelId)] || {}).write);
         }
-        var share = (root.phase === "writing" && root.tokRate > 0)
-            ? (0.35 * avg + 0.65 * root.tokRate) / root.speedTop
-            : avg / root.speedTop;
-        share = Math.max(0, Math.min(1, share));
-        return Math.max(0.1, share);
+        var live = root.phase === "writing" ? root.tokRate : -1;
+        var rate = live > 0 && avg > 0 ? 0.35 * avg + 0.65 * live : live > 0 ? live : avg;
+        return rate > 0 ? Math.min(1, rate / root.speedTop) : 0;
     }
 
     readonly property var llamaUnit: root.units["a3i-llama.service"] || null
@@ -343,7 +326,7 @@ PlasmoidItem {
         : PlasmaCore.Types.PassiveStatus
     toolTipMainText: "a3i"
     toolTipSubText: [root.labLine, root.headline, root.updating ? "" : root.updateLine,
-        root.activityLine(), root.speedLine(), root.memoryLine, root.paceLine(), root.gpuLine()].filter(function (line) {
+        root.activityLine(), root.memoryLine, root.paceLine(), root.gpuLine()].filter(function (line) {
         return line.length > 0;
     }).join("\n")
 
@@ -383,21 +366,6 @@ PlasmoidItem {
             return i18n("%1 tokens", root.formatCount(root.tokCount)) + rate;
         }
         return "";
-    }
-
-    // The speedometer's words, for the popup and the tooltip: what the icon's
-    // field height stands for.
-    function speedLine() {
-        var avg = root.speedAvg;
-        if (avg < 0 || root.speedModelId !== root.slotModelId) {
-            avg = Number((root.benchmarks[String(root.slotModelId)] || {}).write);
-        }
-        if (!root.currentSlot || !(avg > 0)) {
-            return "";
-        }
-        return i18n("speed %1 tok/s · the meter tops at %2 (the best benchmarked here)",
-            Number(avg).toLocaleString(Qt.locale(), 'f', 1),
-            Number(root.speedTop).toLocaleString(Qt.locale(), 'f', 0));
     }
 
     function formatGiB(bytes) {
@@ -1260,26 +1228,17 @@ PlasmoidItem {
             ColumnLayout {
                 id: activity
                 readonly property string activityText: root.activityLine()
-                readonly property string speedText: root.speedLine()
                 readonly property string paceText: root.paceLine()
                 readonly property string gpuText: root.gpuLine()
                 Layout.fillWidth: true
                 spacing: 2
-                visible: activityText.length > 0 || speedText.length > 0 || root.memoryLine.length > 0 || paceText.length > 0 || gpuText.length > 0
+                visible: activityText.length > 0 || root.memoryLine.length > 0 || paceText.length > 0 || gpuText.length > 0
 
                 QQC2.Label {
                     Layout.fillWidth: true
                     visible: text.length > 0
                     text: activity.activityText
                     font.pixelSize: 12
-                    elide: Text.ElideRight
-                }
-                QQC2.Label {
-                    Layout.fillWidth: true
-                    visible: text.length > 0
-                    text: activity.speedText
-                    color: Kirigami.Theme.disabledTextColor
-                    font.pixelSize: 11
                     elide: Text.ElideRight
                 }
                 RowLayout {

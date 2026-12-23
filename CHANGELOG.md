@@ -54,9 +54,8 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   cells behind the context map fill with an amber field up to that speed — the top of the grid is the
   fastest model benchmarked on this machine, so the field to the top row means the engine is running
   as fast as anything here does, half way is fast, a row above the map is the loaded model's usual,
-  and hidden behind the map is slow. It rides the live rate while an answer is written and otherwise
-  holds the average of the last dozen answers; the popup and tooltip give the figure behind it
-  (`plasmoid/README.md` "The icon").
+  and hidden behind the map is slow. Gold glints pick up speed as the answer flows and fade away
+  when the model rests. The popup and tooltip keep the live rate without the benchmark explanation.
 
 ### Changed
 
