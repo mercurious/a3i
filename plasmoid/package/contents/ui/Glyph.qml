@@ -33,19 +33,22 @@ import org.kde.kirigami as Kirigami
 // The frame's wall follows the panel's other icons: Breeze draws its own at
 // one pixel thick at 22 px, so the wall is √(short side)/3.4, never more than
 // two pixels whatever the surface. The frame turns red for an error and
-// orange for an update under way or needing a password, and carries three
-// turn animations in the theme's accent colour: while a model loads a comet
-// of light circles the frame, when a request arrives the whole frame pulses
-// once (the reading that follows may be mostly cache), and when a turn
-// completes the frame redraws itself around and fades (a sign-off).
+// orange for an update under way or needing a password. Otherwise it says
+// what the engine does, by colour and by motion: while a model loads a comet
+// of accent light circles it; while a prompt is read it is tinted in the
+// accent colour and two arcs run down its sides to meet at the bottom, again
+// and again; while an answer is written, most of a turn, it is in the
+// positive colour of the newest token and only breathes; and when a turn
+// completes it redraws itself around in that colour and fades (a sign-off).
 Item {
     id: glyph
 
     property string phase: "empty"
     property string rim: phase === "error" ? "error" : ""
     // An error or update frame is the whole message: a turn animation does not overlay it.
-    onRimChanged: if (rim !== "") {
-        rimAnim = "";
+    onRimChanged: {
+        rimAnim = rim === "" && motion ? phaseAnim() : "";
+        rimStep = 0;
         rimCanvas.requestPaint();
     }
     property int size: 22
@@ -211,38 +214,31 @@ Item {
         return { state: state, shine: shine, pulse: pulse };
     }
 
-    // The frame's turn animation: "" none, "comet" a model is loading (kept
-    // running while it is), "pulse" a request arrived, "trace" a turn
-    // completed. Edged off phaseChanged; trace only follows a real turn, not
-    // a finished model load.
+    // The frame's animation over its colour: "" none, "comet" a model is
+    // loading and "converge" a prompt is being read, both kept running while
+    // that lasts, "trace" a turn completed. Edged off phaseChanged; trace only
+    // follows a real turn, not a finished model load. Writing has none: its
+    // breath is the frame's own colour, on the grid's timer.
     property string rimAnim: ""
     property int rimStep: 0
     property string lastPhase: phase
-    readonly property int pulseSteps: 24   // 1.2 s at 50 ms
+    // A function: as a property it would still hold the last phase's in onPhaseChanged.
+    function phaseAnim() {
+        return phase === "loading" ? "comet" : phase === "reading" ? "converge" : "";
+    }
+    readonly property int convergeSteps: 32   // 1.6 s at 50 ms
     readonly property int traceSteps: 40   // 2.0 s
     readonly property int traceFade: 16    // 0.8 s
     readonly property int cometSteps: 20   // one circle a second
 
     onPhaseChanged: {
         frame = 0;
-        if (motion && rim !== "error" && rim !== "update") {
-            if (phase === "loading" && glyph.lastPhase !== "loading") {
-                glyph.rimAnim = "comet";
-                glyph.rimStep = 0;
-            } else if (phase === "reading" && glyph.lastPhase !== "reading") {
-                glyph.rimAnim = "pulse";
-                glyph.rimStep = 0;
-            } else if (phase === "ready"
-                && (glyph.lastPhase === "reading" || glyph.lastPhase === "writing")) {
-                glyph.rimAnim = "trace";
-                glyph.rimStep = 0;
-            }
-        }
-        if (phase !== "loading" && glyph.rimAnim === "comet") {
-            glyph.rimAnim = "";
+        if (motion && rim === "") {
+            glyph.rimAnim = phase === "ready"
+                && (glyph.lastPhase === "reading" || glyph.lastPhase === "writing") ? "trace" : phaseAnim();
+            glyph.rimStep = 0;
             // Paint without a rim animation clears the canvas: otherwise the last
-            // comet frame stays drawn over the border until the timer next runs,
-            // and it stops running with the animation.
+            // frame drawn stays over the border, since the timer stops with it.
             rimCanvas.requestPaint();
         }
         glyph.lastPhase = phase;
@@ -263,8 +259,6 @@ Item {
             glyph.rimStep++;
             if (glyph.rimAnim === "trace" && glyph.rimStep >= glyph.traceSteps + glyph.traceFade) {
                 glyph.rimAnim = "";
-            } else if (glyph.rimAnim === "pulse" && glyph.rimStep >= glyph.pulseSteps) {
-                glyph.rimAnim = "";
             }
             rimCanvas.requestPaint();
         }
@@ -275,8 +269,12 @@ Item {
         color: "transparent"
         radius: glyph.radius
         border.width: glyph.border
+        // Reading leaves the light to its arcs; writing breathes once in 3.2 s.
         border.color: glyph.rim === "error" ? Kirigami.Theme.negativeTextColor
             : glyph.rim === "update" ? Kirigami.Theme.neutralTextColor
+            : glyph.phase === "reading" ? Qt.alpha(Kirigami.Theme.highlightColor, glyph.motion ? 0.5 : 1)
+            : glyph.phase === "writing" ? Qt.alpha(Kirigami.Theme.positiveTextColor,
+                0.6 + 0.4 * Math.abs(glyph.shownFrame % 32 - 16) / 16)
             : Kirigami.Theme.textColor
     }
 
@@ -348,16 +346,10 @@ Item {
             ctx.lineWidth = bw;
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
-            ctx.strokeStyle = Kirigami.Theme.highlightColor;
-            var u = glyph.rimStep;
-            if (glyph.rimAnim === "comet") {
-                // A third of the perimeter, one circle a second, while it loads.
-                var from = ((u / glyph.cometSteps) % 1) * per;
-                var len = 0.3 * per;
-                ctx.globalAlpha = 0.95;
+            function arcAlong(from, to) {
                 ctx.beginPath();
                 for (var k = 0; k <= 48; k++) {
-                    var pt = pointAt(from + len * k / 48);
+                    var pt = pointAt(from + (to - from) * k / 48);
                     if (k === 0) {
                         ctx.moveTo(pt.x, pt.y);
                     } else {
@@ -365,10 +357,26 @@ Item {
                     }
                 }
                 ctx.stroke();
-            } else if (glyph.rimAnim === "pulse") {
-                ctx.globalAlpha = 0.9 * Math.sin(Math.PI * Math.min(1, u / glyph.pulseSteps));
-                framePath();
-                ctx.stroke();
+            }
+            ctx.strokeStyle = glyph.rimAnim === "trace"
+                ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.highlightColor;
+            var u = glyph.rimStep;
+            if (glyph.rimAnim === "comet") {
+                // A third of the perimeter, one circle a second, while it loads.
+                var from = ((u / glyph.cometSteps) % 1) * per;
+                ctx.globalAlpha = 0.95;
+                arcAlong(from, from + 0.3 * per);
+            } else if (glyph.rimAnim === "converge") {
+                // Two arcs leave the middle of the top edge together, one down each
+                // side, and run into each other at the bottom. pointAt starts at the
+                // left end of the top edge.
+                var top = runs[0] / 2;
+                var way = (u % glyph.convergeSteps) / glyph.convergeSteps * (0.5 * per + 0.2 * per);
+                var tail = Math.max(0, way - 0.2 * per);
+                var tip = Math.min(0.5 * per, way);
+                ctx.globalAlpha = 0.95;
+                arcAlong(top + tail, top + tip);
+                arcAlong(top + per - tail, top + per - tip);
             } else {
                 // The frame drawn around from the top left, then faded back.
                 var p = Math.min(1, u / glyph.traceSteps);

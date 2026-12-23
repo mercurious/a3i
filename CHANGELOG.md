@@ -49,6 +49,8 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Changed
 
+- The panel icon's frame tells reading from writing at a glance: two arcs of accent colour running
+  down its sides while a prompt is read, a slowly breathing green while an answer is written.
 - An automatic update that changes nothing the services run, such as a README or widget release, no
   longer restarts them: a loaded model stays loaded.
 

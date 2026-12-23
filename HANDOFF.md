@@ -34,7 +34,9 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
   services run changed (`services_current` in `install.sh`).
   Orange fill = compiling (`progress=` in `~/.local/state/a3i/update`, written by `install.sh`),
   orange rings = installing, plain rings = starting; a built update waiting to restart shows the
-  model. Driven offscreen with a fake governor; not yet watched on the live panel.
+  model. Driven offscreen with a fake governor.
+- **Widget frame (12-23):** on branch `widget-frame`, not merged: reading = two accent arcs running
+  down (concept F4), writing = green, breathing, completed turn = green trace. Rendered offscreen only.
 
 - **Release = `main`** (no tags since `v2026.12.21`; older tags are historical). Newest CHANGELOG entry
   2026-12-23. Installations follow origin's `main` through `a3i-update.timer`.

@@ -20,8 +20,9 @@ cache holds are tinted, the rest stay in the text colour.
 
 The rim prototypes (F1–F5) put a completion animation on the frame — an accent glow that runs
 around it when a turn finishes — drawn over a copy of the shipped glyph (`Shipped` in
-`concepts.js`, which mirrors `Glyph.qml`'s map, sweep, field and pulse). They are prototypes:
-none is in `Glyph.qml` yet. The done segment runs 11.2–14.2 s of the loop for watching them.
+`concepts.js`, which mirrors `Glyph.qml`'s map, sweep, field and pulse). `Glyph.qml` took F1 for
+loading a model, F2 for a completed turn and, since 12-23, F4 for reading a prompt, looped and
+turned to run from the top down. The done segment runs 11.2–14.2 s of the loop for watching them.
 
 ## The second round: the popup map, and the frame's wall — `map.html`
 
