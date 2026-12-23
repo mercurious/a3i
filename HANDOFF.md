@@ -62,7 +62,7 @@ a real update. 167 facts from before the new worker are unreviewed.
 - **Widget speedometer (12-23):** `widget-sparkle` refines W1. The actual height in `main.qml`
   is linear, not the exponent described in the earlier study. Amber glints while working, then
   clears to the context map. `plasmoid/concepts/speed2.html` opens with the native `Sparkle.qml`
-  replay. Not installed or pushed; the owner's panel still has the previous version.
+  replay. Approved for release on `main` and panel use on 12-23.
 
 - **Release = `main`** (no tags since `v2026.12.21`; older tags are historical). Newest CHANGELOG entry
   2026-12-23. Installations follow origin's `main` through `a3i-update.timer`.
