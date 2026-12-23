@@ -8,6 +8,34 @@ Run local LLMs on an Apple Silicon Mac's GPU under Asahi Linux without freezing 
 Asahi competitive with macOS/Metal for real agent work. Next "done": a Qwen4 speed candidate that also
 passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), and Wingsuit qualified on a live desktop.
 
+## Start here: next session (a3i memory, MiLE)
+
+The practice under test: ask the resident model what its job needs, check its answer against evidence,
+let the owner decide, and turn that into something visible or usable (DOSSIER §16.1, §16.22).
+
+1. **Owner's page first.** He is revising the eight "Working with Dave" lines by hand in
+   `~/checkouts/page-draft/AGENTS.md` (dotfiles branch `working-with-dave`, `131b51d`). Do not edit, merge
+   or push it until he says "live". Then: land it on dotfiles `main`, push (`061ef4b`, the installer fix,
+   goes with it), pull and run `install.sh` on `etk-cloud` and `sld-cloud`. `~/AGENTS.md` and
+   `~/.omp/agent/AGENTS.md` link to the checkout `~/dotfiles`: an edit there is live at once.
+2. **Experiment MiLE-M2: the other half of the conversation.** He called the direction clear; confirm the
+   go before the run (20 to 40 Qwen4 requests, about 15 minutes an arm). Change one thing in `memory/worker.py`:
+   before each message of the owner's, give the assistant's last message, shortened and marked as not his.
+   Same 20 transcripts, temperature 0. Private inputs in `~/.local/share/a3i/mile-m1/`: `transcripts.json`
+   (ids; the rows are in `~/.local/share/a3i/pre-cleanup-20261223/<bank>.db`), `kept-without-assistant.json` (the
+   23 statements to compare with), `interview.md`. Show him before and after. It fails if the list grows
+   without a line he accepts, or if the assistant's words turn up as his.
+3. **After that, one at a time:** a date and project in what the model sees; whether a memory was ever
+   recalled, fed back to it; suggested lines for his page, which he approves one by one. Never let the
+   model add a rule itself: it turned one approved push into a standing permission.
+4. **Make it visible.** The owner wants a3i to be expressive: what the memory worker kept, dropped or
+   suggests has no face yet beyond a count in the widget. Offer pictures to choose from; the icon studies
+   in `plasmoid/concepts/` are the model. He rates the D12 Qwen's animation work highly: a small,
+   well-scoped visual task is worth delegating to it.
+
+Still unseen in real use: unplugging during a memory job, a suspend during one, the build-progress fill on
+a real update. 167 facts from before the new worker are unreviewed.
+
 ## State
 
 - **Memory for omp (§4.190–4.194):** `memory/worker.py`, no code inside omp, opt-in by
