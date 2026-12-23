@@ -13359,6 +13359,28 @@ a narrow English vocabulary, not unrestricted speech. Test unfamiliar
 withdrawals, negated stops and corrections mixed with cancellations
 before extending it. No further run or live authority follows.
 
+### 16.22 MiLE-M1: ask the memory writer
+
+12-23. Two requests to Qwen4-35B-A3B, `low`, about its own job of writing omp memories (§4.193): 134 s and
+293 s. The first gave it the job, five real cases and the owner's aim. The second gave it the
+check of its answer, the owner's own rules page and fifteen dated remarks of his from seven projects.
+
+| Its claim | Check |
+|---|---|
+| It needs the assistant's turn before the owner's; "yes, push it" and a complaint mean nothing alone | Holds. The saved transcripts already contain it |
+| It needs a date and a project, or a passing state is filed as permanent | Holds: "currently have stale omp versions" was untrue within the hour |
+| It never learns whether a memory was used or wrong | Holds |
+| "Dave authorizes merge-to-main and release pushes directly; don't ask again" | False, and against his written rule. Retracted when shown it |
+| His silence after a question is evidence | Unsupported. Retracted |
+
+The second row is why a model may suggest a standing rule and never make one: with the best view of its
+own gaps it still turned one approval into a permission. Its own bar for suggesting a line: two dated
+cases from two projects or his explicit word, not already covered, one sentence to act on.
+
+**Next, not run:** the same transcripts with the assistant's last message before each of the owner's,
+against §4.193's run without. It fails if the kept list grows without gaining a line the owner accepts,
+or if words of the assistant turn up as his.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates

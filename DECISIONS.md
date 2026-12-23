@@ -95,3 +95,4 @@ Append-only, oldest first. One line each: date — decision or rejected approach
 - 2026-12-23 — The widget is a core part of a3i, not decoration: a3i can take most of the machine, so it must have a visible presence and express its own state as it happens (owner, session 12-23).
 - 2026-12-23 — Background work on battery: a loaded model only, two minutes a spell, then it waits for power, with Run now; under 20% nothing until 25%, on mains too (owner). Decided in the governor for every background client; waiting jobs are copied, since omp may delete the transcript (§4.194).
 - 2026-12-23 — omp is kept at its newest version on every machine (this Mac, etk-cloud, sld-cloud), without asking (owner, session 12-23).
+- 2026-12-23 — Qwen4 may suggest lines for the owner's page of working rules, never add one: asked, it turned one approved push into a standing permission (§16.22).
