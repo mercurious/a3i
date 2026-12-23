@@ -55,3 +55,33 @@ popup's width), the a3i icon beside knotes and a window at 22 and 28 px, and the
 its own size. **Shipped on 12-21:** the `√size / 3.4` rule capped at 2 px (`Glyph.qml`'s
 `border`), and M1's context field as the popup's map — `Glyph.qml` in `field` mode, as wide as
 the popup (`main.qml`, cells about 15 px). M2–M5 stayed concepts.
+
+## The third round: speed at a glance — `speed.html`
+
+Open `speed.html` in a browser. The question: can the owner glance at the corner and tell whether
+the engine is running **fast, about as fast as it usually does, or slow** — without numbers. The
+verdict is the recent turns against **the model's own benchmark**, which the widget already keeps per
+model; the rates themselves come from the `timings` the governor already serves at `/a3i/requests`.
+So the channel needs no new data, only a comparison.
+
+The scenario (`speed.js`) runs three turns at three speeds — a turn while another job has the GPU
+(13 tok/s against a benchmark of 28), a normal turn (27), a turn with proposals (44) — and an idle
+stretch after each, long enough to compare the icons **at rest** while their verdicts differ. The
+freeze selector jumps to those moments; the panel strip at the top draws all five at the panel's own
+22 px, in the 4×4 grid the shipped rule picks below 34 px, beside a window and the Post-it for scale.
+`snap-speed.html` is the same sheet as a still at t = 10.3 / 17.4 / 23.3 (the three verdicts at rest)
+and t = 8.0 / 15.0 / 21.5 (the three live rates), which is how `snap-speed.png` and
+`panel-verdicts.png` were made (`google-chrome --headless=new --screenshot=… --window-size=1044,1200
+"file://…/snap-speed.html"`, `speed.html?t=` for the strips).
+
+Five channels, each over the shipped glyph: **S1** makes the resident bottom row the gauge (its lit
+count is the verdict, the cells past the benchmark notch positive); **S2** draws nothing new and lets
+the whole map gain brightness with speed; **S3** holds three pips at the top right, one/two/three lit;
+**S4** rides the frame's top edge with an accent pip, left slow and right fast; **S5** draws no
+resting channel at all and scales the shimmer and the newest-token pulse to the live rate.
+
+The stills found two things. **S3 collapses at 4×4**: the pips rule leaves only two cells there, so
+average and fast are the same icon at panel size. **S4's pip must not be drawn in the frame's own
+colour** — at slow and average it was invisible against the border; it is accent, positive past the
+benchmark. At 22 px the pip is also only two pixels of the wall: legible, but the faintest of the five.
+`Glyph.qml` never paints its rim canvas while the icon is at rest, so S4 needs that to hold a verdict.

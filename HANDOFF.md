@@ -59,6 +59,9 @@ a real update. 167 facts from before the new worker are unreviewed.
   model. Driven offscreen with a fake governor.
 - **Widget frame (12-23):** reading = two accent arcs running
   down (concept F4), writing = green, breathing, completed turn = green trace.
+- **Widget speed concepts (12-23):** five channels for a glance at relative speed (fast / average /
+  slow against the model's own benchmark), on branch `widget-speed-concepts`, concepts only —
+  `plasmoid/concepts/speed.html`, sheet in `snap-speed.png`. The owner chooses before any port.
 
 - **Release = `main`** (no tags since `v2026.12.21`; older tags are historical). Newest CHANGELOG entry
   2026-12-23. Installations follow origin's `main` through `a3i-update.timer`.
