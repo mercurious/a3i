@@ -47,6 +47,11 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   starts, orange rings closing on the centre while it updates. While an update compiles, the grid
   fills with orange as the build advances, and the tooltip and popup give the percentage.
 
+### Changed
+
+- An automatic update that changes nothing the services run, such as a README or widget release, no
+  longer restarts them: a loaded model stays loaded.
+
 ### Fixed
 
 - The panel icon no longer stays orange for as long as a built update waits for a quiet moment to

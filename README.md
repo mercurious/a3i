@@ -180,7 +180,7 @@ moves `~/a3i` forward to it and runs that revision's installer
 - the build starts afresh if the way it is built changed
 - The build runs at the lowest priority while the old services keep serving
 - the restart, which unloads the model, waits until no model is loaded or nobody has been at the desktop for ten
-minutes.
+minutes. An update that changes nothing the services run skips it, and the model stays loaded.
 - It only moves `~/a3i` forward. A checkout on another branch, with local changes or with commits
   that `main` on GitHub does not have is never moved; `install.sh` builds it as it is.
 

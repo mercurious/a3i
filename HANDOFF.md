@@ -29,13 +29,15 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
   Rebuild from source with `lab/b7-server --muse` (lab/README.md, “Muse Glimmer 1.5 vision”).
   Keep Qwen4 memory jobs off the single slot. No release change.
 
-- **Widget update and start animations (12-23):** on branch `widget-update`, not merged or installed.
+- **Widget update and start animations (12-23):** released on `main`; an installation shows them from
+  the update after the one that brings them. The same release skips the restart when nothing the
+  services run changed (`services_current` in `install.sh`).
   Orange fill = compiling (`progress=` in `~/.local/state/a3i/update`, written by `install.sh`),
   orange rings = installing, plain rings = starting; a built update waiting to restart shows the
   model. Driven offscreen with a fake governor; not yet watched on the live panel.
 
 - **Release = `main`** (no tags since `v2026.12.21`; older tags are historical). Newest CHANGELOG entry
-  2026-12-22. Installations follow origin's `main` through `a3i-update.timer`.
+  2026-12-23. Installations follow origin's `main` through `a3i-update.timer`.
 - **Shipping:** paced llama.cpp `b13019` (5 patches in `patch/`), `a3i-governor` on 8088 in front of the
   router on 8080, systemd user units, Plasma widget (context-map icon, turn animations, GPU line),
   dashboard at `/a3i/dashboard`, opt-in slot cache, optional model downloads, omp/Pi configs in `harnesses/`.

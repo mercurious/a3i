@@ -1103,6 +1103,8 @@ fi
 
 SRC=$DIR/build-src
 BUILT=$DIR/build-a3i
+RESTART=1                                # 0: this update changes nothing the services run
+RESTART_DUE=$BUILT/.a3i-restart-due      # there from new binaries until the restart onto them
 own_clone=0   # 1: build-src is this script's clone of $LLAMA_REPO, so it may be reset
 
 step "llama.cpp $LLAMA_REF"
@@ -1192,6 +1194,46 @@ wait_quiet() {
     update_state applying
 }
 
+build_governor() {
+    ( cd "$DIR/governor" && "$CARGO" build --release ) || die "the governor did not build"
+    if [ ! -x "$DIR/governor/target/release/a3i-governor" ]; then
+        die "the build left no a3i-governor"
+    fi
+}
+
+# The drop-in with this machine's memory settings.
+context_conf() {
+    printf '# Written by a3i install.sh for this machine'"'"'s RAM; uninstall.sh removes it.\n[Service]\nEnvironment=A3I_CTX=%s\nEnvironment=HK_SYSMEM=%s\n%s' \
+        "$CTX" "$HEAP" "${LAZY:+$'Environment=A3I_LAZY=1\n'}"
+}
+
+# Whether the services already run all that this release would restart them for: the server's
+# binaries, the governor, their units, the scripts those start and the memory settings. A
+# release of the README, the lab or the widget leaves them, and the loaded model, alone.
+# Anything that cannot be told counts as changed, and so does a local calibration, which the
+# router checks against the new release when it starts. A new thing the services read when they
+# start belongs in here.
+services_current() {
+    local ref out governor before
+    [ ! -e "$RESTART_DUE" ] && [ ! -f "$CALIBRATION" ] || return 1
+    out=$(rsync -aniO --delete "$BUILT/bin/" "$DIR/lab/llama-paced/bin/" 2>&1) && [ -z "$out" ] || return 1
+    ref=$(sed -n 's/^ref=//p' "$STATE" 2>/dev/null) && [ -n "$ref" ] || return 1
+    git -C "$DIR" diff --quiet "$ref" HEAD -- governor ':(exclude)governor/*.md' \
+        systemd/a3i-llama.service systemd/a3i-governor.service \
+        systemd/a3i-presets systemd/a3i-preempt 2>/dev/null || return 1
+    if [ -n "$CTX" ]; then
+        context_conf | cmp -s - "$CONTEXT_CONF" || return 1
+    fi
+    # The same source can still make another binary: a new compiler, or a build of local edits.
+    governor=$DIR/governor/target/release/a3i-governor
+    before=$(stat -c '%i %Y' "$governor" 2>/dev/null) || return 1
+    build_governor
+    if [ "$(stat -c '%i %Y' "$governor")" != "$before" ]; then
+        touch "$RESTART_DUE"
+        return 1
+    fi
+}
+
 step "Patches"
 failed=''
 if ! apply_patches; then
@@ -1237,18 +1279,23 @@ if [ "$DO_BUILD" = 1 ]; then
     # The router starts a llama-server from lab/llama-paced/bin for each model it loads, so new
     # binaries there would meet the old router. An update puts them there when it restarts.
     if [ "$AUTO" = 1 ]; then
-        wait_quiet
+        if services_current; then
+            RESTART=0
+            say "nothing the services run has changed: they keep running, and so does a loaded model"
+        else
+            wait_quiet
+        fi
     fi
-    mkdir -p "$DIR/lab/llama-paced/bin"
-    rsync -a --delete "$BUILT/bin/" "$DIR/lab/llama-paced/bin/"
-    if [ ! -x "$DIR/lab/llama-paced/bin/llama-server" ]; then
-        die "the build left no llama-server in $DIR/lab/llama-paced/bin"
-    fi
+    if [ "$RESTART" = 1 ]; then
+        touch "$RESTART_DUE"
+        mkdir -p "$DIR/lab/llama-paced/bin"
+        rsync -a --delete "$BUILT/bin/" "$DIR/lab/llama-paced/bin/"
+        if [ ! -x "$DIR/lab/llama-paced/bin/llama-server" ]; then
+            die "the build left no llama-server in $DIR/lab/llama-paced/bin"
+        fi
 
-    step "a3i-governor"
-    ( cd "$DIR/governor" && "$CARGO" build --release )
-    if [ ! -x "$DIR/governor/target/release/a3i-governor" ]; then
-        die "the build left no a3i-governor"
+        step "a3i-governor"
+        build_governor
     fi
 else
     say "build skipped (--no-build)"
@@ -1281,12 +1328,7 @@ if [ "$DO_SERVICES" = 1 ]; then
     done
     if [ -n "$CTX" ]; then
         mkdir -p "${CONTEXT_CONF%/*}"
-        lazy_line=''
-        if [ -n "$LAZY" ]; then
-            lazy_line=$'Environment=A3I_LAZY=1\n'
-        fi
-        printf '# Written by a3i install.sh for this machine'"'"'s RAM; uninstall.sh removes it.\n[Service]\nEnvironment=A3I_CTX=%s\nEnvironment=HK_SYSMEM=%s\n%s' \
-            "$CTX" "$HEAP" "$lazy_line" >"$CONTEXT_CONF"
+        context_conf >"$CONTEXT_CONF"
         say "context: $CTX tokens per model, GPU heap $(( HEAP / 1048576 )) MiB${LAZY:+, lookup tables read from the model file} ($CONTEXT_CONF)"
     fi
     # The same script the panel widget's switch runs; the restart below brings it into effect.
@@ -1325,8 +1367,12 @@ if [ "$DO_SERVICES" = 1 ]; then
             systemctl --user disable --now a3i-update.timer 2>/dev/null || true
             say "auto-update: off (--auto-update or the widget's settings turn it on)"
         fi
-        if [ "$AUTO" = 1 ]; then
-            if ! systemctl --user try-restart "${UNITS[@]}"; then
+        if [ "$RESTART" = 0 ]; then
+            say "services left running"
+        elif [ "$AUTO" = 1 ]; then
+            if systemctl --user try-restart "${UNITS[@]}"; then
+                rm -f "$RESTART_DUE"
+            else
                 warn "systemctl --user failed: systemctl --user restart ${UNITS[*]}"
             fi
         elif ! systemctl --user enable "${UNITS[@]}"; then
@@ -1339,6 +1385,7 @@ if [ "$DO_SERVICES" = 1 ]; then
             say "enabled; a3i-llama stays stopped until the kernel argument is there"
         elif systemctl --user restart "${UNITS[@]}"; then
             services=enabled
+            rm -f "$RESTART_DUE"
         else
             warn "systemctl --user failed: systemctl --user restart ${UNITS[*]}"
         fi
