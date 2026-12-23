@@ -46,13 +46,7 @@ With a tool-enabled harness, a local model can diagnose and help maintain the ve
   not a timed benchmark or a count of bytes freed.
 - **Sysop: macOS update recovery.** After a macOS system update the default boot is usually switched back to the factory drive. Once rebooted in Asahi Linux, Qwen4 running locally on a3i responded to a help prompt in Pi by finding `asahi-bless` and using ASKPASS to get `sudo` and fix the default Asahi Linux default boot.
 - **Sysop: Agent Operability** Qwen4 running on a3i inspected its own inference stack, identified its services, telemetry endpoints, model routing, cache controls and engineering documentation.
-- **Agent memory: better than Haiku at this one.** [omp](https://omp.sh) can hand its long-term
-  memory to a3i: every few turns, Qwen4 picks out the facts worth keeping from your messages, in
-  the background and with no API bill. On 15 saved conversation chunks with omp's own prompt, Qwen4
-  found a project rename, a packaging decision and a dislike of endless test loops. Claude Haiku 5.5
-  returned no facts for 12 of the 15, the rename and the packaging decision among them. Qwen4 took a
-  median 14.8 s a chunk. That's one run on one user's conversations, judged by reading, not a general
-  ranking ([how it was run](lab/README.md#omp-memory-extraction-closed)).
+- **Agent memory: better than Haiku at this one.** [omp](https://omp.sh) can hand its long-term memory to a3i: every few turns, Qwen4 picks out the facts worth keeping from your messages, in the background and with no API bill. Enhanced with [memory worker](lab/README.md#deferred-memory-service) omp extension.
  
 ## Benchmarks
 a3i includes a skill for models to tune the engine to your Apple Silicon.
