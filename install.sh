@@ -22,6 +22,12 @@
 # is left for a run from a terminal. --no-auto-update turns the timer off.
 set -euo pipefail
 
+# The timer can fire before Plasma imports the login PATH. Keep the caller's
+# tool choices first, but let both dependency checks and builds find local tools.
+if [[ :$PATH: != *":$HOME/.local/bin:"* ]]; then
+    export PATH="$PATH:$HOME/.local/bin"
+fi
+
 ARGS=("$@")
 
 PREEMPT_BIT=$((1 << 48))             # compute preemption, of asahi.debug_flags

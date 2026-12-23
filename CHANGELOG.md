@@ -67,6 +67,8 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Fixed
 
+- Automatic updates at login no longer ask for a password to install tools such as `glslc`
+  already available in `~/.local/bin`.
 - Enabling memories for omp no longer prevents the governor from starting at login.
 - The panel icon no longer stays orange for as long as a built update waits for a quiet moment to
   restart. It goes back to showing the model, and the tooltip and popup say what the update waits for.

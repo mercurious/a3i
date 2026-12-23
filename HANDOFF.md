@@ -35,6 +35,9 @@ Still unseen in real use: a real update's build-progress fill.
 
 ## State
 
+- **Auto-update (12-23):** the timer ran before Plasma and reported `glslc` missing; the retry
+  succeeded without sudo. The installer now searches `~/.local/bin` even before login finishes.
+
 - **Login (12-23):** systemd dropped the governor start job to break a cycle with the memory worker.
   The worker now starts after the graphical session and governor. Owner will test the release on cold boot.
 
