@@ -70,12 +70,6 @@ with a3i, and with stock llama.cpp on Metal under macOS on the same machine:
 | | **Asahi, a3i** | **201.3** | **15.9** | **101.9** |
 | | macOS, stock llama.cpp Metal | 495.2 | 39.0 | 120 |
 
-One prompt of 3,000 to 6,400 tokens and then the answer, median of three rounds;
-FPS is the lowest eligible 5 s es2gears window. The v2026.12.19 build ran at
-65,536 context on AC with 0.55–0.85 other CPU cores busy and no scripted scrolling.
-Stock rows are earlier 8,192-context measurements (`DOSSIER.md` §4.15),
-not a same-day comparison. See [`CHANGELOG.md`](CHANGELOG.md) for the release history.
-
 **With Chrome scrolling** on the same M1 Max, a3i read Qwen4 at 190.2 tokens/s
 versus 201.3 without scrolling. All three models missed Chrome’s 1.1% late-frame
 limit during prompt reads (same setup, 0.80–1.08 other cores busy, `DOSSIER.md` §4.101).
@@ -101,14 +95,6 @@ without it. Gemma-4-E4B q4_0 on the installed setup:
 | Ten short questions, each asked of an unloaded model | all ten correct; nine answered in 3.4–12.6 s, load included, the tenth in 44.3 s while it thought | 59.8 |
 | Read a 32,574-token document from cold (in a 65,536 window) | 493 s: 111 t/s over the first 7,609 tokens, 44 over the last 512; 11 of 11 planted facts recalled | 55.4 |
 | Come back to that document after the model left memory | first token in 5.4 s, with the slot cache on | – |
-
-One run each, 2026-12-21, on AC (`DOSSIER.md` §4.171, §4.180, §4.181). The Pi tasks ran
-Pi 1.10.0 in a sandbox with greedy sampling and Gemma's thinking on (the server's
-default); the Air rested on an ice pack and its die still reached 96–98 °C, which took the GPU's
-clock from 1,278 to about 1,100 MHz during Relay. With thinking off, a capped tool profile and
-the assistant head together, both tasks failed (§4.181). The assistant head alone writes 1.3–1.5
-times as fast but changes the answers; it is not a recommended setting yet (§4.182). The full
-account is in `DOSSIER.md` §17.
 
 ### Short agent tasks on Qwen3.8
 
