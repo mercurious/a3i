@@ -1,6 +1,8 @@
 # a3i
 
-a3i is a desktop-aware local LLM inference engine for Apple Silicon running Fedora Asahi Remix. Run AI agents on your GPU while you keep working.
+a3i is a desktop-aware local LLM inference engine for Apple Silicon running Fedora Asahi Remix. Run AI agents on your GPU while you keep working. 
+
+Optimized for M1 Max 64GB on Qwen4-35B-27B-GGUF.
 
 A GPU runs each job to its end before it draws a frame, so a3i throttles inference in slices of a few milliseconds based on your idle state.
 
