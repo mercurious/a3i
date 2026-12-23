@@ -67,6 +67,7 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Fixed
 
+- Enabling memories for omp no longer prevents the governor from starting at login.
 - The panel icon no longer stays orange for as long as a built update waits for a quiet moment to
   restart. It goes back to showing the model, and the tooltip and popup say what the update waits for.
 - Memories for omp (optional, `memory/README.md`) no longer depend on omp's version: nothing of a3i runs

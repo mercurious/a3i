@@ -36,6 +36,10 @@ a real update. 167 facts from before the new worker are unreviewed.
 
 ## State
 
+- **Login (12-23):** systemd dropped the governor start job to break a cycle with the memory worker.
+  `fix-governor-login` orders the worker after the graphical session too. Local user drop-in on the Max
+  until release; next cold login not yet observed.
+
 - **Memory for omp (§4.190–4.194):** `memory/worker.py`, no code inside omp, opt-in by
   `memory/README.md` "Set up"; installed on the Max 12-23 (`mnemopi.llmMode: none`, unit linked from the
   checkout). The governor holds it back on battery. 77 stale facts of the first worker were deleted on the

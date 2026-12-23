@@ -1,7 +1,8 @@
 [Unit]
 Description=a3i: memories from omp's transcripts, by a local model
 Documentation=file://%h/a3i/memory/README.md
-After=a3i-governor.service
+# Otherwise the session target implicitly orders this worker before itself.
+After=graphical-session.target a3i-governor.service
 PartOf=graphical-session.target
 
 [Service]
