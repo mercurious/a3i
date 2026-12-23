@@ -242,8 +242,8 @@ PlasmoidItem {
             return i18np("%1 memory job waiting", "%1 memory jobs waiting", queue.pending);
         case "running":
             return i18np("%1 memory job running", "%1 memory jobs pending · 1 running", queue.pending);
-        case "retry":
-            return i18np("%1 memory job pending · will retry", "%1 memory jobs pending · will retry", queue.pending);
+        case "paused":
+            return i18np("%1 memory job paused: omp has changed", "%1 memory jobs paused: omp has changed", queue.pending);
         default:
             return "";
         }

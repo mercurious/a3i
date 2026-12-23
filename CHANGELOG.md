@@ -58,6 +58,10 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 - The panel icon no longer stays orange for as long as a built update waits for a quiet moment to
   restart. It goes back to showing the model, and the tooltip and popup say what the update waits for.
+- Memories for omp (optional, `memory/README.md`) no longer depend on omp's version: nothing of a3i runs
+  inside omp, each new omp is tried before it is used, and a change that does not fit pauses the service
+  instead of breaking it. One-off requests, questions and passing status are no longer kept as facts
+  (`DOSSIER.md` §4.193). An installation of the earlier service has to be set up again.
 
 ## 2026-12-22
 

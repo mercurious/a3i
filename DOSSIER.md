@@ -10285,7 +10285,7 @@ between write and acknowledgement, concurrent worker or lost-bank test.
 ### 4.191 Deferred facts without deferring recall
 
 12-22, M1 Max, battery at final reading, desktop in use, other load not
-measured. [Private extension](lab/deferred/extension.js), [result](lab/results/mnemopi-outbox.json).
+measured. [Private extension](https://github.com/mercurious/a3i/blob/41ce971/lab/deferred/extension.js), [result](lab/results/mnemopi-outbox.json).
 Same isolation as §4.190, omp 19.8.10 and its matching npm Mnemopi writer,
 no change to the bank schema. Only the synthetic test project was used.
 
@@ -10357,6 +10357,27 @@ gives each item one category and keeps instructions to standing rules. Five
 synthetic inputs through the live Qwen4 (that sentence, a commit rule, a port
 with a rule, a preference, an acknowledgment) came back in the right category
 once each, the last empty; one run each, read by hand.
+
+### 4.193 Deferred memory without omp internals; what is worth keeping
+
+12-23, M1 Max 64 GB. §4.192's service patched `bank.remember` inside omp and wrote facts with a pinned
+npm copy of omp's memory library. omp updates almost daily: it went from 19.8.10 to 19.8.11 under
+the service on 12-22 and kept working, by luck of an unchanged function.
+
+**Coupling.** `mnemopi.llmMode: none` leaves omp's own transcript writes, exit included, and stops its
+model calls. A print-mode omp with one extension command saves through `ctx.memory.save` in about
+half a second with no model call. Both behaved the same on omp 19.8.9, 19.8.10 and 19.8.11. The new
+worker (`memory/worker.py`, Python only) uses nothing else but the transcript rows, and tries the path on
+each new binary first (1.0–1.6 s). Driven with real omp 19.8.11 in a throwaway home: a
+broken omp, one without the save call and a renamed column each paused it with the job kept, and a good
+omp resumed it; a kill between answer and save asked nothing twice; a busy governor deferred it; three
+cut answers gave one transcript up, which §4.192's worker would have retried every minute without end.
+
+**Quality.** The 19 transcripts the old worker had handled held 101 facts, read by hand against what
+was typed: names, ports and paths were exact, but about a third were one-off orders ("Merge dev to
+main…"), questions turned into statements, or passing status. Its prompt already said to ignore
+transient plans. Asking the model to sort every statement into seven kinds and dropping three of them
+in code gave the after column of the owner's review; same model, low effort, temperature 0, one run.
 
 ## 5. Prior art
 

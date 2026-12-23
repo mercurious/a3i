@@ -1,19 +1,19 @@
 [Unit]
-Description=a3i: deferred omp memory extraction
+Description=a3i: memories from omp's transcripts, by a local model
+Documentation=file://%h/a3i/memory/README.md
 After=a3i-governor.service
 PartOf=graphical-session.target
 
 [Service]
 Type=exec
-WorkingDirectory=%h/.local/share/a3i/memory
-ExecStart=%h/.local/share/a3i/memory/node_modules/@oven/bun-linux-aarch64/bin/bun scheduler.js
+ExecStart=/usr/bin/python3 -B %h/a3i/memory/worker.py
 Environment=A3I_MEMORY_MODEL=Qwen4-35B-A3B-GGUF
-Environment=BUN_CONFIG_NO_INSTALL=1
 UMask=0077
 Nice=15
 NoNewPrivileges=true
-Restart=on-failure
-RestartSec=15
+# It exits when an a3i update has replaced it.
+Restart=always
+RestartSec=5
 
 [Install]
 WantedBy=graphical-session.target

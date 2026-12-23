@@ -77,7 +77,7 @@ server; all actions still address the configured governor.
 - Activity: tokens read or written and their rate; the desktop's pace (`in use` or `idle`, the
   slice length) and the share of time the GPU spent in paced submissions since the last poll.
   While memory jobs are pending, the popup and tooltip show how many and whether the worker
-  is waiting, running a job or due to retry. The count includes the running job.
+  is waiting, running a job or paused because omp has changed. The count includes the running job.
 - **Open Wingsuit**: the microphone button below Activity appears only with Wingsuit installed.
   Load a vision model on the default governor and wait for it to be idle. The button opens
   the consent strip; closing the popup does not end sharing.

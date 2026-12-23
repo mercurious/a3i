@@ -10,16 +10,11 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
 
 ## State
 
-- **Deferred memory (§4.190–4.192):** released 12-22 on `main`; the worker is opt-in and
-  installed by hand on the Max (`install.sh` does not set it up; lab/README.md "Deferred memory service").
-  `~/.omp/agent/extensions/a3i-memory.js` links to `~/.local/share/a3i/memory/extension.js`.
-  `a3i-memory.service` drains per-project jobs with Qwen4 low. Reopen older clients. No change to
-  dotfiles or global memory settings. Updated governor at the normal release path; updated Plasma
-  widget includes `model-scroll`. Backup under `~/.local/share/a3i/pre-memory-20261222-175606/`.
-  A governor older than this release lacks `background_supported`, which
-  stops worker inference, not retention. First live Qwen4 job passed 12-22: quit in about 1 s, Muse kept
-  until 5 min idle, fact recalled. Extraction prompt then fixed for "remember that…" duplicates and
-  reinstalled.
+- **Memory for omp (§4.190–4.193):** the installed service is still the 12-22 one (extension link
+  `~/.omp/agent/extensions/a3i-memory.js`, Bun worker in `~/.local/share/a3i/memory`). Its replacement,
+  `memory/worker.py`, needs no code inside omp and is on branch `memory-worker` (on top of
+  `widget-frame`), not merged or installed. Switching over: `memory/README.md` "Set up", remove the
+  extension link and the old directory. `memory-on-quit.js` in the dotfiles stays for `/new`.
 
 - **Muse Glimmer 1.5 30B (12-22):** image check passed (§4.188); live challenge interrupted (§4.189).
   `harnesses/omp/observe.yml` still opts out of extraction entirely for controlled observations.

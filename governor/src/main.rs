@@ -1875,7 +1875,7 @@ fn memory_queue(ctl: &Path) -> Option<String> {
     let queue: Value = serde_json::from_slice(&buf[..n]).ok()?;
     let pending = queue["pending"].as_u64()?;
     let state = queue["state"].as_str()?;
-    if !matches!(state, "waiting" | "running" | "retry" | "idle") {
+    if !matches!(state, "waiting" | "running" | "paused" | "idle") {
         return None;
     }
     Some(format!(",\"memory_queue\":{{\"pending\":{pending},\"state\":\"{state}\"}}"))

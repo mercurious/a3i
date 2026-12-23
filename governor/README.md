@@ -190,7 +190,7 @@ Background prompts and answers never appear in `/a3i/live`; timings still appear
 
 When the memory worker has updated `a3i-memory.json` beside `--ctl` within 120 seconds,
 status also reports `memory_queue`: `pending` includes a running job, and `state` is
-`waiting`, `running`, `retry` or `idle`. Missing, stale or invalid reports are omitted.
+`waiting`, `running`, `paused` or `idle`. Missing, stale or invalid reports are omitted.
 
 ## Local budget calibration
 
