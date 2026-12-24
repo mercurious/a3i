@@ -20,7 +20,8 @@ Transcripts from before the first start are left alone.
 ## What is kept
 
 The model sorts every statement: lasting facts, preferences, standing rules and dated events are
-kept; one-off requests, questions and ideas, and passing status are not. A memory is an ordinary omp
+kept; one-off requests, questions and ideas, and passing status are not. What you said and the
+assistant later in the same transcript found to be otherwise is dropped, by a second request. A memory is an ordinary omp
 memory with the source `a3i-memory`: `recall` finds it, `memory_edit` corrects or forgets it.
 
 ## On battery
@@ -41,5 +42,5 @@ omp or a3i that fits.
 
 `worker.py --qualify` tries the installed omp by hand. `journalctl --user -u a3i-memory` never holds
 your words. `~/.local/state/a3i/memory.db`, readable by you alone, records which transcripts are done. While a
-job waits it also holds a copy of what you typed and what it answered, because omp can delete a transcript once it is a day
+job waits it also holds a copy of what you typed, what the assistant said and what the model answered, because omp can delete a transcript once it is a day
 old; the copy goes when the job ends, or when you delete the transcript yourself within that day.

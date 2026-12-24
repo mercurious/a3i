@@ -49,6 +49,8 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   field, and bands of gold glide right through the body under it. At the popup's width the trace
   reads about sixteen seconds back (`plasmoid/concepts/speed3.html`, F3; the owner's brief and the
   five interpretations compared there).
+- Memories for omp (optional): something you said that turns out to be wrong later in the same transcript is no
+  longer kept as a fact (`DOSSIER.md` §16.28).
 
 ## 2026-12-23
 

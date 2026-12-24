@@ -13630,6 +13630,42 @@ the boot disk or the machine's health.
 **Not tried:** the real password window from `a3i boot`, the real NVRAM through this path, a Mac with two Asahi
 installations, and the health line in omp. The stand-ins print what the real tool printed on 12-23.
 
+### 16.28 MiLE-M4: what the user said and the conversation then disproved
+
+12-24, the Max on mains, Qwen4-35B-A3B, `low`. Of the first ten memories of the day two were wrong: the user reported that an
+adapter did not work, and a few messages on it was the one that did. The worker kept what he had typed, as it was told
+to (§16.23). One of the two was recalled into the next session.
+
+**Change.** After the statements are taken, a second request shows them, numbered, with what the assistant said after the first of them (12,000
+characters in all, each message cut evenly), and asks for a verdict on each: `contradicted`, with a quote, or `holds`. Code
+drops a statement only if the quote has three words or more and is in a message from after the user made that statement.
+No statements, or nothing said afterwards: no request.
+
+**Result**, five transcripts of 12-23 and 12-24, one run, nothing saved. Both wrong ones dropped; the other 16
+statements kept. A third verdict was false, on a set of files the user had confirmed: its quote was
+the assistant asking for that confirmation, before it was given, and the check on the order threw it out. The second request took
+55, 200, 9, 9 and 86 s, against 44–121 s for the first.
+
+Not covered: a contradiction in a later transcript of the session, or in another session; one the user makes himself. A
+weak statement that nothing contradicts ("it is connected over USB") stays.
+
+**Why old transcripts outrank memories.** Read in omp 19.8.14: the score is mostly the share of the query's words found in the
+text, whatever its length, so a transcript of 15,000 characters has nearly all of them and a sentence a few. Age takes
+at most 30%, on a 72-hour scale. Then a weight by origin: 1 for this worker's memories, 0.8 for transcripts, 0.5 for what an agent saves
+with `retain`, so the most deliberate notes come last. Eleven searches with a known right answer, by the real omp on
+copies of three banks:
+
+| Weights | Right memory first | Among the first 8 |
+|---|---:|---:|
+| As omp ships | 3 | 10 |
+| `MNEMOPI_TOOL_WEIGHT=1` | 4 | 11 |
+| `MNEMOPI_UNKNOWN_WEIGHT=0.5` | 7 | 10 |
+| Both | 10 | 11 |
+
+The searches were written by the agent that knew the answers. omp does not document the two variables; an omp that drops them ranks as
+before, nothing breaks. Not set: it is the user's omp, and the owner's decision. The scripts and
+answers are private, in `~/.local/share/a3i/mile-m4/`.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates

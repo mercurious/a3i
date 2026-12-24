@@ -47,6 +47,7 @@ KEEP = ("durable_fact", "preference", "standing_rule", "dated_event")
 KINDS = KEEP + ("one_off_request", "question_or_idea", "current_status")
 PIECE = 4000      # characters of typed text a request
 BEFORE = 1200     # characters of the assistant's message before one of the user's
+LATER = 12000     # characters of the assistant's later messages, all together, a check reads
 ITEMS = 12        # statements a request may return
 TRIES = 3         # unusable answers before a transcript is given up
 
@@ -67,6 +68,21 @@ SCHEMA = {
     "properties": {"items": {"type": "array", "maxItems": ITEMS, "items": {
         "type": "object", "additionalProperties": False, "required": ["quote", "kind", "text"],
         "properties": {"quote": {"type": "string"}, "kind": {"type": "string", "enum": list(KINDS)}, "text": {"type": "string"}}}}},
+}
+
+# What the user said can be out of date by the end of the conversation. A verdict on every statement,
+# for the reason above, and a quote again: code looks up that the assistant said it, and after the user.
+CHECK = """A user made the numbered statements to a coding assistant. <later> holds what the assistant reported after that, in order, shortened. Say for each statement whether a later report shows that it is false or no longer so.
+Return one item per statement: its number, a quote and a verdict.
+- contradicted: a later report states a result that cannot be true together with the statement, or says that what the statement describes has since changed. The quote is 3 to 15 words in a row, copied exactly from <later>, that say so.
+- holds: anything else: the reports confirm the statement, build on it, or do not speak of it. The quote is empty.
+A plan, an offer or a suggestion of the assistant's contradicts nothing. Neither does work that is unfinished or failed, unless the statement says it succeeded. What the user likes or wants, and what already happened, is not contradicted by later work. When in doubt, choose holds."""
+VERDICTS = {
+    "type": "object", "additionalProperties": False, "required": ["items"],
+    "properties": {"items": {"type": "array", "items": {
+        "type": "object", "additionalProperties": False, "required": ["statement", "quote", "verdict"],
+        "properties": {"statement": {"type": "integer"}, "quote": {"type": "string"},
+                       "verdict": {"type": "string", "enum": ["contradicted", "holds"]}}}}},
 }
 
 
@@ -110,20 +126,23 @@ def shorten(text, size, start):
 
 def typed(transcript, before=""):
     """The user's own messages of a transcript, each as [what the assistant had just said, message],
-    and what the assistant said last. `before` is that of the session's transcript before this one."""
+    what the assistant said last, and all it said after a message of the user's, each as [how many of
+    those came before it, text]. `before` is the last one of the session's transcript before this one."""
     found = re.findall(r"\[role: (user|assistant)\]\n(.*?)\n\[\1:end\]", transcript, re.S)
     if not found and "[role: " not in transcript:
         raise Changed("transcripts have another format")
-    messages = []
+    messages, later = [], []
     for role, text in found:
         text = text.strip()
         if role == "assistant":
             # What it did is at the start, what it asks at the end.
             before = shorten(text, BEFORE, BEFORE // 3) or before
+            if text and messages:
+                later.append([len(messages), before])
         elif text:
             messages.append([before, text])
             before = ""
-    return messages, before
+    return messages, before, later
 
 
 def pieces(messages):
@@ -152,14 +171,14 @@ def own(items, text):
     return [item for item in items if words(item["quote"]) and any(f" {words(item['quote'])} " in part for part in mine)]
 
 
-def ask(text, tries):
-    """The statements worth keeping in one piece of a conversation."""
+def ask(prompt, schema, text, tries):
+    """The items the model answers with."""
     body = {
         # Another try at temperature 0 would be the same answer.
         "model": MODEL, "temperature": 0.3 * tries, "max_tokens": 3072, "reasoning_effort": "low",
         "response_format": {"type": "json_schema",
-                            "json_schema": {"name": "memory", "strict": True, "schema": SCHEMA}},
-        "messages": [{"role": "system", "content": PROMPT},
+                            "json_schema": {"name": "memory", "strict": True, "schema": schema}},
+        "messages": [{"role": "system", "content": prompt},
                      {"role": "user", "content": text}],
     }
     request = urllib.request.Request(f"{BASE}/v1/chat/completions", json.dumps(body).encode(),
@@ -184,10 +203,37 @@ def ask(text, tries):
     try:
         if choice["finish_reason"] != "stop":
             raise Unusable(f"answer ended by {choice['finish_reason']}")
-        items = json.loads(choice["message"]["content"])["items"]
-        return [item["text"].strip() for item in own(items, text) if item["kind"] in KEEP and item["text"].strip()]
+        return json.loads(choice["message"]["content"])["items"]
     except (ValueError, LookupError, TypeError):
         raise Unusable("answer does not fit the schema") from None
+
+
+def extract(piece, tries):
+    """The statements worth keeping in one piece of a conversation, each as [quote, text]."""
+    return [[item["quote"], item["text"].strip()] for item in own(ask(PROMPT, SCHEMA, piece, tries), piece)
+            if item["kind"] in KEEP and item["text"].strip()]
+
+
+def contradicted(kept, messages, later, tries):
+    """The texts among `kept` that the assistant found to be otherwise after the user had said them."""
+    said = [f" {words(text)} " for _, text in messages]
+    # A statement the user made twice counts from the last time.
+    since = [max((n for n, text in enumerate(said, 1) if f" {words(quote)} " in text), default=len(said))
+             for quote, _ in kept]
+    later = [[n, text] for n, text in later if n >= min(since, default=len(said) + 1)]
+    if not later:
+        return set()
+    size = min(BEFORE, LATER // len(later))
+    later = [[n, shorten(text, size, size // 3)] for n, text in later]
+    asked = "\n".join(f"{n}. {text}" for n, (_, text) in enumerate(kept, 1)) \
+        + "\n\n<later>\n" + "\n\n".join(text for _, text in later) + "\n</later>"
+    wrong = set()
+    for item in ask(CHECK, VERDICTS, asked, tries):
+        quote, at = words(item["quote"]), item["statement"] - 1
+        if item["verdict"] == "contradicted" and quote.count(" ") >= 2 and 0 <= at < len(kept) \
+                and any(n >= since[at] and f" {quote} " in f" {words(text)} " for n, text in later):
+            wrong.add(kept[at][1])
+    return wrong
 
 
 def omp_binary():
@@ -275,7 +321,8 @@ def qualify(omp):
             if len(banks) != 1:
                 raise Changed("omp keeps its memories elsewhere")
             rows = list(transcripts(banks[0]))
-            if len(rows) != 1 or typed(rows[0]["content"]) != ([["", "The Windlass staging server listens on TCP port 7283."]], "Noted.") \
+            if len(rows) != 1 or typed(rows[0]["content"]) != (
+                    [["", "The Windlass staging server listens on TCP port 7283."]], "Noted.", [[1, "Noted."]]) \
                     or Path(rows[0]["cwd"] or "") != project:
                 raise Changed("omp does not save transcripts on exit as before")
             asked = StandIn.asked
@@ -349,12 +396,12 @@ class Worker:
                 for row in transcripts(path, self.meta("since")):
                     where = (path.parent.name, row["id"])
                     copies.pop(where, None)
-                    messages, last = typed(row["content"], said.get(row["session"], ""))
+                    messages, last, later = typed(row["content"], said.get(row["session"], ""))
                     if row["session"]:
                         said[row["session"]] = last
                     if where not in done:
                         jobs.append((path, {"id": row["id"], "cwd": row["cwd"], "at": row["timestamp"],
-                                            "typed": messages}))
+                                            "typed": messages, "later": later}))
             except sqlite3.OperationalError as e:
                 # A bank being created or busy is read next time; one without these columns is not.
                 if "no such" in str(e) and path.stat().st_size > 0:
@@ -364,6 +411,7 @@ class Worker:
         for (bank, row), job in copies.items():
             # A copy from before the assistant's side was read has the messages alone.
             job["typed"] = [m if isinstance(m, list) else ["", m] for m in job["typed"]]
+            job.setdefault("later", [])
             path = BANKS / bank / "mnemopi.db"
             # Gone within a day, or with its whole bank, it was the user who deleted it.
             if job["at"] < day_ago and path.exists():
@@ -406,26 +454,30 @@ class Worker:
         if not job["cwd"] or not Path(job["cwd"]).is_dir():
             return finish("project gone")
         # One list a piece, each kept as it comes: a job held or stopped halfway asks for the rest
-        # only, and one stopped before saving saves this answer. Saving a text twice leaves one memory.
+        # only. Saving a text twice leaves one memory.
         answer = json.loads(answer or "[]")
-        for piece in pieces(job["typed"])[len(answer):]:
-            try:
-                answer.append(ask(piece, tries))
-            except Unusable as e:
-                self.db.execute("UPDATE jobs SET tries = tries + 1 WHERE bank = ? AND row = ?", where)
-                say(f"{e}, try {tries + 1} of {TRIES}")
-                if tries + 1 >= TRIES:
-                    finish("given up")
-                return None
-            self.db.execute("UPDATE jobs SET answer = ? WHERE bank = ? AND row = ?", (json.dumps(answer), *where))
-        texts = list(dict.fromkeys(text for part in answer for text in part))
+        if any(isinstance(item, str) for part in answer for item in part):
+            answer = []     # from before the quotes were kept
+        try:
+            for piece in pieces(job["typed"])[len(answer):]:
+                answer.append(extract(piece, tries))
+                self.db.execute("UPDATE jobs SET answer = ? WHERE bank = ? AND row = ?", (json.dumps(answer), *where))
+            kept = [item for part in answer for item in part]
+            wrong = contradicted(kept, job["typed"], job["later"], tries)
+        except Unusable as e:
+            self.db.execute("UPDATE jobs SET tries = tries + 1 WHERE bank = ? AND row = ?", where)
+            say(f"{e}, try {tries + 1} of {TRIES}")
+            if tries + 1 >= TRIES:
+                finish("given up")
+            return None
+        texts = list(dict.fromkeys(text for _, text in kept if text not in wrong))
         if texts:
             # omp may have replaced itself while the model was at work.
             if omp_binary() != omp:
                 return None
             if saved(path, save(omp, texts, job["cwd"])) != texts:
                 raise Changed("memories arrived in another bank")
-        return finish(f"saved {len(texts)}")
+        return finish(f"saved {len(texts)}" + (f", {len(wrong)} contradicted" if wrong else ""))
 
     def step(self):
         """One transcript at most. Returns the seconds to wait before the next."""

@@ -36,6 +36,9 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
    c. Done against stand-ins: Gemma re-blesses Asahi with `a3i boot` (§16.27), in Pi and omp. Not yet done on the real
       setting: the default is `alx` since 12-23, so there is nothing to fix until the next macOS update. The boot default
       is the owner's: changing it needs his word at the time.
+   **MiLE-M4 (12-24, §16.28), on branch `memory-contradicted`, not released:** the worker drops a memory the assistant's later
+   messages contradict. Waiting on the owner's word, as are two recall weights for omp (`~/.omp/agent/.env`) that put
+   memories ahead of old transcripts.
 3. **After that, one at a time:** a date and project in what the model sees; whether a memory was ever
    recalled, fed back to it; suggested lines for his page, which he approves one by one. Never let the
    model add a rule itself: it turned one approved push into a standing permission.
