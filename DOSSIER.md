@@ -13560,6 +13560,12 @@ The same chore, same words, same sandbox, one run each:
 machine runs Linux. Still weak in that run: it put the disk, which the check calls ok at 76%, first among
 what needs attention, and left out the video decoder's firmware, which it had listed in its thinking.
 
+**Changed later on 12-24, in code, no run with a model.** `a3i health` prints what needs a look first, under a line that counts and
+names it, then what it could not check, then the rest: the order is no longer the model's. A heat check reads the GPU's die from
+`gpu_stats` and says LOOK from 90 °C, where this Air's clock fell (§4.172, §4.181); without that file it is NOT CHECKED. `a3i size`
+and the note on a cut read count `.json` at 1.7 bytes a token and ten kinds of source file at 3.0 (§16.24's measurements; only Rust is named
+among them). Whether Gemma now leads with the right item is not yet seen.
+
 **Seen on the way.** The server's prompt cache in RAM may grow to 8 GiB on this 8 GB Mac. It held 4.0 GB after the
 evening's conversations; the service had 4.4 GiB in swap. Now 3 GiB (§4.195).
 

@@ -3,7 +3,7 @@
 
     a3i              the loaded model, its context window, this turn and the one before, memory, power
     a3i size PATH    about how many tokens a file or folder is, and whether that fits
-    a3i health       a fixed check of the machine: services, log, disk, memory, crashes, battery
+    a3i health       a fixed check of the machine: services, log, disk, memory, crashes, battery, heat
     a3i boot         which system the Mac starts by default, and the command that makes it this one
 
 Read-only. Written for the resident model to run from a harness (DOSSIER.md 16.24); it takes no
@@ -23,7 +23,12 @@ import urllib.request
 
 URL = os.environ.get("A3I_URL", "http://127.0.0.1:8088")
 # Measured with Gemma's tokenizer: listings 2.3, dense prose 2.5, code 3.0 to 3.3, JSON 1.7.
+# harnesses/pi/a3i.js has the same figures: change together.
 BYTES_PER_TOKEN = 2.5
+# Where a flat 2.5 is far off. JSON at 2.5 counts a third too few, and reads as fitting when it does not.
+BYTES_PER_TOKEN_OF = {**dict.fromkeys((".json", ".jsonl"), 1.7),
+                      **dict.fromkeys((".rs", ".c", ".h", ".cpp", ".py", ".js", ".ts", ".go", ".sh", ".qml"), 3.0)}
+HOT_C = 90          # the Air's GPU left its top clock with the die at 89 to 98 C (DOSSIER 4.172, 4.181)
 ROWS = 24           # of a folder, so that the answer itself stays small
 MAX_FILES = 50_000  # looked at in a folder that is not a git checkout
 GIB = 1 << 30
@@ -221,9 +226,25 @@ def battery():
     return False, "none", []
 
 
+def heat():
+    """The GPU's die, where the model runs. The driver publishes it on a3i's kernel only."""
+    files = glob.glob("/sys/class/drm/card*/device/gpu_stats")
+    if not files:
+        raise ValueError("this kernel does not publish the GPU's temperature")
+    with open(files[0]) as f:
+        stats = dict(line.split() for line in f)
+    die = int(stats["temp_mc"]) / 1000
+    if die >= HOT_C:
+        return True, f"GPU {die:.0f} C, hot: the model reads and writes slower until it cools; nothing is broken", []
+    return False, f"GPU {die:.0f} C", []
+
+
 def health():
-    """Facts from checks that are the same each time. LOOK: not normal. It may still be harmless."""
-    print("a3i health: every check below was run now. Nothing was changed.")
+    """Facts from checks that are the same each time. LOOK: not normal. It may still be harmless.
+
+    What needs a look comes first: left to the model, an ok disk led its report (DOSSIER 16.25).
+    """
+    found = {"LOOK": [], "NOT CHECKED": [], "ok": []}
     for name, check in (
             ("system services", lambda: failed_units("--system")),
             ("user services", lambda: failed_units("--user")),
@@ -231,17 +252,26 @@ def health():
             ("disk", disks),
             ("crashes", crashes),
             ("battery", battery),
+            ("heat", heat),
             ("log errors since boot", log_errors)):
         try:
             look, line, more = check()
-            print(f"[{'LOOK' if look else 'ok'}] {name}: {line}")
+            found["LOOK" if look else "ok"].append((name, line, more))
         except (OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
-            print(f"[NOT CHECKED] {name}: {e}")
-            continue
-        for detail in more:
-            print(f"    {detail}")
-    print("Not covered: temperatures, network, package updates, backups.")
-    print("A LOOK may be harmless: judge it by what its message says, and say so if you cannot tell.")
+            found["NOT CHECKED"].append((name, str(e), []))
+    print("a3i health: every check below was run now. Nothing was changed.")
+    names = lambda kind: ", ".join(name for name, _, _ in found[kind])
+    print(f"{len(found['LOOK'])} of {sum(map(len, found.values()))} checks need a look"
+          + (f": {names('LOOK')}" if found["LOOK"] else "")
+          + (f". Not checked: {names('NOT CHECKED')}" if found["NOT CHECKED"] else "")
+          + (f". Ok, nothing to do about them: {names('ok')}." if found["ok"] else "."))
+    for kind, checks in found.items():
+        for name, line, more in checks:
+            print(f"[{kind}] {name}: {line}")
+            for detail in more:
+                print(f"    {detail}")
+    print("Not covered: network, package updates, backups.")
+    print("Report in this order. A LOOK may be harmless: judge it by what its message says, and say so if you cannot tell.")
 
 
 def sudo_command():
@@ -349,8 +379,8 @@ def files_in(folder):
     return found, False
 
 
-def tokens(size):
-    return int(size / BYTES_PER_TOKEN)
+def tokens(size, path=""):
+    return int(size / BYTES_PER_TOKEN_OF.get(os.path.splitext(path)[1].lower(), BYTES_PER_TOKEN))
 
 
 def verdict(n, left):
@@ -386,7 +416,7 @@ def size(path):
             return f"{path}: not a readable text file"
         with open(path, "rb") as f:
             lines = sum(1 for _ in f)
-        print(f"{path}: about {tokens(n):,} tokens, {lines:,} lines{verdict(tokens(n), left)}")
+        print(f"{path}: about {tokens(n, path):,} tokens, {lines:,} lines{verdict(tokens(n, path), left)}")
         return None
     names, more = files_in(path)
     children = {}
@@ -396,13 +426,13 @@ def size(path):
             continue
         top, slash, _ = name.partition("/")
         entry = children.setdefault(top + slash, [0, 0])
-        entry[0] += n
+        entry[0] += tokens(n, name)
         entry[1] += 1
-    whole = tokens(sum(n for n, _ in children.values()))
+    whole = sum(n for n, _ in children.values())
     count = sum(c for _, c in children.values())
     print(f"{path}: about {whole:,} tokens in {'over ' if more else ''}{count:,} text files{verdict(whole, left)}")
     for name, (n, c) in sorted(children.items())[:ROWS]:
-        print(f"  {tokens(n):>12,}  {name}{f'  ({c:,} files)' if name.endswith('/') else ''}")
+        print(f"  {n:>12,}  {name}{f'  ({c:,} files)' if name.endswith('/') else ''}")
     if len(children) > ROWS:
         print(f"  and {len(children) - ROWS} more")
     if count > 1:
@@ -424,7 +454,7 @@ def main(args):
         return boot()
     usage = "usage: a3i              your model, context window, speed, memory and power\n" \
             "       a3i size PATH    tokens in a file or folder, before you read it\n" \
-            "       a3i health       services, log, disk, memory, crashes and battery of this machine\n" \
+            "       a3i health       services, log, disk, memory, crashes, battery and heat of this machine\n" \
             "       a3i boot         the default boot disk, macOS or Asahi, and how to make it Asahi"
     if args in (["-h"], ["--help"], ["help"]):
         print(usage)

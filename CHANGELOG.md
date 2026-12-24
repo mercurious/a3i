@@ -43,6 +43,11 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Changed
 
+- `a3i health` puts what needs a look first, under a line that counts it, and no longer leaves the order to the model.
+  It also reads the GPU's temperature, where the kernel publishes it, and says when the model runs slower for heat
+  (`DOSSIER.md` §16.25).
+- `a3i size` counts JSON at 1.7 bytes a token and source code at 3.0 instead of 2.5 for everything: a JSON file was
+  counted a third too small and could be called fitting when it was not (`DOSSIER.md` §16.24).
 - **The widget's speed field has a moving surface.** The amber field behind the context map no longer
   stands at one flat level: its top is a trace of the answer rate — one sample every half second,
   newest at the right — so a dip while the engine works is a valley that glides left through the

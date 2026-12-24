@@ -3,7 +3,7 @@
 // folder of both. Other providers' models are left alone. Why it is this blunt: DOSSIER.md 16.24.
 import { statSync } from "node:fs"
 import { homedir } from "node:os"
-import { resolve } from "node:path"
+import { extname, resolve } from "node:path"
 
 const PROVIDER = "llama.cpp"
 
@@ -40,6 +40,11 @@ const PI_RULES = [
 // Pi's own cap is 50 KB, over half of a 32,768 window.
 const SHARE = 8
 const BYTES_PER_TOKEN = 2.5
+// bin/a3i's table: where 2.5 is far off.
+const BYTES_PER_TOKEN_OF = Object.fromEntries([
+  ...[".json", ".jsonl"].map((ext) => [ext, 1.7]),
+  ...[".rs", ".c", ".h", ".cpp", ".py", ".js", ".ts", ".go", ".sh", ".qml"].map((ext) => [ext, 3.0]),
+])
 
 const bytes = (text) => Buffer.byteLength(text)
 
@@ -62,7 +67,8 @@ function take(lines, max, fromEnd = false) {
 function whole(input, cwd) {
   try {
     const path = resolve(cwd ?? ".", input.path.replace(/^~(?=\/|$)/, homedir()))
-    return ` The whole file is about ${Math.floor(statSync(path).size / BYTES_PER_TOKEN)} tokens.`
+    const perToken = BYTES_PER_TOKEN_OF[extname(path).toLowerCase()] ?? BYTES_PER_TOKEN
+    return ` The whole file is about ${Math.floor(statSync(path).size / perToken)} tokens.`
   } catch {
     return ""
   }
