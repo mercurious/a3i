@@ -13663,7 +13663,7 @@ copies of three banks:
 | Both | 10 | 11 |
 
 The searches were written by the agent that knew the answers. omp does not document the two variables; an omp that drops them ranks as
-before, nothing breaks. Not set: it is the user's omp, and the owner's decision. The scripts and
+before, nothing breaks. Set on the Max in `~/.omp/agent/.env` on the owner's word; a3i does not set them for others. The scripts and
 answers are private, in `~/.local/share/a3i/mile-m4/`.
 
 ## 17. The 8 GB Air: useful, not only smooth
