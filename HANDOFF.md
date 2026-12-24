@@ -31,9 +31,9 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
    Open: it ranks an ok disk first.
    **Owner's order on the Air (12-24), each only when the one before is done and recorded:**
    a. Done: the server's RAM prompt cache, 3,072 MiB under 12 GB (§4.195).
-   b. Can Gemma-4-E4B write his omp automemories, the job Qwen4-35B-A3B does through `memory/worker.py` on the
-      M1 Max? Not started.
-   c. Can Gemma efficiently help him re-bless the Asahi volume as the default boot disk after a macOS software
+   b. Done: can Gemma-4-E4B write his omp automemories, Qwen4's job on the Max? Not well enough (§16.26): about half of what it
+      keeps is noise. One message a request is much better than a whole transcript. The Air's worker stays off.
+   c. Next, his go first: can Gemma efficiently help him re-bless the Asahi volume as the default boot disk after a macOS software
       update, given the kind of help `a3i health` gave it for the health check? Treat it as a typical support task
       for Asahi Macs. Not started. Evidence to begin with: his two Pi sessions of 12-23 in
       `~/.pi/agent/sessions/--home-dave--/`. In `2026-12-24T02-22-18…` he named the tool `bless-asahi`: it was not

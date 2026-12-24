@@ -13563,6 +13563,37 @@ what needs attention, and left out the video decoder's firmware, which it had li
 **Seen on the way.** The server's prompt cache in RAM may grow to 8 GiB on this 8 GB Mac. It held 4.0 GB after the
 evening's conversations; the service had 4.4 GiB in swap. Now 3 GiB (§4.195).
 
+### 16.26 MiLE-M3: can Gemma write the omp memories?
+
+12-24, the Air, Gemma-4-E4B, temperature 0, on mains, one run an arm. The job is `memory/worker.py`'s, which Qwen4-35B-A3B
+does on the Max (§16.23). The Max's 20 transcripts were out of reach from here, so these are 20 of the owner's own omp sessions
+on the Air (80 messages), and **there is no Qwen4 answer to the same input**. Before the first answer 19 things that ought to be
+kept were written down. The sorting below is one reader's, not yet the owner's.
+
+| | As the worker asks: whole transcript, thinking on | One message a request, thinking off, under 60 characters skipped |
+|---|---:|---:|
+| Requests | 21, and one retry | 49; 31 messages skipped |
+| Statements kept | 16 | 18 |
+| Of those, true and useful later | about 5 | about 9 |
+| Of the 19 expected | about 5 | about 5 |
+| An approval turned into a permission | 1 | 0 |
+| Answers cut off by length | 1 | 1 |
+| Time | 3,025 s | 2,719 s |
+
+**Whole transcripts** are too much for it: in most it listed one item, the last message, usually "commit and push". From "use
+ASKPASS to get sudo so you handle everything", said of one job, it made a preference: the fault of §16.22 again, in the kind of line that
+does harm. It also read a brief for one lab as standing rules. The quote check dropped 8 statements taken from the assistant.
+
+**One message at a time** it lists everything and sorts most of it well: the Plasma refresh rule, no dashboards on the Air, what
+`FD_MESA_DEBUG=sysmem` applies to. Left over: orders kept as rules ("the Docks will receive the same detailing"), passing states
+kept as facts ("currently booted on the most recent kernel"), statements that do not name their project, and lasting facts inside
+an order dropped with the order (the Air runs banjar2, Paris rebuilt on `paris-2`, public products with private repositories).
+
+**Decision.** Not on for Gemma. Of what it keeps about half is noise, and every kept line comes back in later sessions. The smaller question is
+the way on. Two things changed at once in the second arm, so which of them helped is not known. Next, if wanted: the project's name
+given with each message, and the owner's own sorting of the 18. The Air's answers, the list and its hash are private, in
+`~/.local/share/a3i/mile-gemma-memory/`.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates
