@@ -27,6 +27,7 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
    `bin/a3i`, and `harnesses/pi/a3i.js` for Pi, which other machines get by running `install.sh` once. Pi's
    compaction is set for Gemma and Qwen3.5-4B in the Air's own `~/.pi/agent/settings.json` (tried with Gemma
    only). The extension serves omp too, and gets Gemma to use `a3i size` in Pi. No run was made with Qwen4 on the Max.
+   Its first sysop chore (§16.25) stayed within the window and reported a check it had not made. Proposed: `a3i health`.
 3. **After that, one at a time:** a date and project in what the model sees; whether a memory was ever
    recalled, fed back to it; suggested lines for his page, which he approves one by one. Never let the
    model add a rule itself: it turned one approved push into a standing permission.

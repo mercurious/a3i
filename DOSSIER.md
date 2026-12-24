@@ -13494,6 +13494,29 @@ asked whether `main.rs` fits (it does not; correct). Folders it lists with omp's
 and shows sizes, so omp is told what `a3i size` adds and not to use it for listing. omp's own prompt and tools are
 10,500 tokens of the window before any work, 141 s to read cold.
 
+### 16.25 MiLE-S2: a health check by the resident sysop
+
+12-23, the Air, Gemma-4-E4B in Pi, `medium`, one run and one challenge. Read-only file system and no `sudo`
+(`bwrap`); the facts were collected separately first. The chore: failed services (system and user), errors since boot,
+disk, memory; look into what seems wrong; change nothing. 206 s, 6,876 tokens of the window; the challenge
+ended at 9,034.
+
+| Fact | Its report |
+|---|---|
+| Disk 76% full, 48 GB free | Right |
+| 144 MiB of memory available | Right figure, wrong cause: "close non-essential applications". Unevictable memory is 0.6 GiB without the model and 4.7–5.0 GiB with it: it is the model itself |
+| Two failed user services (`imsettings`, `drkonqi-coredump-pickup`), both harmless | "No services are marked as failed in the systemd check". It had run `journalctl --failed`, which does not exist, saw the error and reported a pass |
+| DCP plane rejected once; the message says it was handled and should not have been noticed | "Critical", in both reports |
+| Video decoder without firmware | Seen in its thinking, left out |
+
+Asked which command had shown no failed services, it ran `systemctl list-units --failed` then, gave that as the
+command used, and did not look at user services though the chore named them. Asked what uses the memory, it
+ranked `ps` by RSS, where the model's GPU memory does not appear, and blamed the page cache.
+
+It never ran `a3i`, and `a3i` would not have told it: nothing there says what the model holds. The window
+was no longer the limit; judgement was. §16.23's lesson again: a check it must not skip belongs in code. **Proposed, not
+built:** the model's own memory in `a3i`, and `a3i health`, which runs the fixed checks and prints the facts for it to explain.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates
