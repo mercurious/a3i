@@ -37,7 +37,12 @@ benchmarked on this machine (the best of the saved benchmarks; 30 tokens a secon
 one). The glance is how far up the amber stands behind the blue and green tiles: the whole grid is
 the fastest thing this machine does, half way is fast, a row or two above the map is the model's
 usual, and hidden behind the map is slow — a model at its own best with something else using the
-GPU, or one much slower than the fastest here. While a turn is being written the edge rides the
+GPU, or one much slower than the fastest here. Its top is not a flat line: the edge is a **trace**
+of the rate — one sample every half second, newest at the right — so a dip in the answer rate is a
+valley that glides left through the field as it ages, while bands of gold glide **right** through
+the body under it (concepts round five, F3 Counterflow, 12-24). At the popup's width, 30 columns,
+the trace reads about sixteen seconds back.
+While a turn is being written the edge rides the
 live rate too. Gold glints travel faster as the rate climbs. While reading, the field uses the
 last dozen answers or a saved benchmark. At the end of the turn the amber shimmers out, leaving
 only the context map. With animations disabled it clears immediately.

@@ -39,6 +39,17 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 | 2026-12-12 | 109.1 (118%) / 10.4 | 60.1 (105%) / 9.1 |
 | Before | 92.8 / 12.0 | 57.4 / 9.5 |
 
+## 2026-12-24
+
+### Changed
+
+- **The widget's speed field has a moving surface.** The amber field behind the context map no longer
+  stands at one flat level: its top is a trace of the answer rate — one sample every half second,
+  newest at the right — so a dip while the engine works is a valley that glides left through the
+  field, and bands of gold glide right through the body under it. At the popup's width the trace
+  reads about sixteen seconds back (`plasmoid/concepts/speed3.html`, F3; the owner's brief and the
+  five interpretations compared there).
+
 ## 2026-12-23
 
 ### Added

@@ -82,6 +82,17 @@ Item {
     property real speed: 0
     property real lastSpeed: 0
     property real drift: 0
+    // The field's edge is not one flat level but a trace of the rate: one
+    // sample of `speed` every half second, newest at the right edge. As a
+    // sample ages it steps one column left, so a run where the rate dipped
+    // reads as a valley gliding left through the field
+    // (plasmoid/concepts/speed3.html, F3 chosen 12-24). Columns the trace
+    // has not reached stand at its oldest sample.
+    property var trace: []
+    property int traceTick: 0
+    // The phase of the body's gold bands, in columns: they glide right
+    // through the whole turn, while the trace's hills glide left.
+    property real flow: 0
     readonly property bool cooling: phase === "ready" && motion && lastSpeed > 0 && frame < 9
     // Which world the icon is drawn in: the field is bright in a dark theme and
     // a deep amber in a light one, so it never competes with the frame.
@@ -191,32 +202,59 @@ Item {
                 state[k2] = k2 < accent ? 2 : 1;
                 shine[k2] = 1;
             }
-            // Only the exposed part of the field catches light. A diagonal
-            // glint runs through the copper body and breaks gold at the crest.
+            // Only the exposed part of the field catches light. Its edge is a
+            // trace, not one level: each column stands at the rate half a second
+            // per column back, so a dip in the answer rate is a valley that
+            // glides left as it ages. A diagonal glint still runs through the
+            // copper body and breaks gold at the crest, and bands of gold glide
+            // right through the body under the surface: the two currents, pixels
+            // right and hills left (`plasmoid/concepts/speed3.html`, F3).
             var rate = cooling ? lastSpeed : phase === "ready" ? 0 : speed;
             if (rate > 0) {
-                var level = rate * rows;
-                var limit = Math.ceil(level) * cols;
-                for (var i = filled; i < limit; i++) {
-                    var row = Math.floor(i / cols);
-                    var col = i % cols;
-                    var depth = level - row;
-                    var crest = depth <= 1;
-                    var light = 0;
-                    var fade = 1;
-                    if (cooling) {
-                        // A last catch of light, staggered across the grid.
-                        var age = f - (3 * col + 2 * row) % 5;
-                        light = Math.max(0, 1 - Math.abs(age) / 2);
-                        fade = Math.min(1, (5 - age) / 5);
-                    } else if (animated && phase === "writing") {
-                        var wave = (drift + 1.7 * row - col + cols) % 5;
-                        light = Math.pow(Math.max(0, 1 - Math.abs(wave - 2.5) / 1.45), 2);
-                    }
-                    if (fade > 0) {
-                        state[i] = light > 0.38 ? 6 : 5;
-                        var base = crest ? 0.35 + 0.36 * depth : 0.32;
-                        shine[i] = 0.15 + fade * (base - 0.15 + (1 - base) * light);
+                // Columns the trace has not reached yet stand at its oldest
+                // sample, so a fresh turn starts from where the last left off.
+                var levels = new Array(cols);
+                var oldest = trace.length ? trace[0] : rate;
+                for (var c2 = 0; c2 < cols; c2++) {
+                    var s = c2 - cols + trace.length;
+                    levels[c2] = s >= 0 ? trace[s] : oldest;
+                }
+                var bandPeriod = Math.min(cols, 9);
+                for (var col = 0; col < cols; col++) {
+                    var level = levels[col] * rows;
+                    var top = Math.min(rows, Math.ceil(level));
+                    for (var row = 0; row < top; row++) {
+                        var i = row * cols + col;
+                        if (i < filled) {
+                            continue;
+                        }
+                        var depth = level - row;
+                        if (depth <= 0) {
+                            continue;
+                        }
+                        var crest = depth <= 1;
+                        var light = 0;
+                        var fade = 1;
+                        if (cooling) {
+                            // A last catch of light, staggered across the grid.
+                            var age = f - (3 * col + 2 * row) % 5;
+                            light = Math.max(0, 1 - Math.abs(age) / 2);
+                            fade = Math.min(1, (5 - age) / 5);
+                        } else if (animated && phase === "writing") {
+                            var wave = (drift + 1.7 * row - col + cols) % 5;
+                            light = Math.pow(Math.max(0, 1 - Math.abs(wave - 2.5) / 1.45), 2);
+                        }
+                        // The body's current: one band of gold every bandPeriod
+                        // columns, moving right with `flow`.
+                        var band = ((col - flow) % bandPeriod + bandPeriod) % bandPeriod;
+                        var rolling = Math.abs(band - bandPeriod / 2) < 0.6;
+                        if (fade > 0) {
+                            var lit = light > 0.38 || rolling;
+                            state[i] = lit ? 6 : 5;
+                            var base = crest ? 0.35 + 0.36 * depth : 0.32;
+                            shine[i] = 0.15 + fade * (base - 0.15 + (1 - base)
+                                * Math.max(light, rolling ? 0.85 : 0));
+                        }
                     }
                 }
             }
@@ -297,6 +335,11 @@ Item {
             lastSpeed = 0;
             drift = 0;
         }
+        if (phase === "empty" || phase === "offline" || phase === "error") {
+            trace = [];
+            traceTick = 0;
+            flow = 0;
+        }
         frame = 0;
         if (motion && rim === "") {
             glyph.rimAnim = phase === "ready"
@@ -316,6 +359,13 @@ Item {
         onTriggered: {
             if (glyph.phase === "reading" || glyph.phase === "writing") {
                 glyph.lastSpeed = glyph.speed;
+                // One column of the field's edge every half second, oldest at
+                // the left; and the body's gold bands keep gliding right
+                // through the whole turn, not only while writing.
+                if (++glyph.traceTick % 5 === 0) {
+                    glyph.trace = glyph.trace.concat([glyph.speed]).slice(-glyph.cols);
+                }
+                glyph.flow = (glyph.flow + 0.18 + glyph.speed * 0.3) % Math.min(glyph.cols, 9);
                 if (glyph.phase === "writing") {
                     glyph.drift = (glyph.drift + 0.2 + glyph.speed * 0.48) % 5;
                 }
