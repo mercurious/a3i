@@ -23,10 +23,10 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
    conversation at a time showed nothing about working with him. Show the model several sessions at once
    and let it suggest lines for his page, suggestions only. Charge first: an arm of 20 transcripts took
    20 minutes and about 30% of the battery. Private: `~/.local/share/a3i/mile-m1/` (`m2.py`, `m2-quotes.json`).
-   **Beside it, from the Air: the `a3i` command for the resident model** (§16.24) is built and linked on the Air:
-   `bin/a3i`, and `harnesses/pi/a3i.js` for Pi. On branch `a3i-cli-interview`, not on `main`; the Air does not
-   auto-update while its checkout is there. Open: Gemma skips `a3i size`; Pi's compaction values do not suit
-   a 32,768 window; omp has no instruction for the command yet.
+   **Beside it, from the Air: the `a3i` command for the resident model** (§16.24) is released on `main` (`b1c7066`):
+   `bin/a3i`, and `harnesses/pi/a3i.js` for Pi, which other machines get by running `install.sh` once. Pi's
+   compaction is set for Gemma in the Air's own `~/.pi/agent/settings.json`; its record is on branch
+   `pi-compaction`, not pushed. Open: Gemma skips `a3i size`; omp has no instruction for the command yet.
 3. **After that, one at a time:** a date and project in what the model sees; whether a memory was ever
    recalled, fed back to it; suggested lines for his page, which he approves one by one. Never let the
    model add a rule itself: it turned one approved push into a standing permission.

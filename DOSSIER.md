@@ -13461,9 +13461,17 @@ The answer is accurate but shallow. The instruction kept it off `ls -R`; the cap
 have fitted. Asked next how full its window was and why its last answer was slow, it ran `a3i` and gave
 the figures of the right turn (18%; 128 s of writing).
 
-**Left open.** Pi compacts once more than 16,384 tokens of this window are used, and keeps up to 20,000 recent
-ones: before, the prompt after a compaction was still 30,224. Smaller values for this model
-(`compaction.modelOverrides` in Pi's `settings.json`) are not tried.
+**Compaction.** By default Pi compacts once more than 16,384 tokens of this window are used, and keeps about
+20,000 recent ones, so it frees little. Set for Gemma on the Air: `reserveTokens` 8,192 (compacts past
+24,576) and `keepRecentTokens` 6,000. The failed session, copied up to its compaction and compacted again, one run:
+
+| | Default | Set |
+|---|---:|---:|
+| Prompt after compaction | 30,224 | 12,133 |
+| Window at the end | 32,768, reply cut off | 14,126, reply complete |
+
+The compaction took 242 s and the answer after it 411 s, late in an evening of runs on a fanless machine. The
+request after it was worded to go on, not the original one. A compaction in the middle of a turn was not tried.
 
 ## 17. The 8 GB Air: useful, not only smooth
 

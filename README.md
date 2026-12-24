@@ -196,6 +196,10 @@ holds only the `{}` Pi writes on first start).
 - For Pi it links [a3i.js](harnesses/pi/a3i.js) into `~/.pi/agent/extensions`. For models served by a3i only, it
   tells the model to run `a3i` before it talks about itself, and cuts a tool result at an eighth of the window.
   `~/.local/bin/a3i` is linked with or without a harness.
+- Pi's compaction defaults free little of a 32,768-token window (a Mac with under 28 GB of RAM). In
+  `~/.pi/agent/settings.json`, for each such model (`DOSSIER.md` §16.24):
+  `"compaction": {"modelOverrides": {"llama.cpp/gemma-4-E4B_q4_0-it": {"reserveTokens": 8192, "keepRecentTokens": 6000}}}`.
+  The installer does not write this file.
 - It does not install either harness.
 - `--no-harnesses` or `A3I_HARNESSES=0` skips both.
 - Uninstall offers to remove only copies a3i created and you have not changed.
