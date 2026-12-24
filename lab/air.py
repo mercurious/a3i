@@ -57,6 +57,7 @@ gate2.ROWS = [(name, gate2.PATTERN if name == "paced" else pattern, stream) for 
 with open("/proc/meminfo") as f:
     MEM_KIB = int(next(line for line in f if line.startswith("MemTotal:")).split()[1])
 os.environ.setdefault("HK_SYSMEM", str(lab_config.heap_request(MEM_KIB * 1024)))
+os.environ.setdefault("LLAMA_ARG_CACHE_RAM", "3072")    # as install.sh sets it, DOSSIER.md section 4.195
 gate1.SERVER_ARGS = {key: ["--lazy-mode", "on"] for key in gate1.PROMPT_CHARS}
 
 TURNS_ROUNDS = 3

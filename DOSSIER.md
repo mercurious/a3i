@@ -10399,6 +10399,32 @@ two 61 s answers using up the allowance, the 19/20/24/25% edges, a held job fini
 after omp's row was gone, and foreground passing in every mode. Not checked: a real unplug, and a
 request across a real suspend.
 
+### 4.195 The server's cache of earlier prompts on 8 GB
+
+12-23 and 12-24, the Air, Gemma-4-E4B at 32,768. llama-server keeps the states of earlier prompts in host memory,
+8,192 MiB by default (`--cache-ram`), and drops the oldest when a new one does not fit. Over an evening of omp, Pi and direct
+requests it went to 4,790 MB in 22 entries and dropped none. The service then had 4.9 GB in swap, a file of 8 GB on the SSD.
+
+**It did not cost speed.** Two reads with the die at 76–77 °C and the GPU at its top clock: 148 t/s in and 13.2 out with 1.3 GB
+cached, 150 and 13.2 with 4.5 GB. Slower rows went with a hot die and a lower clock, at every size. What it costs is
+room: 8 GiB of cache would be all of the swap, on a machine where the loaded model leaves 50–300 MiB available.
+
+**What was used.** Of the evening's 84 requests, 8 took their state from it. At seven of them the cache held 2,348 MB or less,
+so a limit above that would have dropped nothing yet. The eighth, at 4,001 MB, saved 1,500 tokens, about 10 s.
+A whole 32,768-token conversation took 684 MB with few checkpoints; with all 32 it would be near 1.3 GB [INFERENCE],
+and a state over the limit is not kept at all.
+
+**3,072 MiB**, set by `install.sh` under 12 GB through `LLAMA_ARG_CACHE_RAM`, which the router's workers inherit. It was not
+itself filled in a run. The mechanism was, at 512 MiB with a conversation of 3,400 tokens and five of 2,100: the oldest
+went first, the cache stayed at or below 514 MB and the service's swap between 294 and 561 MB; a recent one
+came back in 1.5 s, the dropped one was read again in 50 s.
+
+**A comparison thrown out.** The same load at 8,192 and at 1,536 seemed to show the smaller limit dropping a long
+conversation: 101 s to return to it instead of 3.6 s. Nothing had been dropped (1,121 MB at most). The second arm had
+loaded the first one's slot from disk, matched its longer copy of the conversation, found no usable checkpoint in
+it and read all 7,684 tokens. A cache trial needs new text in each arm. That a conversation back from disk can be
+matched and still be read whole is not followed up.
+
 ## 5. Prior art
 
 Marked ✔ where I read the source (12-06, or 12-07 where it says so); the rest is from a research
@@ -13535,7 +13561,7 @@ machine runs Linux. Still weak in that run: it put the disk, which the check cal
 what needs attention, and left out the video decoder's firmware, which it had listed in its thinking.
 
 **Seen on the way.** The server's prompt cache in RAM may grow to 8 GiB on this 8 GB Mac. It held 4.0 GB after the
-evening's conversations; the service had 4.4 GiB in swap. A smaller limit there is not tried.
+evening's conversations; the service had 4.4 GiB in swap. Now 3 GiB (§4.195).
 
 ## 17. The 8 GB Air: useful, not only smooth
 

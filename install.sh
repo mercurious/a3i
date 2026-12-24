@@ -547,13 +547,17 @@ fi
 # Under 12 GB it also has llama.cpp read a model's lookup tables from its file by the row
 # (A3I_LAZY=1, --lazy-mode on). Gemma-4-E4B's per-layer table is 2.2 of its 5.2 GB: loaded whole
 # on the 8 GB Air it went to swap, 3 GB written at every load (DOSSIER.md 4.168).
+# And it keeps llama-server's cache of earlier prompts to 3 GiB, not 8: on 8 GB that cache lives
+# in the 8 GB of swap, and an evening of conversations took 4.8 GB of it (DOSSIER.md 4.195).
 CTX=''
 LAZY=''
+CACHE_RAM=''
 if [ "$mem_kib" -lt $((28 * 1048576)) ]; then
     CTX=32768
 fi
 if [ "$mem_kib" -lt $((12 * 1048576)) ]; then
     LAZY=1
+    CACHE_RAM=3072
 fi
 HEAP=$(( mem_kib * 1024 * 3 / 4 / 1048576 * 1048576 ))
 CONTEXT_CONF=$UNIT_DIR/a3i-llama.service.d/a3i-context.conf
@@ -1005,7 +1009,7 @@ if [ "$CHECK" = 1 ]; then
             say "revalidate the local calibration; use normal settings if it no longer matches"
         fi
         if [ -n "$CTX" ]; then
-            say "write $CONTEXT_CONF: A3I_CTX=$CTX, HK_SYSMEM=$HEAP${LAZY:+, A3I_LAZY=1}"
+            say "write $CONTEXT_CONF: A3I_CTX=$CTX, HK_SYSMEM=$HEAP${LAZY:+, A3I_LAZY=1}${CACHE_RAM:+, LLAMA_ARG_CACHE_RAM=$CACHE_RAM}"
         fi
         if [ "$SLOT_CACHE" = 0 ]; then
             say "slot cache off: remove $SLOT_CONF"
@@ -1233,8 +1237,8 @@ build_governor() {
 
 # The drop-in with this machine's memory settings.
 context_conf() {
-    printf '# Written by a3i install.sh for this machine'"'"'s RAM; uninstall.sh removes it.\n[Service]\nEnvironment=A3I_CTX=%s\nEnvironment=HK_SYSMEM=%s\n%s' \
-        "$CTX" "$HEAP" "${LAZY:+$'Environment=A3I_LAZY=1\n'}"
+    printf '# Written by a3i install.sh for this machine'"'"'s RAM; uninstall.sh removes it.\n[Service]\nEnvironment=A3I_CTX=%s\nEnvironment=HK_SYSMEM=%s\n%s%s' \
+        "$CTX" "$HEAP" "${LAZY:+$'Environment=A3I_LAZY=1\n'}" "${CACHE_RAM:+Environment=LLAMA_ARG_CACHE_RAM=$CACHE_RAM$'\n'}"
 }
 
 # Whether the services already run all that this release would restart them for: the server's
@@ -1359,7 +1363,7 @@ if [ "$DO_SERVICES" = 1 ]; then
     if [ -n "$CTX" ]; then
         mkdir -p "${CONTEXT_CONF%/*}"
         context_conf >"$CONTEXT_CONF"
-        say "context: $CTX tokens per model, GPU heap $(( HEAP / 1048576 )) MiB${LAZY:+, lookup tables read from the model file} ($CONTEXT_CONF)"
+        say "context: $CTX tokens per model, GPU heap $(( HEAP / 1048576 )) MiB${LAZY:+, lookup tables read from the model file}${CACHE_RAM:+, up to $CACHE_RAM MiB of earlier prompts} ($CONTEXT_CONF)"
     fi
     # The same script the panel widget's switch runs; the restart below brings it into effect.
     if [ -n "$SLOT_CACHE" ]; then

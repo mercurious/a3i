@@ -170,6 +170,8 @@ def _router_env(root, base, ctl, events):
                A3I_CTX=str(base["context"]), A3I_LAZY=str(int(bool(base.get("lazy")))),
                A3I_HYBRID_MIN_GB="12", A3I_DENSE_SHORT="1",
                A3I_MTP="1", A3I_QWEN4_SHORT="0", A3I_SLOT_BRANCH="1")
+    if base.get("lazy"):    # install.sh sets both under 12 GiB (DOSSIER.md 4.195)
+        env["LLAMA_ARG_CACHE_RAM"] = "3072"
     if base["requested_hk_sysmem_mib"] is not None:
         env["HK_SYSMEM"] = str(base["requested_hk_sysmem_mib"] * (1 << 20))
     return env

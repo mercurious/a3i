@@ -28,7 +28,19 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
    compaction is set for Gemma and Qwen3.5-4B in the Air's own `~/.pi/agent/settings.json` (tried with Gemma
    only). The extension serves omp too, and gets Gemma to use `a3i size` in Pi. No run was made with Qwen4 on the Max.
    Its first sysop chore (§16.25), a health check, reported a check it had not made; with `a3i health` it got the facts right.
-   Open: it ranks an ok disk first; the server's RAM prompt cache may grow to 8 GiB on the 8 GB Air and sits in swap.
+   Open: it ranks an ok disk first.
+   **Owner's order on the Air (12-24), each only when the one before is done and recorded:**
+   a. Done: the server's RAM prompt cache, 3,072 MiB under 12 GB (§4.195).
+   b. Can Gemma-4-E4B write his omp automemories, the job Qwen4-35B-A3B does through `memory/worker.py` on the
+      M1 Max? Not started.
+   c. Can Gemma efficiently help him re-bless the Asahi volume as the default boot disk after a macOS software
+      update, given the kind of help `a3i health` gave it for the health check? Treat it as a typical support task
+      for Asahi Macs. Not started. Evidence to begin with: his two Pi sessions of 12-23 in
+      `~/.pi/agent/sessions/--home-dave--/`. In `2026-12-24T02-22-18…` he named the tool `bless-asahi`: it was not
+      found, and Gemma made up `sudo bless-asahi default-boot`, then tried `apt` on Fedora. In
+      `2026-12-24T02-28-14…` it ran nothing, took itself for a simulation and gave generic UEFI steps.
+      Against that, `README.md` "Sysop: macOS update recovery": Qwen4 found `asahi-bless` and fixed the default, with
+      ASKPASS for `sudo`. The boot default is the owner's: changing it needs his word at the time.
 3. **After that, one at a time:** a date and project in what the model sees; whether a memory was ever
    recalled, fed back to it; suggested lines for his page, which he approves one by one. Never let the
    model add a rule itself: it turned one approved push into a standing permission.

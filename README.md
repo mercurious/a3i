@@ -403,6 +403,7 @@ undoes it. Updates recheck the evidence. No profile is installed by default.
 | The models on offer | Files under `~/models`, then `systemctl --user restart a3i-llama` |
 | Context size per model (65,536; on a Mac with less than 28 GB of RAM, 32,768) | `A3I_CTX` in `systemd/a3i-llama.service` sets the `[*]` preset; `install.sh` writes the smaller sizes to `~/.config/systemd/user/a3i-llama.service.d/a3i-context.conf`, which overrides it |
 | GPU memory one model may use (Honeykrisp's default, half of RAM; on a Mac with less than 28 GB of RAM, ¾) | `HK_SYSMEM` (bytes) in that same `a3i-context.conf` |
+| Earlier prompts the server keeps in memory (8,192 MiB; on a Mac with less than 12 GB of RAM, 3,072) | `LLAMA_ARG_CACHE_RAM` (MiB) in that same `a3i-context.conf`; a conversation dropped from it is read again |
 | Lookup tables read from the model file by the row instead of loaded whole (off; on a Mac with less than 12 GB of RAM, on) | `A3I_LAZY` (0 or 1) in `systemd/a3i-llama.service` puts `lazy-mode = on` in the `[*]` preset; `install.sh` writes 1 to that same `a3i-context.conf` |
 | Which models keep their weights in RAM (12 GiB and more; 0 for none, 1 for all) | `A3I_HYBRID_MIN_GB` in `systemd/a3i-llama.service`; `systemd/a3i-presets` writes the router's preset file from it at every start |
 | Earlier dense offload and embedded drafting | `A3I_DENSE_SHORT` and `A3I_MTP` in `a3i-llama.service` (1; set either to 0 to disable it). See [Short agent turns](#short-agent-turns) |

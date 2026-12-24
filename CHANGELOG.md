@@ -72,6 +72,9 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 ### Changed
 
 - Memories for omp (optional): the model also sees the end of what the assistant had just said, so memories name what they are about. Only statements that quote your own words are kept (`DOSSIER.md` §16.23).
+- On a Mac with less than 12 GB of RAM the server keeps at most 3 GiB of earlier prompts in memory, not 8. On the
+  8 GB Air an evening's conversations had taken 4.8 GB, most of it swap (`DOSSIER.md` §4.195). A conversation dropped
+  from there is read again when you return to it.
 - The panel icon's frame tells reading from writing at a glance: two arcs of accent colour running
   down its sides while a prompt is read, a slowly breathing green while an answer is written.
 - An automatic update that changes nothing the services run, such as a README or widget release, no
