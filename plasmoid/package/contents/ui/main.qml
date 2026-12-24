@@ -194,6 +194,35 @@ PlasmoidItem {
         }
         return "";
     }
+    // Between a click on Check for updates and the end of the run it started.
+    property bool checking: false
+    // How the last run ended, from the same state: an update over before anyone looked, or one
+    // that restarted Plasma Shell and this widget with it, still says so.
+    readonly property string updateResult: {
+        if (root.checking) {
+            return i18n("Looking for an update…");
+        }
+        if (root.update.state === "skipped") {
+            return i18n("No update, %1: %2", root.updateTime, root.update.reason);
+        }
+        if (root.update.state !== "current") {
+            return "";
+        }
+        if (root.update.from && root.update.from !== root.update.release) {
+            return i18n("Updated a3i from %1 to %2, %3", root.update.from, root.update.release, root.updateTime);
+        }
+        return i18n("a3i %1 is the newest, checked %2", root.update.release, root.updateTime);
+    }
+    // The time of day, with the date before it unless it is today's.
+    readonly property string updateTime: {
+        var at = new Date(root.update.at || "");
+        if (isNaN(at.getTime())) {
+            return "";
+        }
+        var time = at.toLocaleTimeString(Qt.locale(), Locale.ShortFormat);
+        return at.toDateString() === new Date().toDateString() ? time
+            : at.toLocaleDateString(Qt.locale(), Locale.ShortFormat) + " " + time;
+    }
     // The icon's frame: an error, or an update that is going on or waits for a password.
     readonly property string rim: root.updating ? "update"
         : root.phase === "error" || root.updateFailed ? "error"
@@ -816,8 +845,10 @@ PlasmoidItem {
     }
 
     function checkForUpdates() {
-        root.runAction("systemctl --user start --no-block a3i-update.service");
-        root.showMessage(i18n("Looking for an update…"), false);
+        root.checking = true;
+        // From the icon's menu the popup is closed, and it is where the answer appears.
+        root.expanded = true;
+        checkSource.connectSource("systemctl --user start a3i-update.service");
     }
 
     function openLogs() {
@@ -988,7 +1019,7 @@ PlasmoidItem {
             text: i18n("Check for updates")
             icon.name: "system-software-update"
             visible: root.updateInstalled
-            enabled: !root.updating && !root.updateWaiting
+            enabled: !root.checking && !root.updating && !root.updateWaiting
             onTriggered: root.checkForUpdates()
         }
     ]
@@ -1044,6 +1075,22 @@ PlasmoidItem {
             disconnectSource(sourceName);
             if (data["exit code"] !== 0) {
                 root.autoUpdateAsked = -1;
+                root.showMessage(String(data.stderr || "").trim() || i18n("Command failed"), true);
+            }
+            root.pollServices();
+            root.poll();
+        }
+    }
+
+    // Returns when the run is over, which can be hours if a built update waits to restart.
+    Plasma5Support.DataSource {
+        id: checkSource
+        engine: "executable"
+        connectedSources: []
+        onNewData: function (sourceName, data) {
+            disconnectSource(sourceName);
+            root.checking = false;
+            if (data["exit code"] !== 0) {
                 root.showMessage(String(data.stderr || "").trim() || i18n("Command failed"), true);
             }
             root.pollServices();
@@ -1462,9 +1509,17 @@ PlasmoidItem {
                 IconButton {
                     icon.name: "system-software-update"
                     text: i18n("Check for updates")
-                    enabled: !root.updating && !root.updateWaiting
+                    enabled: !root.checking && !root.updating && !root.updateWaiting
                     onClicked: root.checkForUpdates()
                 }
+            }
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                visible: root.updateInstalled && root.updateLine.length === 0 && root.updateResult.length > 0
+                text: root.updateResult
+                color: Kirigami.Theme.disabledTextColor
+                wrapMode: Text.WordWrap
             }
 
             RowLayout {

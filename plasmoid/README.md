@@ -111,7 +111,9 @@ server; all actions still address the configured governor.
   switch and the size run `~/a3i/systemd/a3i-slot-cache`, which takes effect at once, without a
   restart, and holds across restarts. Hidden with a governor that has no slot cache.
 - Update: a switch, "Update a3i automatically", which enables or disables `a3i-update.timer` at
-  once, and Check for updates. While an update is building or restarting a3i, the headline says
+  once, and Check for updates. A line under them says how the last run ended, and when: updated from
+  one commit to another, already the newest, or why there was no update; it survives the restart of
+  Plasma Shell a new widget brings. While an update is building or restarting a3i, the headline says
   so, with the percentage of the build done. One that is built and waits to restart shows a line here; ejecting the model lets it finish
   within half a minute. One that needs your password (new packages, the kernel argument) or failed
   shows a line with why, and Apply update, which runs `~/a3i/install.sh` in Konsole, where sudo can
@@ -119,7 +121,8 @@ server; all actions still address the configured governor.
 - Footer: the state of `a3i-llama` and `a3i-governor`, Restart, and Stop or Start. Stop gives the
   model's memory back.
 - Right-click: Eject, Chat, Open Wingsuit (if installed), Open dashboard, Benchmark, Copy API URL, Restart, Stop or Start, Show log, Update
-  a3i… (the installer in Konsole), Check for updates (starts `a3i-update.service`).
+  a3i… (the installer in Konsole), Check for updates (starts `a3i-update.service` and opens the popup,
+  which shows the result).
 - Settings: the governor's address, the refresh interval, and "Update a3i automatically", which
   enables or disables `a3i-update.timer` at once.
 

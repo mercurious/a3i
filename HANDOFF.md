@@ -78,6 +78,8 @@ Still unseen in real use: a real update's build-progress fill.
   Orange fill = compiling (`progress=` in `~/.local/state/a3i/update`, written by `install.sh`),
   orange rings = installing, plain rings = starting; a built update waiting to restart shows the
   model. Driven offscreen with a fake governor.
+- **Widget update result (12-24):** a line under the update switch says how the last run ended, read from the
+  update state file, so it survives the Plasma restart; `checkForUpdates` in `main.qml` waits for the service.
 - **Widget frame (12-23):** reading = two accent arcs running
   down (concept F4), writing = green, breathing, completed turn = green trace.
 - **Widget speedometer (12-23):** `widget-sparkle` refines W1. The actual height in `main.qml`

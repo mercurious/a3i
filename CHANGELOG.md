@@ -49,6 +49,9 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   field, and bands of gold glide right through the body under it. At the popup's width the trace
   reads about sixteen seconds back (`plasmoid/concepts/speed3.html`, F3; the owner's brief and the
   five interpretations compared there).
+- **Check for updates now says what came of it.** The popup shows "Updated a3i from … to …", "a3i … is the
+  newest" or why there was no update, with the time, and keeps it there; automatic updates are shown the same
+  way. From the icon's menu, the check opens the popup.
 - Memories for omp (optional): something you said that turns out to be wrong later in the same transcript is no
   longer kept as a fact (`DOSSIER.md` §16.28).
 
