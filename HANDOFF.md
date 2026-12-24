@@ -49,7 +49,11 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
    **M7 (§16.31):** orders worded as asked of the assistant holds (20 doer sentences to 6); a separate list of facts is not
    kept (2 more of his lines for 4 more he drops and 29 more lines). **M8 (§16.32):** code finds the orders that say
    "write this down", 5 of 80 messages, and one question to Gemma gets the Air's banjar2 line, with 3 faulty lines of 8: a
-   narrow gain, not adopted. The fact inside an order of another kind is still open. Nothing was
+   narrow gain, not adopted. The fact inside an order of another kind is still open.
+   **M9 (§16.33), recall in a throwaway omp:** of 15 later requests the answering line is among eight results for 5 as
+   typed and 9 by key words; with the sessions' text in the bank a transcript comes first in 11–12. Lines that lost their
+   subject word are never found. To check on the Max: are the worker's rows embedded (it saves with a print-mode omp, which
+   ends before omp embeds)? Nothing was
    saved to omp; the Air's worker is still off. Waiting for him: `question_or_idea` kept on the Max (read a day of Qwen4's
    output first), and whether the Air's worker gets this question. Private: `~/.local/share/a3i/mile-m6/`.
    **MiLE-M4 (12-24, §16.28), released on the owner's word:** the worker drops a memory the assistant's later messages

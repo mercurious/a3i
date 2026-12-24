@@ -13859,6 +13859,43 @@ The other facts inside orders are orders to place, ship or change something, whi
 for a matched message it costs seconds; it needs the match narrowed to orders that state the content ("to say …", "that …")
 and its lines checked for an order's verb before it is worth a place. Not done. Private: `~/.local/share/a3i/mile-m6/m8.py`.
 
+### 16.33 MiLE-M9: are the lines found again?
+
+12-24, the Air, the real omp 19.8.14 in a throwaway home with a stand-in model, as `memory/worker.py` qualifies one; no model
+run, on the owner's go. §16.30's 76 lines saved as the worker saves (`ctx.memory.save`, source `a3i-memory`), each in a project
+of its session's name. Fifteen requests a later session might open with, each with the line that answers it, and the same
+fifteen cut to two or three of their own key words; written by the agent, which knew the lines. omp's own search
+(`ctx.memory.search`), eight results, its embedding model on (omp's default) and every row embedded.
+
+| Asked as | In the bank | Answer first | In the first three | Among eight | A transcript first |
+|---|---|---:|---:|---:|---:|
+| The request as typed | The lines alone | 5 | 5 | 5 | – |
+| The request as typed | With the sessions' text | 2 | 5 | 5 | 12 |
+| Key words of the request | The lines alone | 8 | 9 | 9 | – |
+| Key words of the request | With the sessions' text | 3 | 6 | 7 | 11 |
+
+Without the embedding model (`noEmbeddings`, the setting `worker.py --qualify` tries): 3 of 15 as typed, none of them first
+once the sessions' text is there.
+
+- **A sentence as a user types it finds little.** "citibike racks" and "collision" each return the line about the racks;
+  "What collision problems are known in street mode?" returns nothing, with the lines alone. The search scores the share of
+  the query's words it finds (§16.28) and has a floor: the words of a whole sentence put a one-line memory under it. A search
+  an agent makes with a few words does better. [INFERENCE] What omp's automatic recall sends as the query was not read.
+- **The sessions' own text comes first** in 11–12 of 15, as §16.28 found on the Max: a longer text holds more of the words.
+  The text here was saved by the test through the same call as the lines, the assistant's last message before each of the
+  user's only, so §16.28's two weights changed nothing and say nothing here.
+- **A line that lost its subject is not found by any wording tried.** "The user wanted the autobrawl project to be kept to
+  mercurious" has no "credits" in it; "the setting applied only to the Voxel GT Quiote session" no `FD_MESA_DEBUG`; the
+  line on dashboards says Firefox and not dashboard. The quote check proves where a line came from, not that it names
+  what it is about. The key of §16.29 does not measure this either: he kept all three.
+- **omp embeds when it is idle, and a print-mode omp ends first.** Saved by a run that exits at once, the rows of the four
+  larger banks had no embedding after six more such runs, and all had one after a run kept open for 90 s. `worker.py` saves
+  with such a run. [INFERENCE] In real use the owner's own sessions embed what waits; not checked on the Max: compare
+  `memory_embeddings` with the `a3i-memory` rows of a bank there.
+
+Not established: what a recalled line does to the work, fifteen requests of one author, another omp's scoring. Private:
+`~/.local/share/a3i/mile-m9/` (`recall.py`, `dense.py`, `embed.py`, `recall*.json`).
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates
