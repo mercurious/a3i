@@ -36,6 +36,13 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
    c. Done against stand-ins: Gemma re-blesses Asahi with `a3i boot` (§16.27), in Pi and omp. Not yet done on the real
       setting: the default is `alx` since 12-23, so there is nothing to fix until the next macOS update. The boot default
       is the owner's: changing it needs his word at the time.
+   **Two branches wait for the owner's word to land and push (12-24), in ovnfs checkouts under `~/checkouts/`:**
+   `sysop-fixes` (`a3i health` puts what needs a look first and reads the GPU's heat; `a3i size` counts JSON at 1.7 and
+   code at 3.0 bytes a token; not yet tried with Gemma) and `slot-branch-checkpoints` (§4.196: the earlier conversation in a
+   slot file is saved with its checkpoints; on the Air a return to it went from 46 s to 2.9 s; not tried on the Max, with a
+   draft context or with a real client). Both touch `CHANGELOG.md` and this file's neighbours: land one, then rebase the other.
+   **Next, the owner's interest:** what makes a memory worker good at its core. No arm can be judged before he has sorted
+   §16.26's two lists himself (`~/.local/share/a3i/mile-gemma-memory/`).
    **MiLE-M4 (12-24, §16.28), released on the owner's word:** the worker drops a memory the assistant's later messages
    contradict. On the Max `~/.omp/agent/.env` sets two recall weights that put memories ahead of old transcripts;
    omp does not document them, so look there first if old transcripts lead again. Not yet seen: a real job dropping one.

@@ -60,6 +60,14 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - Memories for omp (optional): something you said that turns out to be wrong later in the same transcript is no
   longer kept as a fact (`DOSSIER.md` §16.28).
 
+### Fixed
+
+- **Coming back to the earlier conversation in a saved slot no longer reads it all again.** With the slot cache on, a
+  model's file keeps the newest conversation and one longer one before it. The earlier one was saved without its
+  checkpoints, so Gemma could only continue it word for word; asked its last turn again after an unload, it read 5,395
+  tokens in 46 s on the 8 GB Air, and now reads 5 in 2.9 s. The file is larger by those checkpoints, 107 to 208 MiB there
+  (`DOSSIER.md` §4.196).
+
 ## 2026-12-23
 
 ### Added

@@ -85,7 +85,9 @@ on a later request using the new state.
   A full pending recurrent window can back up within its bound after restore (§4.89).
   Earlier GPU work and multi-token verification can both change greedy output.
 - `A3I_SLOT_BRANCH=1` lets an explicit save append one previous, longer text state
-  from RAM. One slot only, no projector or adapter. A damaged appendix does not
+  from RAM, followed by its context checkpoints, the newest that fit under `--cache-ram`:
+  without one a model with a sliding window rereads that state for any request but its
+  exact continuation (`../DOSSIER.md` §4.196). One slot only, no projector or adapter. A damaged appendix does not
   invalidate the primary state. The governor still decides whether to save anything
   and limits the disk cache. The service sets all four switches; 0 disables each.
 

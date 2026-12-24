@@ -405,7 +405,7 @@ index 6762730..4be65cc 100644
  #define SLT_TRC(slot, fmt, ...) LOG_TRC("slot %12.*s: id %2d | task %d | " fmt, 12, __func__, (slot).id, ((slot).task ? (slot).task->id : -1), __VA_ARGS__)
  #define SLT_INF(slot, fmt, ...) LOG_INF("slot %12.*s: id %2d | task %d | " fmt, 12, __func__, (slot).id, ((slot).task ? (slot).task->id : -1), __VA_ARGS__)
 diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
-index 85eb49e..51f308c 100644
+index 85eb49e..1cf1856 100644
 --- a/tools/server/server-context.cpp
 +++ b/tools/server/server-context.cpp
 @@ -14,6 +14,7 @@
@@ -710,15 +710,122 @@ index 85eb49e..51f308c 100644
  
          SLT_TRC(slot,
                  "created context checkpoint %d of %d (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", size = %.3f MiB)\n",
-@@ -2993,6 +3095,126 @@ private:
+@@ -2816,25 +2918,25 @@ private:
+         }
+     }
+ 
+-    // returns false if the appendix could not be written completely
+-    bool save_slot_checkpoints(const std::string & filepath, const server_slot & slot, size_t & n_written) const {
+-        n_written = 0;
+-        if (slot.prompt.checkpoints.empty()) {
+-            return true;
+-        }
+-        std::ofstream ofs(filepath, std::ios::binary | std::ios::app);
+-        if (!ofs) {
+-            SLT_WRN(slot, "failed to append context checkpoints to '%s'\n", filepath.c_str());
+-            return false;
+-        }
++    using ckpt_list = std::list<std::shared_ptr<const common_prompt_checkpoint>>;
++
++    // the bytes one checkpoint takes in an appendix
++    static size_t ckpt_bytes(const common_prompt_checkpoint & cur) {
++        return sizeof(cur.n_tokens) + sizeof(cur.pos_min) + sizeof(cur.pos_max) + 3 * sizeof(uint64_t) +
++               cur.data_tgt.size() + cur.data_dft.size() + cur.data_spec.size();
++    }
++
++    // an appendix: the slot's own, and its secondary branch's
++    template <typename It>
++    static void ckpt_write_all(std::ofstream & ofs, It first, It last, size_t & n_written) {
+         const uint32_t magic   = SLOT_CKPT_MAGIC;
+         const uint32_t version = SLOT_CKPT_VERSION;
+-        const uint32_t count   = (uint32_t) slot.prompt.checkpoints.size();
++        const uint32_t count   = (uint32_t) std::distance(first, last);
+         ckpt_write(ofs, &magic,   sizeof(magic),   n_written);
+         ckpt_write(ofs, &version, sizeof(version), n_written);
+         ckpt_write(ofs, &count,   sizeof(count),   n_written);
+-        for (const auto & ckpt : slot.prompt.checkpoints) {
+-            const auto & cur = *ckpt;
++        for (; first != last; ++first) {
++            const auto & cur = **first;
+             ckpt_write(ofs, &cur.n_tokens, sizeof(cur.n_tokens), n_written);
+             ckpt_write(ofs, &cur.pos_min,  sizeof(cur.pos_min),  n_written);
+             ckpt_write(ofs, &cur.pos_max,  sizeof(cur.pos_max),  n_written);
+@@ -2842,6 +2944,21 @@ private:
+             ckpt_write_buf(ofs, cur.data_dft,  n_written);
+             ckpt_write_buf(ofs, cur.data_spec, n_written);
+         }
++    }
++
++    // returns false if the appendix could not be written completely
++    bool save_slot_checkpoints(const std::string & filepath, const server_slot & slot, size_t & n_written) const {
++        n_written = 0;
++        if (slot.prompt.checkpoints.empty()) {
++            return true;
++        }
++        std::ofstream ofs(filepath, std::ios::binary | std::ios::app);
++        if (!ofs) {
++            SLT_WRN(slot, "failed to append context checkpoints to '%s'\n", filepath.c_str());
++            return false;
++        }
++        const uint32_t count = (uint32_t) slot.prompt.checkpoints.size();
++        ckpt_write_all(ofs, slot.prompt.checkpoints.begin(), slot.prompt.checkpoints.end(), n_written);
+         ofs.flush();
+         if (!ofs) {
+             SLT_WRN(slot, "failed to append context checkpoints to '%s' - the appendix is incomplete\n", filepath.c_str());
+@@ -2859,7 +2976,21 @@ private:
+         if (!ifs || file_size < offset || !ifs.seekg(offset)) {
+             return 0;
+         }
+-        const size_t n_avail = file_size - offset; // bytes after the llama state payload
++        ckpt_list checkpoints;
++        // bytes after the llama state payload
++        const size_t n_read = ckpt_read_all(ifs, file_size - offset, slot, filepath, checkpoints, true);
++        if (n_read) {
++            slot.prompt.checkpoints = std::move(checkpoints);
++            SLT_INF(slot, "restored %zu context checkpoint(s) from '%s'\n", slot.prompt.checkpoints.size(), filepath.c_str());
++        }
++        return n_read;
++    }
++
++    // An appendix at the stream's position, of at most n_avail bytes, into `out`.
++    // Returns the bytes consumed, 0 if there is no usable appendix.
++    // test_draft: try one draft checkpoint in the draft context, which empties the slot's sequence there.
++    size_t ckpt_read_all(std::ifstream & ifs, size_t n_avail, const server_slot & slot, const std::string & filepath,
++                         ckpt_list & out, bool test_draft) const {
+         size_t n_read = 0;
+         uint32_t magic   = 0;
+         uint32_t version = 0;
+@@ -2897,7 +3028,7 @@ private:
+             }
+         }
+         // the slot file does not check the draft context - test-load one draft checkpoint, drop the draft data if it does not fit
+-        if (ctx_dft != nullptr && !checkpoints.empty() && !checkpoints.back()->data_dft.empty()) {
++        if (test_draft && ctx_dft != nullptr && !checkpoints.empty() && !checkpoints.back()->data_dft.empty()) {
+             const bool ok = checkpoints.back()->load_dft(ctx_dft, slot.id, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY);
+             llama_memory_seq_rm(llama_get_memory(ctx_dft), slot.id, -1, -1);
+             if (!ok) {
+@@ -2907,8 +3038,7 @@ private:
+                 }
+             }
+         }
+-        slot.prompt.checkpoints.assign(checkpoints.begin(), checkpoints.end());
+-        SLT_INF(slot, "restored %zu context checkpoint(s) from '%s'\n", slot.prompt.checkpoints.size(), filepath.c_str());
++        out.assign(checkpoints.begin(), checkpoints.end());
+         return n_read;
+     }
+ 
+@@ -2993,6 +3123,146 @@ private:
          return n_read;
      }
  
 +    // An intervening short task can leave the conversation in the RAM cache
 +    // and just the short task in the live slot. Optionally carry one such
 +    // continuation through eject. The live slot and its appendices stay first.
-+    // Reuse the RAM cache's native sequence blobs directly, not another copy
-+    // of its checkpoints. The normal prefix and position checks still apply.
++    // Reuse the RAM cache's native sequence blobs directly. Version 2 puts the
++    // branch's checkpoints after it, the newest that fit: without one a state
++    // with a sliding window or a recurrent one cannot step back a single token,
++    // and a request that is not the saved text continued reads all of it again.
++    // The normal prefix and position checks still apply.
 +    struct branch_header {
 +        uint32_t magic;
 +        uint32_t version;
@@ -759,12 +866,18 @@ index 85eb49e..51f308c 100644
 +        }
 +        const auto & tokens = p.tokens.get_tokens();
 +        const size_t n = tokens.size() * sizeof(llama_token);
-+        const size_t extra = sizeof(branch_header) + n + state.data.size() + sizeof(uint64_t);
++        size_t extra = sizeof(branch_header) + n + state.data.size() + sizeof(uint64_t);
 +        if (bytes + extra > prompt_cache->limit_size) {
 +            return true;
 +        }
++        extra += 3 * sizeof(uint32_t);
++        auto first = p.checkpoints.end();
++        while (first != p.checkpoints.begin() &&
++                bytes + extra + ckpt_bytes(**std::prev(first)) <= prompt_cache->limit_size) {
++            extra += ckpt_bytes(**--first);
++        }
 +
-+        const branch_header h = { BRANCH_MAGIC, 1, (uint32_t) tokens.size(), state.pos_min,
++        const branch_header h = { BRANCH_MAGIC, 2, (uint32_t) tokens.size(), state.pos_min,
 +                                  state.data.main.size(), state.data.drft.size() };
 +        const uint64_t sum = branch_checksum(h, state);
 +        std::ofstream out(path, std::ios::binary | std::ios::app);
@@ -775,11 +888,13 @@ index 85eb49e..51f308c 100644
 +            ckpt_write(out, state.data.drft.data(), h.draft_bytes, bytes);
 +        }
 +        ckpt_write(out, &sum, sizeof(sum), bytes);
++        ckpt_write_all(out, first, p.checkpoints.end(), bytes);
 +        out.close();
 +        if (!out) {
 +            return false;
 +        }
-+        SLT_INF(slot, "saved secondary branch: %u tokens, %zu bytes\n", h.tokens, extra);
++        SLT_INF(slot, "saved secondary branch: %u tokens, %zu bytes, %zu of %zu context checkpoint(s)\n", h.tokens, extra,
++                (size_t) std::distance(first, p.checkpoints.end()), p.checkpoints.size());
 +        return true;
 +    }
 +
@@ -795,7 +910,7 @@ index 85eb49e..51f308c 100644
 +        }
 +        branch_header h;
 +        size_t bytes = 0;
-+        if (!ckpt_read(in, &h, sizeof(h), bytes) || h.magic != BRANCH_MAGIC || h.version != 1 ||
++        if (!ckpt_read(in, &h, sizeof(h), bytes) || h.magic != BRANCH_MAGIC || (h.version != 1 && h.version != 2) ||
 +                !h.tokens || h.tokens > (uint32_t) slot.n_ctx || h.pos_min < 0 || (uint32_t) h.pos_min >= h.tokens ||
 +                !h.main_bytes || bool(h.draft_bytes) != bool(ctx_dft)) {
 +            return 0;
@@ -803,7 +918,12 @@ index 85eb49e..51f308c 100644
 +        const size_t n = size_t(h.tokens) * sizeof(llama_token);
 +        const size_t fixed = sizeof(h) + n + sizeof(uint64_t);
 +        if (size - offset < fixed || h.main_bytes > size - offset - fixed ||
-+                h.draft_bytes != size - offset - fixed - h.main_bytes) {
++                h.draft_bytes > size - offset - fixed - h.main_bytes) {
++            return 0;
++        }
++        // what follows the branch: nothing in version 1, its checkpoints in version 2
++        const size_t rest = size - offset - fixed - h.main_bytes - h.draft_bytes;
++        if (h.version == 1 && rest) {
 +            return 0;
 +        }
 +        llama_tokens tokens(h.tokens);
@@ -828,16 +948,20 @@ index 85eb49e..51f308c 100644
 +            return 0;
 +        }
 +        state->from_disk = true;
++        // A damaged appendix leaves the branch as version 1 had it: good to continue, not to step back in.
++        // The slot's own draft state is in place by now, so no trial load: one that fails when used is read again.
++        bytes += ckpt_read_all(in, rest, slot, path, state->prompt.checkpoints, false);
 +        ++prompt_cache->n_saved;
 +        prompt_cache->update();
-+        SLT_INF(slot, "restored secondary branch: %u tokens, %zu bytes\n", h.tokens, bytes);
++        SLT_INF(slot, "restored secondary branch: %u tokens, %zu bytes, %zu context checkpoint(s)\n", h.tokens, bytes,
++                state->prompt.checkpoints.size());
 +        return bytes;
 +    }
 +
      // returns false to decline the task, it is offered again after the decode is done
      bool process_single_task(server_task && task, bool is_yielding) {
          // while yielding, an encode / decode is running and only reading the server state is safe
-@@ -3061,8 +3283,27 @@ private:
+@@ -3061,8 +3331,27 @@ private:
                      }
  
                      // the task is not deferred past this point
@@ -867,7 +991,7 @@ index 85eb49e..51f308c 100644
                      }
  
                      if (task.is_parent()) {
-@@ -3076,6 +3317,10 @@ private:
+@@ -3076,6 +3365,10 @@ private:
                      }
  
                      cache_idle_slots();
@@ -878,7 +1002,7 @@ index 85eb49e..51f308c 100644
                  } break;
              case SERVER_TASK_TYPE_CANCEL:
                  {
-@@ -3251,6 +3496,12 @@ private:
+@@ -3251,6 +3544,12 @@ private:
                          break;
                      }
  
@@ -891,7 +1015,7 @@ index 85eb49e..51f308c 100644
                      const int64_t t_end = ggml_time_us();
                      const double t_save_ms = (t_end - t_start) / 1000.0;
  
-@@ -3260,7 +3511,7 @@ private:
+@@ -3260,7 +3559,7 @@ private:
                      res->filename = filename;
                      res->is_save  = true;
                      res->n_tokens = slot->prompt.tokens.size();
@@ -900,7 +1024,7 @@ index 85eb49e..51f308c 100644
                      res->t_ms     = t_save_ms;
                      queue_results.send(std::move(res));
                  } break;
-@@ -3284,6 +3535,9 @@ private:
+@@ -3284,6 +3583,9 @@ private:
                      std::string filename = task.slot_action.filename;
                      std::string filepath = task.slot_action.filepath;
  
@@ -910,7 +1034,7 @@ index 85eb49e..51f308c 100644
                      size_t nread = 0;
                      try {
                          size_t n_packed = 0;
-@@ -3310,6 +3564,7 @@ private:
+@@ -3310,6 +3612,7 @@ private:
  
                          slot->prompt.clear();
                          slot->prompt.tokens = std::move(restored);
@@ -918,7 +1042,7 @@ index 85eb49e..51f308c 100644
                      } catch (const std::exception & err) {
                          slot->prompt_clear();
                          send_error(task, std::string("Unable to restore slot: ") + err.what(), ERROR_TYPE_INVALID_REQUEST);
-@@ -3319,6 +3574,7 @@ private:
+@@ -3319,6 +3622,7 @@ private:
                      // nread is the end offset of the llama state payload within the file
                      const size_t nread_ckpt = load_slot_checkpoints(filepath, nread, *slot);
                      const size_t nread_dft  = load_slot_draft(filepath, nread + nread_ckpt, *slot);
@@ -926,7 +1050,7 @@ index 85eb49e..51f308c 100644
  
                      const int64_t t_end = ggml_time_us();
                      const double t_restore_ms = (t_end - t_start) / 1000.0;
-@@ -3329,7 +3585,7 @@ private:
+@@ -3329,7 +3633,7 @@ private:
                      res->filename = filename;
                      res->is_save  = false;
                      res->n_tokens = slot->prompt.tokens.size();
@@ -935,7 +1059,7 @@ index 85eb49e..51f308c 100644
                      res->t_ms     = t_restore_ms;
                      queue_results.send(std::move(res));
                  } break;
-@@ -4037,6 +4293,7 @@ private:
+@@ -4037,6 +4341,7 @@ private:
                          // empty prompt passed -> release the slot and send empty response
                          if (input_tokens.empty()) {
                              SLT_WRN(slot, "%s", "empty prompt - releasing slot\n");
@@ -943,7 +1067,7 @@ index 85eb49e..51f308c 100644
  
                              slot.print_timings();
                              send_final_response(slot);
-@@ -4101,6 +4358,15 @@ private:
+@@ -4101,6 +4406,15 @@ private:
                              if (slot.task->params.cache_prompt && !slot.task->is_stateless()) {
                                  // reuse any previously computed tokens that are common with the new prompt
                                  n_past = slot.prompt.tokens.get_common_prefix(input_tokens);
@@ -959,7 +1083,7 @@ index 85eb49e..51f308c 100644
  
                                  // the children start from the shared prefix, do not go past it
                                  if (slot.task->n_tokens_shared > 0) {
-@@ -4118,6 +4384,10 @@ private:
+@@ -4118,6 +4432,10 @@ private:
                                      n_past = std::min(n_past, slot.alora_invocation_start - 1);
                                  }
  
@@ -970,7 +1094,7 @@ index 85eb49e..51f308c 100644
                                  const auto n_cache_reuse = slot.task->params.n_cache_reuse;
  
                                  const bool can_cache_reuse =
-@@ -4176,9 +4446,16 @@ private:
+@@ -4176,9 +4494,16 @@ private:
                                      }
  
                                      SLT_DBG(slot, "after context reuse, new n_past = %d\n", n_past);
@@ -987,7 +1111,7 @@ index 85eb49e..51f308c 100644
                                  n_past = 0;
                              }
  
-@@ -4191,7 +4468,7 @@ private:
+@@ -4191,7 +4516,7 @@ private:
                              const bool has_new_tokens = (n_past < slot.task->n_tokens());
  
                              if (n_past > 0 && n_past <= slot.prompt.n_tokens()) {
@@ -996,7 +1120,7 @@ index 85eb49e..51f308c 100644
                                  if (pos_min == -1) {
                                      SLT_ERR(slot, "n_past = %d, slot.prompt.tokens.size() = %d, seq_id = %d, pos_min = %d\n", n_past, (int) slot.prompt.tokens.size(), slot.id, pos_min);
                                      GGML_ABORT("pos_min == -1, but n_past > 0 - should not happen: https://github.com/ggml-org/llama.cpp/pull/13833#discussion_r2116181237");
-@@ -4241,6 +4518,11 @@ private:
+@@ -4241,6 +4566,11 @@ private:
                                  }
  
                                  auto reuse = slot.prompt.get_reuse(n_past, has_new_tokens, n_swa_reuse, pos_min);
@@ -1008,7 +1132,7 @@ index 85eb49e..51f308c 100644
  
                                  if (reuse.ckpt) {
                                      const auto & cur = *reuse.ckpt;
-@@ -4253,6 +4535,7 @@ private:
+@@ -4253,6 +4583,7 @@ private:
                                          }
                                          // restored from a slot file, not guaranteed to load - fall back to full prompt re-processing
                                          SLT_WRN(slot, "%s", "failed to load context checkpoint restored from a slot file\n");
@@ -1016,7 +1140,7 @@ index 85eb49e..51f308c 100644
                                          reuse = {};
                                      } else {
                                          // restore the draft's speculative state
-@@ -4289,6 +4572,7 @@ private:
+@@ -4289,6 +4620,7 @@ private:
                          if (n_past == slot.task->n_tokens() && n_past > 0) {
                              SLT_WRN(slot, "need to evaluate at least 1 token for each active slot (n_past = %d, task.n_tokens() = %d)\n", n_past, slot.task->n_tokens());
                              n_past--;
@@ -1024,7 +1148,7 @@ index 85eb49e..51f308c 100644
                              SLT_WRN(slot, "n_past was set to %d\n", n_past);
                          }
  
-@@ -4298,6 +4582,8 @@ private:
+@@ -4298,6 +4630,8 @@ private:
                          metrics.add_prompt_cached(n_past);
  
                          slot.prompt.tokens.keep_first(n_past);
@@ -1033,7 +1157,7 @@ index 85eb49e..51f308c 100644
  
                          // this is to signal the client that the request has started processing
                          if (slot.task->params.stream) {
-@@ -4432,6 +4718,7 @@ private:
+@@ -4432,6 +4766,7 @@ private:
  
                      const auto & spans = slot.task->params.message_spans;
                      const auto last_user_pos = spans.last_user_message_pos();
@@ -1041,7 +1165,7 @@ index 85eb49e..51f308c 100644
  
                      const int32_t n_decision_first = slot.task->type == SERVER_TASK_TYPE_DECISION ? slot.task->decision.pos_first() : -1;
  
-@@ -4472,12 +4759,13 @@ private:
+@@ -4472,12 +4807,13 @@ private:
                          slot.set_batch_decision(batch, slot.prompt.n_tokens());
                          slot.prompt.tokens.push_back(cur_tok);
  
@@ -1057,7 +1181,7 @@ index 85eb49e..51f308c 100644
                                  break;
                              }
                          }
-@@ -4552,9 +4840,9 @@ private:
+@@ -4552,9 +4888,9 @@ private:
                      // do not checkpoint after mtmd chunks
                      do_checkpoint = do_checkpoint && !has_mtmd;
  
@@ -1069,7 +1193,7 @@ index 85eb49e..51f308c 100644
                              is_last_user_message || near_prompt_end ||
                              n_tokens_start > slot.prompt.checkpoints.back()->n_tokens + params_base.checkpoint_min_step);
                      SLT_DBG(slot, "main/do_checkpoint = %s, pos_min = %d, pos_max = %d\n", do_checkpoint ? "yes" : "no", pos_min, pos_max);
-@@ -4794,6 +5082,7 @@ private:
+@@ -4794,6 +5130,7 @@ private:
          iterate(slots, [&](server_slot & slot) {
              // optionally send prompt processing progress
              if (slot.state == SLOT_STATE_PROCESSING_PROMPT || slot.state == SLOT_STATE_DONE_PROMPT) {
@@ -1077,7 +1201,7 @@ index 85eb49e..51f308c 100644
                  if (slot.task->params.stream && slot.task->params.return_progress) {
                      send_partial_response(slot, {}, true);
                  }
-@@ -4868,6 +5157,7 @@ private:
+@@ -4868,6 +5205,7 @@ private:
              }
  
              slot.stats.update_gen_last();
@@ -1085,7 +1209,7 @@ index 85eb49e..51f308c 100644
  
              completion_token_output result;
              result.tok          = id;
-@@ -5022,6 +5312,7 @@ private:
+@@ -5022,6 +5360,7 @@ private:
                  }
  
                  slot.stats.n_gen += 1;
@@ -1093,7 +1217,7 @@ index 85eb49e..51f308c 100644
  
                  if (!process_token(result, slot)) {
                      slot.print_timings();
-@@ -5355,6 +5646,10 @@ std::unique_ptr<server_res_generator> server_routes::handle_completions_impl(
+@@ -5355,6 +5694,10 @@ std::unique_ptr<server_res_generator> server_routes::handle_completions_impl(
              task.id = rd.get_new_id();
  
              task.tokens = std::move(inputs[i]);
@@ -1104,7 +1228,7 @@ index 85eb49e..51f308c 100644
              task.params = server_schema::eval_llama_cmpl_schema(
                      ctx_server.vocab,
                      params,
-@@ -6719,6 +7014,7 @@ std::unique_ptr<server_res_generator> server_routes::handle_slots_restore(const
+@@ -6719,6 +7062,7 @@ std::unique_ptr<server_res_generator> server_routes::handle_slots_restore(const
      {
          server_task task(SERVER_TASK_TYPE_SLOT_RESTORE);
          task.id = rd.get_new_id();
@@ -1347,7 +1471,7 @@ index d5975c8..345c5ae 100644
              queue_tasks.push_front(std::move(task));
          } else {
 diff --git a/tools/server/server-slot-sched.cpp b/tools/server/server-slot-sched.cpp
-index 526a144..f7d3a12 100644
+index 526a144..50cd6b4 100644
 --- a/tools/server/server-slot-sched.cpp
 +++ b/tools/server/server-slot-sched.cpp
 @@ -35,7 +35,7 @@ server_prompt_reuse server_prompt::get_reuse(int32_t n_prefix, bool has_new_toke
@@ -1480,8 +1604,8 @@ index 526a144..f7d3a12 100644
 -        // don't trash large prompts
 -        if (f_keep_cur < 0.25f) {
 +        const int prefix = it->prompt.tokens.get_common_prefix(tokens_new);
-+        // A saved branch has no checkpoints. Its own position bound decides
-+        // whether it can still supply this exact prefix, including a verified tail.
++        // A branch saved before its checkpoints were has none. Its own position bound then
++        // decides whether it can still supply this exact prefix, including a verified tail.
 +        if (prefix <= best) {
              continue;
          }
@@ -1583,7 +1707,7 @@ index 526a144..f7d3a12 100644
      return { ret->id, update_cache };
  }
 diff --git a/tools/server/server-slot-sched.h b/tools/server/server-slot-sched.h
-index f1be0fe..fefaf7b 100644
+index f1be0fe..bb8aeae 100644
 --- a/tools/server/server-slot-sched.h
 +++ b/tools/server/server-slot-sched.h
 @@ -65,6 +65,8 @@ struct server_prompt_data {
@@ -1591,7 +1715,7 @@ index f1be0fe..fefaf7b 100644
      server_prompt prompt;
      server_prompt_data data;
 +    llama_pos pos_min; // live memory bound at the time of the save
-+    bool from_disk = false; // secondary state: no rewind checkpoints
++    bool from_disk = false; // secondary state of a slot file
  
      size_t size() const {
          size_t res = data.size();

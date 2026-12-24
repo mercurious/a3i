@@ -10423,7 +10423,46 @@ came back in 1.5 s, the dropped one was read again in 50 s.
 conversation: 101 s to return to it instead of 3.6 s. Nothing had been dropped (1,121 MB at most). The second arm had
 loaded the first one's slot from disk, matched its longer copy of the conversation, found no usable checkpoint in
 it and read all 7,684 tokens. A cache trial needs new text in each arm. That a conversation back from disk can be
-matched and still be read whole is not followed up.
+matched and still be read whole is not followed up. Followed up in §4.196.
+
+### 4.196 The earlier conversation in a slot file could be continued but not stepped back in
+
+12-24, the Air, Gemma-4-E4B at 32,768, on mains, the desktop in use, `progress.py dash` open. §4.195's last paragraph, taken up.
+
+**Cause, from the code and that night's log.** A slot file holds the newest conversation with its checkpoints and, with
+`A3I_SLOT_BRANCH=1` (the unit's default), one earlier, longer conversation from the RAM cache, written without its checkpoints.
+Gemma keeps a sliding window of 1,024 positions: a state at token 7,688 cannot go on from token 7,643 without a checkpoint. So
+the earlier conversation served a request only if that request was the saved text continued token for token. On 12-24 at 00:21 the
+file had 2,322 tokens with 6 checkpoints and a branch of 7,688 with none; the request was the branch's prompt, 45 tokens short
+of the saved copy, and all 7,643 were read in 93 s. A request that leaves out the last reply's reasoning, as a client does with
+thinking on, is short in the same way [INFERENCE: not observed in a real session]. §4.170's 3.7 s was the newest conversation.
+
+**Change** (`patch/llama-server-cache.patch`): the branch is written with its checkpoints after it, the newest that fit under
+the RAM cache's limit, in the form the newest conversation's already have; the branch's header says version 2. A file of
+before loads as before. A server of before ignores a version 2 branch and keeps the newest conversation.
+
+**Tried** with `lab/branch.py`, one run an arm, each on a new private router, governor and slot directory: a conversation of
+two turns over 5,362 tokens of documentation, a short one about something else, an unload through the governor, then the long
+one's second turn asked again (the saved text less its 16-token reply).
+
+| | Shipped server | With the change |
+|---|---:|---:|
+| Slot file | 107 MiB | 208 MiB |
+| Checkpoints with the branch | 0 | 6 of 6, 20 MiB each |
+| Server's reason | `no_checkpoint` | `checkpoint` |
+| Tokens read / reused | 5,395 / 0 | 5 / 5,390 |
+| First piece of the answer | 46.2 s | 2.9 s |
+| The reply given before the unload | No | Yes |
+| Die during the run | 85–91 °C | 74–78 °C |
+
+The shipped arm ran second and hotter; its 43.5 s of reading is the first turn's 41.8 s again, so heat is not the difference.
+Its reply differed from the one before the unload: the same prompt read whole in other batches took another greedy path
+(`patch/README.md`, "Earlier GPU work … can change greedy output"). The 2.9 s is 2.6 s of loading the model.
+
+Not tried: a model with a draft context (the branch's draft checkpoints are not test-loaded, since the slot's own draft state is
+in place by then; one that fails when used falls back to reading), the Max, a recurrent model, a branch whose checkpoints do not
+all fit, and a real client with thinking on. The file doubles here because six checkpoints weigh what 5,410 tokens do; the
+governor's disk limit counts it.
 
 ## 5. Prior art
 

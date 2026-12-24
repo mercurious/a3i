@@ -397,7 +397,7 @@ on the server (`../patch/README.md`).
   otherwise.
 - The slot cache keeps one file per model. With `A3I_SLOT_BRANCH=1` in `a3i-llama`,
   the last slot can bring along one preceding longer text conversation from RAM when
-  it fits. This can save a reread after a title request (`../DOSSIER.md` §4.104).
+  it fits, with its checkpoints (`../DOSSIER.md` §4.196). This can save a reread after a title request (`../DOSSIER.md` §4.104).
   Both contain recoverable text. Set it to 0 to save the live slot alone; switching
   it off does not erase existing files.
 - Not here yet: a closed loop on frame pacing or Ollama endpoints
