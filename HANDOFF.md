@@ -33,14 +33,9 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
    a. Done: the server's RAM prompt cache, 3,072 MiB under 12 GB (§4.195).
    b. Done: can Gemma-4-E4B write his omp automemories, Qwen4's job on the Max? Not well enough (§16.26): about half of what it
       keeps is noise. One message a request is much better than a whole transcript. The Air's worker stays off.
-   c. Next, his go first: can Gemma efficiently help him re-bless the Asahi volume as the default boot disk after a macOS software
-      update, given the kind of help `a3i health` gave it for the health check? Treat it as a typical support task
-      for Asahi Macs. Not started. Evidence to begin with: his two Pi sessions of 12-23 in
-      `~/.pi/agent/sessions/--home-dave--/`. In `2026-12-24T02-22-18…` he named the tool `bless-asahi`: it was not
-      found, and Gemma made up `sudo bless-asahi default-boot`, then tried `apt` on Fedora. In
-      `2026-12-24T02-28-14…` it ran nothing, took itself for a simulation and gave generic UEFI steps.
-      Against that, `README.md` "Sysop: macOS update recovery": Qwen4 found `asahi-bless` and fixed the default, with
-      ASKPASS for `sudo`. The boot default is the owner's: changing it needs his word at the time.
+   c. Done against stand-ins: Gemma re-blesses Asahi with `a3i boot` (§16.27), in Pi and omp. Not yet done on the real
+      setting: the default is `alx` since 12-23, so there is nothing to fix until the next macOS update. The boot default
+      is the owner's: changing it needs his word at the time.
 3. **After that, one at a time:** a date and project in what the model sees; whether a memory was ever
    recalled, fed back to it; suggested lines for his page, which he approves one by one. Never let the
    model add a rule itself: it turned one approved push into a standing permission.

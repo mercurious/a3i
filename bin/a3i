@@ -4,6 +4,7 @@
     a3i              the loaded model, its context window, this turn and the one before, memory, power
     a3i size PATH    about how many tokens a file or folder is, and whether that fits
     a3i health       a fixed check of the machine: services, log, disk, memory, crashes, battery
+    a3i boot         which system the Mac starts by default, and the command that makes it this one
 
 Read-only. Written for the resident model to run from a harness (DOSSIER.md 16.24); it takes no
 memory worth naming and leaves nothing running. The governor answers on A3I_URL.
@@ -13,6 +14,8 @@ import glob
 import json
 import os
 import re
+import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -241,6 +244,79 @@ def health():
     print("A LOOK may be harmless: judge it by what its message says, and say so if you cannot tell.")
 
 
+def sudo_command():
+    """sudo as it works here: in a terminal it asks there, without one in a window of the desktop."""
+    if sys.stdin.isatty():
+        return ["sudo"], {}
+    helper = os.environ.get("SUDO_ASKPASS") or next(
+        (p for p in ("/usr/bin/ksshaskpass", "/usr/libexec/openssh/gnome-ssh-askpass") if os.access(p, os.X_OK)), None)
+    if not helper:
+        raise ValueError("no program to ask for a password in a window (ksshaskpass)")
+    return ["sudo", "-A"], {"SUDO_ASKPASS": helper}
+
+
+def own_volume(volumes):
+    """The boot volume of the Asahi that runs now, None if it cannot be told.
+
+    m1n1 hands on the partition it was started from; the installer labelled that one
+    "EFI - " and the start of the volume's name, in capitals.
+    """
+    with open("/proc/device-tree/chosen/asahi,efi-system-partition", "rb") as f:
+        part = f.read().rstrip(b"\0").decode()
+    label = run("lsblk", "-dno", "LABEL", f"/dev/disk/by-partuuid/{part}").strip()
+    start = label.removeprefix("EFI - ")
+    if start == label or not start:
+        return None
+    ours = [v for v in volumes if v.upper().startswith(start)]
+    return ours[0] if len(ours) == 1 else None
+
+
+def boot():
+    if not shutil.which("asahi-bless"):
+        return "asahi-bless is not installed: the user can install it with: sudo dnf install asahi-bless"
+    try:
+        sudo, env = sudo_command()
+        # One sudo for all three, so that the user types the password once.
+        done = subprocess.run([*sudo, "-p", "a3i: password to READ the default boot disk", "sh", "-c",
+                               "asahi-bless --list-volumes && echo -- && asahi-bless --get-boot && asahi-bless --get-boot --next"],
+                              env={**os.environ, **env}, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                              timeout=300, check=False)
+        listed, _, now = done.stdout.partition("--\n")
+        volumes = re.findall(r"^[ *]*\d+\) (.+)$", listed, re.M)
+        if done.returncode or not volumes or len(now.splitlines()) != 2:
+            raise ValueError(done.stderr.strip()[-300:] or "asahi-bless gave no list")
+        default, following = now.splitlines()
+        ours = own_volume(volumes)
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        return (f"NOT CHECKED, nothing was changed: {e}\n"
+                "Reading the boot disk needs the user's password, in the window that opens on the desktop. The user can also "
+                "run this in a terminal: a3i boot")
+    print("a3i boot: read just now. Nothing was changed.")
+    print(f"boot volumes   {', '.join(volumes)}")
+    print(f"default        {default}")
+    if following != default:
+        print(f"next start     {following}, this once")
+    print(f"running now    {ours or 'cannot tell which of these it is: ask the user'}")
+    if ours is None:
+        return None
+    if ours == default:
+        print(f"OK: {ours}, the Asahi Linux running now, is already the default. There is nothing to change.")
+        return None
+    change = f"asahi-bless --set-boot {shlex.quote(ours)} --yes && asahi-bless --get-boot"
+    command = " ".join([*(f"{k}={v}" for k, v in env.items()), *sudo, "sh", "-c", shlex.quote(change)])
+    print(f"The Mac starts {default} by default, not {ours}, the Asahi Linux running now. A macOS update does this.")
+    if env:
+        # Told only that a password is needed, Gemma handed the command back to the user.
+        print("Only asked which it is? Report this and stop. Asked to make Asahi the default? Then you, the assistant, run "
+              f"this now with your bash tool:\n  {command}")
+        print("You need no password for that: a window opens on the desktop by itself, and the user types there. "
+              "Never ask for the password in the chat.")
+    else:
+        print(f"To make Asahi the default, run:\n  {command}")
+    print(f"It has worked if it ends by printing {ours}.")
+    return None
+
+
 def text_bytes(path):
     """The size of a text file; None if it is binary or cannot be read."""
     try:
@@ -344,9 +420,12 @@ def main(args):
         return size(args[1])
     if args == ["health"]:
         return health()
+    if args == ["boot"]:
+        return boot()
     usage = "usage: a3i              your model, context window, speed, memory and power\n" \
             "       a3i size PATH    tokens in a file or folder, before you read it\n" \
-            "       a3i health       services, log, disk, memory, crashes and battery of this machine"
+            "       a3i health       services, log, disk, memory, crashes and battery of this machine\n" \
+            "       a3i boot         the default boot disk, macOS or Asahi, and how to make it Asahi"
     if args in (["-h"], ["--help"], ["help"]):
         print(usage)
         return None

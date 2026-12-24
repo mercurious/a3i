@@ -60,6 +60,9 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - `a3i health` checks the machine the same way every time: failed services, errors in the log, disk, memory, crashes
   and battery. What it could not check it says so. `a3i` now also shows how much memory the loaded model holds,
   which `ps` does not (`DOSSIER.md` §16.25).
+- `a3i boot` says which system the Mac starts by default and, when a macOS update has taken that over, prints the one command
+  that gives it back to Asahi Linux. A local model in Pi or omp can do it when you ask; you type your password in a window
+  (`DOSSIER.md` §16.27).
 - Pi tells a model served by a3i to use that command, and one tool result can no longer fill the model's window:
   it is cut at an eighth of it, with a note on how to read on. Models of other providers are not affected.
   In Pi the model looks at folders with `a3i size` instead of `ls`, and the note on a cut file says how large it is.

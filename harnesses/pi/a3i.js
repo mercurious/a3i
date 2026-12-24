@@ -10,20 +10,30 @@ const PROVIDER = "llama.cpp"
 const INSTRUCTION = `You run on this machine, served by a3i, its local inference engine. Your window is small. The machine is a Mac that runs Fedora Asahi Linux with systemd, not macOS.
 - When asked about your model, context window, speed, slowness or limits, first run \`a3i\` with bash, then answer from its output. Never answer these from general knowledge.
 - For a health check of this machine, first run \`a3i health\` with bash and report what it shows.
+- For the default boot disk (macOS or Asahi Linux, "bless", after a macOS update), first run \`a3i boot\` with bash. It prints the exact command to use. Do not make one up.
 - Report only what a command showed you. A command that failed showed nothing: say it was not checked.
 `
 
 // omp's own listing of a folder is short already; what it lacks is tokens.
 const OMP_SIZE = "- To know whether a file or a folder fits in your window, run `a3i size PATH` with bash: it gives the tokens."
 
+// At the end of omp's 10,000 tokens the instruction lost to a web search. Beside the request it holds.
+const OMP_NOTES = [
+  [/\bbless|\b(default|startup) (boot|disk)|\bboot (disk|volume|order|default)|\bboots? (by default|into)|macos (software )?update/i, "a3i boot"],
+  [/\bhealth ?check|\bfailed services?|\bwrong with (this|my) (mac|machine|laptop|computer|system)/i, "a3i health"],
+]
+const note = (prompt) => OMP_NOTES.filter(([about]) => about.test(prompt ?? ""))
+  .map(([, command]) => `Run \`${command}\` with bash before any other tool, and before a web search. It knows this machine. Then follow what it prints.`).join("\n")
+
 // Pi's own prompt says to use bash "for file operations like ls, rg, find". Against that the
 // instruction alone changed nothing: it takes the snippet and the rule as well.
 const PI_SIZE = `- To see what is in a folder, run \`a3i size PATH\` with bash, not \`ls\` or \`find\`: it lists the folder with the tokens each entry would cost you, and says what fits. It takes a file too.
 - A long tool result is cut. Read a large file in parts, with offset and limit.`
-const PI_BASH = "Execute bash commands (a3i health to check this machine, a3i size to list a folder, rg to search, git, etc.)"
+const PI_BASH = "Execute bash commands (a3i health to check this machine, a3i boot for the default boot disk, a3i size to list a folder, rg to search, git, etc.)"
 const PI_RULES = [
   "To look at a folder, run `a3i size PATH` with bash instead of ls or find",
   "To check this machine's health, services, logs or memory, run `a3i health` with bash before any other command",
+  "To see or change which system this Mac starts by default (macOS or Asahi Linux), run `a3i boot` with bash before any other command, then the command it prints",
 ]
 
 // One result may take an eighth of the window, at the 2.5 bytes a token bin/a3i reckons with.
@@ -80,7 +90,14 @@ export default function (pi) {
     const options = event.systemPromptOptions   // Pi's alone; omp hands over the prompt's blocks
     inPi = Boolean(options)
     const ours = ctx.model?.provider === PROVIDER
-    if (!inPi) return ours ? { systemPrompt: [event.systemPrompt, INSTRUCTION + OMP_SIZE].flat() } : undefined
+    if (!inPi) {
+      if (!ours) return
+      const content = note(event.prompt)
+      return {
+        systemPrompt: [event.systemPrompt, INSTRUCTION + OMP_SIZE].flat(),
+        ...(content && { message: { customType: "a3i", content, display: false } }),
+      }
+    }
     if (ours) {
       options.sections = { ...options.sections, a3i: INSTRUCTION + PI_SIZE }
       options.toolSnippets = { ...options.toolSnippets, bash: PI_BASH }

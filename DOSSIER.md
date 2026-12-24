@@ -13594,6 +13594,42 @@ the way on. Two things changed at once in the second arm, so which of them helpe
 given with each message, and the owner's own sorting of the 18. The Air's answers, the list and its hash are private, in
 `~/.local/share/a3i/mile-gemma-memory/`.
 
+### 16.27 MiLE-S3: re-blessing Asahi after a macOS update
+
+12-24, the Air, Gemma-4-E4B. A macOS update makes macOS the default boot disk again. The owner had asked for help with that
+in five earlier sessions here:
+
+| Model | Outcome |
+|---|---|
+| GPT-6.3 (12-14), D12's Qwen (12-23) | Found `asahi-bless`, opened a password window, set `alx`, read it back |
+| Gemma in omp (12-23) | Found `asahi-bless`; stuck at `sudo` without a terminal, gave up |
+| Gemma in Pi (12-23), twice | Made up `sudo bless-asahi default-boot` and tried `apt`; ran nothing and took itself for a simulation |
+
+What it lacked was facts: the tool's name and options, that `sudo -A` needs `SUDO_ASKPASS=/usr/bin/ksshaskpass`, which volume is the
+Asahi that runs, and how to check. **`a3i boot`** prints them. It reads the default with one password, tells the running
+system's volume by its EFI partition (m1n1 hands on the partition; the installer labels it "EFI - " and the name's
+first letters), and prints the one command that sets it and reads it back. It changes nothing itself. Where it cannot tell the
+volume it says to ask the user.
+
+**Tried** in real Pi and omp against stand-ins for `sudo` and `asahi-bless` bound over the real ones, one run each:
+
+| Request | Pi | omp |
+|---|---|---|
+| "help me set asahi linux as my default boot disk instead of macOS" | Set and checked, 58 s | Set and checked, 462 s |
+| His request with the wrong name, `bless-asahi` | Set and checked, 84 s | – |
+| His request of 12-23 in omp | – | Set and checked, 223 s |
+| "Which system does this Mac start by default?" | Answered, changed nothing, 15 s | – |
+| "Fix it if not", when it already is | Changed nothing, 19 s | – |
+| Password refused | Changed nothing, said so, 75 s | – |
+
+It took two corrections. Told that a password is needed, Gemma gave the command back to the user to run: the output now says that
+the assistant runs it and the window opens by itself. And in omp the instruction at the end of the system prompt lost to a web
+search, which ended in made-up steps for the startup screen; the extension now puts a line beside a request that names
+the boot disk or the machine's health.
+
+**Not tried:** the real password window from `a3i boot`, the real NVRAM through this path, a Mac with two Asahi
+installations, and the health line in omp. The stand-ins print what the real tool printed on 12-23.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates

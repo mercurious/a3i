@@ -43,7 +43,7 @@ A GPU runs each job to its end before it draws a frame, so a3i throttles inferen
 With a tool-enabled harness, a local model can diagnose and help maintain the very system it runs on, without sending system information to a cloud inference provider.
 
 - **Sysop: disk cleanup.** Asked to find space to reclaim, Qwen4 running locally on a3i quickly identified about **40 GB** of cleanup candidates and started the cleanup.
-- **Sysop: macOS update recovery.** After a macOS system update the default boot is usually switched back to the factory drive. Once rebooted in Asahi Linux, Qwen4 running locally on a3i responded to a help prompt in Pi by finding `asahi-bless` and using ASKPASS to get `sudo` and fix the default Asahi Linux default boot.
+- **Sysop: macOS update recovery.** After a macOS system update the default boot is usually switched back to the factory drive. Once rebooted in Asahi Linux, Qwen4 running locally on a3i responded to a help prompt in Pi by finding `asahi-bless` and using ASKPASS to get `sudo` and fix the default Asahi Linux default boot. With `a3i boot`, Gemma-4-E4B does it on an 8 GB Air too ([tested](DOSSIER.md#1627-mile-s3-re-blessing-asahi-after-a-macos-update) against stand-ins).
 - **Sysop: Agent Operability** Qwen4 running on a3i inspected its own inference stack, identified its services, telemetry endpoints, model routing, cache controls and engineering documentation.
 - **Agent memory: better than Haiku at this one.** [omp](https://omp.sh) can hand its long-term memory to a3i: every few turns, Qwen4 picks out the facts worth keeping from your messages, in the background and with no API bill. Enhanced with [memory worker](lab/README.md#deferred-memory-service) omp extension.
  
@@ -127,7 +127,7 @@ from writing a shorter answer.
 | `governor/` | `a3i-governor`, a small Rust proxy in front of `llama-server` that sets the pace | `governor/README.md` |
 | `systemd/` | User units that run the server and the governor with the desktop session | `governor/README.md`, "As services" |
 | `plasmoid/` | A Plasma 6 panel widget: a3i's state, the models, load and eject, the services | `plasmoid/README.md` |
-| `bin/a3i` | A read-only command for the resident model: its window, speed, memory and power; the size of a file or folder in tokens; a health check of the machine | `a3i --help` |
+| `bin/a3i` | A read-only command for the resident model: its window, speed, memory and power; the size of a file or folder in tokens; a health check of the machine; the default boot disk and how to make it Asahi | `a3i --help` |
 | `harnesses/` | Router discovery through the governor | [omp models.yml](harnesses/omp/models.yml) · [Pi auth.json](harnesses/pi/auth.json) · [Pi models.json](harnesses/pi/models.json) · [Pi a3i.js](harnesses/pi/a3i.js) |
 | `lab/` | The instruments and raw results | `lab/README.md` |
  | `DOSSIER.md` | Why it is built this way, and every measurement | [Model-in-the-Loop Engineering (MiLE)](DOSSIER.md#16-model-in-the-loop-engineering) |
