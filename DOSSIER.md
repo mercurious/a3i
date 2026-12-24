@@ -13514,8 +13514,28 @@ command used, and did not look at user services though the chore named them. Ask
 ranked `ps` by RSS, where the model's GPU memory does not appear, and blamed the page cache.
 
 It never ran `a3i`, and `a3i` would not have told it: nothing there says what the model holds. The window
-was no longer the limit; judgement was. §16.23's lesson again: a check it must not skip belongs in code. **Proposed, not
-built:** the model's own memory in `a3i`, and `a3i health`, which runs the fixed checks and prints the facts for it to explain.
+was no longer the limit; judgement was. §16.23's lesson again: a check it must not skip belongs in code.
+
+**Built 12-24:** a memory line in `a3i`, read from the service's cgroup (4.2 GiB in RAM, where the worker's RSS was 11 MB), and
+`a3i health`: fixed checks in about 1.4 s and 3 KB. A check that cannot run prints NOT CHECKED, never ok.
+The same chore, same words, same sandbox, one run each:
+
+| | Before | `a3i health` in a3i's section only | And in Pi's `bash` description and rules |
+|---|---|---|---|
+| First command | `df -h` | `df -h; free -h` | `a3i health` |
+| Commands, all told | 3 calls, one invalid | 2 calls, two invalid | 1 |
+| Failed user services | "None" | "None identified"; took the machine for macOS | Both, with the reason |
+| Cause of low memory | Wrong | None given | The model, expected |
+| Display message | Critical | Low concern | Medium; "rejected, preventing a crash" |
+| Time | 206 s | 241 s | 214 s |
+| Window used | 6,876 | 7,147 | 4,139 |
+
+§16.24's lesson held a second time: an instruction of ours works only beside Pi's own. The last run also told it that the
+machine runs Linux. Still weak in that run: it put the disk, which the check calls ok at 76%, first among
+what needs attention, and left out the video decoder's firmware, which it had listed in its thinking.
+
+**Seen on the way.** The server's prompt cache in RAM may grow to 8 GiB on this 8 GB Mac. It held 4.0 GB after the
+evening's conversations; the service had 4.4 GiB in swap. A smaller limit there is not tried.
 
 ## 17. The 8 GB Air: useful, not only smooth
 

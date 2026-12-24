@@ -46,6 +46,9 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - **`a3i`, a command for the model itself** (and for you): the loaded model, how full its context window is, why
   its last turn took as long as it did, and the power it runs on. `a3i size PATH` says about how many tokens a
   file or folder is before it is read (`DOSSIER.md` §16.24).
+- `a3i health` checks the machine the same way every time: failed services, errors in the log, disk, memory, crashes
+  and battery. What it could not check it says so. `a3i` now also shows how much memory the loaded model holds,
+  which `ps` does not (`DOSSIER.md` §16.25).
 - Pi tells a model served by a3i to use that command, and one tool result can no longer fill the model's window:
   it is cut at an eighth of it, with a note on how to read on. Models of other providers are not affected.
   In Pi the model looks at folders with `a3i size` instead of `ls`, and the note on a cut file says how large it is.

@@ -7,8 +7,10 @@ import { resolve } from "node:path"
 
 const PROVIDER = "llama.cpp"
 
-const INSTRUCTION = `You run on this machine, served by a3i, its local inference engine. Your window is small.
+const INSTRUCTION = `You run on this machine, served by a3i, its local inference engine. Your window is small. The machine is a Mac that runs Fedora Asahi Linux with systemd, not macOS.
 - When asked about your model, context window, speed, slowness or limits, first run \`a3i\` with bash, then answer from its output. Never answer these from general knowledge.
+- For a health check of this machine, first run \`a3i health\` with bash and report what it shows.
+- Report only what a command showed you. A command that failed showed nothing: say it was not checked.
 `
 
 // omp's own listing of a folder is short already; what it lacks is tokens.
@@ -18,8 +20,11 @@ const OMP_SIZE = "- To know whether a file or a folder fits in your window, run 
 // instruction alone changed nothing: it takes the snippet and the rule as well.
 const PI_SIZE = `- To see what is in a folder, run \`a3i size PATH\` with bash, not \`ls\` or \`find\`: it lists the folder with the tokens each entry would cost you, and says what fits. It takes a file too.
 - A long tool result is cut. Read a large file in parts, with offset and limit.`
-const PI_BASH = "Execute bash commands (a3i size to list a folder, rg to search, git, etc.)"
-const PI_RULE = "To look at a folder, run `a3i size PATH` with bash instead of ls or find"
+const PI_BASH = "Execute bash commands (a3i health to check this machine, a3i size to list a folder, rg to search, git, etc.)"
+const PI_RULES = [
+  "To look at a folder, run `a3i size PATH` with bash instead of ls or find",
+  "To check this machine's health, services, logs or memory, run `a3i health` with bash before any other command",
+]
 
 // One result may take an eighth of the window, at the 2.5 bytes a token bin/a3i reckons with.
 // Pi's own cap is 50 KB, over half of a 32,768 window.
@@ -79,7 +84,7 @@ export default function (pi) {
     if (ours) {
       options.sections = { ...options.sections, a3i: INSTRUCTION + PI_SIZE }
       options.toolSnippets = { ...options.toolSnippets, bash: PI_BASH }
-      options.promptGuidelines = [...(options.promptGuidelines ?? []), PI_RULE]
+      options.promptGuidelines = [...(options.promptGuidelines ?? []), ...PI_RULES]
     } else if (options.sections?.a3i) {
       delete options.sections.a3i
     }

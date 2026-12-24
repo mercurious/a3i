@@ -127,7 +127,7 @@ from writing a shorter answer.
 | `governor/` | `a3i-governor`, a small Rust proxy in front of `llama-server` that sets the pace | `governor/README.md` |
 | `systemd/` | User units that run the server and the governor with the desktop session | `governor/README.md`, "As services" |
 | `plasmoid/` | A Plasma 6 panel widget: a3i's state, the models, load and eject, the services | `plasmoid/README.md` |
-| `bin/a3i` | A read-only command for the resident model: its window, speed and power; the size of a file or folder in tokens | `a3i --help` |
+| `bin/a3i` | A read-only command for the resident model: its window, speed, memory and power; the size of a file or folder in tokens; a health check of the machine | `a3i --help` |
 | `harnesses/` | Router discovery through the governor | [omp models.yml](harnesses/omp/models.yml) · [Pi auth.json](harnesses/pi/auth.json) · [Pi models.json](harnesses/pi/models.json) · [Pi a3i.js](harnesses/pi/a3i.js) |
 | `lab/` | The instruments and raw results | `lab/README.md` |
  | `DOSSIER.md` | Why it is built this way, and every measurement | [Model-in-the-Loop Engineering (MiLE)](DOSSIER.md#16-model-in-the-loop-engineering) |
