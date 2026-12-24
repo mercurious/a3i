@@ -31,18 +31,20 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
    Open: it ranks an ok disk first.
    **Owner's order on the Air (12-24), each only when the one before is done and recorded:**
    a. Done: the server's RAM prompt cache, 3,072 MiB under 12 GB (§4.195).
-   b. Done: can Gemma-4-E4B write his omp automemories, Qwen4's job on the Max? Not well enough (§16.26): about half of what it
-      keeps is noise. One message a request is much better than a whole transcript. The Air's worker stays off.
+   b. Done: can Gemma-4-E4B write his omp automemories, Qwen4's job on the Max? §16.26 said not well enough; the owner's own
+      sorting (§16.29) keeps all 18 of its statements and wants most of what the worker drops as orders and ideas. One message
+      a request is much better than a whole transcript. The Air's worker stays off until an arm is scored against his key.
    c. Done against stand-ins: Gemma re-blesses Asahi with `a3i boot` (§16.27), in Pi and omp. Not yet done on the real
       setting: the default is `alx` since 12-23, so there is nothing to fix until the next macOS update. The boot default
       is the owner's: changing it needs his word at the time.
-   **Two branches wait for the owner's word to land and push (12-24), in ovnfs checkouts under `~/checkouts/`:**
-   `sysop-fixes` (`a3i health` puts what needs a look first and reads the GPU's heat; `a3i size` counts JSON at 1.7 and
-   code at 3.0 bytes a token; not yet tried with Gemma) and `slot-branch-checkpoints` (§4.196: the earlier conversation in a
-   slot file is saved with its checkpoints; on the Air a return to it went from 46 s to 2.9 s; not tried on the Max, with a
-   draft context or with a real client). Both touch `CHANGELOG.md` and this file's neighbours: land one, then rebase the other.
-   **Next, the owner's interest:** what makes a memory worker good at its core. No arm can be judged before he has sorted
-   §16.26's two lists himself (`~/.local/share/a3i/mile-gemma-memory/`).
+   **Released 12-24 on the owner's word (`671017f`):** `a3i health` puts what needs a look first and reads the GPU's heat,
+   `a3i size` counts JSON at 1.7 and code at 3.0 bytes a token (not yet tried with Gemma); the earlier conversation in a slot
+   file is saved with its checkpoints (§4.196: 46 s to 2.9 s on the Air; not tried on the Max, with a draft context or a real client).
+   **The owner's interest now: what makes a memory worker good at its core.** His key exists (§16.29, 52 lines): he keeps what
+   outlives a session (ideas, open questions, judgments, unsolved problems, direction) and drops steps carried out. The worker's
+   seven kinds drop most of that. Proposed, none run, each needs his go: `question_or_idea` kept on the Max; one arm on the Air
+   asking Gemma "thread or step" a message, scored against the key; date and project written by code into each line.
+   This record is on branch `memory-key` in `~/checkouts/memory-key`, not landed.
    **MiLE-M4 (12-24, §16.28), released on the owner's word:** the worker drops a memory the assistant's later messages
    contradict. On the Max `~/.omp/agent/.env` sets two recall weights that put memories ahead of old transcripts;
    omp does not document them, so look there first if old transcripts lead again. Not yet seen: a real job dropping one.

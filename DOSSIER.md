@@ -13711,6 +13711,46 @@ The searches were written by the agent that knew the answers. omp does not docum
 before, nothing breaks. Set on the Max in `~/.omp/agent/.env` on the owner's word; a3i does not set them for others. The scripts and
 answers are private, in `~/.local/share/a3i/mile-m4/`.
 
+### 16.29 MiLE-M5: the owner sorts the lists himself
+
+12-24, the Air, no model run. §16.26's sorting was one reader's. The owner answered one question, "recalled into a new session
+weeks from now, keep or drop?", on 52 lines from his 20 omp sessions there, in two sittings of a few minutes.
+
+| Lines shown | Keep | Drop |
+|---|---:|---:|
+| Gemma's 18 kept statements (one message a request, §16.26) | 18 | 0 |
+| The 14 other lines the earlier reader expected | 13 | 1 |
+| 20 of the about 80 statements the worker dropped by kind, as Gemma wrote them | 11 | 9 |
+
+The first two were shown mixed. The 20 were picked by the agent to span the three dropped kinds, not drawn at random: no rate
+for all 80 follows from them.
+
+**What it overturns.** §16.26 read about half of Gemma's 18 as noise; he keeps all of them, passing states and single decisions
+included. What was lost is the other side: of the 13 expected lines he wants, at least 10 were in the model's own answer, quoted,
+and sorted as an order (9) or an idea (1), which `memory/worker.py` drops in code. An order that carries a fact ("update the
+handoff to say …") has one kind in a list of seven, and the kind was the order.
+
+**By the kind Gemma gave**, the 20 and the one expected line he dropped:
+
+| Kind the worker drops | Keep | Drop | What he dropped |
+|---|---:|---:|---|
+| `question_or_idea` | 4 | 0 | – |
+| `current_status` | 3 | 3 | A device's state at that moment, and two faults then being worked on |
+| `one_off_request` | 4 | 7 | Bare execution: run, go, push, start, publish, pull |
+
+Kept among the orders: those with a reason, a design intent or a way of working in them. Kept among the states: a judgment and
+two problems. [INFERENCE] The three dropped states were resolved in their sessions and the kept ones were not; the transcripts
+were not read for it. One line he kept is the order §16.26 called harmful as a preference, to use ASKPASS for sudo "so you
+handle everything": kept as what was said, which says nothing yet of the form it should be saved in.
+
+**Reading, the agent's.** His bar is not "what stays true" but "what outlives the session": an idea, an open question, a
+judgment, an unsolved problem, a direction, against a step that was carried out and is over. The worker's seven kinds ask the
+first and throw away most of the second. Not established: 52 lines of one evening's choosing, wording that moved a verdict
+("the decision has been made to proceed with L2" kept, "the execution of L0 with L1 is requested" dropped), and nothing about
+what a kept line does when it comes back. §16.26's decision stands until an arm is scored against this key; its reason does not.
+
+The answers are private, in `~/.local/share/a3i/mile-gemma-memory/owner-key-{1,2}.json`.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates
