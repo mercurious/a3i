@@ -128,3 +128,37 @@ the share with `share^0.45`, which puts Qwen4's usual at the map's top edge, its
 proposals a row above, a turn while another job has the GPU behind the map, and the model that owns
 the ceiling at the top row (`main.qml`'s `speed`). The ebb needs no wave of its own in QML: the cells
 fade between the ten-frames-a-second steps, and `speed` itself rides the live rate during a write.
+
+## The fifth round: a surface that moves — `speed3.html`
+
+Open `speed3.html` in a browser. The owner's brief for the shipped field (W1, 12-23): instead of a
+flat top, the small fluctuations in the token rate should show as **ups and downs along the top of
+the warm field**, the pattern drifting **left** as time passes while the pixels of the warm body
+drift **right** — two currents in one grid. The scenario is speed2's (one conversation, turns at 4,
+9, 15 and 28 tok/s against a system best of 20) with a deterministic wobble inside each working
+stretch, sampled every 0.55 s, so a pattern step moves one column every half second — a five-frame
+glide at the icon's ten frames a second, not a jump.
+
+Five surfaces, drawn by the same field code with a per-column level instead of one flat one:
+**F1 Trace** stores the live rate, one sample per column, newest at the right — the hills are
+samples that really dipped, and at rest the last turn's wobble scrolls off to the left.
+**F2 Swell** stores nothing: a travelling wave whose height is the spread of the last few samples,
+so a steady turn lies flat and the hills say *bumpy*, not *this dipped here* — the cheapest port.
+**F3 Counterflow** is F1's surface plus the brief's second current: bands of gold (the shipped
+glint colour) glide right through the warm body under the crest.
+**F4 Steps** keeps F1's trace but quantizes each column to whole rows: at the panel's 4×4, where a
+trace holds barely two samples, it is what the icon can honestly carry.
+**F5 Wake** draws no samples at all: each turn boundary (reading starts, writing starts, done)
+launches one bump the size of the jump, which glides left and flattens — the calmest at rest, and
+blind to a turn's internal wobble.
+
+The sheet's two moving exhibits: the drift strip (F1's trace and F3's bands frozen 0.275 s apart —
+half a sample — so the left step and the right slide are both visible in stills), and the popup-
+width strips: the same surfaces at 30 × 6 cells, where 30 samples read about sixteen seconds back
+and the trace is a landscape instead of a slope. Each is drawn under the loaded conversation (2,400
+of 8,192 tokens — the map covers five rows and the surface keeps only its crest row) and under a
+short one (800 tokens — the whole landscape exposed). **How much of the surface the conversation
+hides is the round's central cost**: a long conversation buries the meter it was added for.
+`snap-speed3.png` is the sheet at t = 20.5 — writing at 15 tok/s, the wobble at its fullest
+(`chromium-browser --headless=new --screenshot=snap-speed3.png --window-size=1044,4200
+"file://…/speed3.html?t=20.5"`). No choice yet: the five await the owner's eye.
