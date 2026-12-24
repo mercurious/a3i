@@ -13472,6 +13472,7 @@ the figures of the right turn (18%; 128 s of writing).
 
 The compaction took 242 s and the answer after it 411 s, late in an evening of runs on a fanless machine. The
 request after it was worded to go on, not the original one. A compaction in the middle of a turn was not tried.
+Qwen3.5-4B, with the same window, has the same values on the Air; no run was made with it.
 
 ## 17. The 8 GB Air: useful, not only smooth
 
