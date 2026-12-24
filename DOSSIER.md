@@ -13474,6 +13474,26 @@ The compaction took 242 s and the answer after it 411 s, late in an evening of r
 request after it was worded to go on, not the original one. A compaction in the middle of a turn was not tried.
 Qwen3.5-4B, with the same window, has the same values on the Air; no run was made with it.
 
+**Why `a3i size` was skipped.** Pi's own prompt lists `bash` as "(ls, grep, find, etc.)" and has the rule "Use
+bash for file operations like ls, rg, find". First command on Pi's real request, temperature 0, one run each:
+
+| Changed | Study `~/a3i` | "What is in `~/banjar`?" |
+|---|---|---|
+| Nothing | `ls -F` | `ls -F` |
+| a3i's wording: `a3i size`, not `ls` | `ls -F` | `ls -F` |
+| And Pi's description of `bash` | `ls -F` | `a3i size` |
+| And a rule of ours beside Pi's | `a3i size` | `a3i size` |
+
+The last is what `harnesses/pi/a3i.js` does. "How much disk space is free?" stayed `df -h`. Told to size a file before
+reading it, it read at once in both wordings tried, so the note on a cut read gives the file's tokens instead. The study
+again in Pi: `a3i size` on the repository, `governor/` and `governor/src`, the README in between, a complete
+answer in 280 s with 7,139 tokens used.
+
+**omp** has the same extension, without the cap. Gemma ran `a3i` for its window (32%, correct) and `a3i size` when
+asked whether `main.rs` fits (it does not; correct). Folders it lists with omp's `read`, which is short
+and shows sizes, so omp is told what `a3i size` adds and not to use it for listing. omp's own prompt and tools are
+10,500 tokens of the window before any work, 141 s to read cold.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates

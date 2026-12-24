@@ -103,4 +103,5 @@ Append-only, oldest first. One line each: date — decision or rejected approach
 - 2026-12-23 — Append `~/.local/bin` when absent from the installer's PATH so early updates find local build tools without overriding an explicit toolchain or delaying the timer.
 - 2026-12-23 — A command for the resident model needs a direct instruction or a line in the `bash` tool's description: a plain pointer left Gemma answering from general knowledge (§16.24, one run each).
 - 2026-12-23 — `a3i` is read-only: no load, unload, restart or pacing, which could cut off the model that calls it. Its instruction and the cap on a tool result live in a Pi extension that acts only for a3i's models (owner, session 12-23; §16.24).
+- 2026-12-23 — An instruction that contradicts the harness's own prompt loses: change the harness's line as well. Gemma used `a3i size` only once Pi's "use bash for ls" had a rule beside it and its description of `bash` was replaced (§16.24).
 - 2026-12-23 — Pi compaction for Gemma at 32,768: reserve 8,192, keep 6,000 recent tokens; the defaults kept 20,000 and left a 30,224-token prompt (§16.24). Set by hand per machine: Pi's `settings.json` is the user's file.

@@ -6,7 +6,7 @@
 # Stops and disables the two user services and the update timer, unlinks their units from
 # ~/.config/systemd/user and removes the context drop-in install.sh wrote there, removes the
 # Plasma panel widget and takes it off the panels, unchanged harness configs created by
-# install.sh, its links to the a3i command and Pi extension, what install.sh
+# install.sh, its links to the a3i command and the Pi and omp extension, what install.sh
 # built (build-src, build-a3i, lab/llama-paced, governor/target, deps), the lab's own
 # build (build-a3i-clang, lab/llama-paced-clang), the
 # pace control block, the router's preset file, the update state, the kernel
@@ -312,8 +312,9 @@ remove_harness omp models.yml
 remove_harness pi auth.json
 remove_harness pi models.json pi_models
 
-# The command and the Pi extension are links into the checkout.
-for link in "$HOME/.local/bin/a3i:bin/a3i" "$HOME/.pi/agent/extensions/a3i.js:harnesses/pi/a3i.js"; do
+# The command and the Pi and omp extension are links into the checkout.
+for link in "$HOME/.local/bin/a3i:bin/a3i" "$HOME/.pi/agent/extensions/a3i.js:harnesses/pi/a3i.js" \
+    "$HOME/.omp/agent/extensions/a3i.js:harnesses/pi/a3i.js"; do
     src=$DIR/${link##*:} link=${link%:*}
     [ -L "$link" ] && [ "$(readlink "$link")" = "$src" ] || continue
     if [ "$CHECK" = 1 ]; then

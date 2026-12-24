@@ -35,7 +35,7 @@ Wayland ext-idle-notify-v1 ──▶ governor (idle / in use)
 | Path | Purpose |
 |---|---|
 | `governor/` | Rust crate `a3i-governor` (edition 2024, `Cargo.lock` committed). One file: `src/main.rs`, plus `src/dashboard.html` (served at `/a3i/dashboard`, and by `lab/console.py` for lab runs) and `src/chat.html` built in with `include_str!` and served at `/a3i/chat`. |
-|`bin/a3i`, `harnesses/pi/a3i.js`|The resident model's read-only command, and the Pi extension that tells it to use it and caps a tool result (DOSSIER §16.24). Both are linked from the home directory: an edit here is live at once. Both reckon 2.5 bytes a token: change together. `A3I_URL` points the command at another governor.|
+|`bin/a3i`, `harnesses/pi/a3i.js`|The resident model's read-only command, and the extension for Pi and omp that tells it to use it and, in Pi, caps a tool result (DOSSIER §16.24). Both are linked from the home directory: an edit here is live at once. Both reckon 2.5 bytes a token: change together. `A3I_URL` points the command at another governor.|
 |`patch/`|`ggml-vulkan-pace.patch` (first), `ggml-vulkan-low-priority.patch`, `ggml-vulkan-honeykrisp-tiles.patch`, `llama-server-cache.patch`, `ggml-cpu-arm.patch` (last). Target llama.cpp `b13019`.|
 |`systemd/`|`a3i-llama.service`, `a3i-governor.service`, `a3i-update.timer` + `a3i-update.service` (`install.sh --auto`); hardcode `%h/a3i`.|
 |`lab/pace/`|Changes to the pace patch that have not shipped, as patches on top of the release stack in `patch/`; none at present. Built from `build-src` in `build-a3i-clang` into `lab/llama-pace-dev/bin/` (both gitignored), which `bench.py tune` takes with `lib=llama-pace-dev`; `build-src` goes back to the shipped patches after a build (`lab/README.md` "Build").|

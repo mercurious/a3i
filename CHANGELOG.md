@@ -48,7 +48,9 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   file or folder is before it is read (`DOSSIER.md` §16.24).
 - Pi tells a model served by a3i to use that command, and one tool result can no longer fill the model's window:
   it is cut at an eighth of it, with a note on how to read on. Models of other providers are not affected.
-  Updating from before this entry: automatic updates bring `a3i`; run `~/a3i/install.sh` once for the Pi part.
+  In Pi the model looks at folders with `a3i size` instead of `ls`, and the note on a cut file says how large it is.
+- omp tells a model served by a3i to use the `a3i` command too.
+  Updating from before this entry: automatic updates bring `a3i`; run `~/a3i/install.sh` once for the Pi and omp part.
 
 - The panel icon has its own animations for a3i itself: rings opening from the centre while it
   starts, orange rings closing on the centre while it updates. While an update compiles, the grid

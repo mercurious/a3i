@@ -944,6 +944,9 @@ install_harnesses() {
         if [ -d "$HOME/.pi/agent" ] || have pi; then
             link_own harnesses/pi/a3i.js "$HOME/.pi/agent/extensions/a3i.js"
         fi
+        if [ -d "$HOME/.omp/agent" ] || have omp; then
+            link_own harnesses/pi/a3i.js "$HOME/.omp/agent/extensions/a3i.js"
+        fi
         install_harness omp models.yml
         install_harness pi auth.json
         install_harness pi models.json pi_models

@@ -1,12 +1,25 @@
-// a3i for Pi: tells a model served by a3i about the `a3i` command, and keeps one tool result from
-// filling its window. install.sh links it into ~/.pi/agent/extensions. Other providers' models
-// are left alone. Why the instruction is this blunt: DOSSIER.md 16.24.
+// a3i for Pi and omp: tells a model served by a3i about the `a3i` command and, in Pi, keeps one tool
+// result from filling its window (omp has its own cap). install.sh links it into the extensions
+// folder of both. Other providers' models are left alone. Why it is this blunt: DOSSIER.md 16.24.
+import { statSync } from "node:fs"
+import { homedir } from "node:os"
+import { resolve } from "node:path"
+
 const PROVIDER = "llama.cpp"
 
-const INSTRUCTION = `You run on this machine, served by a3i, its local inference engine.
+const INSTRUCTION = `You run on this machine, served by a3i, its local inference engine. Your window is small.
 - When asked about your model, context window, speed, slowness or limits, first run \`a3i\` with bash, then answer from its output. Never answer these from general knowledge.
-- Before you read or list a folder, or read a file you do not know, first run \`a3i size PATH\` with bash. Never run \`ls -R\` or \`find\` on a whole folder: the list alone can fill your window.
+`
+
+// omp's own listing of a folder is short already; what it lacks is tokens.
+const OMP_SIZE = "- To know whether a file or a folder fits in your window, run `a3i size PATH` with bash: it gives the tokens."
+
+// Pi's own prompt says to use bash "for file operations like ls, rg, find". Against that the
+// instruction alone changed nothing: it takes the snippet and the rule as well.
+const PI_SIZE = `- To see what is in a folder, run \`a3i size PATH\` with bash, not \`ls\` or \`find\`: it lists the folder with the tokens each entry would cost you, and says what fits. It takes a file too.
 - A long tool result is cut. Read a large file in parts, with offset and limit.`
+const PI_BASH = "Execute bash commands (a3i size to list a folder, rg to search, git, etc.)"
+const PI_RULE = "To look at a folder, run `a3i size PATH` with bash instead of ls or find"
 
 // One result may take an eighth of the window, at the 2.5 bytes a token bin/a3i reckons with.
 // Pi's own cap is 50 KB, over half of a 32,768 window.
@@ -30,13 +43,23 @@ function take(lines, max, fromEnd = false) {
   return [(fromEnd ? line.subarray(-max) : line.subarray(0, max)).toString()]
 }
 
-export function cap(text, max, tool, input = {}) {
+// The size of the file a read was cut from, for the note.
+function whole(input, cwd) {
+  try {
+    const path = resolve(cwd ?? ".", input.path.replace(/^~(?=\/|$)/, homedir()))
+    return ` The whole file is about ${Math.floor(statSync(path).size / BYTES_PER_TOKEN)} tokens.`
+  } catch {
+    return ""
+  }
+}
+
+export function cap(text, max, tool, input = {}, cwd) {
   if (bytes(text) <= max) return text
   const lines = text.split("\n")
   if (tool === "read") {
     const kept = take(lines, max)
     const next = (input.offset ?? 1) + kept.length
-    return `${kept.join("\n")}\n\n[Cut here to save your window. To go on, read the same path with offset=${next}.]`
+    return `${kept.join("\n")}\n\n[Cut here to save your window.${whole(input, cwd)} To go on, read the same path with offset=${next}.]`
   }
   // A command says what it did at either end.
   const head = take(lines, max / 2)
@@ -46,10 +69,17 @@ export function cap(text, max, tool, input = {}) {
 }
 
 export default function (pi) {
+  let inPi = false
+
   pi.on("before_agent_start", (event, ctx) => {
-    const options = event.systemPromptOptions
-    if (ctx.model?.provider === PROVIDER) {
-      options.sections = { ...options.sections, a3i: INSTRUCTION }
+    const options = event.systemPromptOptions   // Pi's alone; omp hands over the prompt's blocks
+    inPi = Boolean(options)
+    const ours = ctx.model?.provider === PROVIDER
+    if (!inPi) return ours ? { systemPrompt: [event.systemPrompt, INSTRUCTION + OMP_SIZE].flat() } : undefined
+    if (ours) {
+      options.sections = { ...options.sections, a3i: INSTRUCTION + PI_SIZE }
+      options.toolSnippets = { ...options.toolSnippets, bash: PI_BASH }
+      options.promptGuidelines = [...(options.promptGuidelines ?? []), PI_RULE]
     } else if (options.sections?.a3i) {
       delete options.sections.a3i
     }
@@ -57,12 +87,12 @@ export default function (pi) {
 
   pi.on("tool_result", (event, ctx) => {
     // A result that another tool asked for goes to that tool, not into the window.
-    if (ctx.model?.provider !== PROVIDER || !ctx.model.contextWindow || event.parentToolCallId) return
+    if (!inPi || ctx.model?.provider !== PROVIDER || !ctx.model.contextWindow || event.parentToolCallId) return
     const max = Math.floor((ctx.model.contextWindow / SHARE) * BYTES_PER_TOKEN)
     let changed = false
     const content = event.content.map((part) => {
       if (part.type !== "text") return part
-      const text = cap(part.text, max, event.toolName, event.input)
+      const text = cap(part.text, max, event.toolName, event.input, ctx.cwd)
       if (text === part.text) return part
       changed = true
       return { ...part, text }
