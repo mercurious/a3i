@@ -13806,6 +13806,34 @@ Without a schema the first form does not think. [INFERENCE] §16.26's 2,719 s fo
 one prompt; the two things the owner asked for together, the question and the dated form, cannot be told apart in it. The
 worker on the Max and its model were not touched. Private: `~/.local/share/a3i/mile-m6/` (`m6.py`, `score.py`, `m6.json`).
 
+### 16.31 MiLE-M7: orders as asked for, and a separate question for facts
+
+12-24, the Air, as §16.30 in everything but the prompt, one run, die 81–96 °C. Two changes at once, on the owner's go: an order is
+to be reported as asked of the assistant, never as done by the user; and after the kinds a second list, "facts": what the
+message tells a new session of his machines, repositories, products and releases, looked for inside the orders too.
+
+| | M6 (§16.30) | M7 |
+|---|---:|---:|
+| Of the 42 lines he keeps, kept | 27 | 29 |
+| Of the 10 lines he drops, kept | 2 | 6 |
+| Lines kept in all, with a typed quote | 76 | 105 |
+| Of them from the facts list | – | 39 |
+| Sentences in which the user does the work (by their verb, roughly) | 20 | 6 |
+| Time for 49 requests | 1,658 s | 1,804 s |
+
+**The facts list is not kept.** It was meant for the fact inside an order and did not find it: "update HANDOFF.md to say the
+Air runs banjar2" gave no fact, the widget's place none. What it wrote instead was the order as a state ("the dpalt7 build is
+intended to be started on the etk-cloud", "the system was rebooted"), which is where four of the six wrongly kept lines came
+from. Without that list M7's own kinds keep 22 of the 42 and 3 of the 10: with a place for facts the model sorted more of
+the rest as steps, so the two changes cannot be told apart for what he keeps.
+
+**The wording for orders holds** for what it was meant to do: "The user asked the assistant to …" in place of "The user set …".
+Two lines more or fewer between two prompts is what a rewording shuffles; no rate is claimed.
+
+**Left open.** The fact inside an order: three or four of the key's lines, in both arms. [INFERENCE] The orders that carry one
+often say so themselves ("update the handoff to say", "add a note to AGENTS.md"): a pattern code can find, and then ask one
+question about. Not tried. Private: `~/.local/share/a3i/mile-m6/` (`m7.py`, `m7.json`, `score.py m7`).
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates

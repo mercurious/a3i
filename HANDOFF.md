@@ -45,7 +45,9 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
    seven kinds drop most of that. **MiLE-M6 (§16.30), run on his go:** Gemma asked "thread or step" a message, day and project
    written by code: 27 of the 42 lines he keeps and 2 of the 10 he drops, 28 minutes for 49 messages; he kept 20 of 20 of its
    other threads drawn at random. Open in it: a fact inside an order is still a step; the past tense makes him the doer of what
-   he asked for. Gemma thinks with a JSON schema whatever is set: refuse the `<|channel>` token (`logit_bias`). Nothing was
+   he asked for. Gemma thinks with a JSON schema whatever is set: refuse the `<|channel>` token (`logit_bias`).
+   **M7 (§16.31):** orders worded as asked of the assistant holds (20 doer sentences to 6); a separate list of facts is not
+   kept (2 more of his lines for 4 more he drops and 29 more lines). The fact inside an order is still open. Nothing was
    saved to omp; the Air's worker is still off. Waiting for him: `question_or_idea` kept on the Max (read a day of Qwen4's
    output first), and whether the Air's worker gets this question. Private: `~/.local/share/a3i/mile-m6/`.
    **MiLE-M4 (12-24, §16.28), released on the owner's word:** the worker drops a memory the assistant's later messages
