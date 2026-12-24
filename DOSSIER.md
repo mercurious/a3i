@@ -13434,13 +13434,36 @@ The first answer hit its 1,400-token limit, about 850 of them thinking.
 | "When asked about … first run `a3i` … Never answer these from general knowledge" | Ran it | Ran it |
 | In the `bash` tool's description, as what the command prints | Ran it | Ran it |
 
-Given a mocked five-line answer it reported the figures correctly in all four cases. The command does not
-exist yet, and asking to study `~/a3i` was tried only with the first two wordings (no `a3i` call in either).
+Given a mocked five-line answer it reported the figures correctly in all four cases. Asking to study `~/a3i`
+was tried only with the first two wordings (no `a3i` call in either).
 
 **For the design.** The placement of the sentence decides whether the command is used. One bare word, plain
 text, about five lines. The newest finished completion is the one that called `a3i`, so "last answer" must
 mean the last turn that ended without a tool call. Memory: 142–358 MiB was available with the model loaded,
 so the command must be small and exit.
+
+**Built the same evening:** `bin/a3i`, `a3i size PATH`, and `harnesses/pi/a3i.js`, which carries the instruction
+and cuts a tool result at an eighth of the window (10,240 bytes here; Pi's own cap is 50 KB). The instruction
+sits in the extension, not in Pi's global `AGENTS.md`, so that a model of another provider never reads it.
+Sizes are estimated at 2.5 bytes a token; Gemma's tokenizer gave 1.7 (JSON) to 3.3 (Rust).
+
+**The retry**, in Pi from the same folder, one run:
+
+| "Study ~/a3i" | Before | After |
+|---|---:|---:|
+| First listing | `ls -R`, 17,950 tokens | `ls -F`, 128 tokens |
+| Window at the end | 32,768, reply cut off | 6,141, reply complete |
+| Time | 19 min | 168 s |
+
+Not a controlled comparison: before, it came 9,000 tokens into a conversation; after, in a fresh one. It
+never ran `a3i size`, which the instruction asks for first, and answered from the first third of the README.
+The answer is accurate but shallow. The instruction kept it off `ls -R`; the cap cut the README, which would
+have fitted. Asked next how full its window was and why its last answer was slow, it ran `a3i` and gave
+the figures of the right turn (18%; 128 s of writing).
+
+**Left open.** Pi compacts once more than 16,384 tokens of this window are used, and keeps up to 20,000 recent
+ones: before, the prompt after a compaction was still 30,224. Smaller values for this model
+(`compaction.modelOverrides` in Pi's `settings.json`) are not tried.
 
 ## 17. The 8 GB Air: useful, not only smooth
 

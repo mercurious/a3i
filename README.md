@@ -127,7 +127,8 @@ from writing a shorter answer.
 | `governor/` | `a3i-governor`, a small Rust proxy in front of `llama-server` that sets the pace | `governor/README.md` |
 | `systemd/` | User units that run the server and the governor with the desktop session | `governor/README.md`, "As services" |
 | `plasmoid/` | A Plasma 6 panel widget: a3i's state, the models, load and eject, the services | `plasmoid/README.md` |
-| `harnesses/` | Router discovery through the governor | [omp models.yml](harnesses/omp/models.yml) · [Pi auth.json](harnesses/pi/auth.json) · [Pi models.json](harnesses/pi/models.json) |
+| `bin/a3i` | A read-only command for the resident model: its window, speed and power; the size of a file or folder in tokens | `a3i --help` |
+| `harnesses/` | Router discovery through the governor | [omp models.yml](harnesses/omp/models.yml) · [Pi auth.json](harnesses/pi/auth.json) · [Pi models.json](harnesses/pi/models.json) · [Pi a3i.js](harnesses/pi/a3i.js) |
 | `lab/` | The instruments and raw results | `lab/README.md` |
  | `DOSSIER.md` | Why it is built this way, and every measurement | [Model-in-the-Loop Engineering (MiLE)](DOSSIER.md#16-model-in-the-loop-engineering) |
 | `CHANGELOG.md` | What changed for an installation, and what each change measured | |
@@ -192,6 +193,9 @@ holds only the `{}` Pi writes on first start).
   levels before the router first loads it. For an existing file, merge just
   `providers["llama.cpp"].modelOverrides["Qwen3.8-27B-GGUF"]`; a sandbox with its own
   `PI_CODING_AGENT_DIR` needs it there too.
+- For Pi it links [a3i.js](harnesses/pi/a3i.js) into `~/.pi/agent/extensions`. For models served by a3i only, it
+  tells the model to run `a3i` before it talks about itself, and cuts a tool result at an eighth of the window.
+  `~/.local/bin/a3i` is linked with or without a harness.
 - It does not install either harness.
 - `--no-harnesses` or `A3I_HARNESSES=0` skips both.
 - Uninstall offers to remove only copies a3i created and you have not changed.

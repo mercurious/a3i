@@ -102,3 +102,4 @@ Append-only, oldest first. One line each: date — decision or rejected approach
 - 2026-12-23 — Order the memory worker explicitly after both graphical-session.target and the governor. Otherwise the target waits for the worker, closing a cycle that cost the governor its start job on login.
 - 2026-12-23 — Append `~/.local/bin` when absent from the installer's PATH so early updates find local build tools without overriding an explicit toolchain or delaying the timer.
 - 2026-12-23 — A command for the resident model needs a direct instruction or a line in the `bash` tool's description: a plain pointer left Gemma answering from general knowledge (§16.24, one run each).
+- 2026-12-23 — `a3i` is read-only: no load, unload, restart or pacing, which could cut off the model that calls it. Its instruction and the cap on a tool result live in a Pi extension that acts only for a3i's models (owner, session 12-23; §16.24).

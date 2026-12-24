@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""a3i: what a model running here can know about itself, in a few lines.
+
+    a3i              the loaded model, its context window, this turn and the one before, power
+    a3i size PATH    about how many tokens a file or folder is, and whether that fits
+
+Read-only. Written for the resident model to run from a harness (DOSSIER.md 16.24); it takes no
+memory worth naming and leaves nothing running. The governor answers on A3I_URL.
+"""
+import json
+import os
+import subprocess
+import sys
+import urllib.request
+
+URL = os.environ.get("A3I_URL", "http://127.0.0.1:8088")
+# Measured with Gemma's tokenizer: listings 2.3, dense prose 2.5, code 3.0 to 3.3, JSON 1.7.
+BYTES_PER_TOKEN = 2.5
+ROWS = 24           # of a folder, so that the answer itself stays small
+MAX_FILES = 50_000  # looked at in a folder that is not a git checkout
+
+
+def get(path):
+    with urllib.request.urlopen(URL + path, timeout=5) as r:
+        return json.load(r)
+
+
+def loaded():
+    return next((m for m in get("/models").get("data", [])
+                 if m.get("status", {}).get("value") == "loaded"), None)
+
+
+def latest_turns(records, model):
+    """The turns of the newest conversation with this model, oldest first.
+
+    A turn is a request that does not carry a tool's result and those after it that do.
+    """
+    records = [r for r in records if r.get("model") == model and r.get("generated") is not None]
+    if not records:
+        return []
+    session = records[-1].get("session")
+    turns = []
+    for r in records:
+        if r.get("session") != session:
+            continue
+        if not r.get("tool_result") or not turns:
+            turns.append([])
+        turns[-1].append(r)
+    return turns
+
+
+def window(records, model):
+    """(tokens used after the last finished reply, capacity), or (0, capacity)."""
+    turns = latest_turns(records, model["id"])
+    if turns:
+        last = turns[-1][-1]
+        if last.get("capacity") and last.get("input") is not None:
+            return last["input"] + last["generated"], last["capacity"]
+    return 0, (model.get("meta") or {}).get("n_ctx")
+
+
+def describe(turn):
+    def total(key):
+        return sum(r.get(key) or 0 for r in turn)
+    reading = total("read_ms") / 1000
+    writing = sum((r.get("timings") or {}).get("predicted_ms") or 0 for r in turn) / 1000
+    waiting = (total("load_ms") + total("router_queue_ms") + total("queue_ms") + total("restore_ms")) / 1000
+    parts = [f"read {total('read'):,} new tokens in {reading:.0f} s",
+             f"wrote {total('generated'):,} in {writing:.0f} s"]
+    if waiting >= 1:
+        parts.append(f"waited {waiting:.0f} s for the model to load or be free")
+    slowest = max((reading, "reading"), (writing, "writing"), (waiting, "waiting"))[1]
+    replies = f"{len(turn)} replies" if len(turn) > 1 else "1 reply"
+    return f"{', '.join(parts)}, in {replies}; most of the time went on {slowest}"
+
+
+def status():
+    model = loaded()
+    if model is None:
+        print("model          none is loaded; the next request loads one")
+        return
+    records = get("/a3i/requests").get("requests", [])
+    print(f"model          {model['id']}")
+    used, capacity = window(records, model)
+    if capacity:
+        print(f"window         {used:,} of {capacity:,} tokens used ({used * 100 // capacity}%), "
+              f"{capacity - used:,} left, as of the last finished reply")
+    turns = latest_turns(records, model["id"])
+    if turns:
+        # A harness reads this through a pipe, in the middle of the turn that asked.
+        inside = not sys.stdout.isatty()
+        print(f"{'this turn' if inside else 'last turn':<15}{describe(turns[-1])}")
+        if inside:
+            before = describe(turns[-2]) if len(turns) > 1 else "none on record in this conversation"
+            print(f"previous turn  {before}")
+    s = get("/a3i/status")
+    power = {"mains": "plugged in", "battery": "on battery", "low": "battery low"}
+    mode = (s.get("power") or {}).get("mode")
+    print(f"machine        {power.get(mode, 'power unknown')}, desktop {s.get('desktop', 'unknown')}")
+
+
+def text_bytes(path):
+    """The size of a text file; None if it is binary or cannot be read."""
+    try:
+        if not os.path.isfile(path):    # a FIFO or device would block or never end
+            return None
+        with open(path, "rb") as f:
+            if b"\0" in f.read(1024):
+                return None
+            return os.fstat(f.fileno()).st_size
+    except OSError:
+        return None
+
+
+def files_in(folder):
+    """Paths below folder, relative to it, and whether the walk stopped early.
+
+    In a git checkout, the files git knows or would add: not what was built there.
+    """
+    git = subprocess.run(["git", "-C", folder, "ls-files", "-z", "-co", "--exclude-standard"],
+                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False)
+    if git.returncode == 0 and git.stdout:
+        return [os.fsdecode(p) for p in git.stdout.split(b"\0") if p], False
+    found = []
+    for root, dirs, names in os.walk(folder):
+        dirs[:] = [d for d in dirs if d != ".git"]
+        for name in names:
+            if len(found) == MAX_FILES:
+                return found, True
+            found.append(os.path.relpath(os.path.join(root, name), folder))
+    return found, False
+
+
+def tokens(size):
+    return int(size / BYTES_PER_TOKEN)
+
+
+def verdict(n, left):
+    if left is None:
+        return ""
+    if n > left:
+        return f"; does NOT fit in the {left:,} left"
+    if n * 2 > left:
+        return f"; would take over half of the {left:,} left"
+    return f"; fits in the {left:,} left"
+
+
+def left_now():
+    """Tokens left in the window; None when a3i cannot say."""
+    try:
+        model = loaded()
+        if model is None:
+            return None
+        used, capacity = window(get("/a3i/requests").get("requests", []), model)
+    except (OSError, ValueError):
+        return None
+    return capacity - used if capacity else None
+
+
+def size(path):
+    path = os.path.expanduser(path)
+    if not os.path.exists(path):
+        return f"{path}: not there"
+    left = left_now()
+    if not os.path.isdir(path):
+        n = text_bytes(path)
+        if n is None:
+            return f"{path}: not a readable text file"
+        with open(path, "rb") as f:
+            lines = sum(1 for _ in f)
+        print(f"{path}: about {tokens(n):,} tokens, {lines:,} lines{verdict(tokens(n), left)}")
+        return None
+    names, more = files_in(path)
+    children = {}
+    for name in names:
+        n = text_bytes(os.path.join(path, name))
+        if n is None:
+            continue
+        top, slash, _ = name.partition("/")
+        entry = children.setdefault(top + slash, [0, 0])
+        entry[0] += n
+        entry[1] += 1
+    whole = tokens(sum(n for n, _ in children.values()))
+    count = sum(c for _, c in children.values())
+    print(f"{path}: about {whole:,} tokens in {'over ' if more else ''}{count:,} text files{verdict(whole, left)}")
+    for name, (n, c) in sorted(children.items())[:ROWS]:
+        print(f"  {tokens(n):>12,}  {name}{f'  ({c:,} files)' if name.endswith('/') else ''}")
+    if len(children) > ROWS:
+        print(f"  and {len(children) - ROWS} more")
+    if count > 1:
+        print("Pick files from this list. For a folder in it, run a3i size on that folder.")
+    return None
+
+
+def main(args):
+    if args in ([], ["status"]):
+        try:
+            return status()
+        except (OSError, ValueError) as e:
+            return f"a3i does not answer at {URL} ({e}); see: systemctl --user status a3i-governor a3i-llama"
+    if len(args) == 2 and args[0] == "size":
+        return size(args[1])
+    usage = "usage: a3i              your model, context window, speed and power\n" \
+            "       a3i size PATH    tokens in a file or folder, before you read it"
+    if args in (["-h"], ["--help"], ["help"]):
+        print(usage)
+        return None
+    print(usage, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    result = main(sys.argv[1:])
+    sys.exit(f"a3i: {result}" if isinstance(result, str) else result)

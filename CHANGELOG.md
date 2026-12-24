@@ -43,6 +43,13 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 
 ### Added
 
+- **`a3i`, a command for the model itself** (and for you): the loaded model, how full its context window is, why
+  its last turn took as long as it did, and the power it runs on. `a3i size PATH` says about how many tokens a
+  file or folder is before it is read (`DOSSIER.md` §16.24).
+- Pi tells a model served by a3i to use that command, and one tool result can no longer fill the model's window:
+  it is cut at an eighth of it, with a note on how to read on. Models of other providers are not affected.
+  Updating from before this entry: automatic updates bring `a3i`; run `~/a3i/install.sh` once for the Pi part.
+
 - The panel icon has its own animations for a3i itself: rings opening from the centre while it
   starts, orange rings closing on the centre while it updates. While an update compiles, the grid
   fills with orange as the build advances, and the tooltip and popup give the percentage.

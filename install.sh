@@ -921,8 +921,29 @@ install_harness() {
     fi
 }
 
+# Links into the checkout, so an update brings the new version: only for files of a3i's own that
+# nothing else writes to. Somebody else's file or link of that name stays.
+link_own() {   # link_own <path in the checkout> <link>
+    local src=$DIR/$1 link=$2
+    if { [ -e "$link" ] || [ -L "$link" ]; } && [ "$(readlink "$link")" != "$src" ]; then
+        say "$link left alone: it is not a3i's; see $src"
+    elif [ "$CHECK" = 1 ]; then
+        say "would link $link to $src"
+    elif [ ! -f "$src" ]; then
+        warn "no $src in this checkout: not linked"
+    else
+        mkdir -p "${link%/*}"
+        ln -sfn "$src" "$link"
+        say "linked $link"
+    fi
+}
+
 install_harnesses() {
+    link_own bin/a3i "$HOME/.local/bin/a3i"
     if [ "$DO_HARNESSES" = 1 ]; then
+        if [ -d "$HOME/.pi/agent" ] || have pi; then
+            link_own harnesses/pi/a3i.js "$HOME/.pi/agent/extensions/a3i.js"
+        fi
         install_harness omp models.yml
         install_harness pi auth.json
         install_harness pi models.json pi_models
