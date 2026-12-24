@@ -42,9 +42,12 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
    file is saved with its checkpoints (§4.196: 46 s to 2.9 s on the Air; not tried on the Max, with a draft context or a real client).
    **The owner's interest now: what makes a memory worker good at its core.** His key exists (§16.29, 52 lines): he keeps what
    outlives a session (ideas, open questions, judgments, unsolved problems, direction) and drops steps carried out. The worker's
-   seven kinds drop most of that. Proposed, none run, each needs his go: `question_or_idea` kept on the Max; one arm on the Air
-   asking Gemma "thread or step" a message, scored against the key; date and project written by code into each line.
-   This record is on branch `memory-key` in `~/checkouts/memory-key`, not landed.
+   seven kinds drop most of that. **MiLE-M6 (§16.30), run on his go:** Gemma asked "thread or step" a message, day and project
+   written by code: 27 of the 42 lines he keeps and 2 of the 10 he drops, 28 minutes for 49 messages; he kept 20 of 20 of its
+   other threads drawn at random. Open in it: a fact inside an order is still a step; the past tense makes him the doer of what
+   he asked for. Gemma thinks with a JSON schema whatever is set: refuse the `<|channel>` token (`logit_bias`). Nothing was
+   saved to omp; the Air's worker is still off. Waiting for him: `question_or_idea` kept on the Max (read a day of Qwen4's
+   output first), and whether the Air's worker gets this question. Private: `~/.local/share/a3i/mile-m6/`.
    **MiLE-M4 (12-24, §16.28), released on the owner's word:** the worker drops a memory the assistant's later messages
    contradict. On the Max `~/.omp/agent/.env` sets two recall weights that put memories ahead of old transcripts;
    omp does not document them, so look there first if old transcripts lead again. Not yet seen: a real job dropping one.

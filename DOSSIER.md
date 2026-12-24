@@ -13751,6 +13751,61 @@ what a kept line does when it comes back. §16.26's decision stands until an arm
 
 The answers are private, in `~/.local/share/a3i/mile-gemma-memory/owner-key-{1,2}.json`.
 
+### 16.30 MiLE-M6: thread or step, with the day and project written by code
+
+12-24, the Air, Gemma-4-E4B at 16,384 on `comeback.py`'s private router and governor, temperature 0, on mains, the desktop in
+use, `progress.py dash` open, one run. §16.26's 20 sessions: 80 messages, the 31 under 60 characters skipped as there. One request
+a message: the project and the day from the session file, the assistant's last message cut to 1,200 characters, the message.
+Every statement gets one of two kinds, `thread` (outlives the session) or `step` (over when carried out, or true only then),
+a quote that code looks up in what was typed, and a sentence in the past tense. A kept line is `<day>, <project>: <sentence>`,
+the first two by code.
+
+| | |
+|---|---:|
+| Requests, unusable | 49, 0 |
+| Tokens read / written | 16,795 / 10,488 |
+| Time | 1,658 s, 34 s a request |
+| Statements: threads / steps | 79 / 86 |
+| Threads whose quote was not typed, dropped by code | 3 |
+| Die | 78–97 °C |
+
+**Against the owner's key** (§16.29), a line found by its message and at least half of its quote's words:
+
+| | As a thread | As a step | Not listed |
+|---|---:|---:|---:|
+| The 42 lines he keeps | 27 | 13 | 2 |
+| of them Gemma's 18 of §16.26 | 12 | 5 | 1 |
+| the 13 the earlier reader expected | 7 | 5 | 1 |
+| the 11 he kept of what the worker dropped | 8 | 3 | 0 |
+| The 10 lines he drops | 2 | 8 | 0 |
+
+The worker's seven kinds, on §16.26's answers, keep 18 of the 42 and none of the 10; the key was made from those answers, so
+that 18 is by construction. The two dropped lines kept here are both a device's or a course's state at that moment.
+
+**The threads the key did not know.** 47 more with a typed quote. He was shown 20 drawn at random (seed in the private
+folder), as they would be saved, and kept all 20, a satisfied remark, a sentence with an open "this" and two passing states
+like those he had dropped among them. One sitting of a minute; it does not say where his bar is, only that nothing there
+made him stop. Of 49 threads he has judged in all, he keeps 47.
+
+**Read by the agent, not scored:**
+- A fact inside an order is still a step more often than not: of the eight expected lines of that shape three came out as
+  threads. "Update the handoff to say the Air runs banjar2" was two steps. The prompt's sentence about it did not carry.
+- The past tense made him the doer: "The user set FD_MESA_DEBUG=sysmem …", "The user updated HANDOFF.md", for work he asked
+  for, and "The user proposed a fix" for a fix of the assistant's that he quoted. Mostly in steps, which are dropped.
+- The model names the project again in the sentence, from the folder, also where the message is about another product.
+- One message of 4,452 characters holds more than six statements; what he keeps from it was not among them.
+
+**Thinking, off, three ways.** With the instructions as a system message and a JSON schema Gemma opened a thought channel of
+its own, `reasoning_effort: none` and `enable_thinking: false` both set: 1,493 characters, the answer never reached in 400
+tokens. With the instructions in the user's message one request did not, and the run was started: 16 of its first 21 requests
+thought 2,000–3,500 characters, 8 of them were cut off at 900 tokens, about 100 s each, and the run was stopped. With the
+channel's opening token refused (`logit_bias`, `<|channel>`, id 100 in this file): no thought in 49 requests, none unusable.
+Without a schema the first form does not think. [INFERENCE] §16.26's 2,719 s for the same 49 messages had this in them.
+
+**Not established.** Whether 76 lines from 20 sessions help or drown a later session: nothing was saved or recalled. One run,
+one prompt; the two things the owner asked for together, the question and the dated form, cannot be told apart in it. The
+worker on the Max and its model were not touched. Private: `~/.local/share/a3i/mile-m6/` (`m6.py`, `score.py`, `m6.json`).
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates
