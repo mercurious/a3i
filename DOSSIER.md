@@ -13406,6 +13406,42 @@ model's reason for asking (§16.22). Whether the 32 are better than the 23 is th
 Released 12-23 on the owner's word. One request thought for its whole 3,072 tokens in both arms, over
 which 12 items to list; the worker's second try answered.
 
+### 16.24 MiLE-S1: ask the resident sysop what it cannot see
+
+12-23, on the 8 GB Air, mains, desktop idle. Gemma-4-E4B, a 32,768 window, temperature 0. The case is the
+owner's Pi session of that evening. "What are the specs" went well. "Study ~/a3i" began with `ls -R`: 17,950
+tokens to read. The README followed, then a compaction, then a reply cut off at exactly 32,768 tokens,
+19 minutes after the request.
+
+**Interview**, two requests (120 s and 74 s), the CLI not mentioned in the first:
+
+| Its claim | Check |
+|---|---|
+| It lacked a3i's state, its window's use and the loaded model | Holds. `/a3i/requests` and `/models` have the last two; nothing told it so |
+| It would try `a3i status` or `a3i list models` | Neither exists. Its own first guess at the interface |
+| It would try `pi_get_window_usage` | No such tool |
+| Knowing a folder's size in tokens would have prevented the failure; its own state would not | Plausible, untested |
+| It prefers web addresses to a command | Not a preference: it reasoned that no command exists, which the question had said |
+
+The first answer hit its 1,400-token limit, about 850 of them thinking.
+
+**What it types first**, in fresh conversations with a Pi-like prompt and Pi's four tools, one run each:
+
+| Told about `a3i` | "How full is your window?" | "Why was your last answer slow?" |
+|---|---|---|
+| Nothing | General talk | General talk |
+| "For your own model, context window, speed or limits, run `a3i`" | General talk | General talk |
+| "When asked about … first run `a3i` … Never answer these from general knowledge" | Ran it | Ran it |
+| In the `bash` tool's description, as what the command prints | Ran it | Ran it |
+
+Given a mocked five-line answer it reported the figures correctly in all four cases. The command does not
+exist yet, and asking to study `~/a3i` was tried only with the first two wordings (no `a3i` call in either).
+
+**For the design.** The placement of the sentence decides whether the command is used. One bare word, plain
+text, about five lines. The newest finished completion is the one that called `a3i`, so "last answer" must
+mean the last turn that ended without a tool call. Memory: 142–358 MiB was available with the model loaded,
+so the command must be small and exit.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates

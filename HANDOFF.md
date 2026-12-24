@@ -23,6 +23,9 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
    conversation at a time showed nothing about working with him. Show the model several sessions at once
    and let it suggest lines for his page, suggestions only. Charge first: an arm of 20 transcripts took
    20 minutes and about 30% of the battery. Private: `~/.local/share/a3i/mile-m1/` (`m2.py`, `m2-quotes.json`).
+   **Beside it, from the Air: an `a3i` command for the resident model.** Gemma was interviewed (§16.24); the
+   command is not built. Proposed: `a3i` and `a3i size PATH`, read-only, and the instruction that made
+   Gemma use it. The owner decides the scope.
 3. **After that, one at a time:** a date and project in what the model sees; whether a memory was ever
    recalled, fed back to it; suggested lines for his page, which he approves one by one. Never let the
    model add a rule itself: it turned one approved push into a standing permission.

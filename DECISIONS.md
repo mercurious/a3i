@@ -101,3 +101,4 @@ Append-only, oldest first. One line each: date — decision or rejected approach
 - 2026-12-23 — Widget Sparkle: amber means work, never residency. Keep the actual linear rate scale in main.qml (the previous entry's exponent is not in the implementation); show variation through glint speed, not a benchmark caption.
 - 2026-12-23 — Order the memory worker explicitly after both graphical-session.target and the governor. Otherwise the target waits for the worker, closing a cycle that cost the governor its start job on login.
 - 2026-12-23 — Append `~/.local/bin` when absent from the installer's PATH so early updates find local build tools without overriding an explicit toolchain or delaying the timer.
+- 2026-12-23 — A command for the resident model needs a direct instruction or a line in the `bash` tool's description: a plain pointer left Gemma answering from general knowledge (§16.24, one run each).
