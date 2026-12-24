@@ -13834,6 +13834,31 @@ Two lines more or fewer between two prompts is what a rewording shuffles; no rat
 often say so themselves ("update the handoff to say", "add a note to AGENTS.md"): a pattern code can find, and then ask one
 question about. Not tried. Private: `~/.local/share/a3i/mile-m6/` (`m7.py`, `m7.json`, `score.py m7`).
 
+### 16.32 MiLE-M8: the orders that say "write this down", found by code
+
+12-24, the Air, as §16.30 runs Gemma, one run of a minute, on the owner's go. §16.31's guess tried: a pattern over all 80
+messages (a verb of writing within 80 characters of `AGENTS`, `HANDOFF`, `README`, `CHANGELOG`, `DECISIONS` or `DOSSIER`,
+"add a note", "remember that") and for each message found one question: what did he want written down, as a sentence true
+by itself, with a typed quote; nothing if the message leaves that to the assistant.
+
+| | |
+|---|---:|
+| Messages found | 5 of 80 |
+| Lines, all with a typed quote | 8 |
+| Time | 58 s of requests, 7–21 s each |
+| Lines of the key gained over §16.30 | 1: that the Air runs banjar2 |
+| Lines against the question's own rule | 3 |
+
+The three: "The M1 Air README benchmark section is updated …" for an update he asked for; "After committing, examine the
+kernels …", the rest of the order written as an instruction; and an answer where the message left what to write to the
+assistant, though that one is his open question and §16.30 had it as a thread he kept. One message found is a lab's brief
+that names a file to update: its three lines are the brief's, one a passing state.
+
+**Reading.** The pattern is right about what it finds and finds little: two of the key's lines, one of them already a thread.
+The other facts inside orders are orders to place, ship or change something, which say nothing of notes. As a second question
+for a matched message it costs seconds; it needs the match narrowed to orders that state the content ("to say …", "that …")
+and its lines checked for an order's verb before it is worth a place. Not done. Private: `~/.local/share/a3i/mile-m6/m8.py`.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates
