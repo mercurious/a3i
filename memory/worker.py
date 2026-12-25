@@ -494,7 +494,12 @@ class Worker:
             # omp may have replaced itself while the model was at work.
             if omp_binary() != omp:
                 return None
-            if saved(path, save(omp, texts, job["cwd"])) != texts:
+            ids = save(omp, texts, job["cwd"])
+            # omp names a bank by the folder's real path: behind a link left where a renamed project
+            # was, the memories belong in the bank of its new name.
+            moved = Path(job["cwd"]).resolve() != Path(job["cwd"])
+            banks = BANKS.glob("*/mnemopi.db") if moved else [path]
+            if not any(saved(bank, ids) == texts for bank in banks):
                 raise Changed("memories arrived in another bank")
         return finish(f"saved {len(texts)}" + (f", {len(wrong)} contradicted" if wrong else ""))
 

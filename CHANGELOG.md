@@ -39,6 +39,13 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 | 2026-12-12 | 109.1 (118%) / 10.4 | 60.1 (105%) / 9.1 |
 | Before | 92.8 / 12.0 | 57.4 / 9.5 |
 
+## 2026-12-25
+
+### Fixed
+
+- Memories for omp (optional): renaming a project's folder and leaving a link at the old name no longer stops all memory
+  jobs with "omp has changed". The memories are saved under the project's new name.
+
 ## 2026-12-24
 
 ### Changed
