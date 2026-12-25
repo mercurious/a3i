@@ -13896,6 +13896,40 @@ once the sessions' text is there.
 Not established: what a recalled line does to the work, fifteen requests of one author, another omp's scoring. Private:
 `~/.local/share/a3i/mile-m9/` (`recall.py`, `dense.py`, `embed.py`, `recall*.json`).
 
+### 16.34 MiLE-M10: the line with the sentence it was quoted from
+
+12-24, the Air, on the owner's go; no model run. The plan was a check in code that rejects a line without the distinctive
+words of its message. Tried on §16.30's 76 lines first: a word seen in at most three messages is missing from 54 of them,
+far too many to reject; a name by its spelling (digits, `_`, `/`, inner capitals) is missing from none against the quote and
+from 12 against the quote's sentence. So nothing is rejected: code appends the sentence of his message that holds the quote,
+`<line> He typed: "<sentence>"`, at most 300 characters. A line grows from 112 to 212 characters (median). §16.33's test
+again, same fifteen requests, embeddings on and every row embedded:
+
+| Asked as | In the bank | Answer first | In the first three | Among eight | A transcript first |
+|---|---|---:|---:|---:|---:|
+| The request as typed | The lines alone | 5 → 7 | 5 → 9 | 5 → 9 | – |
+| The request as typed | With the sessions' text | 2 → 2 | 5 → 5 | 5 → 7 | 12 → 12 |
+| Key words of the request | The lines alone | 8 → 11 | 9 → 12 | 9 → 12 | – |
+| Key words of the request | With the sessions' text | 3 → 3 | 6 → 8 | 7 → 10 | 11 → 11 |
+
+- **His own words carry the subject the line lost.** The autobrawl line now ends "let's also remove the LLM credits (sorry),
+  just keep it to mercurious" and is found by "credits"; the dashboard line by "dashboard browser".
+- **It does not move the transcripts**, which still come first in 11–12 of 15. One line went down a place with key words
+  (4 to 5) and one as typed (3 to 4).
+- **The sentence is not always enough.** The Voxel line's sentence is itself "The setting applies only to…": the setting's name
+  is in the sentence before. No search returned it.
+- One more line than before holds the answer to the request about GPU driver options, through its sentence. That request counts
+  as found in one cell, the lines alone as typed, at place 3.
+
+The run was cut in two: at 20:07 the kernel's OOM killer took the test's omp while it embedded the largest bank (30 rows, nine
+of them transcripts), with a browser and an omp session open on 8 GB and two throwaway homes of 620 MB each in `/tmp`, which
+is memory. The rest ran with one home gone, `MNEMOPI_EMBEDDING_BATCH_SIZE=1` and a 2,800 MB scope, without a kill.
+[INFERENCE] Which of the three made the difference was not tried.
+
+Not established: whether a recalled line with its sentence does better work than one without, or what the longer line costs a
+session's prompt. The requests are still the agent's own, written knowing the lines. Not in `memory/worker.py`. Private:
+`~/.local/share/a3i/mile-m9/` (`m10.py`, `m10_rest.py`, `m10.json`).
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates

@@ -53,7 +53,11 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
    **M9 (§16.33), recall in a throwaway omp:** of 15 later requests the answering line is among eight results for 5 as
    typed and 9 by key words; with the sessions' text in the bank a transcript comes first in 11–12. Lines that lost their
    subject word are never found. To check on the Max: are the worker's rows embedded (it saves with a print-mode omp, which
-   ends before omp embeds)? Nothing was
+   ends before omp embeds)? The owner has put that check off until he is on the Max.
+   **M10 (§16.34):** code appends the sentence of his message that holds the quote: found among eight goes from 5 to 9 as typed
+   and 9 to 12 by key words; beside the sessions' text 5 to 7 and 7 to 10, and a transcript still comes first. Not in the
+   worker: his word first. On the Air keep throwaway omp homes few and small: `/tmp` is memory and embedding was OOM-killed.
+   Nothing was
    saved to omp; the Air's worker is still off. Waiting for him: `question_or_idea` kept on the Max (read a day of Qwen4's
    output first), and whether the Air's worker gets this question. Private: `~/.local/share/a3i/mile-m6/`.
    **MiLE-M4 (12-24, §16.28), released on the owner's word:** the worker drops a memory the assistant's later messages
