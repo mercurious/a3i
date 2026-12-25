@@ -21,7 +21,8 @@ Transcripts from before the first start are left alone.
 
 The model sorts every statement: lasting facts, preferences, standing rules and dated events are
 kept; one-off requests, questions and ideas, and passing status are not. What you said and the
-assistant later in the same transcript found to be otherwise is dropped, by a second request. A memory is an ordinary omp
+assistant later in the same transcript found to be otherwise is dropped, by a second request. Each memory ends with
+the sentence of yours it was taken from (300 characters at most), so a search for your own words finds it. A memory is an ordinary omp
 memory with the source `a3i-memory`: `recall` finds it, `memory_edit` corrects or forgets it.
 
 ## On battery

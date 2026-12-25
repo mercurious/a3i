@@ -13927,7 +13927,9 @@ is memory. The rest ran with one home gone, `MNEMOPI_EMBEDDING_BATCH_SIZE=1` and
 [INFERENCE] Which of the three made the difference was not tried.
 
 Not established: whether a recalled line with its sentence does better work than one without, or what the longer line costs a
-session's prompt. The requests are still the agent's own, written knowing the lines. Not in `memory/worker.py`. Private:
+session's prompt. The requests are still the agent's own, written knowing the lines. Added to `memory/worker.py` the same
+day on the owner's word, with `The user typed:` for `He typed:`, a cut at a word, and the bare quote where the cut would lose
+it; no job of Qwen4's on the Max has been seen with it. Private:
 `~/.local/share/a3i/mile-m9/` (`m10.py`, `m10_rest.py`, `m10.json`).
 
 ## 17. The 8 GB Air: useful, not only smooth

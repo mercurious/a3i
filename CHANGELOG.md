@@ -59,6 +59,9 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
   way. From the icon's menu, the check opens the popup.
 - Memories for omp (optional): something you said that turns out to be wrong later in the same transcript is no
   longer kept as a fact (`DOSSIER.md` §16.28).
+- Memories for omp (optional): each new memory carries the sentence you typed that it was taken from, so your own words
+  find it. In a test on the Air, 9 of 15 later requests found their memory instead of 5; next to the sessions' transcripts,
+  7 instead of 5 (`DOSSIER.md` §16.34). Memories already saved stay as they are.
 
 ### Fixed
 

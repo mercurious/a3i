@@ -27,6 +27,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import textwrap
 import threading
 import time
 import urllib.error
@@ -48,6 +49,7 @@ KINDS = KEEP + ("one_off_request", "question_or_idea", "current_status")
 PIECE = 4000      # characters of typed text a request
 BEFORE = 1200     # characters of the assistant's message before one of the user's
 LATER = 12000     # characters of the assistant's later messages, all together, a check reads
+SENTENCE = 300    # characters of the user's own sentence a memory carries
 ITEMS = 12        # statements a request may return
 TRIES = 3         # unusable answers before a transcript is given up
 
@@ -169,6 +171,19 @@ def own(items, text):
     the model kept it as the user's; a quote can be looked up."""
     mine = [f" {words(part)} " for part in re.findall(r"<typed>\n(.*?)\n</typed>", text, re.S)]
     return [item for item in items if words(item["quote"]) and any(f" {words(item['quote'])} " in part for part in mine)]
+
+
+def sourced(text, quote, messages):
+    """A statement with the user's sentence its quote is from. The model's wording can lose the name of
+    what it is about, and a memory without the words a later search uses is not found."""
+    mine = f" {words(quote)} "
+    # The last time it was said, as in `contradicted`. A quote that runs over two sentences stands for itself.
+    for _, message in reversed(messages):
+        for part in re.split(r"(?<=[.!?;])\s+|\n+", message):
+            part = textwrap.shorten(part, SENTENCE, placeholder=" […]")
+            if mine in f" {words(part)} ":
+                return f'{text} The user typed: "{part}"'
+    return f'{text} The user typed: "{" ".join(quote.split())}"'
 
 
 def ask(prompt, schema, text, tries):
@@ -470,7 +485,11 @@ class Worker:
             if tries + 1 >= TRIES:
                 finish("given up")
             return None
-        texts = list(dict.fromkeys(text for _, text in kept if text not in wrong))
+        quotes = {}
+        for quote, text in kept:
+            if text not in wrong:
+                quotes.setdefault(text, quote)
+        texts = [sourced(text, quote, job["typed"]) for text, quote in quotes.items()]
         if texts:
             # omp may have replaced itself while the model was at work.
             if omp_binary() != omp:
