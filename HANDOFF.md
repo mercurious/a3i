@@ -73,9 +73,8 @@ let the owner decide, and turn that into something visible or usable (DOSSIER §
 
 Still unseen in real use: a real update's build-progress fill.
 
-**12-25, branch `memory-moved-folder`, not on `main` yet:** the widget's "memory jobs paused: omp has changed" was not omp.
-`~/nokia` became a link to `~/lumia-linux`, omp saved under the new name and the worker looked under the old one. Until the
-branch is released, a new session started in `~/nokia` can block the queue again; one started in `~/lumia-linux` does not.
+**12-25, released on the owner's word:** the widget's "memory jobs paused: omp has changed" was not omp. `~/nokia` became a link to
+`~/lumia-linux`, omp saved under the new name and the worker looked under the old one. It now accepts the new name's bank.
 
 ## State
 
