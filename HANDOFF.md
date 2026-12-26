@@ -44,11 +44,13 @@ let the owner decide, and turn that into something visible or usable (`MILE.md`;
    says so. Tried once with Gemma in Pi, asked what could be freed on the disk: it answered in GiB from the right column, but
    missed `/home` (170 GiB, then without a size in `/`), lost two calls to bare names (`var/`) and made up `/var/log/cache`.
    Mounted disks and full paths came from that. Asked again in a new session (one run, other words), it ran `a3i size /home/dave`
-   and named the four largest folders with their right sizes, in one call. It did not look inside any, and did not start at `/`,
-   so the count of mounted disks is not yet tried with it.
-   Open: asked whether `/var/log/cache`, the path it had made up, is safe to purge, it got "not there" and still told the owner
+   and named the four largest folders with their right sizes, in one call; in a third session it went on into `.local/share`.
+   It never started at `/`, so the count of mounted disks is not yet tried with it.
+   Asked whether `/var/log/cache`, the path it had made up, is safe to purge, it got "not there" and still told the owner
    it is generally safe, without saying that the check had failed (§16.25's fault again). `a3i size` now says that nothing was
-   checked and names `/var/cache`; the purge question has not been asked again since.
+   checked and names `/var/cache`; asked again in the third session (one run), it said the folder does not exist, did not call it
+   safe and named `/var/cache`, which it did not look at. Open: it recommends `~/sketchgen-backups` and podman's
+   `containers/` for purging without having looked inside, and runs `rm -rf` itself once the owner approves.
    **The owner's interest now: what makes a memory worker good at its core.** His key exists (§16.29, 52 lines): he keeps what
    outlives a session (ideas, open questions, judgments, unsolved problems, direction) and drops steps carried out. The worker's
    seven kinds drop most of that. **MiLE-M6 (§16.30), run on his go:** Gemma asked "thread or step" a message, day and project
