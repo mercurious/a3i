@@ -13949,7 +13949,15 @@ saved, and did not look; the slot cache was on. The sentence it asked for, "a cl
 and the architectural context", was not taken: general, and the steps would be the builder's planning.
 
 Added to `MILE.md` on the owner's word: step 7 and the brief in step 3 from its points, "use its tools before it answers"
-from watching it. Not tried: whether a resident told the outcome gives better feedback.
+from watching it.
+
+**Told the outcome** the same day, in the same conversation, and asked to read the new page and name one thing still
+wrong, quoting it (82 s). It read the page (its first call ran `read` as a shell command and failed; the second was right),
+quoted a line exactly and kept to the length. It accepted steps 3 and 7. It did not repeat the claim about memory kills.
+It held to "architectural context": it has "only … explicitly listed tools like `a3i` and specific file paths". Wrong as
+said, it had just opened a repository file; but `MILE.md` nowhere says that the resident has ordinary tools too, and the
+map of the repository is in `AGENTS.md`, which `--no-context-files` had kept from it. One run, with a tighter brief than
+the first two: it does not show that telling the outcome is what helped.
 
 A first attempt, stopped by the owner while the Air was also building, was started inside `~/a3i`: a prompt of about
 12,000 tokens, read at 24 t/s, most of it `AGENTS.md` [INFERENCE]. Start an interview outside the checkout with
