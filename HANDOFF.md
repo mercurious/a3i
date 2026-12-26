@@ -11,7 +11,7 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
 ## Start here: next session (a3i memory, MiLE)
 
 The practice under test: ask the resident model what its job needs, check its answer against evidence,
-let the owner decide, and turn that into something visible or usable (DOSSIER §16.1, §16.22).
+let the owner decide, and turn that into something visible or usable (`MILE.md`; DOSSIER §16.1, §16.22).
 
 1. **Owner's page first.** He is revising the eight "Working with Dave" lines by hand in
    `~/checkouts/page-draft/AGENTS.md` (dotfiles branch `working-with-dave`), with new lines on lanes, precedence and machines. Do not edit, merge

@@ -483,5 +483,10 @@ built as `lab/README.md` says; the services do not need them.
 - No Ollama endpoints, no TLS and no authentication: it listens on localhost.
 - More in `governor/README.md` and `patch/README.md` under "Limits", and in `DOSSIER.md` §10.
 
+## Model-in-the-Loop Engineering
+
+The local model helps design the environment it works in: it can read its own state through the `a3i`
+command, and its feedback goes to the agent building a3i. The method is in [`MILE.md`](MILE.md).
+
 ## AI Attribution
 Coded with Fable 5.2, Opus 5.5, Astra 6.3, Qwen4-35B-A3B-GGUF on a3i, Qwen 3.8 Flash Next iq3_s 256K on Strata
