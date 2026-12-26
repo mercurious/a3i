@@ -13932,6 +13932,29 @@ day on the owner's word, with `The user typed:` for `He typed:`, a cut at a word
 it; no job of Qwen4's on the Max has been seen with it. Private:
 `~/.local/share/a3i/mile-m9/` (`m10.py`, `m10_rest.py`, `m10.json`).
 
+### 16.35 MiLE-S4: the resident reviews `MILE.md`
+
+12-26, the Air, mains, Gemma-4-E4B in Pi, `medium`, `read` and `bash`, no context files, an empty folder. The page
+was in the question: what is missing, from its own position? One conversation: the question (160 s), then our
+check of its answer and a request to look before answering again (204 s).
+
+| Its claim | Check |
+|---|---|
+| Nothing says what carries over between sessions | Holds: the page never had the resident told what became of its feedback. Near Qwen4's third claim in §16.22 |
+| The task is not defined closely enough | Partly. Step 3 had real work and a test of done, not what a brief holds. Its later reason, out-of-memory kills, does not support it: the one it saw was Firefox |
+| `a3i` does not show project files | Wrong, it has `read` and `bash`. Changed when told to "architectural context" |
+
+It ran no command until told to, then only `a3i` and `a3i health`. It said it did not know whether its state can be
+saved, and did not look; the slot cache was on. The sentence it asked for, "a clearly defined, multi-step objective
+and the architectural context", was not taken: general, and the steps would be the builder's planning.
+
+Added to `MILE.md` on the owner's word: step 7 and the brief in step 3 from its points, "use its tools before it answers"
+from watching it. Not tried: whether a resident told the outcome gives better feedback.
+
+A first attempt, stopped by the owner while the Air was also building, was started inside `~/a3i`: a prompt of about
+12,000 tokens, read at 24 t/s, most of it `AGENTS.md` [INFERENCE]. Start an interview outside the checkout with
+`--no-context-files`. Private: `~/.local/share/a3i/mile-doc/`.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates

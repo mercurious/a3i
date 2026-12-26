@@ -131,7 +131,8 @@ Still unseen in real use: a real update's build-progress fill.
 - **Wingsuit** (`wingsuit/`): opt-in voice/vision companion for Plasma on 64 GB Macs. **Not qualified on a
   live desktop.** MiLE-W1–W12 (12-21, §4.173–4.179, §4.183–4.187) ran in a simulator: findings on state
   delivery, choice lists, object memory and revocable single-use authorization, none built into Wingsuit yet.
-- **MiLE** (§16): Qwen4 reviews its own environment; MiLE-1–6 and W1–W12 closed.
+- **MiLE** (§16, short page `MILE.md`): Qwen4 reviews its own environment; MiLE-1–6 and W1–W12 closed.
+  Gemma reviewed the page itself on 12-26 (§16.35). Owed by its new step 7: tell Gemma what was added.
 - **8 GB Air** (§17): L0–L6 closed; L7 first change (assistant head, arm C) inconclusive (§4.182).
 - **Calibration skill** C1–C5 built (`skills/a3i-tune/`, `lab/calibrate.py`); first M1 Max and Air runs done.
 - No run approval stands. Every past approval (B7, 12-19, 12-20, `asahi-1220`, L0–L7, MiLE) is spent.
