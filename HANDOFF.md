@@ -41,7 +41,9 @@ let the owner decide, and turn that into something visible or usable (`MILE.md`;
    `a3i size` counts JSON at 1.7 and code at 3.0 bytes a token (not yet tried with Gemma); the earlier conversation in a slot
    file is saved with its checkpoints (§4.196: 46 s to 2.9 s on the Air; not tried on the Max, with a draft context or a real client).
    **On branch `a3i-size-disk`, not merged (12-26):** `a3i size` gives disk space beside tokens, largest first, and `a3i.js`
-   says so. Not yet tried with a resident model: the test is the same question, what can be freed in a folder, asked again.
+   says so. Tried once with Gemma in Pi, asked what could be freed on the disk: it answered in GiB from the right column, but
+   missed `/home` (170 GiB, then without a size in `/`), lost two calls to bare names (`var/`) and made up `/var/log/cache`.
+   Mounted disks and full paths came from that; the same question has not been asked again since.
    **The owner's interest now: what makes a memory worker good at its core.** His key exists (§16.29, 52 lines): he keeps what
    outlives a session (ideas, open questions, judgments, unsolved problems, direction) and drops steps carried out. The worker's
    seven kinds drop most of that. **MiLE-M6 (§16.30), run on his go:** Gemma asked "thread or step" a message, day and project

@@ -31,7 +31,7 @@ BYTES_PER_TOKEN_OF = {**dict.fromkeys((".json", ".jsonl"), 1.7),
 HOT_C = 90          # the Air's GPU left its top clock with the die at 89 to 98 C (DOSSIER 4.172, 4.181)
 ROWS = 24           # of a folder, so that the answer itself stays small
 MAX_FILES = 50_000  # looked at in a folder that is not a git checkout
-DU_S = 60           # seconds to add up a folder's disk space: a home folder of 176 GB took 23
+DU_S = 120          # seconds to add up a folder's disk space: a home folder of 176 GB took 23
 GIB = 1 << 30
 SAYS = 420          # characters of a log message: kernel messages put what it means last
 PROGRAMS = 12       # with errors in the log, most errors first
@@ -380,22 +380,42 @@ def files_in(folder):
     return found, False
 
 
+def mounts_below(folder):
+    """Where disks are mounted below folder, relative to it. Not in /run: a plugged-in drive is there."""
+    root, found = os.path.realpath(folder), set()
+    with open("/proc/self/mountinfo", errors="surrogateescape") as f:
+        for line in f:
+            mount, _, source = line.partition(" - ")
+            point = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), mount.split()[4])
+            below = os.path.relpath(point, root)
+            if source.split()[1].startswith("/dev/") and not point.startswith("/run/") and below.split("/")[0] not in (".", ".."):
+                found.add(below)
+    return found
+
+
 def disk_in(folder):
     """(bytes on disk of each entry of folder, of all of it, whether some could not be read).
 
-    Everything counts here, binaries and what git ignores too. du counts a hard link once and
-    stays on the folder's filesystem.
+    Everything counts here, binaries and what git ignores too. du counts a hard link once. It stays
+    on one filesystem, off /proc and the like, so the disks mounted below are named to it: without
+    that /home, the largest by far, had no size in /.
     """
-    done = subprocess.run(["du", "-x", "-a", "-B1", "-d1", "-0", "."], cwd=folder, stdout=subprocess.PIPE,
-                          stderr=subprocess.DEVNULL, timeout=DU_S, check=False)
-    found = {}
+    mounts = mounts_below(folder)
+    done = subprocess.run(["du", "-x", "-a", "-B1", "-d1", "-0", ".", *(f"./{m}" for m in sorted(mounts))], cwd=folder,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=DU_S, check=False)
+    found, total = collections.Counter(), None
     for row in done.stdout.split(b"\0"):
-        if row:
-            n, _, name = row.partition(b"\t")
-            found[os.fsdecode(name).removeprefix("./")] = int(n)
-    if "." not in found:
+        n, _, name = row.partition(b"\t")
+        name = os.fsdecode(name).removeprefix("./")
+        if name == ".":
+            total = int(n)
+        elif name in mounts or name and "/" not in name:    # not what is directly in a mounted disk
+            found[name.partition("/")[0]] += int(n)
+            if name in mounts:
+                total += int(n)
+    if total is None:
         raise ValueError("du gave no total")
-    return found, found.pop("."), done.returncode != 0
+    return found, total, done.returncode != 0
 
 
 def human(n):
@@ -434,7 +454,7 @@ def left_now():
 def size(path):
     path = os.path.expanduser(path)
     if not os.path.exists(path):
-        return f"{path}: not there"
+        return f"{path}: not there" + ("" if os.path.isabs(path) else f" in {os.getcwd()}; give the full path, from /")
     if not os.path.isdir(path):
         on_disk = human(os.stat(path).st_blocks * 512)
         n = text_bytes(path)
@@ -446,8 +466,10 @@ def size(path):
         print(f"{path}: {on_disk} on disk; to read, about {tokens(n, path):,} tokens, {lines:,} lines"
               f"{verdict(tokens(n, path), left_now())}")
         return None
+    path = os.path.abspath(path)
     try:
-        entries = {e.name: e.name + "/" * e.is_dir(follow_symlinks=False) for e in os.scandir(path)}
+        # In full: given bare names, Gemma asked for var/ from another folder, and made up /var/log/cache.
+        entries = {e.name: os.path.join(path, e.name) + "/" * e.is_dir(follow_symlinks=False) for e in os.scandir(path)}
     except OSError as e:
         return f"{path}: cannot be read ({e.strerror})"
     try:
@@ -467,7 +489,8 @@ def size(path):
         entry[1] += 1
     whole = sum(n for n, _ in children.values())
     count = sum(c for _, c in children.values())
-    print(f"{path}: {space}")
+    whole_disk = shutil.disk_usage(path)
+    print(f"{path}: {space}. The filesystem it is on has {human(whole_disk.free)} free of {human(whole_disk.total)}")
     print(f"to read: {'over ' if more else ''}{whole:,} tokens, estimated, in {count:,} text files{verdict(whole, left_now())}")
     if not entries:
         return None
@@ -482,13 +505,13 @@ def size(path):
         rest = order[ROWS:]
         print(f"  and {len(rest)} more: {human(sum(disk.get(e, 0) for e in rest)) if disk else '?'} on disk, "
               f"{sum(children.get(e, (0, 0))[0] for e in rest):,} tokens")
-    print("Tokens are what reading costs you, not disk space. - is no text to read: binary, empty or ignored by git. ? is not counted.")
+    print("Tokens are what reading costs you, not disk space. - is no text you can read: binary, empty, ignored by git or not yours to open. ? is not counted.")
     if more:
         print(f"Tokens are incomplete, in the rows with a number too: counting stopped after {MAX_FILES:,} files."
               + (" The disk space is not affected." if disk else ""))
     folder = next((e for e in order if entries[e].endswith("/")), None)
     if folder:
-        print(f"To look inside a folder, run a3i size on it, for example: a3i size {shlex.quote(os.path.join(path, folder))}")
+        print(f"To look inside a folder, run a3i size on it, for example: a3i size {shlex.quote(entries[folder])}")
     if disk:
         print("Large does not mean safe to delete: find out what it is and what uses it first.")
     return None
