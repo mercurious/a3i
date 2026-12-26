@@ -451,10 +451,34 @@ def left_now():
     return capacity - used if capacity else None
 
 
+def not_checked(path, error):
+    """What to say of a path that could not be looked at.
+
+    Told only "not there", Gemma called the folder safe to purge (HANDOFF.md, 12-26).
+    """
+    path = os.path.abspath(path)
+    nothing = "Nothing was checked, so nothing can be said about it, not its size and not whether it is safe to delete. Tell the user so."
+    if not isinstance(error, (FileNotFoundError, NotADirectoryError)):
+        return f"{path} cannot be looked at ({error.strerror}). {nothing}"
+    if os.path.islink(path):
+        return f"{path} is a link to {os.readlink(path)}, which does not exist. {nothing}"
+    # The same name further up: /var/cache for /var/log/cache, /var for var/ asked for in a home folder.
+    folder, name = os.path.split(path)
+    near = []
+    while folder != os.path.dirname(folder):
+        folder = os.path.dirname(folder)
+        if os.path.exists(os.path.join(folder, name)):
+            near.append(os.path.join(folder, name))
+    return f"{path} does not exist. {nothing}" + (
+        f"\nThe same name elsewhere, not checked either: {', '.join(near)}" if near else "")
+
+
 def size(path):
     path = os.path.expanduser(path)
-    if not os.path.exists(path):
-        return f"{path}: not there" + ("" if os.path.isabs(path) else f" in {os.getcwd()}; give the full path, from /")
+    try:
+        os.stat(path)
+    except OSError as e:
+        return not_checked(path, e)
     if not os.path.isdir(path):
         on_disk = human(os.stat(path).st_blocks * 512)
         n = text_bytes(path)
@@ -471,7 +495,7 @@ def size(path):
         # In full: given bare names, Gemma asked for var/ from another folder, and made up /var/log/cache.
         entries = {e.name: os.path.join(path, e.name) + "/" * e.is_dir(follow_symlinks=False) for e in os.scandir(path)}
     except OSError as e:
-        return f"{path}: cannot be read ({e.strerror})"
+        return not_checked(path, e)
     try:
         disk, total, partly = disk_in(path)
         space = f"{'at least ' if partly else ''}{human(total)} on disk{' (some of it could not be read)' if partly else ''}"
@@ -523,7 +547,7 @@ def main(args):
             return status()
         except (OSError, ValueError) as e:
             return f"a3i does not answer at {URL} ({e}); see: systemctl --user status a3i-governor a3i-llama"
-    if len(args) == 2 and args[0] == "size":
+    if len(args) == 2 and args[0] == "size" and args[1]:
         return size(args[1])
     if args == ["health"]:
         return health()

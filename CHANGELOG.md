@@ -46,6 +46,8 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 - `a3i size` also gives the space on disk, for binaries and files git ignores too, and lists the largest first. It gave only
   the tokens of text files, by name: asked what could be freed in a 5.0 GB folder, a local model named a 710 KB file.
   It gives full paths and the free space, and counts disks mounted inside the folder, such as `/home` in `/`.
+- `a3i size` on a path that does not exist says that nothing was checked, and names the same folder further up if there is one:
+  a local model had called such a path safe to purge.
 
 ## 2026-12-25
 

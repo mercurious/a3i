@@ -47,7 +47,8 @@ let the owner decide, and turn that into something visible or usable (`MILE.md`;
    and named the four largest folders with their right sizes, in one call. It did not look inside any, and did not start at `/`,
    so the count of mounted disks is not yet tried with it.
    Open: asked whether `/var/log/cache`, the path it had made up, is safe to purge, it got "not there" and still told the owner
-   it is generally safe, without saying that the check had failed (§16.25's fault again).
+   it is generally safe, without saying that the check had failed (§16.25's fault again). `a3i size` now says that nothing was
+   checked and names `/var/cache`; the purge question has not been asked again since.
    **The owner's interest now: what makes a memory worker good at its core.** His key exists (§16.29, 52 lines): he keeps what
    outlives a session (ideas, open questions, judgments, unsolved problems, direction) and drops steps carried out. The worker's
    seven kinds drop most of that. **MiLE-M6 (§16.30), run on his go:** Gemma asked "thread or step" a message, day and project
