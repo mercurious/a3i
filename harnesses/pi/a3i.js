@@ -15,7 +15,7 @@ const INSTRUCTION = `You run on this machine, served by a3i, its local inference
 `
 
 // omp's own listing of a folder is short already; what it lacks is tokens.
-const OMP_SIZE = "- To know whether a file or a folder fits in your window, run `a3i size PATH` with bash: it gives the tokens."
+const OMP_SIZE = "- To know whether a file or a folder fits in your window, or what takes up disk space, run `a3i size PATH` with bash: it gives the tokens and the space on disk, largest first."
 
 // At the end of omp's 10,000 tokens the instruction lost to a web search. Beside the request it holds.
 const OMP_NOTES = [
@@ -27,9 +27,10 @@ const note = (prompt) => OMP_NOTES.filter(([about]) => about.test(prompt ?? ""))
 
 // Pi's own prompt says to use bash "for file operations like ls, rg, find". Against that the
 // instruction alone changed nothing: it takes the snippet and the rule as well.
-const PI_SIZE = `- To see what is in a folder, run \`a3i size PATH\` with bash, not \`ls\` or \`find\`: it lists the folder with the tokens each entry would cost you, and says what fits. It takes a file too.
+const PI_SIZE = `- To see what is in a folder, run \`a3i size PATH\` with bash, not \`ls\` or \`find\`: it lists the folder with each entry's space on disk, largest first, and the tokens it would cost you, and says what fits. It takes a file too.
+- To find what takes up disk space, go by its "on disk" column, never by tokens, and run it again on the largest folder.
 - A long tool result is cut. Read a large file in parts, with offset and limit.`
-const PI_BASH = "Execute bash commands (a3i health to check this machine, a3i boot for the default boot disk, a3i size to list a folder, rg to search, git, etc.)"
+const PI_BASH = "Execute bash commands (a3i health to check this machine, a3i boot for the default boot disk, a3i size to list a folder or see what fills the disk, rg to search, git, etc.)"
 const PI_RULES = [
   "To look at a folder, run `a3i size PATH` with bash instead of ls or find",
   "To check this machine's health, services, logs or memory, run `a3i health` with bash before any other command",

@@ -39,6 +39,13 @@ The MacBook Air (8 GB, 60 Hz), through the governor on a clean desktop (`lab/air
 | 2026-12-12 | 109.1 (118%) / 10.4 | 60.1 (105%) / 9.1 |
 | Before | 92.8 / 12.0 | 57.4 / 9.5 |
 
+## 2026-12-26
+
+### Changed
+
+- `a3i size` also gives the space on disk, for binaries and files git ignores too, and lists the largest first. It gave only
+  the tokens of text files, by name: asked what could be freed in a 5.0 GB folder, a local model named a 710 KB file.
+
 ## 2026-12-25
 
 ### Fixed

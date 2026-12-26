@@ -195,7 +195,7 @@ holds only the `{}` Pi writes on first start).
   `PI_CODING_AGENT_DIR` needs it there too.
 - For Pi and omp it links [a3i.js](harnesses/pi/a3i.js) into `~/.pi/agent/extensions` and `~/.omp/agent/extensions`.
   For models served by a3i only, it tells the model to run `a3i` before it talks about itself and `a3i size` to
-  see what fits. In Pi it also cuts a tool result at an eighth of the window. `~/.local/bin/a3i` is linked with
+  see what fits and what takes up the disk. In Pi it also cuts a tool result at an eighth of the window. `~/.local/bin/a3i` is linked with
   or without a harness.
 - Pi's compaction defaults free little of a 32,768-token window (a Mac with under 28 GB of RAM). In
   `~/.pi/agent/settings.json`, for each such model (`DOSSIER.md` §16.24):

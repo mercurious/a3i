@@ -2,7 +2,7 @@
 """a3i: what a model running here can know about itself, in a few lines.
 
     a3i              the loaded model, its context window, this turn and the one before, memory, power
-    a3i size PATH    about how many tokens a file or folder is, and whether that fits
+    a3i size PATH    what a file or folder takes on disk, and about how many tokens it is to read
     a3i health       a fixed check of the machine: services, log, disk, memory, crashes, battery, heat
     a3i boot         which system the Mac starts by default, and the command that makes it this one
 
@@ -31,6 +31,7 @@ BYTES_PER_TOKEN_OF = {**dict.fromkeys((".json", ".jsonl"), 1.7),
 HOT_C = 90          # the Air's GPU left its top clock with the die at 89 to 98 C (DOSSIER 4.172, 4.181)
 ROWS = 24           # of a folder, so that the answer itself stays small
 MAX_FILES = 50_000  # looked at in a folder that is not a git checkout
+DU_S = 60           # seconds to add up a folder's disk space: a home folder of 176 GB took 23
 GIB = 1 << 30
 SAYS = 420          # characters of a log message: kernel messages put what it means last
 PROGRAMS = 12       # with errors in the log, most errors first
@@ -379,6 +380,31 @@ def files_in(folder):
     return found, False
 
 
+def disk_in(folder):
+    """(bytes on disk of each entry of folder, of all of it, whether some could not be read).
+
+    Everything counts here, binaries and what git ignores too. du counts a hard link once and
+    stays on the folder's filesystem.
+    """
+    done = subprocess.run(["du", "-x", "-a", "-B1", "-d1", "-0", "."], cwd=folder, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, timeout=DU_S, check=False)
+    found = {}
+    for row in done.stdout.split(b"\0"):
+        if row:
+            n, _, name = row.partition(b"\t")
+            found[os.fsdecode(name).removeprefix("./")] = int(n)
+    if "." not in found:
+        raise ValueError("du gave no total")
+    return found, found.pop("."), done.returncode != 0
+
+
+def human(n):
+    for unit, name in ((GIB, "GiB"), (1 << 20, "MiB")):
+        if n >= unit:
+            return f"{n / unit:.1f} {name}"
+    return f"{n / 1024:.0f} KiB"
+
+
 def tokens(size, path=""):
     return int(size / BYTES_PER_TOKEN_OF.get(os.path.splitext(path)[1].lower(), BYTES_PER_TOKEN))
 
@@ -409,34 +435,62 @@ def size(path):
     path = os.path.expanduser(path)
     if not os.path.exists(path):
         return f"{path}: not there"
-    left = left_now()
     if not os.path.isdir(path):
+        on_disk = human(os.stat(path).st_blocks * 512)
         n = text_bytes(path)
         if n is None:
-            return f"{path}: not a readable text file"
+            print(f"{path}: {on_disk} on disk; not a readable text file")
+            return None
         with open(path, "rb") as f:
             lines = sum(1 for _ in f)
-        print(f"{path}: about {tokens(n, path):,} tokens, {lines:,} lines{verdict(tokens(n, path), left)}")
+        print(f"{path}: {on_disk} on disk; to read, about {tokens(n, path):,} tokens, {lines:,} lines"
+              f"{verdict(tokens(n, path), left_now())}")
         return None
+    try:
+        entries = {e.name: e.name + "/" * e.is_dir(follow_symlinks=False) for e in os.scandir(path)}
+    except OSError as e:
+        return f"{path}: cannot be read ({e.strerror})"
+    try:
+        disk, total, partly = disk_in(path)
+        space = f"{'at least ' if partly else ''}{human(total)} on disk{' (some of it could not be read)' if partly else ''}"
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        why = f"du took over {DU_S} s" if isinstance(e, subprocess.TimeoutExpired) else e
+        disk, space = {}, f"disk space NOT CHECKED ({why})"
     names, more = files_in(path)
     children = {}
     for name in names:
         n = text_bytes(os.path.join(path, name))
         if n is None:
             continue
-        top, slash, _ = name.partition("/")
-        entry = children.setdefault(top + slash, [0, 0])
+        entry = children.setdefault(name.partition("/")[0], [0, 0])
         entry[0] += tokens(n, name)
         entry[1] += 1
     whole = sum(n for n, _ in children.values())
     count = sum(c for _, c in children.values())
-    print(f"{path}: about {whole:,} tokens in {'over ' if more else ''}{count:,} text files{verdict(whole, left)}")
-    for name, (n, c) in sorted(children.items())[:ROWS]:
-        print(f"  {n:>12,}  {name}{f'  ({c:,} files)' if name.endswith('/') else ''}")
-    if len(children) > ROWS:
-        print(f"  and {len(children) - ROWS} more")
-    if count > 1:
-        print("Pick files from this list. For a folder in it, run a3i size on that folder.")
+    print(f"{path}: {space}")
+    print(f"to read: {'over ' if more else ''}{whole:,} tokens, estimated, in {count:,} text files{verdict(whole, left_now())}")
+    if not entries:
+        return None
+    # The largest first: by name, what filled the disk could be among the rows left out.
+    order = sorted(entries, key=lambda e: (-disk.get(e, 0), -children.get(e, (0, 0))[0], e))
+    print(f"  {'on disk':>10}  {'tokens':>12}  largest on disk first" if disk else f"  {'on disk':>10}  {'tokens':>12}")
+    for e in order[:ROWS]:
+        n, c = children.get(e, (None, 0))
+        print(f"  {human(disk[e]) if e in disk else '?':>10}  {'?' if n is None and more else '-' if n is None else f'{n:,}':>12}"
+              f"  {entries[e]}{f'  ({c:,} text files)' if c and entries[e].endswith('/') else ''}")
+    if len(order) > ROWS:
+        rest = order[ROWS:]
+        print(f"  and {len(rest)} more: {human(sum(disk.get(e, 0) for e in rest)) if disk else '?'} on disk, "
+              f"{sum(children.get(e, (0, 0))[0] for e in rest):,} tokens")
+    print("Tokens are what reading costs you, not disk space. - is no text to read: binary, empty or ignored by git. ? is not counted.")
+    if more:
+        print(f"Tokens are incomplete, in the rows with a number too: counting stopped after {MAX_FILES:,} files."
+              + (" The disk space is not affected." if disk else ""))
+    folder = next((e for e in order if entries[e].endswith("/")), None)
+    if folder:
+        print(f"To look inside a folder, run a3i size on it, for example: a3i size {shlex.quote(os.path.join(path, folder))}")
+    if disk:
+        print("Large does not mean safe to delete: find out what it is and what uses it first.")
     return None
 
 
@@ -453,7 +507,7 @@ def main(args):
     if args == ["boot"]:
         return boot()
     usage = "usage: a3i              your model, context window, speed, memory and power\n" \
-            "       a3i size PATH    tokens in a file or folder, before you read it\n" \
+            "       a3i size PATH    disk space of a file or folder, largest first, and the tokens to read it\n" \
             "       a3i health       services, log, disk, memory, crashes, battery and heat of this machine\n" \
             "       a3i boot         the default boot disk, macOS or Asahi, and how to make it Asahi"
     if args in (["-h"], ["--help"], ["help"]):
