@@ -13957,7 +13957,8 @@ quoted a line exactly and kept to the length. It accepted steps 3 and 7. It did 
 It held to "architectural context": it has "only … explicitly listed tools like `a3i` and specific file paths". Wrong as
 said, it had just opened a repository file; but `MILE.md` nowhere says that the resident has ordinary tools too, and the
 map of the repository is in `AGENTS.md`, which `--no-context-files` had kept from it. One run, with a tighter brief than
-the first two: it does not show that telling the outcome is what helped.
+the first two: it does not show that telling the outcome is what helped. Both gaps are closed in `MILE.md` on the owner's
+word: step 1 names the ordinary tools, step 3 asks for a short map of the project. Gemma has not been told of these two.
 
 A first attempt, stopped by the owner while the Air was also building, was started inside `~/a3i`: a prompt of about
 12,000 tokens, read at 24 t/s, most of it `AGENTS.md` [INFERENCE]. Start an interview outside the checkout with

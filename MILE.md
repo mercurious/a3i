@@ -12,10 +12,12 @@ It is worth doing because the resident meets problems that neither the owner nor
 1. **Give it eyes.** A small, read-only command that prints a few lines of plain text: here `a3i`,
    `a3i size PATH`, `a3i health` and `a3i boot` (`bin/a3i`), over the governor's `/a3i/requests` and
    `/a3i/status` and the system's own files. A check that could not run says so; it never reads as ok.
+   This is beside its ordinary tools, `read` and `bash`, not in place of them.
 2. **Make sure it looks.** A command that is only mentioned goes unused. Put the instruction where the
    harness describes its tools (`harnesses/pi/a3i.js`), then watch what the model types first.
 3. **Give it real work**, with a test of done that does not depend on its own report. The brief says
-   what is wanted, where to look, and what counts as done.
+   what is wanted, where to look, and what counts as done. If the work is about a project, include a
+   map of it in a few lines.
 4. **Interview it.** What got in the way? What could you not see? What would have changed your next
    action? What would prove your proposal wrong? Ask before naming your own solution. Have it use its
    tools before it answers; an opinion given without looking is a guess.
