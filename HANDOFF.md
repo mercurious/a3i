@@ -40,7 +40,7 @@ let the owner decide, and turn that into something visible or usable (`MILE.md`;
    **Released 12-24 on the owner's word (`671017f`):** `a3i health` puts what needs a look first and reads the GPU's heat,
    `a3i size` counts JSON at 1.7 and code at 3.0 bytes a token (not yet tried with Gemma); the earlier conversation in a slot
    file is saved with its checkpoints (§4.196: 46 s to 2.9 s on the Air; not tried on the Max, with a draft context or a real client).
-   **On branch `a3i-size-disk`, not merged (12-26):** `a3i size` gives disk space beside tokens, largest first, and `a3i.js`
+   **Released 12-26 on the owner's word:** `a3i size` gives disk space beside tokens, largest first, and `a3i.js`
    says so. Tried once with Gemma in Pi, asked what could be freed on the disk: it answered in GiB from the right column, but
    missed `/home` (170 GiB, then without a size in `/`), lost two calls to bare names (`var/`) and made up `/var/log/cache`.
    Mounted disks and full paths came from that. Asked again in a new session (one run, other words), it ran `a3i size /home/dave`
