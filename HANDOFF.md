@@ -1,6 +1,6 @@
 # Handoff
 
-Overwritten each session; history lives in git, `DECISIONS.md` and `DOSSIER.md`. Updated 2026-12-23.
+Overwritten each session; history lives in git, `DECISIONS.md` and `DOSSIER.md`. Updated 2026-12-28.
 
 ## Mission
 
@@ -12,6 +12,13 @@ passes the desktop bars (≥118 FPS worst window, ≤1.1% late Chrome frames), a
 
 The practice under test: ask the resident model what its job needs, check its answer against evidence,
 let the owner decide, and turn that into something visible or usable (`MILE.md`; DOSSIER §16.1, §16.22).
+
+**Latest memory result: MiLE-M11, 12-28 (§16.36).** The owner's three-way comparison is done; its go is
+spent. On one fresh project, original sentences / Gemma editor / Gemma writer kept evidence for 21 / 19 /
+18 of 23 real later requests. With transcripts, the memory was among eight for 4 / 4 / 3 as typed and
+18 / 13 / 14 by hand-picked words. No advantage established for generation. omp shows 500 characters of a
+transcript, not the whole hit. Next proposal, not approved: form short queries without knowing the answer
+and judge what comes back. No installed changes, Air worker off. Private: `~/.local/share/a3i/mile-m11/`.
 
 1. **Owner's page first.** He is revising the eight "Working with Dave" lines by hand in
    `~/checkouts/page-draft/AGENTS.md` (dotfiles branch `working-with-dave`), with new lines on lanes, precedence and machines. Do not edit, merge

@@ -13964,6 +13964,78 @@ A first attempt, stopped by the owner while the Air was also building, was start
 12,000 tokens, read at 24 t/s, most of it `AGENTS.md` [INFERENCE]. Start an interview outside the checkout with
 `--no-context-files`. Private: `~/.local/share/a3i/mile-doc/`.
 
+### 16.36 MiLE-M11: are Gemma's words worth adding to the owner's?
+
+12-28, M1 Air, on the owner's go. One project not in M6, 16 sessions as history. **Before inference** the
+builder picked 23 real later requests from 14 sessions and wrote down the earlier evidence worth having
+for each, and three requests with no evidence for a particular claim. Some sessions became history for a
+later group. Six cutoffs: every source session had ended before the session of the question began. No
+future request, key or score went to Gemma. Two messages withheld for privacy; of 121 left, 77 at least 60
+characters long, as in M6. Same 77 for all three, up to six records a message, date and project by code.
+
+- **Original:** split as in `worker.sourced`; omit sentences under five words and those made up entirely
+  of words of execution and approval. Take the six longest remaining by characters, in source order.
+- **Editor:** Gemma picks numbered sentences and adds a subject and short context to each.
+- **Writer:** §16.30's actual question and schema. Keep threads with a verified quote; add the source
+  sentence as in §16.34. Of 256 items, 102 steps and one unverified thread dropped.
+
+Original and editor carry the sentence itself, to the same 300-character word boundary. Both model
+arms see the assistant's preceding turn, at most 1,200 characters. No later contradiction pass.
+The builder graded the records **before seeing ranks**, including what their quotes preserve. The record
+must give the specified evidence, not just name the topic or match the right turn. No credit for a
+materially contradictory label. These are not owner judgments or a blind comparison of writing styles.
+
+| | Original | Editor | Writer |
+|---|---:|---:|---:|
+| Messages represented / 77 | 77 | 72 | 63 |
+| Records | 197 | 153 | 153 |
+| Characters | 26,978 | 35,374 | 37,819 |
+| Generated tokens | 0 | 7,949 | 16,033 |
+| Model request time, s | 0 | 2,203 | 3,735 |
+| Targets present before search / 23 | 21 | 19 | 18 |
+
+Real omp 19.8.15, `ctx.memory.save` and `ctx.memory.search`, limit eight. Six disposable banks on disk,
+each checked for exact contents and full embedding at every cutoff. Three with the records alone, three
+also with the same transcript text (§16.33's approximation: user turns including short ones, preceding
+assistant text shortened, chunks up to 15,000 characters; 17 chunks in all). Default search weights.
+The short queries are two or three words of the real requests picked **knowing the targets** before the run.
+
+| Of 23, correct memory among eight | Original | Editor | Writer |
+|---|---:|---:|---:|
+| **With transcripts, request as typed** | **4** | **4** | **3** |
+| Same, memory first | 3 | 1 | 1 |
+| With transcripts, short query | 18 | 13 | 14 |
+| Records alone, as typed | 12 | 11 | 9 |
+| Records alone, short query | 21 | 17 | 15 |
+
+**What the next session could actually see.** As typed, a transcript led 17 / 16 / 20 times. Its row
+can be right and its excerpt wrong: in all three banks a transcript containing a target turn was among
+eight for 22 requests, but the **500 characters returned** showed the wanted evidence in the owner's
+words for just 6 / 8 / 6. Counting either a correct memory or such an excerpt gives 9 / 10 / 9 as typed,
+7 / 7 / 7 among three; with short queries 21 / 19 / 19 among eight. The three controls drew results in
+all mixed banks as typed; none of the returned memory records established the missing claim. Search
+returning something does not mean the question was answered.
+
+**Reading.** No demonstrated advantage for generating prose. The editor gained one target over the
+original and lost one on the primary measure. With transcripts and short queries every hit of either
+model was also a hit of the original. The editor lost a description of thumb reach and expanded `omp`
+to OpenMP; the writer lost two interface ideas, mistook the device turning back on for its screen, and
+used only 127 distinct source quotations for 153 records. The original also kept steps already over
+and split a correction away from what it corrected. No arm established precision or safe unattended
+retention. A single project, related questions, hand-selected evidence and offline search: not a measure
+of automatic recall or of better work after recall. Next question: can short queries made **without the
+answer** recover the advantage? No installed worker, prompt, bank or setting changed.
+
+Gemma-4-E4B, temperature 0, seed 42, channel token refused, alternating first arm per message, one load
+on the private paced LOW queue. 4,096 context, microbatch 128, lazy reads, `--no-host`, RAM prompt cache
+off for room. 154/154 finished, no reasoning text. 6,117 s including load and shutdown; desktop in use,
+0.81 other cores median, mains at 151 request ends, battery at three, die 72–98 °C, no GPU halt, suspend
+or OOM kill. Search after unload, one embedding per batch, 2,800 MiB scope. Two checks stopped the
+harness before the first checkpoint was scored: omp trims a final newline and returns excerpts by ID,
+not whole transcripts. Matched the stored text and verified the excerpts; no regeneration.
+Anonymized ranks: `lab/results/air/mile-m11.json`. Private key, inputs, scripts, judgments, outputs and
+logs: `~/.local/share/a3i/mile-m11/`; throwaway omp home removed.
+
 ## 17. The 8 GB Air: useful, not only smooth
 
 **Plan, not run approval.** 12-21, written on the Air. Both Air gates

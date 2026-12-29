@@ -1090,6 +1090,13 @@ and write access to `/dev/uinput`.
 
 ## Runs
 
+#### MiLE-M11: three ways of writing omp memories (private)
+
+12-28, Air, `progress.py dash` with a private directory. The sealed history and key, `cards.py` (original
+sentences and the two model arms' records), `compare.py` (paired Gemma requests), `replay.py` (six banks,
+six time cutoffs) and `score.py` (rank of the evidence) stay in `~/.local/share/a3i/mile-m11/`. No live
+bank. Judge what omp shows, not just the row ID. Method and limits: ../DOSSIER.md §16.36.
+
 #### Muse Glimmer 1.5 vision (private)
 
 From `lab/`, `./b7-server --muse` builds the shipped b13019 stack with
@@ -1953,6 +1960,7 @@ says where.
 
 | File | Taken | Notes |
 |---|---|---|
+| `results/air/mile-m11.json` | 12-28 | M1 Air in use, mains at 151/154 requests, 0.81 other cores median. Original sentences / Gemma editor / writer: 4 / 4 / 3 of 23 target memories among eight for later requests as typed with transcripts, 18 / 13 / 14 for hand-picked words. Anonymized ranks, ../DOSSIER.md §16.36 |
 | `results/mnemopi-scheduler.json` | 12-22 | Four disposable banks, interactive quit, concurrent workers, foreground deferral and automatic draining, ../DOSSIER.md §4.192 |
 | `results/mnemopi-outbox.json` | 12-22 | Immediate transcript recall, failed and empty extractions distinguished, SIGKILL recovery without repeated inference, ../DOSSIER.md §4.191 |
 | `results/mnemopi-deferred.json` | 12-22 | Native facts recalled after producer exit, one extraction across two drains, ../DOSSIER.md §4.190 |
